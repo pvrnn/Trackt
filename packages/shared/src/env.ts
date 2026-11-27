@@ -9,6 +9,9 @@ import { z } from 'zod';
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
 
+export const WORKER_QUEUE_NAMES = ['importer', 'trophies'] as const;
+export type WorkerQueueName = (typeof WORKER_QUEUE_NAMES)[number];
+
 const optionalString = z.preprocess(
   (value) => (value === '' ? undefined : value),
   z.string().optional(),
@@ -100,6 +103,42 @@ const RawEnvSchema = z.object({
   DISCORD_APPLICATION_ID: optionalString,
   /** Registers slash commands on one guild (instant) instead of globally; for development. */
   DISCORD_GUILD_ID: optionalString,
+  /** Resend API key; when set, mail goes over Resend's HTTPS API (works where SMTP is blocked). */
+  RESEND_API_KEY: optionalString,
+  /** `smtp://` or `smtps://` URL with credentials; used when RESEND_API_KEY is unset. */
+  SMTP_URL: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().startsWith('smtp', 'must be an smtp:// or smtps:// URL').optional(),
+  ),
+  MAIL_FROM: optionalString,
+  /** `off` lets an account sign in without confirming its email; for instances that cannot send mail. */
+  AUTH_EMAIL_VERIFICATION: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.enum(['on', 'off']).default('on'),
+  ),
+  /** The queues this worker process consumes, comma-separated; both when unset. */
+  WORKER_QUEUES: z.preprocess(
+    (value) =>
+      typeof value === 'string' && value.trim() !== ''
+        ? value
+            .split(',')
+            .map((name) => name.trim())
+            .filter(Boolean)
+        : undefined,
+    z.array(z.enum(WORKER_QUEUE_NAMES)).nonempty().optional(),
+  ),
+  /**
+   * Idle mode for a worker on a host that sleeps services without outbound
+   * traffic (Railway serverless): after this many seconds with no import
+   * waiting or running, it drops its Redis and database connections and serves
+   * only `POST /wake` on PORT.
+   */
+  WORKER_IDLE_SECONDS: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.coerce.number().int().positive().optional(),
+  ),
+  /** Where the API pings an idle-mode worker after queueing an import, e.g. http://worker.railway.internal:8080/wake. */
+  WORKER_WAKE_URL: z.preprocess((value) => (value === '' ? undefined : value), z.url().optional()),
 });
 
 const DEV_DEFAULTS = {
@@ -107,6 +146,7 @@ const DEV_DEFAULTS = {
   REDIS_URL: 'redis://localhost:6379',
   AUTH_SECRET: 'trackt-dev-secret-do-not-use-in-production',
   CATALOG_URL: 'http://localhost:3002',
+  MAIL_FROM: 'Trackt <no-reply@localhost>',
 } as const;
 
 /** How to fix each missing/invalid variable — shown in startup errors. */
@@ -137,6 +177,18 @@ const HINTS: Record<string, string> = {
   FLAG_COUNTRY_HEADER:
     'optional — the header your own reverse proxy sets with the viewer country, e.g. cf-ipcountry',
   FLAG_COUNTRY: 'optional — ISO 3166-1 alpha-2 country for a single-region deployment, e.g. FR',
+  RESEND_API_KEY:
+    'sends sign-up verification mail over HTTPS; create a key at https://resend.com/api-keys (preferred on hosts that block SMTP, e.g. Railway)',
+  SMTP_URL:
+    'sends sign-up verification mail over SMTP, e.g. smtps://user:pass@smtp.example.com:465',
+  MAIL_FROM: 'sender address for verification mail, e.g. Trackt <no-reply@trackt.example.com>',
+  AUTH_EMAIL_VERIFICATION:
+    'on|off — set off to let new accounts sign in without confirming their email (no mail transport needed)',
+  WORKER_QUEUES: 'optional — comma-separated subset of importer,trophies; both when unset',
+  WORKER_IDLE_SECONDS:
+    'optional — seconds without an import before the worker drops its connections so the host can sleep it',
+  WORKER_WAKE_URL:
+    'optional — URL the API POSTs to after queueing an import, e.g. http://worker.railway.internal:8080/wake',
 };
 
 export class EnvValidationError extends Error {
@@ -181,6 +233,22 @@ export interface Env {
   DISCORD_BOT_TOKEN?: string | undefined;
   DISCORD_APPLICATION_ID?: string | undefined;
   DISCORD_GUILD_ID?: string | undefined;
+  RESEND_API_KEY?: string | undefined;
+  SMTP_URL?: string | undefined;
+  MAIL_FROM: string;
+  AUTH_EMAIL_VERIFICATION: 'on' | 'off';
+  WORKER_QUEUES: WorkerQueueName[];
+  WORKER_IDLE_SECONDS?: number | undefined;
+  WORKER_WAKE_URL?: string | undefined;
+}
+
+export interface LoadEnvOptions {
+  /**
+   * `worker` boots in production with only its database and Redis: auth and
+   * mail settings belong to the API, and a separately deployed worker should not
+   * need the instance's AUTH_SECRET.
+   */
+  role?: 'api' | 'worker';
 }
 
 function withHint(key: string): string {
@@ -191,7 +259,10 @@ function withHint(key: string): string {
  * Parse and validate configuration from `source` (defaults to process.env).
  * Throws {@link EnvValidationError} with a human-readable, actionable message on failure.
  */
-export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
+export function loadEnv(
+  source: Record<string, string | undefined> = process.env,
+  { role = 'api' }: LoadEnvOptions = {},
+): Env {
   const parsed = RawEnvSchema.safeParse(source);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((issue) => {
@@ -204,7 +275,15 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   const raw = parsed.data;
   const isProduction = raw.NODE_ENV === 'production';
 
-  if (isProduction) {
+  if (isProduction && role === 'worker') {
+    const missing = (['DATABASE_URL', 'REDIS_URL'] as const).filter((key) => !raw[key]);
+    if (missing.length > 0) {
+      const lines = missing.map((key) => `  ✗ ${withHint(key)}`);
+      throw new EnvValidationError(
+        `Missing required environment variables in production:\n${lines.join('\n')}`,
+      );
+    }
+  } else if (isProduction) {
     // APP_URL feeds better-auth's baseURL/trustedOrigins and the CORS allowlist:
     // a localhost fallback boots green but breaks every sign-in, so require it.
     const missing = (['DATABASE_URL', 'REDIS_URL', 'AUTH_SECRET', 'APP_URL'] as const).filter(
@@ -214,6 +293,20 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
       const lines = missing.map((key) => `  ✗ ${withHint(key)}`);
       throw new EnvValidationError(
         `Missing required environment variables in production:\n${lines.join('\n')}`,
+      );
+    }
+    // Verification on with no way to send the code means nobody can ever sign up.
+    if (raw.AUTH_EMAIL_VERIFICATION === 'on' && !raw.RESEND_API_KEY && !raw.SMTP_URL) {
+      throw new EnvValidationError(
+        'Email verification is on but no mail transport is configured:\n' +
+          `  ✗ ${withHint('RESEND_API_KEY')}\n` +
+          `  ✗ ${withHint('SMTP_URL')}\n` +
+          `  or ${withHint('AUTH_EMAIL_VERIFICATION')}`,
+      );
+    }
+    if (raw.AUTH_EMAIL_VERIFICATION === 'on' && !raw.MAIL_FROM) {
+      throw new EnvValidationError(
+        `Missing required environment variables in production:\n  ✗ ${withHint('MAIL_FROM')}`,
       );
     }
   }
@@ -234,7 +327,8 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
 
   return {
     ...raw,
-    APP_URL: raw.APP_URL ?? `http://localhost:${raw.PORT}`,
+    // The web dev server, not this API: mail links and Discord embeds point here.
+    APP_URL: raw.APP_URL ?? 'http://localhost:3000',
     DATABASE_URL: raw.DATABASE_URL ?? DEV_DEFAULTS.DATABASE_URL,
     REDIS_URL: raw.REDIS_URL ?? DEV_DEFAULTS.REDIS_URL,
     AUTH_SECRET: raw.AUTH_SECRET ?? DEV_DEFAULTS.AUTH_SECRET,
@@ -247,5 +341,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     CATALOG_URL:
       raw.CATALOG_URL ?? (raw.NODE_ENV === 'development' ? DEV_DEFAULTS.CATALOG_URL : undefined),
     TMDB_API_KEY: tmdbApiKey,
+    MAIL_FROM: raw.MAIL_FROM ?? DEV_DEFAULTS.MAIL_FROM,
+    WORKER_QUEUES: raw.WORKER_QUEUES ?? [...WORKER_QUEUE_NAMES],
   };
 }
