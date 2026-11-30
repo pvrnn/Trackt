@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { NewsArticleSummary } from '@trackt/shared';
@@ -5,6 +6,7 @@ import { coverGradient, useTrackedNews } from '@trackt/client';
 import { useFormat } from '../../lib/format';
 import { useLabels } from '../../lib/labels';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /** In-progress titles asked for news: one rate-limited by-media read each. */
 const NEWS_SOURCES = 4;
@@ -54,9 +56,10 @@ export function NewsWidget({ mediaIds }: { mediaIds: readonly string[] }) {
         <span className="flex-1" />
         <Link
           to="/news"
-          className="tap-area font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
+          className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
         >
           {t('home.news.all')}
+          <InlineIcon icon={ArrowRight} />
         </Link>
       </div>
 

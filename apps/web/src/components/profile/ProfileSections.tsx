@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
@@ -18,6 +19,7 @@ import { TimelineSkeleton } from '../history/HistorySkeleton';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { GlassCard } from '../ui/GlassCard';
 import { kindDotClass } from '../ui/KindDot';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * The profile's body sections, shared by the own and the public profile.
@@ -44,9 +46,10 @@ function HistoryLink({
       to="/users/$username/history"
       params={{ username: subject }}
       search={search}
-      className={linkClass}
+      className={clsx(linkClass, 'inline-flex items-center gap-1.5')}
     >
       {children}
+      <InlineIcon icon={ArrowRight} />
     </Link>
   );
 }

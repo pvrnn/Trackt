@@ -1,6 +1,6 @@
 {
   "title": "Amis",
-  "addFriend": "＋ AJOUTER UN AMI",
+  "addFriend": "AJOUTER UN AMI",
   "signInToAdd": "CONNEXION POUR AJOUTER",
   "friendLabel_one": "AMI",
   "friendLabel_other": "AMIS",
@@ -13,13 +13,13 @@
   "accept": "ACCEPTER",
   "decline": "REFUSER",
   "acceptRequest": "ACCEPTER LA DEMANDE",
-  "requestSent": "DEMANDE ENVOYÉE ✕",
-  "pendingCancel": "EN ATTENTE ✕",
-  "friends": "✓ AMIS",
+  "requestSent": "DEMANDE ENVOYÉE",
+  "pendingCancel": "EN ATTENTE",
+  "friends": "AMIS",
   "cancelRequest": "Annuler la demande d’ami à @{{username}}",
   "done": "TERMINÉ",
   "action": {
-    "add": "＋ AJOUTER",
+    "add": "AJOUTER",
     "pending": "EN ATTENTE",
     "respondBelow": "RÉPONDEZ CI-DESSOUS"
   },

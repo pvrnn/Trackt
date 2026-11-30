@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link, useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -202,9 +203,7 @@ export function NavSearch() {
           onSubmit={submit}
           className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition focus-within:border-glass-border-strong lg:flex"
         >
-          <span aria-hidden className="text-dim">
-            ⌕
-          </span>
+          <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
           <input
             ref={inputRef}
             type="search"
@@ -228,7 +227,7 @@ export function NavSearch() {
             aria-autocomplete="list"
             aria-activedescendant={open && highlighted >= 0 ? optionId(highlighted) : undefined}
             autoComplete="off"
-            className="w-full flex-1 bg-transparent text-sm outline-none placeholder:text-dim"
+            className="w-full min-w-0 flex-1 bg-transparent text-sm text-ellipsis outline-none placeholder:text-dim"
           />
           <kbd className="rounded-md border border-glass-border px-1.5 py-0.5 font-label text-[10px] text-faint">
             ⌘K

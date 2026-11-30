@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
@@ -16,6 +17,7 @@ import { useAuthedPage } from '../lib/auth-client';
 import { useFormat } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import { coverGradient, useCreateList, useLists } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 export const Route = createFileRoute('/lists')({
   head: ({ match }) => ({ meta: [{ title: match.context.i18n.t('meta.lists') }] }),
@@ -64,7 +66,10 @@ function ListsPage() {
               <h1 className="font-heading text-[64px] leading-none uppercase">
                 {t('lists.title')}
               </h1>
-              <Button onClick={() => setCreating(true)}>{t('lists.newList')}</Button>
+              <Button onClick={() => setCreating(true)}>
+                <InlineIcon icon={Plus} />
+                {t('lists.newList')}
+              </Button>
             </div>
 
             <div className="flex flex-wrap gap-2.5">

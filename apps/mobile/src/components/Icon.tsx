@@ -31,8 +31,12 @@ export type IconName =
   | 'chevron-left'
   | 'chevron-right'
   | 'caret-down'
+  | 'caret-up'
   | 'arrow-up'
   | 'arrow-down'
+  | 'arrow-left'
+  | 'arrow-right'
+  | 'arrow-up-right'
   | 'star'
   | 'star-filled'
   | 'heart'
@@ -65,8 +69,13 @@ const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
   // mark, and a 1.7 stroke at that size reads as a smudge. Pointing down; the
   // open state turns it over rather than swapping in a second glyph.
   'caret-down': 'M6 9.5h12L12 16.5z',
+  'caret-up': 'M6 14.5h12L12 7.5z',
   'arrow-up': 'M12 19.5V5M6 11l6-6 6 6',
   'arrow-down': 'M12 4.5V19M6 13l6 6 6-6',
+  'arrow-left': 'M19.5 12H5M11 6l-6 6 6 6',
+  'arrow-right': 'M4.5 12H19M13 6l6 6-6 6',
+  // An external link: leaves the app, up and to the right.
+  'arrow-up-right': 'M7 17L17 7M8.5 7H17v8.5',
   star: 'M12 3l2.9 5.87 6.48.94-4.69 4.57 1.11 6.45L12 17.77l-5.8 3.06 1.11-6.45L2.62 9.81l6.48-.94z',
   'star-filled':
     'M12 3l2.9 5.87 6.48.94-4.69 4.57 1.11 6.45L12 17.77l-5.8 3.06 1.11-6.45L2.62 9.81l6.48-.94z',
@@ -77,7 +86,7 @@ const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
 };
 
 /** The glyphs drawn solid rather than stroked. */
-const FILLED = new Set<IconName>(['star-filled', 'heart-filled', 'caret-down']);
+const FILLED = new Set<IconName>(['star-filled', 'heart-filled', 'caret-down', 'caret-up']);
 
 export function Icon({ name, color, size = 20 }: { name: IconName; color: string; size?: number }) {
   return (

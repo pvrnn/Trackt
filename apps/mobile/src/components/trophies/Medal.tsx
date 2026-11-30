@@ -15,6 +15,7 @@ import { KIND_COLORS } from '../KindDot';
 import { font } from '../../theme/typography';
 import { useTrophyCopy } from './copy';
 import { TierChip } from './TierChip';
+import { Icon } from '../Icon';
 
 const D = 168;
 const THICKNESS = 16;
@@ -187,7 +188,11 @@ export function Medal({ trophy, owner }: { trophy: TrophyEntry; owner: string })
           </Animated.View>
         </View>
       </GestureDetector>
-      <Text style={styles.hint}>{t('trophies.medal.drag')}</Text>
+      <View style={styles.hintRow}>
+        <Icon name="arrow-left" color={color.dim} size={12} />
+        <Text style={styles.hint}>{t('trophies.medal.drag')}</Text>
+        <Icon name="arrow-right" color={color.dim} size={12} />
+      </View>
     </View>
   );
 }
@@ -246,8 +251,8 @@ const styles = StyleSheet.create({
   back: { alignItems: 'center', justifyContent: 'center', gap: 6 },
   backSmall: { fontFamily: font.label, fontSize: 8, letterSpacing: 0.96, color: color.dim },
   backName: { fontFamily: font.display, fontSize: 15, letterSpacing: 0.9, color: '#cfc9d8' },
+  hintRow: { marginTop: -18, flexDirection: 'row', alignItems: 'center', gap: 6 },
   hint: {
-    marginTop: -18,
     fontFamily: font.label,
     fontSize: 10,
     letterSpacing: 1,

@@ -140,7 +140,7 @@
     "profile": "Profil",
     "signOut": "Se déconnecter",
     "comingSoon": "Bientôt disponible",
-    "searchPlaceholder": "Rechercher un titre ou une personne…",
+    "searchPlaceholder": "Titres ou personnes…",
     "searchAria": "rechercher des titres et des personnes",
     "searchResults": "résultats de recherche",
     "searchUnavailable": "La recherche est indisponible pour le moment.",
@@ -229,7 +229,7 @@
       "body": "Un seul journal pour tout ce que vous regardez, lisez et jouez. Validez un épisode ou un chapitre en deux gestes, voyez ce qui plaît à vos amis et recevez des actus uniquement sur ce que vous suivez.",
       "start": "COMMENCER · GRATUIT",
       "github": "VOIR SUR GITHUB",
-      "proof": "OPEN SOURCE · EXPORT COMPLET À TOUT MOMENT · <import>IMPORT DEPUIS 5 APPS</import>",
+      "proof": "OPEN SOURCE · EXPORT COMPLET À TOUT MOMENT · <import>IMPORT DEPUIS 6 APPS</import>",
       "checkedIn": "Validé",
       "finished": "{{user}} l’a terminé"
     },

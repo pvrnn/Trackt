@@ -1,3 +1,4 @@
+import { Check, Plus, X } from 'lucide-react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ import {
   useRemoveFriend,
   useSendFriendRequest,
 } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 /**
  * Everyone's profile, the viewer's included (ADR-0006 phase 4). Anonymous-
@@ -155,6 +157,7 @@ function FriendAction({ profile, signedIn }: { profile: PublicProfile; signedIn:
             sendRequest.mutate(profile.user.username, { onError });
           }}
         >
+          <InlineIcon icon={Plus} />
           {t('social.addFriend')}
         </Button>
       )}
@@ -170,6 +173,7 @@ function FriendAction({ profile, signedIn }: { profile: PublicProfile; signedIn:
           }}
         >
           {t('social.requestSent')}
+          <InlineIcon icon={X} />
         </Button>
       )}
       {profile.friendState === 'incoming' && (
@@ -199,6 +203,7 @@ function FriendAction({ profile, signedIn }: { profile: PublicProfile; signedIn:
       )}
       {profile.friendState === 'friends' && (
         <Button variant="secondary" disabled={busy} onClick={() => setConfirmingUnfriend(true)}>
+          <InlineIcon icon={Check} />
           {t('social.friends')}
         </Button>
       )}

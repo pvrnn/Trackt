@@ -13,9 +13,9 @@
   "accept": "ACCEPT",
   "decline": "DECLINE",
   "acceptRequest": "ACCEPT REQUEST",
-  "requestSent": "REQUEST SENT ✕",
-  "pendingCancel": "PENDING ✕",
-  "friends": "✓ FRIENDS",
+  "requestSent": "REQUEST SENT",
+  "pendingCancel": "PENDING",
+  "friends": "FRIENDS",
   "cancelRequest": "Cancel friend request to @{{username}}",
   "done": "DONE",
   "action": {

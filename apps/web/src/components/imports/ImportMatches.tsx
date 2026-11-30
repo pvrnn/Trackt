@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Check, Minus, Search } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -20,6 +21,7 @@ import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { FilterBar, FilterCell } from '../ui/FilterBar';
 import { kindDotClass } from '../ui/KindDot';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /** How long a pick or a skip waits before it is sent, so UNDO can take it back. */
 const UNDO_MS = 5_000;
@@ -136,8 +138,9 @@ export function ImportMatches() {
     <main className="mx-auto flex max-w-[880px] flex-col gap-[22px] px-4 pt-12 pb-24 sm:px-6">
       <Link
         to="/profile"
-        className="self-start font-label text-[11px] font-bold tracking-[0.08em] text-muted hover:text-pink"
+        className="inline-flex items-center gap-1.5 self-start font-label text-[11px] font-bold tracking-[0.08em] text-muted hover:text-pink"
       >
+        <InlineIcon icon={ArrowLeft} />
         {t('profile.import.matches.back')}
       </Link>
       <header className="flex flex-col gap-3">
@@ -252,9 +255,10 @@ function Settled() {
       <div className="text-[15px] text-muted">{t('profile.import.matches.settledCopy')}</div>
       <Link
         to="/history"
-        className="mt-2.5 font-label text-xs font-bold tracking-[0.08em] text-[#e58cc4] hover:text-fg"
+        className="mt-2.5 inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-[0.08em] text-[#e58cc4] hover:text-fg"
       >
         {t('profile.import.matches.openHistory')}
+        <InlineIcon icon={ArrowRight} />
       </Link>
     </div>
   );
@@ -282,11 +286,15 @@ function DoneRow({
       <span
         aria-hidden
         className={clsx(
-          'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[#14101a]',
+          'inline-flex size-6 shrink-0 items-center justify-center rounded-full text-[#14101a]',
           skipped ? 'bg-dim' : 'bg-kind-game',
         )}
       >
-        {skipped ? '–' : '✓'}
+        {skipped ? (
+          <Minus className="size-3.5" strokeWidth={3} />
+        ) : (
+          <Check className="size-3.5" strokeWidth={3} />
+        )}
       </span>
       {state.answer.action === 'pick' && (
         <span className="text-[15px] font-semibold">{state.answer.title}</span>
@@ -501,8 +509,9 @@ function CandidateTile({
         }
       >
         {candidate.inLog && (
-          <span className="absolute inset-x-1.5 top-1.5 flex justify-center rounded-md bg-[#14101a] px-1.5 py-1 font-label text-[8px] font-bold tracking-[0.1em] whitespace-nowrap text-[#6fdcb2] shadow-[inset_0_0_0_1px_rgb(63_191_143/0.6)]">
-            ✓ {t('profile.import.matches.inLog')}
+          <span className="absolute inset-x-1.5 top-1.5 flex items-center justify-center gap-1 rounded-md bg-[#14101a] px-1.5 py-1 font-label text-[8px] font-bold tracking-[0.1em] whitespace-nowrap text-[#6fdcb2] shadow-[inset_0_0_0_1px_rgb(63_191_143/0.6)]">
+            <InlineIcon icon={Check} strokeWidth={3} />
+            {t('profile.import.matches.inLog')}
           </span>
         )}
       </span>
@@ -555,9 +564,7 @@ function CatalogSearch({
   return (
     <div className="flex flex-col gap-2">
       <label className="flex h-[46px] items-center gap-2.5 rounded-xl bg-white/6 px-3.5 shadow-[inset_0_0_0_1px_var(--color-pink),0_0_0_4px_rgb(217_107_176/0.14)]">
-        <span aria-hidden className="text-[17px] text-dim">
-          ⌕
-        </span>
+        <Search aria-hidden className="size-[18px] shrink-0 text-dim" strokeWidth={2.2} />
         <input
           autoFocus
           value={query}

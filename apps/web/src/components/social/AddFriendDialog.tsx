@@ -1,3 +1,4 @@
+import { Check, Plus, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FriendState } from '@trackt/shared';
@@ -15,6 +16,22 @@ import { GlassCard } from '../ui/GlassCard';
 import { Input } from '../ui/Input';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { CardRowSkeletons } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
+
+/** Search-result action icon per viewer-relative `friendState`. */
+const ACTION_ICON: Partial<Record<FriendState, LucideIcon>> = { none: Plus, friends: Check };
+
+function ActionLabel({ state }: { state: FriendState }) {
+  const { t } = useTranslation();
+  if (state === 'self') return null;
+  const icon = ACTION_ICON[state];
+  return (
+    <>
+      {icon && <InlineIcon icon={icon} />}
+      {t(ACTION_KEY[state])}
+    </>
+  );
+}
 
 /** Search-result action label per viewer-relative `friendState`. */
 const ACTION_KEY = {
@@ -188,6 +205,7 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
                       }}
                     >
                       {t('social.pendingCancel')}
+                      <InlineIcon icon={X} />
                     </Button>
                   ) : (
                     <Button
@@ -196,7 +214,7 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
                       aria-busy={isSending(result.username)}
                       onClick={() => send(result.username)}
                     >
-                      {result.friendState === 'self' ? '' : t(ACTION_KEY[result.friendState])}
+                      <ActionLabel state={result.friendState} />
                     </Button>
                   )}
                 </GlassCard>

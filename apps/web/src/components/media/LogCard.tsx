@@ -1,7 +1,9 @@
+import { Plus, type LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../../lib/format';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /** 0–10 in half steps — exactly what `RatingScoreSchema` admits. */
 const STEP = 0.5;
@@ -95,6 +97,7 @@ export function LogCard({
           value={datesLabel ?? t('media.logCard.noDates')}
           muted={datesLabel === null}
           action={datesLabel === null ? t('media.logCard.add') : t('media.logCard.edit')}
+          actionIcon={datesLabel === null ? Plus : undefined}
           actionLabel={t('media.dates.edit')}
           onClick={onEditDates}
         />
@@ -106,6 +109,7 @@ export function LogCard({
           value={t('media.logCard.listsValue')}
           muted
           action={t('media.logCard.add')}
+          actionIcon={Plus}
           actionLabel={t('media.addToList.title')}
           onClick={onAddToList}
         />
@@ -192,6 +196,7 @@ function LogRow({
   value,
   muted,
   action,
+  actionIcon,
   actionLabel,
   onClick,
 }: {
@@ -199,6 +204,7 @@ function LogRow({
   value: string;
   muted: boolean;
   action: string;
+  actionIcon?: LucideIcon;
   /** What the action does, for a screen reader that hears only "EDIT". */
   actionLabel: string;
   onClick: () => void;
@@ -220,8 +226,9 @@ function LogRow({
         type="button"
         onClick={onClick}
         aria-label={actionLabel}
-        className="tap-area cursor-pointer px-0.5 py-2 font-label text-[11px] font-bold tracking-btn text-pink transition hover:brightness-125"
+        className="tap-area inline-flex cursor-pointer items-center gap-1 px-0.5 py-2 font-label text-[11px] font-bold tracking-btn text-pink transition hover:brightness-125"
       >
+        {actionIcon && <InlineIcon icon={actionIcon} strokeWidth={2.8} />}
         {action}
       </button>
     </div>

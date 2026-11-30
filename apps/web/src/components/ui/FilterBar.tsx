@@ -79,7 +79,7 @@ export function KindStrip({ value, onChange, counts, total: totalProp }: KindStr
     })),
   ];
   return (
-    <div role="group" aria-label={t('filters.kind')} className="fcell flex-[1_1_auto] pr-3.5">
+    <div role="group" aria-label={t('filters.kind')} className="fcell fcell-kind pr-3.5">
       <span aria-hidden className="fcell-label">
         {t('filters.kindLabel')}
       </span>

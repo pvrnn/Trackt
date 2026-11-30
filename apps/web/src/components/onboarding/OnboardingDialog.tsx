@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight, Check, Plus, Search, X } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -18,6 +19,7 @@ import { Avatar } from '../ui/Avatar';
 import { BrandTile, type Brand } from '../ui/BrandLogo';
 import { kindDotClass } from '../ui/KindDot';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
 
 type FileSourceId = 'tvtime' | 'netflix';
 type ProfileSourceId = 'letterboxd' | 'mal' | 'anilist' | 'steam';
@@ -176,9 +178,9 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
               <Dialog.Close
                 aria-label={t('onboarding.close')}
                 title={t('onboarding.closeHint')}
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/6 text-[13px] leading-none text-[#cfc9d8] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition hover:bg-white/12 hover:text-fg"
+                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/6 text-[#cfc9d8] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition hover:bg-white/12 hover:text-fg"
               >
-                ✕
+                <X aria-hidden className="size-4" strokeWidth={2.4} />
               </Dialog.Close>
             </div>
             <ol className="flex gap-2 px-5 pt-3 sm:px-8">
@@ -317,7 +319,7 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
             <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.09)] sm:px-8">
               {idx > 0 && (
                 <FooterButton onClick={() => go(STEPS[idx - 1]!)}>
-                  <span aria-hidden>←</span>
+                  <InlineIcon icon={ArrowLeft} />
                   {t('onboarding.back')}
                 </FooterButton>
               )}
@@ -345,7 +347,7 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                     )}
                   >
                     <span>{nextLabel}</span>
-                    <span aria-hidden>→</span>
+                    <InlineIcon icon={ArrowRight} />
                   </button>
                 </>
               ) : (
@@ -363,7 +365,7 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                     className="flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-prism px-6.5 text-[13px] font-bold tracking-[0.06em] text-on-prism transition hover:brightness-112"
                   >
                     <span>{t('onboarding.done.home')}</span>
-                    <span aria-hidden>→</span>
+                    <InlineIcon icon={ArrowRight} />
                   </button>
                 </>
               )}
@@ -517,7 +519,7 @@ function SourceRow({
 
         {done ? (
           <span className="flex h-10.5 shrink-0 items-center justify-center gap-1.5 rounded-full bg-pink/16 px-4 text-xs font-bold tracking-[0.06em] whitespace-nowrap text-[#e58cc4] shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)] sm:w-40">
-            <span aria-hidden>✓</span>
+            <InlineIcon icon={Check} />
             {t('onboarding.import.connected')}
           </span>
         ) : source.how === 'file' ? (
@@ -592,9 +594,9 @@ function SourceRow({
             type="button"
             onClick={() => onDraft(undefined)}
             aria-label={t('common.cancel')}
-            className="flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-xs text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition hover:text-fg"
+            className="flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition hover:text-fg"
           >
-            ✕
+            <X aria-hidden className="size-4" strokeWidth={2.4} />
           </button>
         </form>
       )}
@@ -643,9 +645,7 @@ function FriendsStep({
   return (
     <div className="flex flex-col gap-3.5">
       <label className="flex items-center rounded-xl bg-white/6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition focus-within:shadow-[inset_0_0_0_1px_var(--color-pink),0_0_0_4px_rgb(217_107_176/0.16)]">
-        <span aria-hidden className="pl-4 text-base text-dim">
-          ⌕
-        </span>
+        <Search aria-hidden className="ml-4 size-4 shrink-0 text-dim" strokeWidth={2.2} />
         <input
           value={query}
           onChange={(event) => onQuery(event.target.value)}
@@ -752,11 +752,13 @@ function PersonRow({
         </div>
       </div>
       {requested ? (
-        <span className="flex h-10 shrink-0 items-center px-4 text-xs font-bold tracking-[0.06em] text-[#e58cc4]">
+        <span className="flex h-10 shrink-0 items-center gap-1.5 px-4 text-xs font-bold tracking-[0.06em] text-[#e58cc4]">
+          <InlineIcon icon={Check} />
           {t('onboarding.friends.requested')}
         </span>
       ) : settled ? (
-        <span className="flex h-10 shrink-0 items-center px-4 font-label text-[11px] font-bold tracking-[0.08em] text-dim">
+        <span className="flex h-10 shrink-0 items-center gap-1.5 px-4 font-label text-[11px] font-bold tracking-[0.08em] text-dim">
+          {person.friendState === 'friends' && <InlineIcon icon={Check} />}
           {t(STATE_KEY[person.friendState as keyof typeof STATE_KEY])}
         </span>
       ) : (
@@ -765,12 +767,13 @@ function PersonRow({
           onClick={onToggle}
           aria-pressed={picked}
           className={clsx(
-            'flex h-10 min-w-[124px] shrink-0 cursor-pointer items-center justify-center rounded-full px-4 text-xs font-bold tracking-[0.06em] whitespace-nowrap transition hover:brightness-90',
+            'flex h-10 min-w-[124px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-xs font-bold tracking-[0.06em] whitespace-nowrap transition hover:brightness-90',
             picked
               ? 'bg-pink/16 text-[#e58cc4] shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)]'
               : 'bg-fg text-on-prism',
           )}
         >
+          <InlineIcon icon={picked ? Check : Plus} />
           {picked ? t('onboarding.friends.picked') : t('onboarding.friends.add')}
         </button>
       )}

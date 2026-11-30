@@ -28,7 +28,7 @@
   },
   "serial": "N° {{serial}} SUR {{holders}}",
   "medal": {
-    "drag": "← FAITES-LA TOURNER →",
+    "drag": "FAITES-LA TOURNER",
     "aria": "Médaille {{name}}. Faites glisser pour la tourner.",
     "there": "{{pct}} % FAIT",
     "kinds": "{{count}} / 6 TYPES",
@@ -72,7 +72,7 @@
   },
   "leaderboard": {
     "title": "Classement",
-    "open": "CLASSEMENT →",
+    "open": "CLASSEMENT",
     "board": "Classement",
     "global": "MONDIAL",
     "friends": "AMIS",
@@ -89,7 +89,7 @@
     "empty": "Personne n’a encore marqué de points sur cette période."
   },
   "card": {
-    "all": "LES {{count}} →",
+    "all": "LES {{count}}",
     "open": "Ouvrir les trophées",
     "empty": "Aucun trophée pour l’instant. Le premier est à un titre près."
   },

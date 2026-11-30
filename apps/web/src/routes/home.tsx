@@ -1,3 +1,4 @@
+import { ArrowRight, Search } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
@@ -21,6 +22,7 @@ import {
   invalidateTracking,
   trackingApi,
 } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 export const Route = createFileRoute('/home')({
   head: ({ match }) => ({ meta: [{ title: match.context.i18n.t('meta.home') }] }),
@@ -121,6 +123,7 @@ function HomePage() {
               </h1>
               <p className="max-w-[560px] text-[15px] text-muted">{t('home.empty.body')}</p>
               <Link to="/search" className={buttonClassName()}>
+                <InlineIcon icon={Search} />
                 {t('home.empty.cta')}
               </Link>
             </section>
@@ -142,11 +145,12 @@ function HomePage() {
                       to="/users/$username/history"
                       params={{ username: navUser.username }}
                       search={{ year: 'all', status: 'in_progress' }}
-                      className="tap-area font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
+                      className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
                     >
                       {summary.inProgress.length >= IN_PROGRESS_LIMIT
                         ? t('home.upNext.allInProgressMore')
                         : t('home.upNext.allInProgress', { count: summary.inProgress.length })}
+                      <InlineIcon icon={ArrowRight} />
                     </Link>
                   )}
                 </div>
@@ -188,9 +192,10 @@ function HomePage() {
                     <Link
                       to="/users/$username/history"
                       params={{ username: navUser.username }}
-                      className="tap-area font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
+                      className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
                     >
                       {t('home.activity.all')}
+                      <InlineIcon icon={ArrowRight} />
                     </Link>
                   </div>
                   {summary.activity.length > 0 ? (

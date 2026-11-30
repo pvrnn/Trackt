@@ -1,3 +1,4 @@
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -10,6 +11,7 @@ import {
 } from '@trackt/shared';
 import { useFormat } from '../../lib/format';
 import { Avatar } from '../ui/Avatar';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * Identity block + stat strip, shared by the own and the public profile
@@ -81,8 +83,9 @@ export function ProfileHeader({
             <span>{t('profile.header.joined', { date: joinedAt })}</span>
             {friendsMeta}
             {stats.dayStreak > 0 && (
-              <span className="text-pink">
-                ● {t('profile.header.streak', { count: stats.dayStreak })}
+              <span className="inline-flex items-center gap-1.5 text-pink">
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                {t('profile.header.streak', { count: stats.dayStreak })}
               </span>
             )}
             {SOCIAL_PLATFORM_KEYS.filter((key) => user.socialLinks[key]).map((key) => (
@@ -91,9 +94,10 @@ export function ProfileHeader({
                 href={user.socialLinks[key]}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-full border border-glass-border bg-glass px-3 py-1 transition hover:border-pink hover:text-pink"
+                className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition hover:border-pink hover:text-pink"
               >
-                {SOCIAL_PLATFORMS[key].label} ↗
+                {SOCIAL_PLATFORMS[key].label}
+                <InlineIcon icon={ArrowUpRight} />
               </a>
             ))}
           </div>
@@ -162,7 +166,7 @@ function ShareButton({ username }: { username: string }) {
       onClick={() => void share()}
       aria-live="polite"
       className={clsx(
-        'cursor-pointer rounded-full border border-glass-border-strong bg-glass px-5 py-3 text-[13px] font-bold tracking-btn transition hover:border-pink',
+        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-glass-border-strong bg-glass px-5 py-3 text-[13px] font-bold tracking-btn transition hover:border-pink',
         state === 'copied' ? 'text-pink' : state === 'failed' ? 'text-red-400' : 'text-fg',
       )}
     >
@@ -170,7 +174,7 @@ function ShareButton({ username }: { username: string }) {
         ? t('profile.header.shareCopied')
         : state === 'failed'
           ? t('profile.header.shareFailed')
-          : t('profile.header.share')}
+          : [<InlineIcon key="i" icon={ArrowUpRight} />, t('profile.header.share')]}
     </button>
   );
 }

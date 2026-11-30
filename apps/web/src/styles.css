@@ -364,16 +364,43 @@
   .fbar-discover {
     container-type: inline-size;
   }
+  .fcell-kind {
+    flex: 1 1 auto;
+  }
+  .fcell-query {
+    flex: 4 1 320px;
+  }
   .fcell-year {
     flex: 0 1 170px;
   }
   .fcell-more {
     flex: 0 1 250px;
   }
-  @container (max-width: 1130px) {
-    .fcell-year,
-    .fcell-more {
-      flex-grow: 1;
+  /* Too narrow for one row: two even rows, search | kind over year | filters.
+     Wrapping goes by each cell's base size clamped by min/max-width, so the
+     halves are what decide the lines; kind keeps its own width, scrolling if
+     half the bar can't hold it. Phones keep their one-cell rows below. */
+  @media (width >= 40rem) {
+    @container (max-width: 1199px) {
+      .fbar-discover > .fcell-query,
+      .fbar-discover > .fcell-year,
+      .fbar-discover > .fcell-more {
+        flex: 1 1 0;
+        min-width: 50%;
+      }
+      .fbar-discover > .fcell-kind {
+        flex: 0 1 auto;
+        max-width: 50%;
+      }
+      .fbar-discover > .fcell-kind .kstrip {
+        flex: 0 1 auto;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .fbar-discover > .fcell-kind .kchip {
+        flex-shrink: 0;
+      }
     }
   }
   .fopt {

@@ -1,3 +1,4 @@
+import { ArrowRight, ChartNoAxesGantt, LayoutGrid, type LucideIcon } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,7 @@ import {
   useHistory,
   type HistoryGrouping,
 } from '@trackt/client';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * The year view (ADR-0007). Absorbs the ROADMAP's Library page: ALL TIME with
@@ -209,7 +211,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
           aria-label={t('history.view.aria')}
           className="flex rounded-full bg-glass p-1 ring-1 ring-white/12 ring-inset"
         >
-          {VIEWS.map(({ value, glyph }) => (
+          {VIEWS.map(({ value, icon }) => (
             <button
               key={value}
               type="button"
@@ -220,7 +222,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
                 view === value ? 'bg-fg text-on-prism' : 'text-muted hover:text-fg',
               )}
             >
-              <span aria-hidden>{glyph}</span>
+              <InlineIcon icon={icon} />
               {t(`history.view.${value}`)}
             </button>
           ))}
@@ -343,9 +345,9 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
   );
 }
 
-const VIEWS: { value: HistoryViewMode; glyph: string }[] = [
-  { value: 'timeline', glyph: '▬' },
-  { value: 'grid', glyph: '▦' },
+const VIEWS: { value: HistoryViewMode; icon: LucideIcon }[] = [
+  { value: 'timeline', icon: ChartNoAxesGantt },
+  { value: 'grid', icon: LayoutGrid },
 ];
 
 /**
@@ -461,9 +463,10 @@ function EmptyHistory({
       {nothingTracked && !username && (
         <Link
           to="/search"
-          className="tap-area mt-2 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
+          className="tap-area mt-2 inline-flex items-center gap-1.5 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
         >
           {t('history.empty.browse')}
+          <InlineIcon icon={ArrowRight} />
         </Link>
       )}
     </div>

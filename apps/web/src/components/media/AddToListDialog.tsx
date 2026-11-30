@@ -1,3 +1,4 @@
+import { Check, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../ui/Button';
@@ -6,6 +7,7 @@ import { Input } from '../ui/Input';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { CardRowSkeletons, SkeletonRegion } from '../ui/Skeleton';
 import { listsApi, useCreateList, useLists, useListsInvalidator } from '@trackt/client';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * Add or remove a title across the viewer's lists (PRD §3.4). `containsMedia`
@@ -104,8 +106,8 @@ export function AddToListDialog({
                     {pending === entry.id
                       ? '…'
                       : contains
-                        ? t('media.addToList.added')
-                        : t('media.addToList.add')}
+                        ? [<InlineIcon key="i" icon={Check} />, t('media.addToList.added')]
+                        : [<InlineIcon key="i" icon={Plus} />, t('media.addToList.add')]}
                   </Button>
                 </GlassCard>
               );

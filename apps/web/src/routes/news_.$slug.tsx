@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { HTTPError } from 'ky';
@@ -12,6 +13,7 @@ import { useOptionalSession } from '../lib/auth-client';
 import { useFormat } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import { coverGradient, useNewsArticle } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 /**
  * `news_.` opts this route out of nesting under `/news`: the feed is a
@@ -43,8 +45,9 @@ function ArticlePage() {
         <main className="mx-auto flex max-w-[760px] flex-col gap-6 px-4 pt-10 pb-20 sm:px-10">
           <Link
             to="/news"
-            className="font-label text-xs font-semibold tracking-label text-dim hover:text-pink"
+            className="inline-flex items-center gap-1.5 font-label text-xs font-semibold tracking-label text-dim hover:text-pink"
           >
+            <InlineIcon icon={ArrowLeft} />
             {t('news.article.back')}
           </Link>
 
@@ -182,9 +185,10 @@ function Missing() {
       <p className="max-w-[420px] text-sm text-muted">{t('news.article.missingBody')}</p>
       <Link
         to="/news"
-        className="tap-area mt-2 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
+        className="tap-area mt-2 inline-flex items-center gap-1.5 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
       >
         {t('news.article.backToNews')}
+        <InlineIcon icon={ArrowRight} />
       </Link>
     </div>
   );

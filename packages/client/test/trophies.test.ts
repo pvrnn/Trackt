@@ -92,8 +92,8 @@ describe('trophy materials', () => {
 
 describe('leaderboard formatting', () => {
   it('formats deltas and hides them on the all-time board', () => {
-    expect(formatDelta(2)).toEqual({ text: '▲ 2', tone: 'up' });
-    expect(formatDelta(-1)).toEqual({ text: '▼ 1', tone: 'down' });
+    expect(formatDelta(2)).toEqual({ text: '2', tone: 'up' });
+    expect(formatDelta(-1)).toEqual({ text: '1', tone: 'down' });
     expect(formatDelta(0)).toEqual({ text: '—', tone: 'flat' });
     expect(formatDelta(null)).toBeNull();
   });

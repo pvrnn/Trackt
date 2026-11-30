@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowLeft, ArrowUpRight, Check, Flag, Heart, Plus, Star } from 'lucide-react';
 import {
   LOG_STATUSES,
   type LogDates,
@@ -21,6 +22,7 @@ import { PartBlockRow, PartRow } from '../components/media/PartRows';
 import { ProgressCard } from '../components/media/ProgressCard';
 import { MediaNews } from '../components/news/MediaNews';
 import { Button } from '../components/ui/Button';
+import { InlineIcon } from '../components/ui/InlineIcon';
 import { KindDot } from '../components/ui/KindDot';
 import { Select, type SelectItem } from '../components/ui/Select';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
@@ -206,7 +208,15 @@ function MediaPage() {
 
   /** The '' option clears the log; its label doubles as the resting pill text. */
   const logItems: SelectItem[] = [
-    { value: '', label: t('media.log') },
+    {
+      value: '',
+      label: (
+        <span className="inline-flex items-center gap-1.5">
+          <InlineIcon icon={Plus} />
+          {t('media.log')}
+        </span>
+      ),
+    },
     ...LOG_STATUSES.map((status) => ({ value: status, label: labels.status(status) })),
   ];
 
@@ -268,7 +278,11 @@ function MediaPage() {
           <p className="max-w-[540px] text-[15px] text-muted">{t('media.loadFailed.body')}</p>
           <div className="mt-2 flex items-center gap-5">
             <Button onClick={() => refetch()}>{t('media.retry')}</Button>
-            <Link to="/search" className="text-sm font-bold text-pink">
+            <Link
+              to="/search"
+              className="inline-flex items-center gap-1.5 text-sm font-bold text-pink"
+            >
+              <InlineIcon icon={ArrowLeft} />
               {t('media.backToDiscover')}
             </Link>
           </div>
@@ -285,7 +299,11 @@ function MediaPage() {
             {t('media.notFound.title')}
           </h1>
           <p className="text-[15px] text-muted">{t('media.notFound.body', { slug })}</p>
-          <Link to="/search" className="text-sm font-bold text-pink">
+          <Link
+            to="/search"
+            className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-pink"
+          >
+            <InlineIcon icon={ArrowLeft} />
             {t('media.backToDiscover')}
           </Link>
         </main>
@@ -544,9 +562,15 @@ function MediaPage() {
                     : 'bg-prism text-on-prism hover:brightness-110',
                 )}
               >
-                <span aria-hidden className="text-[15px] leading-none">
-                  {primary.done ? '★' : '✓'}
-                </span>
+                {primary.done ? (
+                  <Star
+                    aria-hidden
+                    className="size-4 shrink-0 -translate-y-px fill-current"
+                    strokeWidth={2.4}
+                  />
+                ) : (
+                  <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />
+                )}
                 <span className="font-label text-[13px] font-bold tracking-label whitespace-nowrap">
                   {primary.label}
                 </span>
@@ -586,9 +610,11 @@ function MediaPage() {
                     : 'text-[#cfc9d8] inset-ring-white/18',
                 )}
               >
-                <span aria-hidden className="text-[15px] leading-none">
-                  {viewer.favorited ? '♥' : '♡'}
-                </span>
+                <Heart
+                  aria-hidden
+                  className={clsx('size-4 shrink-0', viewer.favorited && 'fill-current')}
+                  strokeWidth={2.4}
+                />
                 <span className="font-label text-xs font-bold tracking-[0.08em]">
                   {viewer.favorited ? t('media.favourited') : t('media.favourite')}
                 </span>
@@ -649,9 +675,10 @@ function MediaPage() {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-label text-[11px] font-bold tracking-[0.08em] text-pink transition hover:brightness-125"
+                    className="inline-flex items-center gap-1 font-label text-[11px] font-bold tracking-[0.08em] text-pink transition hover:brightness-125"
                   >
-                    {provider.toUpperCase()} ↗
+                    {provider.toUpperCase()}
+                    <InlineIcon icon={ArrowUpRight} strokeWidth={2.6} />
                   </a>
                 ) : (
                   <span
@@ -671,9 +698,9 @@ function MediaPage() {
           <button
             type="button"
             onClick={() => setReportingIssue(true)}
-            className="tap-area cursor-pointer px-0.5 py-1.5 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition-colors hover:text-pink"
+            className="tap-area inline-flex cursor-pointer items-center gap-1.5 px-0.5 py-1.5 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition-colors hover:text-pink"
           >
-            <span aria-hidden>⚑ </span>
+            <InlineIcon icon={Flag} />
             {t('media.reportIssue')}
           </button>
         </div>

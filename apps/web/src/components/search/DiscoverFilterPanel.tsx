@@ -1,3 +1,4 @@
+import { Check, Search, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useEffect, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -205,9 +206,7 @@ function GenreSection({
         </span>
       </div>
       <label className="fsearch">
-        <span aria-hidden className="text-base leading-none text-dim">
-          ⌕
-        </span>
+        <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
         <input
           type="search"
           value={text}
@@ -240,9 +239,11 @@ function GenreSection({
                 className="fopt uppercase disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {on && (
-                  <span aria-hidden className="text-pink-ink">
-                    ✓
-                  </span>
+                  <Check
+                    aria-hidden
+                    className="size-3.5 shrink-0 text-pink-ink"
+                    strokeWidth={2.8}
+                  />
                 )}
                 {genre}
               </button>
@@ -303,7 +304,7 @@ export function FilterTokens({
             onClick={token.remove}
             aria-label={t('discover.removeFilter', { label: token.label, value: token.value })}
           >
-            ×
+            <X aria-hidden className="size-3.5" strokeWidth={2.4} />
           </button>
         </span>
       ))}

@@ -60,7 +60,7 @@ export function ProfileIdentity({
             : ''}
           {dayStreak ? (
             <Text style={text.pink}>
-              {' · ● '}
+              {' · • '}
               {t('profile.header.streak', { count: dayStreak })}
             </Text>
           ) : null}

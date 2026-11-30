@@ -29,9 +29,12 @@ import {
   type ViewerState,
 } from '@trackt/shared';
 import { loadRelations } from '../../lib/relations.js';
+import { ShowcaseCache } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
 import { getSessionUser } from '../../lib/session.js';
 import { canViewMedia, visibleMediaSql } from '../../lib/visibility.js';
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -199,6 +202,10 @@ interface ShowcaseShelf {
 
 type ShowcaseQuery = Omit<CatalogShowcaseQuery, 'limit'>;
 
+type CatalogShowcaseCache = ShowcaseCache<
+  NonNullable<Awaited<ReturnType<typeof fetchCatalogShowcase>>>
+>;
+
 /**
  * The catalog's own shelf, materialized like a search page so every card links
  * to a local slug. Null — and the caller falls back to local rows — when no
@@ -209,19 +216,29 @@ async function catalogShowcase(
   db: Db,
   catalogUrl: string | undefined,
   { kind, year, genres, status, offset }: ShowcaseQuery,
-  { timeoutMs, logger }: { timeoutMs: number; logger: FastifyBaseLogger },
+  {
+    timeoutMs,
+    logger,
+    cache,
+  }: { timeoutMs: number; logger: FastifyBaseLogger; cache: CatalogShowcaseCache },
 ): Promise<ShowcaseShelf | null> {
   if (!catalogUrl) return null;
   try {
-    const response = await fetchCatalogShowcase(catalogUrl, {
-      kind,
-      year,
-      genres,
-      status,
-      offset,
-      limit: SHOWCASE_LIMIT + 1,
-      timeoutMs,
-    });
+    // Only the catalog's answer is cached: materializing and the moderation
+    // filter below run per request, so a pulled work leaves the shelf at once.
+    const response = await cache.get(
+      JSON.stringify([catalogUrl, kind, year, genres, status, offset]),
+      () =>
+        fetchCatalogShowcase(catalogUrl, {
+          kind,
+          year,
+          genres,
+          status,
+          offset,
+          limit: SHOWCASE_LIMIT + 1,
+          timeoutMs,
+        }),
+    );
     if (!response) return null;
     if (response.skipped.length > 0) {
       logger.warn(
@@ -322,6 +339,14 @@ async function localShowcase(
 }
 
 export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
+  const showcaseCache: CatalogShowcaseCache = new ShowcaseCache({
+    onRefreshError: (error) =>
+      app.log.warn(
+        { err: error },
+        'central catalog showcase refresh failed, serving the last batch',
+      ),
+  });
+
   /**
    * The landing page's cover band, and the Discover page's shelf when nothing
    * has been typed yet: the central catalog's most-followed works
@@ -358,7 +383,16 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
   app.get(
     '/media/showcase',
     {
-      config: { rateLimit: { max: 60, timeWindow: '1 minute' } },
+      config: {
+        rateLimit: {
+          max: 60,
+          timeWindow: '1 minute',
+          // The co-located SSR render of the landing and auth pages, which would
+          // otherwise spend every visitor's request from one bucket. `request.ip`
+          // is the socket peer (no trustProxy), so a forwarded header cannot claim it.
+          allowList: (request) => LOOPBACK.has(request.ip),
+        },
+      },
       schema: {
         tags: ['catalog'],
         querystring: z.object({
@@ -383,6 +417,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         (await catalogShowcase(db, app.deps.env.CATALOG_URL, request.query, {
           timeoutMs: app.deps.env.CATALOG_SEARCH_TIMEOUT_MS,
           logger: app.log,
+          cache: showcaseCache,
         })) ?? (await localShowcase(db, request.query));
 
       // Anonymous and identical for everyone, so it may sit in a shared cache.

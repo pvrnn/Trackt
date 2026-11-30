@@ -3,7 +3,7 @@
   "empty": {
     "title": "Rien à suivre",
     "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
-    "cta": "⌕ TROUVER UN TITRE DANS DÉCOUVRIR"
+    "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
   },
   "pending": {
     "episodes_one": "{{count}} ÉPISODE",
@@ -19,17 +19,17 @@
   },
   "upNext": {
     "checkIn": "Valider {{part}} de {{title}}",
-    "checkedIn": "✓ Validé · {{part}}",
+    "checkedIn": "Validé · {{part}}",
     "allCaughtUp": "TOUT EST À JOUR",
-    "allInProgress_one": "{{count}} EN COURS →",
-    "allInProgress_other": "LES {{count}} EN COURS →",
-    "allInProgressMore": "TOUT CE QUI EST EN COURS →"
+    "allInProgress_one": "{{count}} EN COURS",
+    "allInProgress_other": "LES {{count}} EN COURS",
+    "allInProgressMore": "TOUT CE QUI EST EN COURS"
   },
   "caughtUp": "Tout est à jour : toute la progression connue est enregistrée.",
   "news": {
     "title": "Actus",
     "caption": "SUR CE QUE VOUS SUIVEZ",
-    "all": "TOUTES LES ACTUS →",
+    "all": "TOUTES LES ACTUS",
     "tracking": "SUIVI",
     "empty": "Pas encore d’actus sur ce que vous suivez. Le fil complet est à un clic."
   },
@@ -37,7 +37,7 @@
     "title": "Activité récente",
     "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
     "empty": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici.",
-    "all": "TOUT L’HISTORIQUE →"
+    "all": "TOUT L’HISTORIQUE"
   },
   "errors": {
     "save": "Impossible d’enregistrer votre progression. Réessayez.",

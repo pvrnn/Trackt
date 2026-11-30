@@ -9,6 +9,8 @@ node packages/db/dist/bin/migrate.js
 : "${PORT:=3000}"
 : "${WEB_PORT:=3001}"
 export WEB_PROXY_UPSTREAM="http://127.0.0.1:${WEB_PORT}"
+# The SSR render fetches from the API in-process, not through the public edge.
+export API_INTERNAL_URL="http://127.0.0.1:${PORT}"
 
 echo "[trackt] starting web SSR on :${WEB_PORT}"
 PORT="$WEB_PORT" HOST=127.0.0.1 node apps/web/server.mjs &

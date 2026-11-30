@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowLeft, ArrowUp, X } from 'lucide-react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
@@ -14,6 +15,7 @@ import { useAuthedPage } from '../lib/auth-client';
 import { useFormat } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import { coverGradient, listsApi, useFlag, useList, useListsInvalidator } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 export const Route = createFileRoute('/lists_/$id')({
   head: ({ match }) => ({ meta: [{ title: match.context.i18n.t('lists.detailTitle') }] }),
@@ -68,7 +70,11 @@ function ListDetailPage() {
         <p className="max-w-[540px] text-[15px] text-muted">{t('lists.detail.loadFailedBody')}</p>
         <div className="mt-2 flex items-center gap-5">
           <Button onClick={() => refetch()}>{t('lists.detail.retry')}</Button>
-          <Link to="/lists" className="text-sm font-bold text-pink">
+          <Link
+            to="/lists"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-pink"
+          >
+            <InlineIcon icon={ArrowLeft} />
             {t('lists.detail.allLists')}
           </Link>
         </div>
@@ -83,7 +89,11 @@ function ListDetailPage() {
           {t('lists.detail.notFoundTitle')}
         </h1>
         <p className="text-[15px] text-muted">{t('lists.detail.notFoundBody')}</p>
-        <Link to="/lists" className="text-sm font-bold text-pink">
+        <Link
+          to="/lists"
+          className="inline-flex items-center gap-1.5 self-start text-sm font-bold text-pink"
+        >
+          <InlineIcon icon={ArrowLeft} />
           {t('lists.detail.allLists')}
         </Link>
       </Shell>
@@ -121,7 +131,11 @@ function ListDetailPage() {
     <Shell user={navUser}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-2">
-          <Link to="/lists" className="font-label text-xs tracking-label text-dim hover:text-pink">
+          <Link
+            to="/lists"
+            className="inline-flex items-center gap-1.5 self-start font-label text-xs tracking-label text-dim hover:text-pink"
+          >
+            <InlineIcon icon={ArrowLeft} />
             {t('lists.detail.allLists')}
           </Link>
           <h1 className="font-heading text-[56px] leading-none uppercase">{list.title}</h1>
@@ -302,14 +316,14 @@ function ListRow({
                     disabled={index === 0}
                     onClick={() => onMove('up')}
                   >
-                    ↑
+                    <ArrowUp aria-hidden className="size-4" strokeWidth={2.4} />
                   </RowButton>
                   <RowButton
                     label={t('lists.detail.moveDown', { title: entry.title })}
                     disabled={index === total - 1}
                     onClick={() => onMove('down')}
                   >
-                    ↓
+                    <ArrowDown aria-hidden className="size-4" strokeWidth={2.4} />
                   </RowButton>
                 </>
               )}
@@ -318,7 +332,7 @@ function ListRow({
                 disabled={busy}
                 onClick={onRemove}
               >
-                ✕
+                <X aria-hidden className="size-4" strokeWidth={2.4} />
               </RowButton>
             </div>
           )}
@@ -338,7 +352,7 @@ function RowButton({
   label: string;
   disabled: boolean;
   onClick: () => void;
-  children: string;
+  children: React.ReactNode;
 }) {
   return (
     <button

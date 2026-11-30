@@ -1,10 +1,11 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import clsx from 'clsx';
+import { Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /**
  * Radix reserves the empty string for its own "nothing selected" state, so an
- * option that genuinely means none (＋ LOG, RATE, UNKNOWN) needs a stand-in.
+ * option that genuinely means none (LOG, RATE, UNKNOWN) needs a stand-in.
  * Call sites keep passing ''; the swap lives at this boundary only.
  */
 const NONE = '__none__';
@@ -116,11 +117,11 @@ export function Select({
         {variant !== 'cell' && (
           <SelectPrimitive.Icon
             className={clsx(
-              'text-[10px]',
+              'flex shrink-0',
               pill ? (selected ? 'text-pink' : 'text-dim') : 'text-dim',
             )}
           >
-            ▾
+            <ChevronDown aria-hidden className="size-3.5" strokeWidth={2.6} />
           </SelectPrimitive.Icon>
         )}
       </SelectPrimitive.Trigger>
@@ -137,8 +138,8 @@ export function Select({
             'min-w-[var(--radix-select-trigger-width)]',
           )}
         >
-          <SelectPrimitive.ScrollUpButton className="flex justify-center py-1 text-[10px] text-dim">
-            ▴
+          <SelectPrimitive.ScrollUpButton className="flex justify-center py-1 text-dim">
+            <ChevronUp aria-hidden className="size-3.5" strokeWidth={2.6} />
           </SelectPrimitive.ScrollUpButton>
           <SelectPrimitive.Viewport className="p-1.5">
             {items.map((item) => (
@@ -153,14 +154,14 @@ export function Select({
                 )}
               >
                 <SelectPrimitive.ItemText>{item.label}</SelectPrimitive.ItemText>
-                <SelectPrimitive.ItemIndicator className="text-[10px]">
-                  ✓
+                <SelectPrimitive.ItemIndicator className="flex shrink-0">
+                  <Check aria-hidden className="size-3.5" strokeWidth={2.8} />
                 </SelectPrimitive.ItemIndicator>
               </SelectPrimitive.Item>
             ))}
           </SelectPrimitive.Viewport>
-          <SelectPrimitive.ScrollDownButton className="flex justify-center py-1 text-[10px] text-dim">
-            ▾
+          <SelectPrimitive.ScrollDownButton className="flex justify-center py-1 text-dim">
+            <ChevronDown aria-hidden className="size-3.5" strokeWidth={2.6} />
           </SelectPrimitive.ScrollDownButton>
         </SelectPrimitive.Content>
       </SelectPrimitive.Portal>

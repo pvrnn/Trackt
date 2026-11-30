@@ -8,7 +8,7 @@
     "loadError": "Impossible de charger ce profil. L’API de l’instance est-elle joignable ?",
     "notFoundTitle": "Aucun utilisateur",
     "notFoundBody": "Personne sur cette instance ne porte le nom @{{username}}.",
-    "backToSearch": "RETOUR À LA RECHERCHE →"
+    "backToSearch": "RETOUR À LA RECHERCHE"
   },
   "header": {
     "memberSince": "@{{username}} · membre depuis {{date}}",
@@ -25,7 +25,7 @@
   },
   "favourites": {
     "title": "Favoris",
-    "emptyOwn": "Rien dans vos favoris pour l’instant. Appuyez sur ♡ FAVORI sur la page d’un titre et il apparaîtra ici, classé par étagère.",
+    "emptyOwn": "Rien dans vos favoris pour l’instant. Appuyez sur FAVORI sur la page d’un titre et il apparaîtra ici, classé par étagère.",
     "emptyOther": "{{name}} n’a encore rien ajouté à ses favoris.",
     "findMore": "Trouver d’autres titres à mettre en favori",
     "movie": "Films favoris",

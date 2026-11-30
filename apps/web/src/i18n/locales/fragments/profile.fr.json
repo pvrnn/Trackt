@@ -8,13 +8,13 @@
     "loadError": "Impossible de charger ce profil. L’API de l’instance est-elle joignable ?",
     "notFoundTitle": "Aucun utilisateur",
     "notFoundBody": "Personne sur cette instance ne porte le nom @{{username}}.",
-    "backToSearch": "RETOUR À LA RECHERCHE →"
+    "backToSearch": "RETOUR À LA RECHERCHE"
   },
   "header": {
     "joined": "INSCRIT·E EN {{date}}",
     "streak_one": "SÉRIE DE {{count}} JOUR",
     "streak_other": "SÉRIE DE {{count}} JOURS",
-    "share": "↗ PARTAGER",
+    "share": "PARTAGER",
     "shareCopied": "LIEN COPIÉ",
     "shareFailed": "ÉCHEC DE LA COPIE"
   },
@@ -27,7 +27,7 @@
   },
   "favourites": {
     "title": "Favoris",
-    "emptyOwn": "Rien dans vos favoris pour l’instant. Appuyez sur ♡ FAVORI sur la page d’un titre et il apparaîtra ici, classé par étagère.",
+    "emptyOwn": "Rien dans vos favoris pour l’instant. Appuyez sur FAVORI sur la page d’un titre et il apparaîtra ici, classé par étagère.",
     "emptyOther": "{{name}} n’a encore rien ajouté à ses favoris.",
     "findMore": "Trouver d’autres titres à mettre en favori",
     "total_one": "{{count}} FAVORI",
@@ -35,12 +35,12 @@
     "topPicks": "COUPS DE CŒUR",
     "topOf": "TOP {{kind}}",
     "rank": "N° {{rank}}",
-    "seeAll": "TOUT VOIR ({{count}}) →",
+    "seeAll": "TOUT VOIR ({{count}})",
     "showFewer": "VOIR MOINS"
   },
   "recent": {
     "title": "Récents",
-    "fullHistory": "TOUT L’HISTORIQUE →",
+    "fullHistory": "TOUT L’HISTORIQUE",
     "emptyOwn": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici.",
     "emptyPublic": "Aucun suivi public pour l’instant.",
     "rated": "Noté",
@@ -50,7 +50,7 @@
     "title": "En ce moment",
     "count_one": "{{shown}} SUR {{count}} EN COURS",
     "count_other": "{{shown}} SUR {{count}} EN COURS",
-    "all": "TOUT CE QUI EST EN COURS →",
+    "all": "TOUT CE QUI EST EN COURS",
     "episode_one": "{{count}} épisode vu",
     "episode_other": "{{count}} épisodes vus",
     "chapter_one": "{{count}} chapitre lu",
@@ -73,7 +73,7 @@
     "emptyOther": "{{name}} n’a encore rien suivi."
   },
   "friends": {
-    "all": "LES {{count}} →",
+    "all": "LES {{count}}",
     "showFewer": "VOIR MOINS",
     "requests_one": "{{count}} DEMANDE EN ATTENTE",
     "requests_other": "{{count}} DEMANDES EN ATTENTE"
@@ -115,6 +115,7 @@
       "loading": "Vérification de ce que cette instance peut importer…",
       "empty": "Cette instance ne propose aucun import. Son opérateur peut en activer un dans l’environnement de l’API.",
       "error": "Impossible de lire les importateurs de cette instance.",
+      "unavailable": "Indisponible sur cette instance",
       "unknown": "ce service"
     },
     "choose": {
@@ -211,7 +212,7 @@
       "poll": "Impossible de lire la progression de l’import."
     },
     "matches": {
-      "back": "← PROFIL",
+      "back": "PROFIL",
       "title": "À trancher",
       "scope_one": "{{count}} TITRE DEPUIS {{source}}",
       "scope_other": "{{count}} TITRES DEPUIS {{source}}",
@@ -239,7 +240,7 @@
       "noResult": "Rien dans le catalogue pour « {{query}} ».",
       "settled": "Tout est réglé",
       "settledCopy": "Chaque titre de vos imports a trouvé sa place.",
-      "openHistory": "OUVRIR L’HISTORIQUE →",
+      "openHistory": "OUVRIR L’HISTORIQUE",
       "filterSource": "SOURCE",
       "filterKind": "TYPE",
       "allSources": "Toutes les sources",
@@ -255,10 +256,10 @@
       "sources_one": "{{count}} SOURCE",
       "sources_other": "{{count}} SOURCES",
       "import": "IMPORTER",
-      "importMore": "＋ IMPORTER UNE AUTRE SOURCE",
+      "importMore": "IMPORTER UNE AUTRE SOURCE",
       "needs_one": "TITRE À TRANCHER",
       "needs_other": "TITRES À TRANCHER",
-      "resolve": "TRANCHER →",
+      "resolve": "TRANCHER",
       "logged": "{{matched}} SUR {{total}} ENREGISTRÉS",
       "queued": "EN ATTENTE",
       "matching": "RECHERCHE DES TITRES…",
@@ -275,6 +276,6 @@
   "timeline": {
     "title": "Frise",
     "hint": "REMONTEZ LE TEMPS",
-    "open": "OUVRIR DANS L’HISTORIQUE →"
+    "open": "OUVRIR DANS L’HISTORIQUE"
   }
 }

@@ -115,4 +115,17 @@ describe('api app', () => {
     expect(doc.info.title).toBe('Trackt API');
     expect(doc.paths['/api/v1/search']).toBeDefined();
   });
+
+  it('rate-limits the showcase per client, but never the loopback SSR render', async () => {
+    const limited = await buildApp({ env });
+    try {
+      const hit = (remoteAddress: string) =>
+        limited.inject({ method: 'GET', url: '/api/v1/media/showcase', remoteAddress });
+      for (let i = 0; i < 60; i++) await hit('203.0.113.7');
+      expect((await hit('203.0.113.7')).statusCode).toBe(429);
+      for (let i = 0; i < 61; i++) expect((await hit('127.0.0.1')).statusCode).not.toBe(429);
+    } finally {
+      await limited.close();
+    }
+  });
 });

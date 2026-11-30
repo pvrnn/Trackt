@@ -1,3 +1,4 @@
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import clsx from 'clsx';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
@@ -177,9 +178,7 @@ export function DateRangePicker({
               start.text ? 'text-fg' : 'text-faint',
             )}
           />
-          <span aria-hidden className="font-label text-xs text-dim">
-            →
-          </span>
+          <ArrowRight aria-hidden className="size-3.5 shrink-0 text-dim" strokeWidth={2.4} />
           <input
             {...end.inputProps}
             {...fieldProps('end')}
@@ -209,9 +208,9 @@ export function DateRangePicker({
               onClick={() => {
                 keepFocus.current = false;
               }}
-              className="-my-2 -mr-1 cursor-pointer rounded-full px-1 py-2 text-[10px] text-dim transition outline-none hover:text-pink focus-visible:text-pink"
+              className="-my-2 -mr-1 flex cursor-pointer rounded-full px-1 py-2 text-dim transition outline-none hover:text-pink focus-visible:text-pink"
             >
-              ▾
+              <ChevronDown aria-hidden className="size-3.5" strokeWidth={2.6} />
             </button>
           </Popover.Trigger>
         </div>

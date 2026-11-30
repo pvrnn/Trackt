@@ -7,6 +7,7 @@ import { Shelf } from '../../../src/components/trophies/Shelf';
 import { TrophySummary } from '../../../src/components/trophies/Summary';
 import { color, space } from '../../../src/theme/tokens';
 import { font, type } from '../../../src/theme/typography';
+import { Icon } from '../../../src/components/Icon';
 
 const RECENT = 4;
 const NEXT = 3;
@@ -28,7 +29,10 @@ export default function TrophiesScreen() {
           }
         />
         <Touchable href="/trophies/leaderboard" style={styles.link}>
-          <Text style={styles.linkText}>{t('trophies.leaderboard.open')}</Text>
+          <View style={styles.linkRow}>
+            <Text style={styles.linkText}>{t('trophies.leaderboard.open')}</Text>
+            <Icon name="arrow-right" color={color.pinkInk} size={13} />
+          </View>
         </Touchable>
       </View>
       <QueryState
@@ -82,6 +86,7 @@ export default function TrophiesScreen() {
 const styles = StyleSheet.create({
   titleRow: { gap: space.xs },
   link: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   linkText: { fontFamily: font.label, fontSize: 11, letterSpacing: 0.88, color: color.pinkInk },
   body: { gap: space.lg },
   section: {

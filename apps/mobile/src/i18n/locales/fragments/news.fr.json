@@ -22,23 +22,23 @@
     "title": "Rien pour l’instant",
     "filtered": "Aucune actu ne correspond à ces filtres. Élargissez les dates ou retirez le type.",
     "unfiltered": "Aucune actu n’a encore été publiée. Les actus apparaîtront ici dès que le catalogue central commencera à en publier.",
-    "browse": "DÉCOUVRIR →"
+    "browse": "DÉCOUVRIR"
   },
   "article": {
-    "back": "← TOUTES LES ACTUS",
+    "back": "TOUTES LES ACTUS",
     "error": "Impossible de charger cet article. Le service d’actus est peut-être momentanément indisponible. Réessayez dans un instant.",
     "sources": "SOURCES",
     "linkedWorks": "DANS CETTE ACTU",
     "missingTitle": "Actu introuvable",
     "missingBody": "Cet article n’existe pas, ou il a été retiré.",
-    "backToNews": "RETOUR AUX ACTUS →",
+    "backToNews": "RETOUR AUX ACTUS",
     "subjects": "À propos",
     "mentioned": "Aussi mentionné"
   },
   "mediaHeading": "Dans l’actualité",
   "widget": {
     "heading": "Dernières actus",
-    "viewAll": "TOUT VOIR →",
+    "viewAll": "TOUT VOIR",
     "error": "Impossible de charger les actus pour le moment.",
     "empty": "Rien à signaler pour l’instant. Revenez bientôt."
   },

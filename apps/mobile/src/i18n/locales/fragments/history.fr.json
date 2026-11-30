@@ -47,7 +47,7 @@
     "windowTitle": "Rien dans {{scope}}",
     "windowBody": "Vous avez un historique, mais pas dans cette période. Choisissez une autre année ci-dessus, ou TOUT LE TEMPS.",
     "clear": "EFFACER TYPE ET STATUT",
-    "browse": "PARCOURIR DÉCOUVRIR →"
+    "browse": "PARCOURIR DÉCOUVRIR"
   },
   "loadError": "L'instance n'a pas répondu.",
   "row": {

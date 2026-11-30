@@ -45,7 +45,7 @@
     "windowTitle": "Rien dans {{scope}}",
     "windowBody": "Vous avez un historique, mais pas dans cette période. Choisissez une autre année ci-dessus, ou TOUT LE TEMPS.",
     "clear": "EFFACER TYPE ET STATUT",
-    "browse": "PARCOURIR DÉCOUVRIR →"
+    "browse": "PARCOURIR DÉCOUVRIR"
   },
   "view": {
     "aria": "Vue",
@@ -64,7 +64,7 @@
     "moveAria": "Se déplacer dans le temps",
     "earlier": "Plus tôt",
     "later": "Plus tard",
-    "toToday": "AUJOURD’HUI →",
+    "toToday": "AUJOURD’HUI",
     "todayMark": "AUJOURD’HUI",
     "region": "Frise. Faites défiler latéralement pour vous déplacer dans le temps.",
     "days_one": "{{count}} JOUR",

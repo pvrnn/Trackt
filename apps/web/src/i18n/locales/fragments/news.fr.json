@@ -9,8 +9,8 @@
   "feedError": "Impossible de charger les actus. L’API de cette instance est-elle joignable ? Réessayez dans un instant.",
   "pager": {
     "label": "Pages",
-    "prev": "← PRÉC.",
-    "next": "SUIV. →",
+    "prev": "PRÉC.",
+    "next": "SUIV.",
     "page": "Page {{page}}"
   },
   "range_one": "{{from}}–{{to}} SUR {{count}} ACTU",
@@ -20,17 +20,17 @@
     "title": "Rien ici",
     "filtered": "Aucune actu ne correspond à ces filtres. Élargissez les dates ou retirez le type.",
     "unfiltered": "Aucune actu n’a encore été publiée. Les actus apparaîtront ici dès que le catalogue central commencera à en publier.",
-    "browse": "DÉCOUVRIR →",
+    "browse": "DÉCOUVRIR",
     "library": "Aucune actu sur ce que vous suivez ne correspond à ces filtres."
   },
   "article": {
-    "back": "← TOUTES LES ACTUS",
+    "back": "TOUTES LES ACTUS",
     "error": "Impossible de charger cet article. Le service d’actus est peut-être momentanément indisponible. Réessayez dans un instant.",
     "sources": "SOURCES",
     "linkedWorks": "DANS CETTE ACTU",
     "missingTitle": "Actu introuvable",
     "missingBody": "Cet article n’existe pas, ou il a été retiré.",
-    "backToNews": "RETOUR AUX ACTUS →"
+    "backToNews": "RETOUR AUX ACTUS"
   },
   "mediaHeading": "Dans l’actualité",
   "show": {
