@@ -16,10 +16,12 @@ import { GlassCard } from '../components/ui/GlassCard';
 import { kindDotClass } from '../components/ui/KindDot';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useLabels } from '../lib/labels';
+import { loadShowcaseForRender, useSeedShowcase } from '../lib/showcase-ssr';
 
 const MotionLink = m.create(Link);
 
 export const Route = createFileRoute('/')({
+  loader: () => loadShowcaseForRender(),
   component: Landing,
 });
 
@@ -98,6 +100,7 @@ const AVATAR_WARM = 'bg-[linear-gradient(135deg,#d9a441,#d96bb0)]';
 const AVATAR_COOL = 'bg-[linear-gradient(135deg,#a78bfa,#6d8bf0)]';
 
 function Landing() {
+  useSeedShowcase(Route.useLoaderData());
   return (
     <>
       <AuraBackground variant="marketing" />
@@ -753,6 +756,7 @@ const IMPORT_SOURCES: { brand: Brand; kinds: MediaKind[] }[] = [
   { brand: 'anilist', kinds: ['anime', 'manga'] },
   { brand: 'trakt', kinds: ['series', 'movie'] },
   { brand: 'steam', kinds: ['game'] },
+  { brand: 'netflix', kinds: ['movie', 'series', 'anime'] },
 ];
 
 function Import() {
@@ -770,7 +774,7 @@ function Import() {
         }
         body={t('marketing.import.body')}
       />
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))]">
+      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
         {IMPORT_SOURCES.map((source) => (
           <GlassCard
             as="li"

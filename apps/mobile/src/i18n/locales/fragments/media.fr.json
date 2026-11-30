@@ -5,7 +5,7 @@
     "body": "Impossible de récupérer ce titre : l’API de l’instance est peut-être injoignable, ou sa réponse ne correspondait pas à ce qu’on attendait."
   },
   "retry": "RÉESSAYER",
-  "backToDiscover": "← RETOUR À DÉCOUVRIR",
+  "backToDiscover": "RETOUR À DÉCOUVRIR",
   "notFound": {
     "title": "Introuvable",
     "body": "Rien ne vit à « {{slug}} » sur cette instance. Le titre a peut-être été retiré du catalogue."
@@ -24,7 +24,7 @@
   },
   "dates": {
     "title": "Dates",
-    "add": "＋ AJOUTER DES DATES",
+    "add": "AJOUTER DES DATES",
     "edit": "Modifier les dates de début et de fin",
     "started": "DÉBUT",
     "finished": "FIN",

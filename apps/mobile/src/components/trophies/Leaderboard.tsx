@@ -30,6 +30,7 @@ import { Avatar } from '../Avatar';
 import { Touchable } from '../Touchable';
 import { useTrophyCopy } from './copy';
 import { TierChip } from './TierChip';
+import { Icon } from '../Icon';
 
 const ROW_TIERS: TrophyTier[] = ['prism', 'gold', 'silver'];
 /** The viewer's own row opens their profile tab rather than its public copy. */
@@ -127,7 +128,7 @@ export function Chase({ board }: { board: Board }) {
     : t('trophies.leaderboard.chaseBodyAny', { rank: chase.rank });
   return (
     <View style={styles.chase}>
-      <Text style={styles.chaseArrow}>↑</Text>
+      <Icon name="arrow-up" color={color.pinkInk} size={26} />
       <View style={styles.chaseText}>
         <Text style={styles.chaseHead}>
           {t('trophies.leaderboard.chaseHead', {
@@ -165,7 +166,16 @@ export function BoardRow({ row, rankLabel }: { row: LeaderboardRow; rankLabel: s
       <View style={styles.rowEnd}>
         <Text style={styles.rowPts}>{copy.number(row.points)}</Text>
         {delta ? (
-          <Text style={[styles.delta, { color: DELTA_COLOR[delta.tone] }]}>{delta.text}</Text>
+          <View style={styles.deltaRow}>
+            {delta.tone !== 'flat' && (
+              <Icon
+                name={delta.tone === 'up' ? 'caret-up' : 'caret-down'}
+                color={DELTA_COLOR[delta.tone]}
+                size={11}
+              />
+            )}
+            <Text style={[styles.delta, { color: DELTA_COLOR[delta.tone] }]}>{delta.text}</Text>
+          </View>
         ) : null}
       </View>
     </Touchable>
@@ -252,12 +262,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: surface.pinkBorder,
   },
-  chaseArrow: {
-    fontFamily: font.display,
-    fontSize: 26,
-    lineHeight: displayLine(26),
-    color: color.pinkInk,
-  },
   chaseText: { flex: 1, gap: 3 },
   chaseHead: { fontFamily: font.label, fontSize: 11, letterSpacing: 0.88, color: color.fg },
   chaseBody: { fontFamily: font.body, fontSize: 13, lineHeight: 18, color: color.muted },
@@ -290,6 +294,7 @@ const styles = StyleSheet.create({
   tierN: { fontFamily: font.label, fontSize: 10, color: color.muted },
   rowEnd: { alignItems: 'flex-end', gap: 4 },
   rowPts: { fontFamily: font.label, fontSize: 13, letterSpacing: 0.26, color: color.fg },
+  deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   delta: { fontFamily: font.label, fontSize: 10, letterSpacing: 0.4 },
   gap: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
   gapLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },

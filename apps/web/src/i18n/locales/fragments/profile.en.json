@@ -8,13 +8,13 @@
     "loadError": "Couldn’t load this profile. Is the instance API reachable?",
     "notFoundTitle": "No such user",
     "notFoundBody": "Nobody on this instance goes by @{{username}}.",
-    "backToSearch": "BACK TO SEARCH →"
+    "backToSearch": "BACK TO SEARCH"
   },
   "header": {
     "joined": "JOINED {{date}}",
     "streak_one": "{{count}}-DAY STREAK",
     "streak_other": "{{count}}-DAY STREAK",
-    "share": "↗ SHARE",
+    "share": "SHARE",
     "shareCopied": "LINK COPIED",
     "shareFailed": "COPY FAILED"
   },
@@ -27,7 +27,7 @@
   },
   "favourites": {
     "title": "Favourites",
-    "emptyOwn": "Nothing favourited yet. Hit ♡ FAVOURITE on any title’s page and it shows up here, ranked per shelf.",
+    "emptyOwn": "Nothing favourited yet. Hit FAVOURITE on any title’s page and it shows up here, ranked per shelf.",
     "emptyOther": "{{name}} hasn’t favourited anything yet.",
     "findMore": "Find more to favourite",
     "total_one": "{{count}} FAVOURITE",
@@ -35,12 +35,12 @@
     "topPicks": "TOP PICKS",
     "topOf": "TOP {{kind}}",
     "rank": "NO. {{rank}}",
-    "seeAll": "SEE ALL {{count}} →",
+    "seeAll": "SEE ALL {{count}}",
     "showFewer": "SHOW FEWER"
   },
   "recent": {
     "title": "Recent",
-    "fullHistory": "FULL HISTORY →",
+    "fullHistory": "FULL HISTORY",
     "emptyOwn": "What you watch and read, your ratings, and status changes show up here.",
     "emptyPublic": "Nothing tracked publicly yet.",
     "rated": "Rated",
@@ -50,7 +50,7 @@
     "title": "Right now",
     "count_one": "{{shown}} OF {{count}} IN PROGRESS",
     "count_other": "{{shown}} OF {{count}} IN PROGRESS",
-    "all": "ALL IN PROGRESS →",
+    "all": "ALL IN PROGRESS",
     "episode_one": "{{count}} episode watched",
     "episode_other": "{{count}} episodes watched",
     "chapter_one": "{{count}} chapter read",
@@ -73,7 +73,7 @@
     "emptyOther": "{{name}} hasn’t tracked anything yet."
   },
   "friends": {
-    "all": "ALL {{count}} →",
+    "all": "ALL {{count}}",
     "showFewer": "SHOW FEWER",
     "requests_one": "{{count}} REQUEST WAITING",
     "requests_other": "{{count}} REQUESTS WAITING"
@@ -115,6 +115,7 @@
       "loading": "Checking what this instance can import…",
       "empty": "This instance offers no imports. Its operator can turn one on in the API’s environment.",
       "error": "Couldn’t read this instance’s importers.",
+      "unavailable": "Not available on this instance",
       "unknown": "that service"
     },
     "choose": {
@@ -211,7 +212,7 @@
       "poll": "Couldn’t read the import’s progress."
     },
     "matches": {
-      "back": "← PROFILE",
+      "back": "PROFILE",
       "title": "Needs you",
       "scope_one": "{{count}} TITLE FROM {{source}}",
       "scope_other": "{{count}} TITLES FROM {{source}}",
@@ -239,7 +240,7 @@
       "noResult": "Nothing in the catalog for “{{query}}”.",
       "settled": "All settled",
       "settledCopy": "Every title from your imports found its place.",
-      "openHistory": "OPEN HISTORY →",
+      "openHistory": "OPEN HISTORY",
       "filterSource": "SOURCE",
       "filterKind": "KIND",
       "allSources": "All sources",
@@ -255,10 +256,10 @@
       "sources_one": "{{count}} SOURCE",
       "sources_other": "{{count}} SOURCES",
       "import": "IMPORT",
-      "importMore": "＋ IMPORT ANOTHER",
+      "importMore": "IMPORT ANOTHER",
       "needs_one": "TITLE NEEDS YOU",
       "needs_other": "TITLES NEED YOU",
-      "resolve": "RESOLVE →",
+      "resolve": "RESOLVE",
       "logged": "{{matched}} OF {{total}} LOGGED",
       "queued": "WAITING TO START",
       "matching": "MATCHING TITLES…",
@@ -275,6 +276,6 @@
   "timeline": {
     "title": "Timeline",
     "hint": "SCROLL BACK THROUGH TIME",
-    "open": "OPEN IN HISTORY →"
+    "open": "OPEN IN HISTORY"
   }
 }

@@ -13,6 +13,7 @@ import { Cover } from './Cover';
 import { Touchable } from './Touchable';
 import { color, layout, radius, space, stroke, surface, text } from '../theme/tokens';
 import { font, type } from '../theme/typography';
+import { Icon } from './Icon';
 
 /** Anton section title, a dim eyebrow on its baseline, and a pink link at the right edge. */
 export function HomeSectionHead({
@@ -43,7 +44,10 @@ export function HomeSectionHead({
 export function HomeLink({ href, label }: { href: Href; label: string }) {
   return (
     <Touchable href={href} style={styles.link}>
-      <Text style={[type.eyebrow, text.pinkInk]}>{label}</Text>
+      <View style={styles.linkRow}>
+        <Text style={[type.eyebrow, text.pinkInk]}>{label}</Text>
+        <Icon name="arrow-right" color={color.pinkInk} size={13} />
+      </View>
     </Touchable>
   );
 }
@@ -162,6 +166,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     includeFontPadding: false,
   },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   link: {
     minHeight: layout.touchTarget,
     minWidth: layout.touchTarget,

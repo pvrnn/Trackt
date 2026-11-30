@@ -5,13 +5,13 @@
     "body": "Something went wrong fetching this title: the instance API may be unreachable, or its response wasn’t what we expected."
   },
   "retry": "RETRY",
-  "backToDiscover": "← BACK TO DISCOVER",
+  "backToDiscover": "BACK TO DISCOVER",
   "notFound": {
     "title": "Not found",
     "body": "Nothing lives at “{{slug}}” on this instance. It may have been removed from the catalog."
   },
   "statusLabel": "Status",
-  "log": "＋ LOG",
+  "log": "LOG",
   "dates": {
     "title": "Dates",
     "edit": "Edit the dates you started and finished this",
@@ -82,7 +82,7 @@
     "dates": "DATES",
     "lists": "LISTS",
     "edit": "EDIT",
-    "add": "＋ ADD",
+    "add": "ADD",
     "noDates": "Not set",
     "listsValue": "Keep it in a list"
   },
@@ -119,8 +119,8 @@
     "empty": "No lists yet. Name one below and this title goes straight into it.",
     "itemCount_one": "{{count}} TITLE",
     "itemCount_other": "{{count}} TITLES",
-    "added": "✓ ADDED",
-    "add": "＋ ADD",
+    "added": "ADDED",
+    "add": "ADD",
     "newList": "New list",
     "namePlaceholder": "Name a new list",
     "creating": "CREATING…",

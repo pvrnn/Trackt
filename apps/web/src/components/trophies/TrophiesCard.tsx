@@ -1,3 +1,4 @@
+import { ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { nextUpTrophies, recentTrophies, useTrophyCabinet } from '@trackt/client';
@@ -5,6 +6,7 @@ import { GlassCard } from '../ui/GlassCard';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { useTrophyCopy } from './copy';
 import { TrophyShelf } from './TrophyShelf';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /** The profile's way into the cabinet: three crystals, the points, the standing among friends. */
 export function TrophiesCard() {
@@ -29,9 +31,10 @@ export function TrophiesCard() {
         </h2>
         <Link
           to="/trophies"
-          className="font-label text-[11px] font-bold tracking-[0.08em] text-pink-ink hover:text-pink"
+          className="inline-flex items-center gap-1.5 font-label text-[11px] font-bold tracking-[0.08em] text-pink-ink hover:text-pink"
         >
           {t('trophies.card.all', { count: cabinet.total })}
+          <InlineIcon icon={ArrowRight} />
         </Link>
       </div>
       {cabinet.unlocked === 0 && <p className="text-sm text-muted">{t('trophies.card.empty')}</p>}

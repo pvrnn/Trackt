@@ -8,6 +8,7 @@ import { PrismText } from '../PrismText';
 import { Touchable } from '../Touchable';
 import { useTrophyCopy } from './copy';
 import { Shelf } from './Shelf';
+import { Icon } from '../Icon';
 
 /** Profile's way into the cabinet: three crystals, the points, the standing among friends. */
 export function TrophiesCard() {
@@ -23,7 +24,10 @@ export function TrophiesCard() {
       <GlassCard style={styles.card}>
         <View style={styles.head}>
           <Text style={[type.section, styles.title]}>{t('trophies.title').toUpperCase()}</Text>
-          <Text style={styles.all}>{t('trophies.card.all', { count: cabinet.total })}</Text>
+          <View style={styles.allRow}>
+            <Text style={styles.all}>{t('trophies.card.all', { count: cabinet.total })}</Text>
+            <Icon name="arrow-right" color={color.pinkInk} size={13} />
+          </View>
         </View>
         {cabinet.unlocked === 0 ? (
           <Text style={styles.empty}>{t('trophies.card.empty')}</Text>
@@ -45,7 +49,8 @@ export function TrophiesCard() {
 
 const styles = StyleSheet.create({
   card: { padding: space.lg, gap: space.sm },
-  head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  allRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   title: { color: color.fg },
   all: { fontFamily: font.label, fontSize: 11, letterSpacing: 0.88, color: color.pinkInk },
   empty: { fontFamily: font.body, fontSize: 13, color: color.muted },

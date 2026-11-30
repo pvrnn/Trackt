@@ -341,11 +341,14 @@ export const PODIUM_BLOCKS: readonly PodiumBlock[] = [
 
 export type DeltaTone = 'up' | 'down' | 'flat';
 
-/** "▲ 2", "▼ 1", "—"; null on the all-time board, where there is no last period. */
+/**
+ * "2" up, "1" down, "—" flat; null on the all-time board, where there is no
+ * last period. The direction is `tone`'s: each app draws its own arrow.
+ */
 export function formatDelta(delta: number | null): { text: string; tone: DeltaTone } | null {
   if (delta === null) return null;
-  if (delta > 0) return { text: `▲ ${delta}`, tone: 'up' };
-  if (delta < 0) return { text: `▼ ${-delta}`, tone: 'down' };
+  if (delta > 0) return { text: `${delta}`, tone: 'up' };
+  if (delta < 0) return { text: `${-delta}`, tone: 'down' };
   return { text: '—', tone: 'flat' };
 }
 

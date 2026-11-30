@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import clsx from 'clsx';
 import { AnimatePresence, m } from 'motion/react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -74,13 +75,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <span
                 aria-hidden
                 className={clsx(
-                  'flex size-[18px] shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-on-prism',
+                  'flex size-[18px] shrink-0 items-center justify-center rounded-full text-on-prism',
                   toast.tone === 'error'
                     ? 'bg-pink'
                     : 'bg-[linear-gradient(135deg,#d9a441,#d96bb0)]',
                 )}
               >
-                {toast.tone === 'error' ? '!' : '✓'}
+                {toast.tone === 'error' ? (
+                  <X className="size-3" strokeWidth={3.2} />
+                ) : (
+                  <Check className="size-3" strokeWidth={3.2} />
+                )}
               </span>
               <span className="min-w-0">{toast.message}</span>
             </m.div>

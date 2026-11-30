@@ -1,3 +1,4 @@
+import { ArrowUp, Triangle } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
@@ -25,6 +26,7 @@ import { FilterCell } from '../ui/FilterBar';
 import { GlassCard } from '../ui/GlassCard';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { gradient, tierChip, useTrophyCopy } from './copy';
+import { InlineIcon } from '../ui/InlineIcon';
 
 const ROW_TIERS: TrophyTier[] = ['prism', 'gold', 'silver'];
 
@@ -97,9 +99,16 @@ function Row({ row, rankLabel }: { row: LeaderboardRow; rankLabel: string }) {
         </span>
         {delta && (
           <span
-            className="font-label text-[10px] font-bold tracking-[0.04em]"
+            className="inline-flex items-center gap-0.5 font-label text-[10px] font-bold tracking-[0.04em]"
             style={{ color: DELTA_COLOR[delta.tone] }}
           >
+            {delta.tone !== 'flat' && (
+              <InlineIcon
+                icon={Triangle}
+                className={clsx('size-[0.8em] fill-current', delta.tone === 'down' && 'rotate-180')}
+                strokeWidth={0}
+              />
+            )}
             {delta.text}
           </span>
         )}
@@ -177,9 +186,7 @@ function Chase({ board }: { board: Board }) {
     : t('trophies.leaderboard.chaseBodyAny', { rank: chase.rank });
   return (
     <div className="flex items-center gap-3 rounded-[14px] bg-pink/10 px-4 py-3.5 shadow-[inset_0_0_0_1px_rgb(217_107_176/0.4)]">
-      <span aria-hidden className="font-display text-[26px] leading-none text-pink-ink">
-        ↑
-      </span>
+      <ArrowUp aria-hidden className="size-6 shrink-0 text-pink-ink" strokeWidth={2.6} />
       <div className="flex min-w-0 flex-col gap-[3px]">
         <span className="font-label text-[11px] font-bold tracking-[0.08em] uppercase">
           {t('trophies.leaderboard.chaseHead', {

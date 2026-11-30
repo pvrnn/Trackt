@@ -13,9 +13,9 @@
   "accept": "ACCEPTER",
   "decline": "REFUSER",
   "acceptRequest": "ACCEPTER LA DEMANDE",
-  "requestSent": "DEMANDE ENVOYÉE ✕",
-  "pendingCancel": "EN ATTENTE ✕",
-  "friends": "✓ AMIS",
+  "requestSent": "DEMANDE ENVOYÉE",
+  "pendingCancel": "EN ATTENTE",
+  "friends": "AMIS",
   "cancelRequest": "Annuler la demande d’ami à @{{username}}",
   "done": "TERMINÉ",
   "action": {

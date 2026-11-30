@@ -1,3 +1,4 @@
+import { ArrowRight, Plus } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -45,6 +46,9 @@ import {
   uploadAvatar,
   useProfileSummary,
 } from '@trackt/client';
+import { InlineIcon } from '../ui/InlineIcon';
+
+const SPARSE_TITLES = 10;
 
 /**
  * The viewer's own profile, rendered by `/users/$username` when the handle is
@@ -68,6 +72,10 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     await queryClient.invalidateQueries({ queryKey: ['profile'] });
     onSessionChange();
   };
+
+  // A thin history makes the import invitation the most useful thing in the sidebar.
+  const sparse = (summary?.stats.titlesTracked ?? 0) < SPARSE_TITLES;
+  const imports = <ImportsCard onImport={(source) => setImporting(source ?? null)} />;
 
   return loadError ? (
     <main className="mx-auto max-w-[1360px] px-4 pt-12 sm:px-10">
@@ -117,12 +125,12 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
           </div>
 
           <aside className="flex min-w-0 flex-col gap-4">
+            {sparse && imports}
             <TasteCard
               taste={summary.taste}
               meanRating={summary.stats.meanRating}
               emptyMessage={t('profile.taste.emptyOwn')}
             />
-            <TrophiesCard />
             <FriendsCard
               friends={friendsOverview?.friends ?? []}
               count={summary.stats.friendCount}
@@ -130,7 +138,8 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               loading={friendsLoading}
               onOpen={() => setAddingFriend(true)}
             />
-            <ImportsCard onImport={(source) => setImporting(source ?? null)} />
+            <TrophiesCard />
+            {!sparse && imports}
             <div className="flex items-center justify-between px-1.5 py-1">
               <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
                 {t('profile.visibility.title')}
@@ -192,7 +201,7 @@ function FriendsCard({
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? friends : friends.slice(0, FRIENDS_SHOWN);
   const actionClass =
-    'cursor-pointer font-label text-xs font-bold tracking-[0.08em] text-pink hover:text-fg';
+    'inline-flex cursor-pointer items-center gap-1.5 font-label text-xs font-bold tracking-[0.08em] text-pink hover:text-fg';
   return (
     <GlassCard
       as="section"
@@ -207,6 +216,7 @@ function FriendsCard({
         <span className="font-label text-xs font-semibold text-dim">{count}</span>
         <span className="flex-1" />
         <button type="button" onClick={onOpen} className={actionClass}>
+          <InlineIcon icon={Plus} />
           {t('social.addFriend')}
         </button>
       </div>
@@ -244,6 +254,7 @@ function FriendsCard({
               {expanded
                 ? t('profile.friends.showFewer')
                 : t('profile.friends.all', { count: friends.length })}
+              {!expanded && <InlineIcon icon={ArrowRight} />}
             </button>
           )}
           <span className="flex-1" />

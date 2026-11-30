@@ -45,7 +45,7 @@
     "windowTitle": "Nothing in {{scope}}",
     "windowBody": "You have history, just not in this window. Pick another year above, or ALL TIME.",
     "clear": "CLEAR KIND & STATUS",
-    "browse": "BROWSE DISCOVER →"
+    "browse": "BROWSE DISCOVER"
   },
   "view": {
     "aria": "View",
@@ -64,7 +64,7 @@
     "moveAria": "Move through time",
     "earlier": "Earlier",
     "later": "Later",
-    "toToday": "TODAY →",
+    "toToday": "TODAY",
     "todayMark": "TODAY",
     "region": "Timeline. Scroll sideways to move through time.",
     "days_one": "{{count}} DAY",

@@ -3,7 +3,7 @@
   "empty": {
     "title": "Nothing up next",
     "body": "Track your first title and this page becomes your dashboard: what to watch or read next, progress across everything, and your year in stats.",
-    "cta": "⌕ FIND SOMETHING ON DISCOVER"
+    "cta": "FIND SOMETHING ON DISCOVER"
   },
   "pending": {
     "episodes_one": "{{count}} EPISODE",
@@ -19,17 +19,17 @@
   },
   "upNext": {
     "checkIn": "Check in {{part}} of {{title}}",
-    "checkedIn": "✓ Checked in · {{part}}",
+    "checkedIn": "Checked in · {{part}}",
     "allCaughtUp": "ALL CAUGHT UP",
-    "allInProgress_one": "{{count}} IN PROGRESS →",
-    "allInProgress_other": "ALL {{count}} IN PROGRESS →",
-    "allInProgressMore": "ALL IN PROGRESS →"
+    "allInProgress_one": "{{count}} IN PROGRESS",
+    "allInProgress_other": "ALL {{count}} IN PROGRESS",
+    "allInProgressMore": "ALL IN PROGRESS"
   },
   "caughtUp": "All caught up: you’ve logged all known progress.",
   "news": {
     "title": "News",
     "caption": "FROM WHAT YOU TRACK",
-    "all": "ALL NEWS →",
+    "all": "ALL NEWS",
     "tracking": "TRACKING",
     "empty": "No news yet on what you’re tracking. The full feed is one click away."
   },
@@ -37,7 +37,7 @@
     "title": "Recent activity",
     "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
     "empty": "What you watch and read, ratings, and status changes show up here.",
-    "all": "FULL HISTORY →"
+    "all": "FULL HISTORY"
   },
   "errors": {
     "save": "Couldn’t save your progress. Try again.",

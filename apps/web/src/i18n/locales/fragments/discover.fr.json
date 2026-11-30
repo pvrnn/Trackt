@@ -46,8 +46,6 @@
   "emptyInKind": "Rien sur cette instance ne correspond à « {{query}} » en {{kind}}.",
   "emptyInYear": "Rien sur cette instance ne correspond à « {{query}} » sorti en {{year}}.",
   "emptyInKindYear": "Rien sur cette instance ne correspond à « {{query}} » en {{kind}} sorti en {{year}}.",
-  "missingTitle": "Vous ne le trouvez pas ?",
-  "missingBody": "Le catalogue se remplit au fil du temps : les titres sont ajoutés au catalogue central et arrivent ensuite sur chaque instance. Écrivez une demande pour en faire ajouter un.",
   "moreFilters": "Plus de filtres",
   "status": "STATUT",
   "statusFilter": {

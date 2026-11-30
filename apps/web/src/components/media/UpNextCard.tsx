@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { m } from 'motion/react';
@@ -7,6 +8,7 @@ import { coverGradient } from '@trackt/client';
 import { useLabels } from '../../lib/labels';
 import { kindDotClass } from '../ui/KindDot';
 import { Bone } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
 
 export interface UpNextCardProps {
   kind: MediaKind;
@@ -72,6 +74,7 @@ export function UpNextCard({
           {title}
         </Link>
         <span className="truncate text-[13px] text-muted">
+          {checkedIn && <InlineIcon icon={Check} className="mr-1 inline align-[-0.2em]" />}
           {checkedIn ? t('home.upNext.checkedIn', { part: progressLine }) : progressLine}
         </span>
         {progress !== undefined && (
@@ -91,13 +94,13 @@ export function UpNextCard({
         aria-pressed={checkedIn}
         aria-label={t('home.upNext.checkIn', { title, part: progressLine })}
         className={clsx(
-          'flex size-11 shrink-0 items-center justify-center rounded-full text-[17px] font-bold transition',
+          'flex size-11 shrink-0 items-center justify-center rounded-full transition',
           checkedIn
             ? 'bg-pink/16 text-[#e58cc4] ring-1 ring-pink/60 ring-inset'
             : 'cursor-pointer bg-prism text-on-prism hover:brightness-115',
         )}
       >
-        ✓
+        <Check aria-hidden className="size-[18px]" strokeWidth={3} />
       </m.button>
     </div>
   );

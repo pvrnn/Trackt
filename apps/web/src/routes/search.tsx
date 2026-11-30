@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -291,10 +292,8 @@ function SearchPage() {
               this wrapper; what is set in there shows as tokens under the bar. */}
           <div className="relative">
             <FilterBar className="fbar-discover focus-within:shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.7)]">
-              <label className="fcell flex-[4_1_320px] cursor-text gap-3.5">
-                <span aria-hidden className="text-xl leading-none text-dim">
-                  ⌕
-                </span>
+              <label className="fcell fcell-query cursor-text gap-3.5">
+                <Search aria-hidden className="size-5 shrink-0 text-dim" strokeWidth={2.2} />
                 <input
                   type="search"
                   value={input}
@@ -481,16 +480,6 @@ function SearchPage() {
               )}
             </>
           )}
-
-          <aside className="mt-3 flex items-center gap-6 rounded-card border border-dashed border-white/20 bg-glass px-8 py-7 backdrop-blur-[16px]">
-            <span aria-hidden className="text-prism font-display text-[40px] leading-none">
-              ＋
-            </span>
-            <div>
-              <p className="text-base font-bold">{t('discover.missingTitle')}</p>
-              <p className="mt-0.5 text-sm text-muted">{t('discover.missingBody')}</p>
-            </div>
-          </aside>
         </main>
       </div>
     </div>

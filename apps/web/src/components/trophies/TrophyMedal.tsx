@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useRef, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@trackt/client';
 import type { TrophyEntry } from '@trackt/shared';
 import { gradient, useTrophyCopy } from './copy';
+import { InlineIcon } from '../ui/InlineIcon';
 
 const SHINE = 'radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.65), transparent 32%)';
 /** A pointer held still this long before release lets go without a fling. */
@@ -195,8 +197,10 @@ export function TrophyMedal({ trophy, owner }: { trophy: TrophyEntry; owner: str
         </div>
       </div>
       <div className="absolute inset-x-0 bottom-3.5 flex justify-center">
-        <span className="font-label text-[10px] font-bold tracking-label text-dim">
+        <span className="inline-flex items-center gap-1.5 font-label text-[10px] font-bold tracking-label text-dim">
+          <InlineIcon icon={ArrowLeft} />
           {t('trophies.medal.drag')}
+          <InlineIcon icon={ArrowRight} />
         </span>
       </div>
     </div>

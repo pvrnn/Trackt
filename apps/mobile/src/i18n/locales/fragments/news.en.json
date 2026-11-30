@@ -22,23 +22,23 @@
     "title": "Nothing yet",
     "filtered": "No stories match these filters. Widen the dates, or clear the kind.",
     "unfiltered": "No news has been published yet. Stories appear here once the central catalog starts publishing them.",
-    "browse": "BROWSE DISCOVER →"
+    "browse": "BROWSE DISCOVER"
   },
   "article": {
-    "back": "← ALL NEWS",
+    "back": "ALL NEWS",
     "error": "This article couldn’t be loaded. The news service may be briefly unavailable. Try again in a moment.",
     "sources": "SOURCES",
     "linkedWorks": "IN THIS STORY",
     "missingTitle": "No such story",
     "missingBody": "This article doesn’t exist, or it was withdrawn.",
-    "backToNews": "BACK TO NEWS →",
+    "backToNews": "BACK TO NEWS",
     "subjects": "About",
     "mentioned": "Also mentioned"
   },
   "mediaHeading": "In the news",
   "widget": {
     "heading": "Latest news",
-    "viewAll": "VIEW ALL →",
+    "viewAll": "VIEW ALL",
     "error": "Couldn’t load news right now.",
     "empty": "Nothing to report yet. Check back soon."
   },

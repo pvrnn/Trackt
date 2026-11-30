@@ -3,7 +3,7 @@
   "empty": {
     "title": "Rien à suivre",
     "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
-    "cta": "⌕ TROUVER UN TITRE DANS DÉCOUVRIR"
+    "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
   },
   "pending": {
     "episodes_one": "{{count}} ÉPISODE",
@@ -43,11 +43,11 @@
   "inProgressCount_one": "{{count}} EN COURS",
   "inProgressCount_other": "{{count}} EN COURS",
   "inProgressMore": "{{count}}+ EN COURS",
-  "seeAll": "TOUT VOIR →",
+  "seeAll": "TOUT VOIR",
   "news": {
     "title": "Actualités",
     "caption": "DE CE QUE VOUS SUIVEZ",
-    "all": "TOUT →",
+    "all": "TOUT",
     "tracking": "SUIVI"
   },
   "checkedIn": "Coché — {{title}} {{part}}",

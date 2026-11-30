@@ -1,3 +1,4 @@
+import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -8,6 +9,7 @@ import { CoverCard } from '../media/CoverCard';
 import { GlassCard } from '../ui/GlassCard';
 import { kindDotClass } from '../ui/KindDot';
 import { Tooltip } from '../ui/Tooltip';
+import { InlineIcon } from '../ui/InlineIcon';
 
 const ROW = 6;
 const TOP = 'top';
@@ -151,9 +153,9 @@ export function Favourites({
                 to="/search"
                 search={{ kind: block.kind }}
                 aria-label={t('profile.favourites.findMore')}
-                className="flex aspect-2/3 items-center justify-center rounded-cover border border-dashed border-white/20 text-2xl text-faint transition hover:border-pink hover:text-pink"
+                className="flex aspect-2/3 items-center justify-center rounded-cover border border-dashed border-white/20 text-faint transition hover:border-pink hover:text-pink"
               >
-                ＋
+                <Plus aria-hidden className="size-6" strokeWidth={2} />
               </Link>
             </Tooltip>
           </li>
@@ -163,11 +165,12 @@ export function Favourites({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="mt-3 cursor-pointer self-start font-label text-xs font-bold tracking-[0.08em] text-pink"
+          className="mt-3 inline-flex cursor-pointer items-center gap-1.5 self-start font-label text-xs font-bold tracking-[0.08em] text-pink"
         >
           {expanded
             ? t('profile.favourites.showFewer')
             : t('profile.favourites.seeAll', { count: block?.items.length ?? 0 })}
+          {!expanded && <InlineIcon icon={ArrowRight} />}
         </button>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -8,6 +9,7 @@ import { kindDotClass } from '../ui/KindDot';
 import { useFormat } from '../../lib/format';
 import { useLabels } from '../../lib/labels';
 import { useDragScroll } from '../../lib/use-drag-scroll';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * The History timeline (`docs/design/Timeline.dc.html`): one arrow of time you
@@ -199,7 +201,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
               onClick={() => setZoom((z) => Math.max(0, z - 1))}
               className="flex size-8 cursor-pointer items-center justify-center rounded-full text-base text-fg transition hover:bg-white/8 disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent"
             >
-              −
+              <Minus aria-hidden className="size-4" strokeWidth={2.4} />
             </button>
             <span className="min-w-[74px] text-center font-label text-[10px] font-bold tracking-[0.1em] text-muted">
               {t(ZOOMS[zoom]!.key)}
@@ -211,7 +213,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
               onClick={() => setZoom((z) => Math.min(ZOOMS.length - 1, z + 1))}
               className="flex size-8 cursor-pointer items-center justify-center rounded-full text-base text-fg transition hover:bg-white/8 disabled:cursor-default disabled:text-faint disabled:hover:bg-transparent"
             >
-              +
+              <Plus aria-hidden className="size-4" strokeWidth={2.4} />
             </button>
           </div>
           <div role="group" aria-label={t('history.timeline.moveAria')} className="flex gap-1">
@@ -235,9 +237,10 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
           <button
             type="button"
             onClick={toToday}
-            className="h-[38px] cursor-pointer rounded-full px-4 font-label text-[11px] font-bold tracking-label text-[#e58cc4] ring-1 ring-pink/55 transition ring-inset hover:bg-pink/14"
+            className="inline-flex h-[38px] cursor-pointer items-center gap-1.5 rounded-full px-4 font-label text-[11px] font-bold tracking-label text-[#e58cc4] ring-1 ring-pink/55 transition ring-inset hover:bg-pink/14"
           >
             {t('history.timeline.toToday')}
+            <InlineIcon icon={ArrowRight} />
           </button>
         </div>
       )}

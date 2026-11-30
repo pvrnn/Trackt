@@ -8,7 +8,7 @@
     "loadError": "Couldn’t load this profile. Is the instance API reachable?",
     "notFoundTitle": "No such user",
     "notFoundBody": "Nobody on this instance goes by @{{username}}.",
-    "backToSearch": "BACK TO SEARCH →"
+    "backToSearch": "BACK TO SEARCH"
   },
   "header": {
     "memberSince": "@{{username}} · member since {{date}}",
@@ -25,7 +25,7 @@
   },
   "favourites": {
     "title": "Favourites",
-    "emptyOwn": "Nothing favourited yet. Hit ♡ FAVOURITE on any title’s page and it shows up here, ranked per shelf.",
+    "emptyOwn": "Nothing favourited yet. Hit FAVOURITE on any title’s page and it shows up here, ranked per shelf.",
     "emptyOther": "{{name}} hasn’t favourited anything yet.",
     "findMore": "Find more to favourite",
     "movie": "Favourite movies",

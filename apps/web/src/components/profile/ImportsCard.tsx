@@ -1,3 +1,4 @@
+import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +16,7 @@ import { GlassCard } from '../ui/GlassCard';
 import { PrismProgress } from '../ui/PrismProgress';
 import { errorKindKey } from './ImportDialog';
 import { profileCardClass, profileCardTitleClass } from './ProfileSections';
+import { InlineIcon } from '../ui/InlineIcon';
 
 const ghostClass =
   'font-label text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-[#e58cc4] hover:text-fg';
@@ -97,8 +99,9 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
             {waiting}
           </span>
           <span>{t('profile.import.card.needs', { count: waiting })}</span>
-          <span className="ml-auto whitespace-nowrap text-[#e58cc4]">
+          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-[#e58cc4]">
             {t('profile.import.card.resolve')}
+            <InlineIcon icon={ArrowRight} />
           </span>
         </Link>
       )}
@@ -119,8 +122,9 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
         <button
           type="button"
           onClick={() => onImport()}
-          className={clsx(ghostClass, 'self-start py-1')}
+          className={clsx(ghostClass, 'inline-flex items-center gap-1.5 self-start py-1')}
         >
+          <InlineIcon icon={Plus} />
           {t('profile.import.card.importMore')}
         </button>
       ) : (

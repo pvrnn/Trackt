@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +65,7 @@ export function LocaleMenu({ className }: { className?: string }) {
               className={MENU_ITEM}
             >
               <span>{ENDONYMS[value]}</span>
-              {value === locale && <span aria-hidden>✓</span>}
+              {value === locale && <Check aria-hidden className="size-3.5" strokeWidth={2.8} />}
             </DropdownMenu.Item>
           ))}
         </DropdownMenu.Content>

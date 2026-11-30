@@ -50,10 +50,50 @@ export function useMediaDetail(slug: string) {
 }
 
 /** One `GET /media/showcase` batch, plus the offset it was asked for. */
-interface ShowcasePage {
+export interface ShowcasePage {
   offset: number;
   rows: SearchResult[];
   hasMore: boolean;
+}
+
+function showcaseKey(kind?: MediaKind, year?: number, filters?: DiscoverFilters): unknown[] {
+  return ['showcase', kind ?? 'all', year ?? 'all', ...discoverFilterParams(filters).key];
+}
+
+export async function fetchShowcasePage(
+  offset: number,
+  {
+    kind,
+    year,
+    filters,
+    signal,
+  }: {
+    kind?: MediaKind;
+    year?: number;
+    filters?: DiscoverFilters;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ShowcasePage> {
+  const searchParams: Record<string, string> = {
+    offset: String(offset),
+    ...discoverFilterParams(filters).params,
+  };
+  if (kind) searchParams.kind = kind;
+  if (year) searchParams.year = String(year);
+  const response = await http().get('media/showcase', { signal, searchParams });
+  const rows = SearchResultSchema.array().parse(await response.json());
+  return { offset, rows, hasMore: response.headers.get('x-has-more') === 'true' };
+}
+
+/**
+ * Puts a server-fetched first batch of the unfiltered shelf in the cache, so the
+ * server render and the hydration render both draw the covers instead of an
+ * empty wall. A no-op once the shelf is cached.
+ */
+export function seedShowcase(queryClient: QueryClient, page: ShowcasePage): void {
+  const key = showcaseKey();
+  if (queryClient.getQueryData(key)) return;
+  queryClient.setQueryData(key, { pages: [page], pageParams: [0] });
 }
 
 export interface ShowcaseState {
@@ -100,26 +140,12 @@ export function useShowcase(
   year?: number,
   filters?: DiscoverFilters,
 ): ShowcaseState {
-  const filter = discoverFilterParams(filters);
   const result = useInfiniteQuery({
-    queryKey: ['showcase', kind ?? 'all', year ?? 'all', ...filter.key],
+    queryKey: showcaseKey(kind, year, filters),
     placeholderData: keepPreviousData,
     initialPageParam: 0,
-    queryFn: async ({ pageParam, signal }): Promise<ShowcasePage> => {
-      const searchParams: Record<string, string> = {
-        offset: String(pageParam),
-        ...filter.params,
-      };
-      if (kind) searchParams.kind = kind;
-      if (year) searchParams.year = String(year);
-      const response = await http().get('media/showcase', { signal, searchParams });
-      const rows = SearchResultSchema.array().parse(await response.json());
-      return {
-        offset: pageParam,
-        rows,
-        hasMore: response.headers.get('x-has-more') === 'true',
-      } satisfies ShowcasePage;
-    },
+    queryFn: ({ pageParam, signal }) =>
+      fetchShowcasePage(pageParam, { kind, year, filters, signal }),
     getNextPageParam: (last): number | undefined => {
       if (!last.hasMore) return undefined;
       const next = last.offset + SHOWCASE_LIMIT;

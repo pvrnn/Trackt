@@ -5,7 +5,7 @@
     "body": "Something went wrong fetching this title: the instance API may be unreachable, or its response wasn’t what we expected."
   },
   "retry": "RETRY",
-  "backToDiscover": "← BACK TO DISCOVER",
+  "backToDiscover": "BACK TO DISCOVER",
   "notFound": {
     "title": "Not found",
     "body": "Nothing lives at “{{slug}}” on this instance. It may have been removed from the catalog."
@@ -24,7 +24,7 @@
   },
   "dates": {
     "title": "Dates",
-    "add": "＋ ADD DATES",
+    "add": "ADD DATES",
     "edit": "Edit the dates you started and finished this",
     "started": "STARTED",
     "finished": "FINISHED",

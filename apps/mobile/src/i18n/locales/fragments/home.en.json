@@ -3,7 +3,7 @@
   "empty": {
     "title": "Nothing up next",
     "body": "Track your first title and this page becomes your dashboard: what to watch or read next, progress across everything, and your year in stats.",
-    "cta": "⌕ FIND SOMETHING ON DISCOVER"
+    "cta": "FIND SOMETHING ON DISCOVER"
   },
   "pending": {
     "episodes_one": "{{count}} EPISODE",
@@ -43,11 +43,11 @@
   "inProgressCount_one": "{{count}} IN PROGRESS",
   "inProgressCount_other": "{{count}} IN PROGRESS",
   "inProgressMore": "{{count}}+ IN PROGRESS",
-  "seeAll": "SEE ALL →",
+  "seeAll": "SEE ALL",
   "news": {
     "title": "News",
     "caption": "FROM WHAT YOU TRACK",
-    "all": "ALL →",
+    "all": "ALL",
     "tracking": "TRACKING"
   },
   "checkedIn": "Checked in — {{title}} {{part}}",

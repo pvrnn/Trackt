@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import { Masonry } from '../components/ui/Masonry';
 import { SkeletonRegion } from '../components/ui/Skeleton';
 import { useOptionalSession } from '../lib/auth-client';
 import { useHomeSummary, useNewsFeed, useTrackedNews } from '@trackt/client';
+import { InlineIcon } from '../components/ui/InlineIcon';
 
 export interface NewsSearchParams {
   kind?: MediaKind;
@@ -342,13 +344,14 @@ function Pager({
 }) {
   const { t } = useTranslation();
   const step =
-    'h-9 cursor-pointer rounded-lg px-3.5 font-label text-xs font-bold tracking-label text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-pink disabled:cursor-default disabled:opacity-40 disabled:hover:text-muted';
+    'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 font-label text-xs font-bold tracking-label text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-pink disabled:cursor-default disabled:opacity-40 disabled:hover:text-muted';
   return (
     <nav
       aria-label={t('news.pager.label')}
       className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
     >
       <button type="button" className={step} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <InlineIcon icon={ArrowLeft} />
         {t('news.pager.prev')}
       </button>
       {(known ? pageList(page, count) : Array.from({ length: count }, (_, index) => index + 1)).map(
@@ -381,6 +384,7 @@ function Pager({
         onClick={() => onPage(page + 1)}
       >
         {t('news.pager.next')}
+        <InlineIcon icon={ArrowRight} />
       </button>
     </nav>
   );
@@ -405,9 +409,10 @@ function EmptyFeed({ filtered, library = false }: { filtered: boolean; library?:
       </p>
       <Link
         to="/search"
-        className="tap-area mt-2 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
+        className="tap-area mt-2 inline-flex items-center gap-1.5 font-label text-xs font-semibold tracking-label text-pink hover:brightness-115"
       >
         {t('news.empty.browse')}
+        <InlineIcon icon={ArrowRight} />
       </Link>
     </div>
   );

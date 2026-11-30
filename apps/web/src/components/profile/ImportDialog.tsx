@@ -1,3 +1,4 @@
+import { ArrowRight, X } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -23,6 +24,7 @@ import { PrismProgress } from '../ui/PrismProgress';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { kindDotClass } from '../ui/KindDot';
+import { InlineIcon } from '../ui/InlineIcon';
 
 /**
  * The import wizard (PRD §6): choose a source, preview what it would write, then
@@ -234,7 +236,9 @@ function ChooseStep({
 }) {
   const { t } = useTranslation();
 
-  const listed = sources.data?.sources ?? null;
+  const listed = sources.data
+    ? [...sources.data.sources].sort((a, b) => Number(b.available) - Number(a.available))
+    : null;
 
   return (
     <>
@@ -426,9 +430,9 @@ function FilePicker({
                 type="button"
                 aria-label={t('profile.import.choose.file.remove', { name: file.name })}
                 onClick={() => onFiles(files.filter((other) => other !== file))}
-                className="px-1 text-dim hover:text-fg"
+                className="flex px-1 text-dim hover:text-fg"
               >
-                ✕
+                <X aria-hidden className="size-4" strokeWidth={2.4} />
               </button>
             </li>
           ))}
@@ -493,6 +497,7 @@ function SourceCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation();
   const labels = useLabels();
   const unavailable = !source.available;
   const brand = sourceBrand(source.id);
@@ -515,9 +520,11 @@ function SourceCard({
         {brand && <BrandTile brand={brand} className="size-7 rounded-lg" />}
         <span className="text-[15px] font-bold text-fg">{source.label}</span>
       </span>
-      {/* An unavailable source's only line is why: its kinds are moot. */}
+      {/* The reason is operator setup, not something the viewer can act on. */}
       {unavailable ? (
-        <span className="text-xs leading-relaxed text-dim">{source.reason}</span>
+        <span className="text-xs leading-relaxed text-dim">
+          {t('profile.import.sources.unavailable')}
+        </span>
       ) : (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-label text-[10px] font-bold tracking-[0.08em] text-muted uppercase">
           {source.kinds.map((kind) => (
@@ -751,8 +758,9 @@ function RunningStep({
                   {waiting}
                 </span>
                 <span>{t('profile.import.card.needs', { count: waiting })}</span>
-                <span className="ml-auto whitespace-nowrap text-[#e58cc4]">
+                <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-[#e58cc4]">
                   {t('profile.import.card.resolve')}
+                  <InlineIcon icon={ArrowRight} />
                 </span>
               </Link>
             )}

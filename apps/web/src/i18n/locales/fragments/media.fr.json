@@ -5,13 +5,13 @@
     "body": "Impossible de récupérer ce titre : l’API de l’instance est peut-être injoignable, ou sa réponse ne correspondait pas à ce qu’on attendait."
   },
   "retry": "RÉESSAYER",
-  "backToDiscover": "← RETOUR À DÉCOUVRIR",
+  "backToDiscover": "RETOUR À DÉCOUVRIR",
   "notFound": {
     "title": "Introuvable",
     "body": "Rien ne vit à «\u00a0{{slug}}\u00a0» sur cette instance. Le titre a peut-être été retiré du catalogue."
   },
   "statusLabel": "Statut",
-  "log": "＋ SUIVI",
+  "log": "SUIVI",
   "dates": {
     "title": "Dates",
     "edit": "Modifier les dates de début et de fin",
@@ -82,7 +82,7 @@
     "dates": "DATES",
     "lists": "LISTES",
     "edit": "MODIFIER",
-    "add": "＋ AJOUTER",
+    "add": "AJOUTER",
     "noDates": "Non définies",
     "listsValue": "Le garder dans une liste"
   },
@@ -119,8 +119,8 @@
     "empty": "Aucune liste pour l’instant. Nommez-en une ci-dessous et ce titre y sera ajouté directement.",
     "itemCount_one": "{{count}} TITRE",
     "itemCount_other": "{{count}} TITRES",
-    "added": "✓ AJOUTÉ",
-    "add": "＋ AJOUTER",
+    "added": "AJOUTÉ",
+    "add": "AJOUTER",
     "newList": "Nouvelle liste",
     "namePlaceholder": "Nommer une nouvelle liste",
     "creating": "CRÉATION…",

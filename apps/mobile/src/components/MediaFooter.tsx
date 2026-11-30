@@ -17,6 +17,7 @@ import {
   text,
 } from '../theme/tokens';
 import { font } from '../theme/typography';
+import { Icon } from './Icon';
 
 type Fact = { label: string; value: string; accent?: boolean; wide?: boolean };
 
@@ -162,7 +163,10 @@ export function MediaFooter({ media }: { media: MediaDetail }) {
                 onPress={() => void Linking.openURL(url)}
                 style={({ pressed }) => [styles.sourceLink, { opacity: pressed ? 0.6 : 1 }]}
               >
-                <Text style={[styles.sourceText, text.pinkInk]}>{provider.toUpperCase()} ↗</Text>
+                <View style={styles.sourceRow}>
+                  <Text style={[styles.sourceText, text.pinkInk]}>{provider.toUpperCase()}</Text>
+                  <Icon name="arrow-up-right" color={color.pinkInk} size={13} />
+                </View>
               </Pressable>
             ) : (
               <Text key={provider} style={[styles.sourceText, text.muted]}>
@@ -272,6 +276,7 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
     justifyContent: 'center',
   },
+  sourceRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   sourceText: {
     fontFamily: font.label,
     fontSize: 11,

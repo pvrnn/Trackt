@@ -28,7 +28,7 @@
   },
   "serial": "#{{serial}} OF {{holders}}",
   "medal": {
-    "drag": "← DRAG TO SPIN →",
+    "drag": "DRAG TO SPIN",
     "aria": "{{name}} medal. Drag to spin.",
     "there": "{{pct}}% THERE",
     "kinds": "{{count}} / 6 KINDS",
@@ -72,7 +72,7 @@
   },
   "leaderboard": {
     "title": "Leaderboard",
-    "open": "LEADERBOARD →",
+    "open": "LEADERBOARD",
     "board": "Board",
     "global": "GLOBAL",
     "friends": "FRIENDS",
@@ -89,7 +89,7 @@
     "empty": "Nobody has scored this period yet."
   },
   "card": {
-    "all": "ALL {{count}} →",
+    "all": "ALL {{count}}",
     "open": "Open trophies",
     "empty": "No trophies yet. Your first one is a single log away."
   },

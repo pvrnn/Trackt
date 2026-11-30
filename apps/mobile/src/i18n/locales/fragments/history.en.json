@@ -47,7 +47,7 @@
     "windowTitle": "Nothing in {{scope}}",
     "windowBody": "You have history, just not in this window. Pick another year above, or ALL TIME.",
     "clear": "CLEAR KIND & STATUS",
-    "browse": "BROWSE DISCOVER →"
+    "browse": "BROWSE DISCOVER"
   },
   "loadError": "The instance didn't answer.",
   "row": {
