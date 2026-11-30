@@ -268,12 +268,40 @@ export async function fetchImportRuns(): Promise<ImportRun[]> {
   }
 }
 
-/** Polls while any run is still queued or running. */
+/**
+ * A run completed between two readings of the list: one that was live before,
+ * or one the earlier reading had not seen yet.
+ */
+export function runsCompletedSince(
+  before: readonly ImportRun[],
+  after: readonly ImportRun[],
+): boolean {
+  const previous = new Map(before.map((run) => [run.id, run.state]));
+  return after.some((run) => {
+    if (run.state !== 'completed') return false;
+    const was = previous.get(run.id);
+    return was === undefined || was === 'queued' || was === 'running';
+  });
+}
+
+/**
+ * Polls while any run is still queued or running. Nothing waits on a run once
+ * it is queued, so a completed one refreshes what it wrote from here.
+ */
 export function useImportRuns() {
   const isAuthed = useIsAuthed();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: importRunsKey,
-    queryFn: fetchImportRuns,
+    queryFn: async () => {
+      const before = queryClient.getQueryData<ImportRun[]>(importRunsKey);
+      const runs = await fetchImportRuns();
+      if (before && runsCompletedSince(before, runs)) {
+        void invalidateTracking(queryClient);
+        void queryClient.invalidateQueries({ queryKey: importMatchesKey });
+      }
+      return runs;
+    },
     enabled: isAuthed,
     refetchInterval: (query) => {
       if (query.state.status === 'error') return false;

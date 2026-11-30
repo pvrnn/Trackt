@@ -106,11 +106,8 @@
   },
   "import": {
     "title": "Import",
-    "intro": "Bring your history over from another service. Nothing is written until you have seen the preview.",
-    "back": "BACK",
+    "intro": "Bring your history over from another service. The import runs in the background; follow it on your Imports card.",
     "retry": "RETRY",
-    "queued": "Waiting for this instance’s importer to start…",
-    "unknownJob": "That job is no longer on this instance’s queue. Start again.",
     "sources": {
       "loading": "Checking what this instance can import…",
       "empty": "This instance offers no imports. Its operator can turn one on in the API’s environment.",
@@ -123,7 +120,6 @@
       "field": "USERNAME",
       "fieldIdle": "Pick a source first",
       "fieldHint": "The name from your profile URL, not the URL itself. Only public profiles can be read.",
-      "preview": "PREVIEW",
       "starting": "STARTING…",
       "placeholder": {
         "mal": "myanimelist.net/profile/username",
@@ -159,43 +155,8 @@
           "netflix": "NetflixViewingHistory.csv",
           "tvtime": "your TV Time export"
         }
-      }
-    },
-    "preview": {
-      "reading": "Reading your {{source}} profile. Nothing has been written yet.",
-      "resultTitle": "What it would do",
-      "forProfile": "{{source}} · {{profile}}",
-      "total": "Entries",
-      "matched": "In the catalog",
-      "unmatched": "Not in the catalog",
-      "existing": "Already logged",
-      "pending": "Would be written",
-      "warnings": "Warnings",
-      "matchedByTitle": "{{n}} matched by title and year only — worth a look.",
-      "unmatchedTitle": "Not in the catalog",
-      "more": "… {{n}} more",
-      "nothing": "Everything on that profile is already logged. Nothing would be written.",
-      "importNow": "IMPORT NOW",
-      "unreadable": "The preview finished, but its result could not be read. Try again.",
-      "readingFile": "Reading your {{source}} export. Nothing has been written yet.",
-      "readingNote": "Each title is looked up in the catalog, so a large history takes a minute or two.",
-      "needYou": "Need you"
-    },
-    "run": {
-      "running": "Writing your library. You can close this — the import carries on.",
-      "progress": "{{done}} / {{total}}",
-      "doneTitle": "Import finished",
-      "created": "Created",
-      "updated": "Updated",
-      "merged": "Merged",
-      "skipped": "Already logged",
-      "withProgress": "With progress",
-      "ratings": "Ratings",
-      "warnings": "{{n}} entries came with a warning; they were written anyway.",
-      "unreadable": "The import finished, but its result could not be read. Check your library."
-    },
-    "failed": {
-      "title": "The import failed"
+      },
+      "import": "IMPORT"
     },
     "errorKind": {
       "credential": "This instance is missing the API credential that source needs.",
@@ -208,8 +169,7 @@
       "other": "Something went wrong talking to the provider."
     },
     "errors": {
-      "start": "Couldn’t start the import.",
-      "poll": "Couldn’t read the import’s progress."
+      "start": "Couldn’t start the import."
     },
     "matches": {
       "back": "PROFILE",
@@ -266,12 +226,6 @@
       "writing": "WRITING {{done}} / {{total}}",
       "retry": "RETRY"
     },
-    "steps": {
-      "of": "STEP {{n}} OF 3",
-      "choose": "WHERE FROM",
-      "preview": "PREVIEW",
-      "import": "IMPORT"
-    },
     "jellyfin": {
       "tabs": {
         "connect": "CONNECT TO SERVER",
@@ -305,7 +259,6 @@
         "drop": "Drop your Jellyfin backup here",
         "opening": "Opening {{name}}…",
         "who": "WHOSE HISTORY?",
-        "read": "READ HISTORY",
         "reading": "Reading {{name}}’s history…"
       },
       "errors": {
@@ -322,7 +275,8 @@
         "unreadable": "The backup couldn’t be read.",
         "empty": "Nothing played was found for this Jellyfin user.",
         "useBackup": "UPLOAD A BACKUP INSTEAD"
-      }
+      },
+      "progress": "Reading your history"
     }
   },
   "timeline": {
