@@ -25,6 +25,7 @@ export * from './history.js';
 export * from './home.js';
 export * from './http.js';
 export * from './imports.js';
+export * from './jellyfin/index.js';
 export * from './kinds.js';
 export * from './lists.js';
 export * from './markdown.js';

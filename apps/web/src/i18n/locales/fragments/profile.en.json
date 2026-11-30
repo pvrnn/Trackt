@@ -271,6 +271,58 @@
       "choose": "WHERE FROM",
       "preview": "PREVIEW",
       "import": "IMPORT"
+    },
+    "jellyfin": {
+      "tabs": {
+        "connect": "CONNECT TO SERVER",
+        "backup": "UPLOAD A BACKUP"
+      },
+      "privacy": "Your history is read here, in your browser. Only what you watched is sent to Trackt — never a backup, a password or a sign-in.",
+      "yourServer": "your server",
+      "done": "<b>{{movies}}</b> films and <b>{{episodes}}</b> episodes read for <b>{{user}}</b>",
+      "change": "CHANGE",
+      "connect": {
+        "intro": "Your browser reads your history straight from Jellyfin, so a server on your home network works too.",
+        "field": "JELLYFIN ADDRESS",
+        "hint": "The address you open Jellyfin at. Your browser may ask to allow access to devices on your local network: allow it.",
+        "go": "CONNECT",
+        "connecting": "CONNECTING…",
+        "codeTitle": "ENTER THIS CODE IN JELLYFIN",
+        "codeSteps": "In a Jellyfin app you’re signed in to, open your profile, choose <b>Quick Connect</b> and enter this code. Waiting for {{server}}…",
+        "cancel": "CANCEL",
+        "passwordIntro": "Quick Connect is turned off on {{server}}. Sign in with your Jellyfin account instead: your password goes to your server only, and the session is closed once your history is read.",
+        "username": "JELLYFIN USERNAME",
+        "password": "PASSWORD",
+        "signIn": "SIGN IN",
+        "reading": "Reading your history from {{server}}…"
+      },
+      "backup": {
+        "steps": {
+          "one": "In Jellyfin, open <b>Dashboard → Backups</b> and create a backup (the database alone is enough)",
+          "two": "Copy the zip from the <b>backups</b> folder inside Jellyfin’s data folder on the server",
+          "three": "Drop <b>jellyfin-backup-….zip</b> here"
+        },
+        "drop": "Drop your Jellyfin backup here",
+        "opening": "Opening {{name}}…",
+        "who": "WHOSE HISTORY?",
+        "read": "READ HISTORY",
+        "reading": "Reading {{name}}’s history…"
+      },
+      "errors": {
+        "invalidUrl": "That isn’t an address. Try something like http://192.168.1.10:8096.",
+        "blocked": "Your browser blocked the connection to {{server}}. Chrome and Edge allow a server on your home network once you accept their prompt; Safari and Firefox don’t. Open Trackt in Chrome, or upload a backup instead.",
+        "unreachable": "{{server}} didn’t answer. Check the address, and that this device can reach it.",
+        "notJellyfin": "That address doesn’t answer like a Jellyfin server.",
+        "auth": "Jellyfin didn’t accept the sign-in.",
+        "http": "Jellyfin answered with an error. Try again in a moment.",
+        "expired": "The code expired before it was entered. Connect again for a new one.",
+        "notAZip": "That file isn’t a zip archive.",
+        "notABackup": "That zip isn’t a Jellyfin backup.",
+        "tooOld": "That’s a copy of Jellyfin’s data folder, not a backup. Backups need Jellyfin 10.11 or later — update, or connect to the server instead.",
+        "unreadable": "The backup couldn’t be read.",
+        "empty": "Nothing played was found for this Jellyfin user.",
+        "useBackup": "UPLOAD A BACKUP INSTEAD"
+      }
     }
   },
   "timeline": {

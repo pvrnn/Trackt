@@ -8,7 +8,7 @@ import type { FetchLike, PageFetcher } from './http/fetch.js';
  * row the catalog does not carry is reported, never invented.
  */
 export type ImportSource =
-  'mal' | 'anilist' | 'letterboxd' | 'trakt' | 'steam' | 'tvtime' | 'netflix';
+  'mal' | 'anilist' | 'letterboxd' | 'trakt' | 'steam' | 'tvtime' | 'netflix' | 'jellyfin';
 
 /** The media kinds an import can target — the catalog's own vocabulary, not a source's. */
 export type ImportKind = MediaKind;
@@ -125,7 +125,7 @@ export interface FetchEntriesOptions {
   enrichFilmPages?: boolean;
   /** Hard cap on those per-work requests (default 200). */
   maxEnrich?: number;
-  /** File sources (TV Time, Netflix): the compact export the API read off the upload. */
+  /** File sources (TV Time, Netflix, Jellyfin): the compact export the API read off the upload. */
   upload?: unknown;
 }
 

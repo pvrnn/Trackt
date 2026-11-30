@@ -215,6 +215,55 @@ describe('import routes', () => {
       expect(wrong.json().error).toMatch(/is not a Netflix viewing history/);
     });
 
+    it('reads the history the wizard built from Jellyfin, and never a raw backup', async () => {
+      const history = {
+        format: 'trackt-jellyfin',
+        version: 1,
+        user: 'paul',
+        server: 'nas',
+        via: 'backup',
+        movies: [],
+        series: [
+          {
+            id: 's1',
+            title: 'Severance',
+            year: 2022,
+            providerIds: { Tvdb: '371980' },
+            favourite: false,
+          },
+        ],
+        episodes: [
+          {
+            seriesId: 's1',
+            season: 1,
+            episode: 1,
+            played: true,
+            playCount: 1,
+            lastPlayedAt: '2024-01-02',
+            inProgress: false,
+          },
+        ],
+      };
+      const response = await post({
+        source: 'jellyfin',
+        dryRun: true,
+        files: [{ name: 'jellyfin.json', content: JSON.stringify(history) }],
+      });
+      expect(response.statusCode).toBe(202);
+      expect(queue.adds.at(-1)?.data).toMatchObject({
+        source: 'jellyfin',
+        profile: 'paul on nas',
+        upload: { episodes: [{ seriesId: 's1', season: 1 }] },
+      });
+
+      const wrong = await post({
+        source: 'jellyfin',
+        files: [{ name: 'jellyfin-backup-20261130.zip', content: 'PK\u0003\u0004' }],
+      });
+      expect(wrong.statusCode).toBe(400);
+      expect(wrong.json().error).toMatch(/is not a Jellyfin history/);
+    });
+
     it('accepts an export larger than the default body limit', async () => {
       const big = Array.from({ length: 12_000 }, (_, index) => ({
         ...movies[0],
@@ -382,6 +431,7 @@ describe('GET /v1/me/import/sources', () => {
       'steam',
       'tvtime',
       'netflix',
+      'jellyfin',
     ]);
 
     const byId = new Map(sources.map((source) => [source.id, source]));
@@ -410,6 +460,7 @@ describe('GET /v1/me/import/sources', () => {
 
     // An upload needs nothing from the operator.
     expect(byId.get('tvtime')).toMatchObject({ available: true, access: 'file' });
+    expect(byId.get('jellyfin')).toMatchObject({ available: true, access: 'file' });
 
     // A scrape source that plain HTTP is refused for is not runnable either.
     expect(byId.get('letterboxd')).toMatchObject({ available: false, requiresBrowser: true });

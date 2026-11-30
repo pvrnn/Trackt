@@ -271,6 +271,58 @@
       "choose": "SOURCE",
       "preview": "APERÇU",
       "import": "IMPORT"
+    },
+    "jellyfin": {
+      "tabs": {
+        "connect": "SE CONNECTER AU SERVEUR",
+        "backup": "ENVOYER UNE SAUVEGARDE"
+      },
+      "privacy": "Votre historique est lu ici, dans votre navigateur. Seul ce que vous avez regardé est envoyé à Trackt — jamais une sauvegarde, un mot de passe ou une connexion.",
+      "yourServer": "votre serveur",
+      "done": "<b>{{movies}}</b> films et <b>{{episodes}}</b> épisodes lus pour <b>{{user}}</b>",
+      "change": "CHANGER",
+      "connect": {
+        "intro": "Votre navigateur lit votre historique directement depuis Jellyfin : un serveur sur votre réseau local fonctionne aussi.",
+        "field": "ADRESSE JELLYFIN",
+        "hint": "L’adresse à laquelle vous ouvrez Jellyfin. Votre navigateur peut demander l’accès aux appareils de votre réseau local : autorisez-le.",
+        "go": "SE CONNECTER",
+        "connecting": "CONNEXION…",
+        "codeTitle": "SAISISSEZ CE CODE DANS JELLYFIN",
+        "codeSteps": "Dans une application Jellyfin où vous êtes connecté, ouvrez votre profil, choisissez <b>Quick Connect</b> et saisissez ce code. En attente de {{server}}…",
+        "cancel": "ANNULER",
+        "passwordIntro": "Quick Connect est désactivé sur {{server}}. Connectez-vous plutôt avec votre compte Jellyfin : votre mot de passe ne va qu’à votre serveur, et la session est fermée une fois votre historique lu.",
+        "username": "NOM D’UTILISATEUR JELLYFIN",
+        "password": "MOT DE PASSE",
+        "signIn": "SE CONNECTER",
+        "reading": "Lecture de votre historique sur {{server}}…"
+      },
+      "backup": {
+        "steps": {
+          "one": "Dans Jellyfin, ouvrez <b>Tableau de bord → Sauvegardes</b> et créez une sauvegarde (la base de données suffit)",
+          "two": "Copiez le zip depuis le dossier <b>backups</b> du dossier de données de Jellyfin sur le serveur",
+          "three": "Déposez <b>jellyfin-backup-….zip</b> ici"
+        },
+        "drop": "Déposez votre sauvegarde Jellyfin ici",
+        "opening": "Ouverture de {{name}}…",
+        "who": "L’HISTORIQUE DE QUI ?",
+        "read": "LIRE L’HISTORIQUE",
+        "reading": "Lecture de l’historique de {{name}}…"
+      },
+      "errors": {
+        "invalidUrl": "Ce n’est pas une adresse. Essayez par exemple http://192.168.1.10:8096.",
+        "blocked": "Votre navigateur a bloqué la connexion à {{server}}. Chrome et Edge autorisent un serveur de votre réseau local une fois leur demande acceptée ; Safari et Firefox non. Ouvrez Trackt dans Chrome, ou envoyez plutôt une sauvegarde.",
+        "unreachable": "{{server}} n’a pas répondu. Vérifiez l’adresse, et que cet appareil peut l’atteindre.",
+        "notJellyfin": "Cette adresse ne répond pas comme un serveur Jellyfin.",
+        "auth": "Jellyfin n’a pas accepté la connexion.",
+        "http": "Jellyfin a répondu par une erreur. Réessayez dans un instant.",
+        "expired": "Le code a expiré avant d’être saisi. Reconnectez-vous pour en obtenir un nouveau.",
+        "notAZip": "Ce fichier n’est pas une archive zip.",
+        "notABackup": "Ce zip n’est pas une sauvegarde Jellyfin.",
+        "tooOld": "C’est une copie du dossier de données de Jellyfin, pas une sauvegarde. Les sauvegardes demandent Jellyfin 10.11 ou plus récent — mettez-le à jour, ou connectez-vous plutôt au serveur.",
+        "unreadable": "La sauvegarde n’a pas pu être lue.",
+        "empty": "Rien de lu n’a été trouvé pour cet utilisateur Jellyfin.",
+        "useBackup": "ENVOYER PLUTÔT UNE SAUVEGARDE"
+      }
     }
   },
   "timeline": {

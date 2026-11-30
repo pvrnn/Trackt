@@ -25,6 +25,7 @@ import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { kindDotClass } from '../ui/KindDot';
 import { InlineIcon } from '../ui/InlineIcon';
+import { JellyfinPicker } from './JellyfinPicker';
 
 /**
  * The import wizard (PRD §6): choose a source, preview what it would write, then
@@ -278,7 +279,9 @@ function ChooseStep({
             ))}
           </div>
 
-          {selected?.access === 'file' ? (
+          {selected?.id === 'jellyfin' ? (
+            <JellyfinPicker files={files} onFiles={onFiles} />
+          ) : selected?.access === 'file' ? (
             <FilePicker sourceId={selected.id} files={files} onFiles={onFiles} />
           ) : (
             <>

@@ -126,6 +126,14 @@ export {
   type NetflixSeason,
 } from './netflix/schemas.js';
 export { netflixUploadLabel, readNetflixUpload, type NetflixFile } from './netflix/upload.js';
+export { fetchJellyfinEntries } from './jellyfin/adapter.js';
+export {
+  jellyfinExternalIds,
+  mapJellyfinMovie,
+  mapJellyfinSeason,
+  type JellyfinMapOptions,
+} from './jellyfin/map.js';
+export { jellyfinUploadLabel, readJellyfinUpload, type JellyfinFile } from './jellyfin/upload.js';
 export { fetchTvTimeEntries } from './tvtime/adapter.js';
 export { mapTvTimeMovie, mapTvTimeShow, type TvTimeMapOptions } from './tvtime/map.js';
 export {

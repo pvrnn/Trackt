@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ImportError } from './errors.js';
 import { IMPORT_SOURCES } from './sources.js';
+import { jellyfinUploadLabel, readJellyfinUpload } from './jellyfin/upload.js';
 import { netflixUploadLabel, readNetflixUpload } from './netflix/upload.js';
 import { readTvTimeUpload, tvTimeUploadLabel } from './tvtime/upload.js';
 import type { ImportSource } from './types.js';
@@ -34,6 +35,10 @@ const READERS: Partial<Record<ImportSource, (files: readonly ImportFile[]) => Im
   netflix: (files) => {
     const upload = readNetflixUpload(files);
     return { upload, profile: netflixUploadLabel(upload) };
+  },
+  jellyfin: (files) => {
+    const upload = readJellyfinUpload(files);
+    return { upload, profile: jellyfinUploadLabel(upload) };
   },
 };
 

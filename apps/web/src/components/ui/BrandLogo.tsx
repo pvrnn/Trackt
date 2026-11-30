@@ -18,6 +18,11 @@ const BRANDS = {
     ink: '#E50914',
     path: 'M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.913.002-22.95zM5.398 1.05V24c1.873-.225 2.81-.312 4.715-.398v-9.22z',
   },
+  jellyfin: {
+    title: 'Jellyfin',
+    color: '#00A4DC',
+    path: 'M12 .002C8.826.002-1.398 18.537.16 21.666c1.56 3.129 22.14 3.094 23.682 0C25.384 18.573 15.177 0 12 0zm7.76 18.949c-1.008 2.028-14.493 2.05-15.514 0C3.224 16.9 9.92 4.755 12.003 4.755c2.081 0 8.77 12.166 7.759 14.196zM12 9.198c-1.054 0-4.446 6.15-3.93 7.189.518 1.04 7.348 1.027 7.86 0 .511-1.027-2.874-7.19-3.93-7.19z',
+  },
   letterboxd: {
     title: 'Letterboxd',
     color: '#202830',
@@ -95,6 +100,7 @@ const SOURCE_BRANDS: Partial<Record<string, Brand>> = {
   steam: 'steam',
   tvtime: 'tvtime',
   netflix: 'netflix',
+  jellyfin: 'jellyfin',
 };
 
 /** An import source's brand, by registry id; null for a source added after this build. */
