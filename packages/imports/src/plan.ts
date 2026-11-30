@@ -111,6 +111,8 @@ export function datesForTarget(entry: ImportEntry, target: ImportTarget): Import
   if (PART_KIND_BY_MEDIA[target.kind] !== null) return entry;
   const day = entry.startedAt ?? entry.finishedAt;
   if (!day || (entry.startedAt !== null && entry.finishedAt !== null)) return entry;
+  // A film stopped part-way (Jellyfin) or a game still being played (Steam) has not finished.
+  if (entry.status !== 'completed') return { ...entry, startedAt: day, finishedAt: null };
   return { ...entry, startedAt: day, finishedAt: day };
 }
 

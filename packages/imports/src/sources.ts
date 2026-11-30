@@ -115,4 +115,16 @@ export const IMPORT_SOURCES: Record<ImportSource, ImportSourceDefinition> = {
     access: 'file',
     titleFallback: true,
   },
+  jellyfin: {
+    id: 'jellyfin',
+    label: 'Jellyfin',
+    // The browser reads the server or a backup (most servers sit on a home
+    // network) and uploads what it found, so it is a file source to the API.
+    kinds: ['movie', 'series', 'anime'],
+    joinKeys: ['tmdb', 'tvdb', 'imdb', 'anilist'],
+    credential: null,
+    access: 'file',
+    // An item Jellyfin never identified states no provider id at all.
+    titleFallback: true,
+  },
 };

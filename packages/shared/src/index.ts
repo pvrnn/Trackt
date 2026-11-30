@@ -9,6 +9,7 @@ export * from './feedback-client.js';
 export * from './flags.js';
 export * from './friends.js';
 export * from './history.js';
+export * from './jellyfin.js';
 export * from './home.js';
 export * from './lists.js';
 export * from './media.js';
