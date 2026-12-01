@@ -106,11 +106,8 @@
   },
   "import": {
     "title": "Importer",
-    "intro": "Rapatriez votre historique depuis un autre service. Rien n’est écrit avant que vous ayez vu l’aperçu.",
-    "back": "RETOUR",
+    "intro": "Rapatriez votre historique depuis un autre service. L’import tourne en arrière-plan ; suivez-le sur votre carte Imports.",
     "retry": "RÉESSAYER",
-    "queued": "En attente de l’importateur de cette instance…",
-    "unknownJob": "Cette tâche n’est plus dans la file de cette instance. Recommencez.",
     "sources": {
       "loading": "Vérification de ce que cette instance peut importer…",
       "empty": "Cette instance ne propose aucun import. Son opérateur peut en activer un dans l’environnement de l’API.",
@@ -123,7 +120,6 @@
       "field": "NOM D’UTILISATEUR",
       "fieldIdle": "Choisissez d’abord une source",
       "fieldHint": "Le nom présent dans l’URL de votre profil, pas l’URL. Seuls les profils publics peuvent être lus.",
-      "preview": "APERÇU",
       "starting": "DÉMARRAGE…",
       "placeholder": {
         "mal": "myanimelist.net/profile/pseudo",
@@ -159,43 +155,8 @@
           "netflix": "NetflixViewingHistory.csv",
           "tvtime": "votre export TV Time"
         }
-      }
-    },
-    "preview": {
-      "reading": "Lecture de votre profil {{source}}. Rien n’a encore été écrit.",
-      "resultTitle": "Ce que l’import ferait",
-      "forProfile": "{{source}} · {{profile}}",
-      "total": "Entrées",
-      "matched": "Au catalogue",
-      "unmatched": "Hors catalogue",
-      "existing": "Déjà suivis",
-      "pending": "Seraient écrits",
-      "warnings": "Avertissements",
-      "matchedByTitle": "{{n}} reconnus au titre et à l’année seulement — à vérifier.",
-      "unmatchedTitle": "Hors catalogue",
-      "more": "… {{n}} de plus",
-      "nothing": "Tout ce profil est déjà suivi. Rien ne serait écrit.",
-      "importNow": "IMPORTER MAINTENANT",
-      "unreadable": "L’aperçu est terminé, mais son résultat est illisible. Réessayez.",
-      "readingFile": "Lecture de votre export {{source}}. Rien n’a encore été écrit.",
-      "readingNote": "Chaque titre est cherché dans le catalogue : un long historique prend une minute ou deux.",
-      "needYou": "À trancher"
-    },
-    "run": {
-      "running": "Écriture de votre bibliothèque. Vous pouvez fermer : l’import continue.",
-      "progress": "{{done}} / {{total}}",
-      "doneTitle": "Import terminé",
-      "created": "Créés",
-      "updated": "Mis à jour",
-      "merged": "Fusionnés",
-      "skipped": "Déjà suivis",
-      "withProgress": "Avec progression",
-      "ratings": "Notes",
-      "warnings": "{{n}} entrées ont donné un avertissement ; elles ont quand même été écrites.",
-      "unreadable": "L’import est terminé, mais son résultat est illisible. Vérifiez votre bibliothèque."
-    },
-    "failed": {
-      "title": "L’import a échoué"
+      },
+      "import": "IMPORTER"
     },
     "errorKind": {
       "credential": "Cette instance n’a pas l’identifiant d’API que cette source demande.",
@@ -208,8 +169,7 @@
       "other": "Un problème est survenu en contactant le fournisseur."
     },
     "errors": {
-      "start": "Impossible de lancer l’import.",
-      "poll": "Impossible de lire la progression de l’import."
+      "start": "Impossible de lancer l’import."
     },
     "matches": {
       "back": "PROFIL",
@@ -266,12 +226,6 @@
       "writing": "ÉCRITURE {{done}} / {{total}}",
       "retry": "RÉESSAYER"
     },
-    "steps": {
-      "of": "ÉTAPE {{n}} SUR 3",
-      "choose": "SOURCE",
-      "preview": "APERÇU",
-      "import": "IMPORT"
-    },
     "jellyfin": {
       "tabs": {
         "connect": "SE CONNECTER AU SERVEUR",
@@ -305,7 +259,6 @@
         "drop": "Déposez votre sauvegarde Jellyfin ici",
         "opening": "Ouverture de {{name}}…",
         "who": "L’HISTORIQUE DE QUI ?",
-        "read": "LIRE L’HISTORIQUE",
         "reading": "Lecture de l’historique de {{name}}…"
       },
       "errors": {
@@ -322,7 +275,8 @@
         "unreadable": "La sauvegarde n’a pas pu être lue.",
         "empty": "Rien de lu n’a été trouvé pour cet utilisateur Jellyfin.",
         "useBackup": "ENVOYER PLUTÔT UNE SAUVEGARDE"
-      }
+      },
+      "progress": "Lecture de votre historique"
     }
   },
   "timeline": {

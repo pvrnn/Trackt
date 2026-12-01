@@ -8,6 +8,7 @@ import {
   importProgressPercent,
   isImportJobTerminal,
   latestRunPerSource,
+  runsCompletedSince,
   type ImportJobState,
 } from '../src/imports.js';
 
@@ -208,5 +209,27 @@ describe('ImportMatchSchema', () => {
     });
     expect(match.progress).toBe(0);
     expect(match.candidates[0]).toMatchObject({ kind: null, coverUrl: null, inLog: false });
+  });
+});
+
+describe('runsCompletedSince', () => {
+  const run = (id: string, state: string) =>
+    ImportRunSchema.parse({ id, source: 'jellyfin', profile: 'p', state, createdAt: '2026-11-30' });
+
+  it('sees a live run complete', () => {
+    expect(runsCompletedSince([run('a', 'running')], [run('a', 'completed')])).toBe(true);
+    expect(runsCompletedSince([run('a', 'queued')], [run('a', 'completed')])).toBe(true);
+  });
+
+  it('sees a run that completed before it was ever read live', () => {
+    expect(
+      runsCompletedSince([run('a', 'completed')], [run('b', 'completed'), run('a', 'completed')]),
+    ).toBe(true);
+  });
+
+  it('ignores runs that were already done or are still going', () => {
+    expect(runsCompletedSince([run('a', 'completed')], [run('a', 'completed')])).toBe(false);
+    expect(runsCompletedSince([run('a', 'queued')], [run('a', 'running')])).toBe(false);
+    expect(runsCompletedSince([run('a', 'running')], [run('a', 'failed')])).toBe(false);
   });
 });

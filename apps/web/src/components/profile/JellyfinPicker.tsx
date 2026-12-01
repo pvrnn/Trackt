@@ -329,7 +329,7 @@ function ConnectPanel({
             server: phase.server.name ?? phase.server.url,
           })}
         </p>
-        <PrismProgress percent={phase.percent} label={t('profile.import.steps.preview')} />
+        <PrismProgress percent={phase.percent} label={t('profile.import.jellyfin.progress')} />
       </div>
     );
   }
@@ -451,7 +451,9 @@ function BackupPanel({ onDone }: { onDone: (history: JellyfinExport) => PickerEr
       const opened = await openJellyfinBackup(file);
       if (!alive.current) return;
       setBackup(opened);
-      setUserId(opened.users.length === 1 ? opened.users[0]!.id : null);
+      setUserId(null);
+      setBusy(null);
+      if (opened.users.length === 1) await read(opened, opened.users[0]!);
     } catch (cause) {
       if (alive.current) setError(toPickerError(cause));
     } finally {
@@ -460,8 +462,8 @@ function BackupPanel({ onDone }: { onDone: (history: JellyfinExport) => PickerEr
   };
 
   const user = backup?.users.find((candidate) => candidate.id === userId) ?? null;
-  const read = async () => {
-    if (!backup || !user) return;
+  const read = async (backup: JellyfinBackup, user: JellyfinBackup['users'][number]) => {
+    setUserId(user.id);
     setError(null);
     setBusy('reading');
     setPercent(0);
@@ -489,7 +491,7 @@ function BackupPanel({ onDone }: { onDone: (history: JellyfinExport) => PickerEr
         </p>
         <PrismProgress
           percent={busy === 'reading' ? percent : null}
-          label={t('profile.import.steps.preview')}
+          label={t('profile.import.jellyfin.progress')}
         />
       </div>
     );
@@ -508,7 +510,7 @@ function BackupPanel({ onDone }: { onDone: (history: JellyfinExport) => PickerEr
               type="button"
               role="radio"
               aria-checked={candidate.id === userId}
-              onClick={() => setUserId(candidate.id)}
+              onClick={() => void read(backup, candidate)}
               className={clsx(
                 'h-9 rounded-full border px-4 text-sm font-semibold transition',
                 candidate.id === userId
@@ -524,9 +526,6 @@ function BackupPanel({ onDone }: { onDone: (history: JellyfinExport) => PickerEr
         <div className="flex justify-end gap-3">
           <Button variant="ghost" onClick={() => setBackup(null)}>
             {t('profile.import.jellyfin.change')}
-          </Button>
-          <Button variant="secondary" disabled={!user} onClick={() => void read()}>
-            {t('profile.import.jellyfin.backup.read')}
           </Button>
         </div>
       </div>
