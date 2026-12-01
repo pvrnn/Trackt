@@ -31,6 +31,7 @@ export * from './lists.js';
 export * from './markdown.js';
 export * from './media.js';
 export * from './news.js';
+export * from './notifications.js';
 export * from './profile.js';
 export * from './query-client.js';
 export * from './runtime.js';

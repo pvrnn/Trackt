@@ -9,6 +9,7 @@ import { importRoutes } from './import.js';
 import { listRoutes } from './lists.js';
 import { mediaRoutes } from './media.js';
 import { newsRoutes } from './news.js';
+import { notificationRoutes } from './notifications.js';
 import { profileRoutes } from './profile.js';
 import { searchRoutes } from './search.js';
 import { trackingRoutes } from './tracking.js';
@@ -28,6 +29,7 @@ export const v1Routes: FastifyPluginAsyncZod = async (app) => {
   await app.register(listRoutes);
   await app.register(newsRoutes);
   await app.register(friendRoutes);
+  await app.register(notificationRoutes);
   await app.register(feedbackRoutes);
   await app.register(trophyRoutes);
   await app.register(userRoutes);

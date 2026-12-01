@@ -183,6 +183,13 @@
       "when": 1795628779611,
       "tag": "0025_verify_existing_users",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796079314448,
+      "tag": "0026_notification_read",
+      "breakpoints": true
     }
   ]
 }

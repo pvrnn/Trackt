@@ -42,5 +42,14 @@
   "errors": {
     "save": "Impossible d’enregistrer votre progression. Réessayez.",
     "load": "Impossible de charger votre tableau de bord. L’API de l’instance est-elle joignable ?"
+  },
+  "importNudge": {
+    "titles_one": "{{count}} TITRE",
+    "titles_other": "{{count}} TITRES",
+    "source_one": " DE VOTRE IMPORT {{source}} ATTEND VOTRE CHOIX",
+    "source_other": " DE VOTRE IMPORT {{source}} ATTENDENT VOTRE CHOIX",
+    "all_one": " DE VOS IMPORTS ATTEND VOTRE CHOIX",
+    "all_other": " DE VOS IMPORTS ATTENDENT VOTRE CHOIX",
+    "resolve": "RÉSOUDRE"
   }
 }

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { IN_PROGRESS_LIMIT, type UpNextEntry } from '@trackt/shared';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
+import { ImportNudge } from '../components/imports/ImportNudge';
 import { UpNextCard, UpNextCardSkeleton } from '../components/media/UpNextCard';
 import { NewsWidget, NewsWidgetSkeleton } from '../components/news/NewsWidget';
 import { OnboardingDialog } from '../components/onboarding/OnboardingDialog';
@@ -175,6 +176,7 @@ function HomePage() {
                     {t('home.caughtUp')}
                   </GlassCard>
                 )}
+                <ImportNudge />
               </section>
 
               <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">

@@ -3,6 +3,7 @@ import { MediaKindSchema } from '@trackt/shared';
 import { z } from 'zod';
 import { toError } from './http.js';
 import { invalidateTracking } from './media.js';
+import { notificationsKey } from './notifications.js';
 import { http, useIsAuthed } from './runtime.js';
 
 /**
@@ -441,6 +442,7 @@ export function useResolveImportMatch() {
     mutationFn: resolveImportMatch,
     onSuccess: (_result, input) => {
       if (input.action === 'pick') void invalidateTracking(queryClient);
+      void queryClient.invalidateQueries({ queryKey: notificationsKey });
     },
   });
 }

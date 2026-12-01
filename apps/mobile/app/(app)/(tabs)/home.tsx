@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '../../../src/components/Avatar';
 import { HomeLink, HomeSectionHead, NewsBrief, NewsLead } from '../../../src/components/HomeNews';
 import { Icon } from '../../../src/components/Icon';
+import { NotificationBell } from '../../../src/components/NotificationBell';
 import {
   EmptyState,
   Loading,
@@ -181,6 +182,7 @@ export default function HomeTab() {
               >
                 <Icon name="search" color={color.dim} />
               </Touchable>
+              <NotificationBell />
               {avatar(32)}
             </View>
           </View>
@@ -199,7 +201,12 @@ export default function HomeTab() {
               )
             ) : null}
           </View>
-          {android ? null : avatar(36)}
+          {android ? null : (
+            <View style={styles.appBarActions}>
+              <NotificationBell />
+              {avatar(36)}
+            </View>
+          )}
         </View>
 
         <QueryState
