@@ -14,6 +14,8 @@ import mediaEn from './fragments/media.en.json';
 import mediaFr from './fragments/media.fr.json';
 import newsEn from './fragments/news.en.json';
 import newsFr from './fragments/news.fr.json';
+import notificationsEn from './fragments/notifications.en.json';
+import notificationsFr from './fragments/notifications.fr.json';
 import onboardingEn from './fragments/onboarding.en.json';
 import onboardingFr from './fragments/onboarding.fr.json';
 import profileEn from './fragments/profile.en.json';
@@ -39,6 +41,7 @@ export const en = {
   profile: profileEn,
   social: socialEn,
   news: newsEn,
+  notifications: notificationsEn,
   feedback: feedbackEn,
   onboarding: onboardingEn,
   trophies: trophiesEn,
@@ -61,6 +64,7 @@ export const fr: Catalog<typeof en> = {
   profile: profileFr,
   social: socialFr,
   news: newsFr,
+  notifications: notificationsFr,
   feedback: feedbackFr,
   onboarding: onboardingFr,
   trophies: trophiesFr,

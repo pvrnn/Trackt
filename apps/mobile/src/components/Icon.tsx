@@ -17,6 +17,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
  */
 export type IconName =
   | 'check'
+  | 'bell'
   | 'settings'
   | 'plus'
   | 'minus'
@@ -45,6 +46,7 @@ export type IconName =
 /** The 24-grid path of every single-path glyph; the two-part ones are below. */
 const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4zM10 21a2.2 2.2 0 0 0 4 0',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   // §08 `EDIT`: nib bottom left, with the ferrule line across the shaft.

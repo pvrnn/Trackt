@@ -42,5 +42,14 @@
   "errors": {
     "save": "Couldn’t save your progress. Try again.",
     "load": "Couldn’t load your dashboard. Is the instance API reachable?"
+  },
+  "importNudge": {
+    "titles_one": "{{count}} TITLE",
+    "titles_other": "{{count}} TITLES",
+    "source_one": " FROM YOUR {{source}} IMPORT NEEDS YOU",
+    "source_other": " FROM YOUR {{source}} IMPORT NEED YOU",
+    "all_one": " FROM YOUR IMPORTS NEEDS YOU",
+    "all_other": " FROM YOUR IMPORTS NEED YOU",
+    "resolve": "RESOLVE"
   }
 }

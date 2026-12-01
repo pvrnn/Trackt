@@ -744,7 +744,7 @@ pnpm dev                                        # web :3000, api :3001, catalog 
   by ADR-0002) and API port 3011 rather than 3001. Worth fixing, unrelated to this change.
 - Newsroom cover-image sourcing beyond the catalog-cover fallback.
 - Per-instance news curation / hiding (would need the instance-mirror model this plan declines).
-- Notifications on a followed show's news — belongs with the v1.x airing-calendar work.
+- Notifications on a followed show's news — built as the in-app bell's news rows (no push, no email).
 - **GEPA as inference-time search** — setting the valset to the live batch with
   `track_best_outputs=True` turns the optimizer into a per-story search that returns the best
   draft it found. Real quality gain, but it multiplies per-article cost by the search budget

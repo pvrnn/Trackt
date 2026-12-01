@@ -77,7 +77,7 @@ A community-owned, open-source tracker for **movies, series, anime, manga, webto
 
 ### 3.7 Discovery (v1 minimal)
 
-- Trending on this instance, airing calendar (from metadata providers), new-episode notifications (web push + email digest).
+- Trending on this instance, airing calendar (from metadata providers), new-episode notifications in the in-app bell. Notifications stay in the app: no push (web, iOS or Android) and no email.
 
 ---
 
@@ -269,7 +269,7 @@ Shard-friendly design rules (enforced from day one):
 
 - **v0.1 (MVP):** auth, catalog search (TMDB+AniList), track/rate/progress movies+series+anime, profiles with favourites, Docker Compose. **TV Time importer.**
 - **v0.2:** manga + webtoons, centrally-published catalog entries, comments, lists, activity feed, Railway template.
-- **v1.0:** episode rating graphs, airing calendar + notifications, Trakt/MAL/AniList importers, public API v1 (OpenAPI), Meilisearch.
+- **v1.0:** episode rating graphs, airing calendar + in-app notifications, Trakt/MAL/AniList importers, public API v1 (OpenAPI), Meilisearch.
 - **v2:** community catalog service, Plex/Jellyfin scrobbling, ActivityPub federation of activity feeds, ~~mobile apps~~ _(pulled forward — ADR-0008)_.
 
 ## 10. Open Questions

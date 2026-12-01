@@ -58,6 +58,48 @@
     /* once the bar wraps, the cells on each row share it; on a phone-width bar the value slot goes and the dots stay */
     @container (max-width: 900px) { .kcell { flex-grow: 1; } }
     @container (max-width: 440px) { .kval { display: none; } }
+    /* bell: same 36px circle as the avatar beside it; the count is the only pink in the nav */
+    .nbell { position: relative; width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #cfc9d8; transition: background 140ms ease; }
+    .nbell:hover, .nbell[aria-expanded="true"], .nbell[aria-current="page"] { background: rgba(255,255,255,0.08); }
+    .nbell .ni { width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfc9d8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4z'/%3E%3Cpath d='M10 21a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .nbell .nbadge { position: absolute; top: 2px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: #d96bb0; color: #14101a; font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; box-shadow: 0 0 0 2px #0e0c10; box-sizing: border-box; }
+    /* a notification row: unread dot, a picture that says what it's about, one sentence, when, and at most one way to act */
+    .nrow { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 14px 22px; border-radius: 14px; cursor: default; transition: background 140ms ease; }
+    .nrow:hover { background: rgba(255,255,255,0.05) !important; }
+    .ndot { position: absolute; left: 8px; top: 30px; width: 7px; height: 7px; border-radius: 999px; background: #d96bb0; box-shadow: 0 0 8px rgba(217,107,176,0.7); }
+    .nic { position: relative; width: 40px; flex-shrink: 0; display: flex; justify-content: center; }
+    .ncov { width: 34px; height: 50px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .nstack { position: relative; width: 40px; height: 52px; }
+    .nstack > span { position: absolute; top: 2px; width: 30px; height: 45px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), 0 4px 10px -4px rgba(0,0,0,0.8); }
+    .nava { width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #14101a; font-weight: 700; font-size: 14px; }
+    .nhex { width: 34px; height: 30px; margin-top: 4px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+    .nglyph { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+    .nglyph > span { width: 22px; height: 22px; }
+    .nsrc { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .nsrc > span { width: 24px; height: 24px; border-radius: 5px; border: 1.5px dashed rgba(255,255,255,0.72); box-sizing: border-box; }
+    .nbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .ntext { font-size: 14px; line-height: 1.45; color: #cfc9d8; text-wrap: pretty; }
+    .ntext b { color: #f0edf4; font-weight: 600; }
+    .nmeta { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #948da1; }
+    .nacts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 5px; }
+    .nbtn1 { height: 32px; padding: 0 14px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #f0edf4; color: #14101a; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; border: 0; transition: filter 140ms ease; }
+    .nbtn1:hover { filter: brightness(0.9); }
+    .nbtn2 { height: 32px; padding: 0 2px; display: inline-flex; align-items: center; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #b8b1c4; background: none; border: 0; cursor: pointer; }
+    .nbtn2:hover { color: #f0edf4; }
+    .nlink { height: 32px; display: inline-flex; align-items: center; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4; text-decoration: none; }
+    .nlink:hover { color: #f0edf4; }
+    .nres { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+    .nexp { align-self: flex-start; height: 28px; display: inline-flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4; }
+    .nexp i { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transition: transform 160ms ease; }
+    .nsubs { display: flex; flex-direction: column; margin-top: 4px; border-radius: 12px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+    .nsub { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px 6px 10px; }
+    .nsub + .nsub { box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); }
+    .ncheck { width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; font-size: 14px; font-weight: 700; transition: background 140ms ease, box-shadow 140ms ease; }
+    .ngroup { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #948da1; padding: 14px 6px 4px 22px; }
+    .nswitch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border-radius: 999px; border: 0; padding: 0; cursor: pointer; transition: background 140ms ease; }
+    .nswitch > span { position: absolute; top: 3px; width: 18px; height: 18px; border-radius: 999px; transition: left 140ms ease; }
+    @media (prefers-reduced-motion: reduce) { .nrow, .nexp i, .nswitch, .nswitch > span { transition: none; } }
+    .npanel { position: absolute; top: calc(100% + 16px); right: -58px; width: 420px; max-height: min(620px, calc(100vh - 100px)); display: flex; flex-direction: column; background: #17131d; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), 0 30px 70px -20px rgba(0,0,0,0.95); z-index: 30; text-align: left; letter-spacing: normal; font-weight: 400; }
   </style>
 </helmet>
 
@@ -66,6 +108,7 @@
 
 <div style="position: relative;">
 <!-- nav -->
+<sc-if value="{{ nPanelOpen }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" onClick="{{ nClose }}" style="position: fixed; inset: 0; z-index: 19;"></div></sc-if>
 <nav aria-label="Main" style="display: flex; align-items: center; gap: 32px; padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.09); position: sticky; top: 0; background: rgba(14,12,16,0.75); backdrop-filter: blur(16px); z-index: 20;">
   <a href="Landing.dc.html" style="font-family: Anton; font-size: 26px; letter-spacing: 0.02em; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">TRACKT</a>
   <div style="display: flex; gap: 24px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em;">
@@ -79,6 +122,64 @@
   <div style="flex: 1;"></div>
   <a href="Search.dc.html" style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 999px; padding: 10px 14px 10px 18px; width: 260px; color: #948da1; font-size: 14px;"><span aria-hidden="true">⌕</span><span style="flex: 1;">Search titles or people…</span><span aria-hidden="true" style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); border-radius: 5px; padding: 2px 6px;">⌘K</span></a>
   <label class="lang"><span class="globe" aria-hidden="true"></span><select aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="de">DE</option><option value="ja">JA</option></select><span class="caret" aria-hidden="true"></span></label>
+  <div style="position: relative; display: flex;" onKeyDown="{{ nKey }}">
+    <button class="nbell" onClick="{{ nToggle }}" aria-expanded="{{ nPanelOpen }}" aria-haspopup="dialog" aria-label="{{ nAria }}"><span class="ni" aria-hidden="true"></span><sc-if value="{{ nHasBadge }}" hint-placeholder-val="{{ true }}"><span class="nbadge">{{ nBadge }}</span></sc-if></button>
+    <!-- the whole notification system: a panel off the bell. Three kinds only: news on what you follow, friends, imports. -->
+    <sc-if value="{{ nPanelOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="npanel" role="dialog" aria-label="Notifications">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 6px 22px;">
+          <span style="font-family: Anton; font-size: 24px; line-height: 1; text-transform: uppercase; color: #f0edf4;">Notifications</span>
+          <sc-if value="{{ nHasBadge }}" hint-placeholder-val="{{ true }}"><button class="nbtn2" onClick="{{ nMarkAll }}" style="color: #e58cc4;">MARK ALL READ</button></sc-if>
+        </div>
+        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; display: flex; flex-direction: column; gap: 2px;">
+          <sc-for list="{{ nGroups }}" as="g" hint-placeholder-count="2">
+            <div class="ngroup">{{ g.label }}</div>
+            <sc-for list="{{ g.items }}" as="n" hint-placeholder-count="3">
+            <div class="nrow" onClick="{{ n.read }}" style="background: {{ n.bg }};">
+              <span class="ndot" aria-hidden="true" style="opacity: {{ n.dotOp }};"></span>
+              <span class="nic" aria-hidden="true">
+                <sc-if value="{{ n.icCover }}" hint-placeholder-val="{{ false }}"><span class="ncov" style="background: {{ n.art }};"></span></sc-if>
+                <sc-if value="{{ n.icStack }}" hint-placeholder-val="{{ false }}"><span class="nstack"><sc-for list="{{ n.stack }}" as="a" hint-placeholder-count="3"><span style="left: {{ a.x }}; transform: rotate({{ a.r }}); background: {{ a.bg }};"></span></sc-for></span></sc-if>
+                <sc-if value="{{ n.icAvatar }}" hint-placeholder-val="{{ true }}"><span class="nava" style="background: {{ n.av }};">{{ n.init }}</span></sc-if>
+                <sc-if value="{{ n.icTrophy }}" hint-placeholder-val="{{ false }}"><span class="nhex" style="background: {{ n.tier }};"></span></sc-if>
+                <sc-if value="{{ n.icSource }}" hint-placeholder-val="{{ false }}"><span class="nsrc" style="background: {{ n.srcColor }};"><span></span></span></sc-if>
+                <sc-if value="{{ n.icGlyph }}" hint-placeholder-val="{{ false }}"><span class="nglyph" style="background: {{ n.gBg }};"><span style="background: {{ n.glyph }} center / contain no-repeat;"></span></span></sc-if>
+              </span>
+              <div class="nbody">
+                <div class="ntext">{{ n.pre }}<b>{{ n.strong }}</b>{{ n.post }}</div>
+                <div class="nmeta"><span style="color: {{ n.typeFg }};">{{ n.typeLabel }}</span> · {{ n.when }}</div>
+                <sc-if value="{{ n.hasSubs }}" hint-placeholder-val="{{ false }}">
+                  <button class="nexp" onClick="{{ n.toggle }}" aria-expanded="{{ n.open }}">{{ n.expLabel }}<i style="transform: rotate({{ n.expRot }}); margin-top: {{ n.expMt }};"></i></button>
+                  <sc-if value="{{ n.open }}" hint-placeholder-val="{{ false }}">
+                    <div class="nsubs">
+                      <sc-for list="{{ n.subs }}" as="x" hint-placeholder-count="3">
+                        <div class="nsub">
+                          <span style="width: 26px; height: 39px; flex-shrink: 0; border-radius: 4px; background: {{ x.art }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16);"></span>
+                          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ x.title }}</span><span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: #948da1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ x.ep }}</span></span>
+                          <button class="ncheck" onClick="{{ x.check }}" aria-pressed="{{ x.done }}" aria-label="{{ x.aria }}" style="background: {{ x.bg }}; color: {{ x.fg }}; box-shadow: {{ x.ring }};">✓</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </sc-if>
+                <sc-if value="{{ n.hasActions }}" hint-placeholder-val="{{ false }}">
+                  <div class="nacts">
+                    <sc-if value="{{ n.pending }}" hint-placeholder-val="{{ true }}">
+                      <sc-if value="{{ n.hasPrimary }}" hint-placeholder-val="{{ false }}"><button class="nbtn1" onClick="{{ n.primary }}">{{ n.primaryLabel }}</button></sc-if>
+                      <sc-if value="{{ n.hasSecondary }}" hint-placeholder-val="{{ false }}"><button class="nbtn2" onClick="{{ n.secondary }}">{{ n.secondaryLabel }}</button></sc-if>
+                      <sc-if value="{{ n.hasLink }}" hint-placeholder-val="{{ false }}"><a class="nlink" href="{{ n.href }}">{{ n.linkLabel }}</a></sc-if>
+                    </sc-if>
+                    <sc-if value="{{ n.resolved }}" hint-placeholder-val="{{ false }}"><span class="nres" style="color: {{ n.resFg }};">{{ n.resLabel }}</span></sc-if>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+            </sc-for>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+  </div>
   <a href="Profile.dc.html" aria-label="Your profile" style="width: 36px; height: 36px; border-radius: 999px; background: linear-gradient(135deg, #d96bb0, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #14101a; font-weight: 700; font-size: 14px;">M</a>
 </nav>
 
@@ -250,6 +351,88 @@ const day = (iso) => { const p = iso.split('-').map(Number); return Date.UTC(p[0
 const fmt = (iso, withYear) => iso.slice(8, 10) + ' ' + MON[+iso.slice(5, 7) - 1] + (withYear ? ' ' + iso.slice(0, 4) : '');
 const pc = (n) => (Math.round(n * 100) / 100) + '%';
 
+// ── notifications ──
+const N_ART = [
+  'radial-gradient(90% 60% at 70% 18%, #7c6cf0 0%, transparent 62%), linear-gradient(165deg, #35296b 0%, #0e0c1a 100%)',
+  'radial-gradient(80% 50% at 30% 28%, #ffd98a 0%, transparent 66%), linear-gradient(170deg, #c9742a 0%, #3a1a0a 100%)',
+  'radial-gradient(70% 45% at 60% 30%, #fff3fa 0%, transparent 70%), linear-gradient(180deg, #f7a8d2 0%, #b84a8c 100%)',
+  'radial-gradient(60% 40% at 50% 38%, #fff7c2 0%, transparent 70%), linear-gradient(180deg, #f2c81e 0%, #e0a80c 100%)',
+  'radial-gradient(70% 50% at 40% 62%, #ff9bd0 0%, transparent 70%), linear-gradient(180deg, #1b3a2a 0%, #0a1510 100%)',
+  'linear-gradient(180deg, #d6eefa 0%, #7dbbe0 48%, #1d4f7a 100%)',
+];
+const N_ICON = {
+  PARTY: '<rect x="3.5" y="5" width="17" height="12" rx="2.2"/><path d="m10.5 8.6 4.2 2.4-4.2 2.4z"/><path d="M8.5 20.5h7"/>',
+  UP: '<path d="M12 19.5V5.5M6 11.5l6-6 6 6"/>',
+  LIST: '<path d="M9 7h10.5M9 12h10.5M9 17h10.5"/><path d="M4.6 7h.8M4.6 12h.8M4.6 17h.8"/>',
+  GEAR: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.4M12 18.1v2.4M3.5 12h2.4M18.1 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M6 18l1.7-1.7M16.3 7.7 18 6"/>',
+};
+const nIcon = (name, color) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + N_ICON[name] + '</svg>') + '")';
+const N_TYPES = { NEWS: ['NEWS', '#d9a441'], FRIEND: ['FRIENDS', '#e58cc4'], IMPORT: ['IMPORTS', '#e58cc4'] };
+const N_FILTER = { NEWS: 'NEWS', FRIEND: 'FRIENDS', IMPORT: 'IMPORTS' };
+// only three kinds: news about what you follow, friends, imports
+const N_DATA = [
+  { id: 'req', g: 'TODAY', type: 'FRIEND', when: '3 H AGO', unread: true, icon: 'avatar', init: 'NH', av: 'linear-gradient(135deg, #d96bb0, #a78bfa)',
+    pre: '', strong: 'Noor Haddad', post: ' wants to be friends. 11 titles in common.', primary: 'ACCEPT', secondary: 'IGNORE', done1: '✓ FRIENDS NOW', done2: 'IGNORED' },
+  { id: 'nh3', g: 'TODAY', type: 'NEWS', when: '5 H AGO', unread: true, icon: 'cover', art: 0,
+    pre: '', strong: 'Neon Harbor', post: ' is renewed for Season 3. Production starts this fall.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'netflix', g: 'TODAY', type: 'IMPORT', when: '6 H AGO', unread: true, icon: 'source', srcColor: '#E50914',
+    pre: 'Your ', strong: 'Netflix import', post: ' is done: 185 of 239 logged. 10 titles need you.', link: 'RESOLVE →', href: 'Import Matches.dc.html' },
+  { id: 'iris', g: 'WEEK', type: 'FRIEND', when: 'YESTERDAY', icon: 'avatar', init: 'I', av: 'linear-gradient(135deg, #a78bfa, #6d8bf0)',
+    pre: '', strong: 'Iris', post: ' accepted your friend request.', link: 'SEE PROFILE →', href: 'Profile.dc.html' },
+  { id: 'mca', g: 'WEEK', type: 'NEWS', when: 'THU', icon: 'cover', art: 2,
+    pre: '', strong: 'Moonlit Courier', post: ' gets an anime adaptation. It will link to your webtoon progress.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'ac2', g: 'WEEK', type: 'NEWS', when: 'TUE', icon: 'cover', art: 1,
+    pre: '', strong: 'Ashfall Chronicle', post: ' Season 2 premieres January 9.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'theo', g: 'EARLIER', type: 'FRIEND', when: '24 NOV', icon: 'avatar', init: 'T', av: 'linear-gradient(135deg, #3fbf8f, #d9a441)',
+    pre: '', strong: 'Theo', post: ' added you as a friend. You\'re friends now.' },
+  { id: 'mal', g: 'EARLIER', type: 'IMPORT', when: '09 NOV', icon: 'source', srcColor: '#2E51A2',
+    pre: 'Your ', strong: 'MyAnimeList import', post: ' is done: 212 of 214 logged.', link: 'OPEN HISTORY →', href: 'History.dc.html' },
+];
+const N_GROUPS = [['TODAY', 'TODAY'], ['WEEK', 'THIS WEEK'], ['EARLIER', 'EARLIER']];
+
+// st: the component's state; set: its setState. Returns the bindings every surface uses.
+function nBuild(st, set, opts) {
+  const read = st.nRead || {}, done = st.nDone || {}, open = st.nOpen || { eps: true }, checked = st.nChecked || {};
+  const filter = (opts && opts.filter) || 'ALL', unreadOnly = !!(opts && opts.unreadOnly);
+  const isUnread = (d) => d.unread && !read[d.id];
+  const merge = (k, id, v) => set((s) => ({ [k]: Object.assign({}, s[k] || (k === 'nOpen' ? { eps: true } : {}), { [id]: v }) }));
+  const row = (d) => {
+    const unread = isUnread(d), res = done[d.id], T = N_TYPES[d.type];
+    const markRead = () => { if (unread) merge('nRead', d.id, true); };
+    const subs = (d.subs || []).map((x, i) => {
+      const k = d.id + i, on = !!checked[k];
+      return { title: x[0], ep: x[1], art: N_ART[x[2]], done: on, aria: (on ? 'Checked in: ' : 'Check in: ') + x[0] + ', ' + x[1],
+        bg: on ? '#3fbf8f' : 'rgba(255,255,255,0.06)', fg: on ? '#14101a' : '#cfc9d8', ring: on ? 'none' : 'inset 0 0 0 1px rgba(255,255,255,0.2)',
+        check: () => { merge('nChecked', k, !on); merge('nRead', d.id, true); } };
+    });
+    const nOpen = open[d.id] !== undefined ? open[d.id] : false;
+    return {
+      read: markRead, bg: unread ? 'rgba(217,107,176,0.07)' : 'transparent', dotOp: unread ? 1 : 0,
+      icCover: d.icon === 'cover', icStack: d.icon === 'stack', icAvatar: d.icon === 'avatar', icTrophy: d.icon === 'trophy', icSource: d.icon === 'source', icGlyph: d.icon === 'glyph',
+      art: N_ART[d.art || 0], init: d.init || '', av: d.av || '', tier: d.tier || '', srcColor: d.srcColor || '',
+      gBg: d.gBg || '', glyph: d.glyph ? nIcon(d.glyph, d.gFg) : 'none',
+      stack: (d.subs || []).slice(0, 3).map((x, i) => ({ bg: N_ART[x[2]], x: (i * 5) + 'px', r: ((i - 1) * 6) + 'deg' })),
+      pre: d.pre, strong: d.strong, post: d.post, typeLabel: T[0], typeFg: T[1], when: d.when,
+      hasSubs: subs.length > 0, subs, open: nOpen, toggle: () => merge('nOpen', d.id, !nOpen),
+      expLabel: nOpen ? 'HIDE' : 'SHOW ' + subs.length + ' · CHECK IN', expRot: nOpen ? '225deg' : '45deg', expMt: nOpen ? '4px' : '-3px',
+      hasActions: !!(d.primary || d.link), pending: !res, resolved: !!res,
+      hasPrimary: !!d.primary, primaryLabel: d.primary || '', primary: () => { merge('nDone', d.id, 1); merge('nRead', d.id, true); },
+      hasSecondary: !!d.secondary, secondaryLabel: d.secondary || '', secondary: () => { merge('nDone', d.id, 2); merge('nRead', d.id, true); },
+      hasLink: !!d.link, linkLabel: d.link || '', href: d.href || '#',
+      resLabel: res === 1 ? d.done1 : res === 2 ? d.done2 : '', resFg: res === 1 ? '#3fbf8f' : '#948da1',
+    };
+  };
+  const visible = N_DATA.filter((d) => (filter === 'ALL' || N_FILTER[d.type] === filter) && (!unreadOnly || isUnread(d)));
+  const unreadN = N_DATA.filter(isUnread).length;
+  return {
+    nUnread: unreadN, nBadge: String(unreadN), nHasBadge: unreadN > 0,
+    nGroups: N_GROUPS.map((g) => ({ label: g[1], items: visible.filter((d) => d.g === g[0]).map(row) })).filter((g) => g.items.length),
+    nEmpty: visible.length === 0,
+    nMarkAll: () => set({ nRead: N_DATA.reduce((m, d) => { m[d.id] = true; return m; }, {}) }),
+    nCount: (f) => N_DATA.filter((d) => f === 'ALL' || N_FILTER[d.type] === f).length,
+  };
+}
+
 class Component extends DCLogic {
   state = { view: 'timeline', year: '2026', kind: 'ALL', status: 'ALL', group: 'year', shown: 18 };
   PER = 18;
@@ -263,7 +446,21 @@ class Component extends DCLogic {
     });
   }
 
-  renderVals() {
+  // notifications: the bell's panel, on every page
+  notifVals() {
+    const st = this.state || {}, N = nBuild(st, (u) => this.setState(u), {});
+    const open = st.nPanel === undefined ? !!(this.props.notifOpen ?? false) : st.nPanel;
+    return Object.assign(N, {
+      nPanelOpen: open,
+      nToggle: () => this.setState({ nPanel: !open }), nClose: () => this.setState({ nPanel: false }),
+      nKey: (e) => { if (e.key === 'Escape') this.setState({ nPanel: false }); },
+      nAria: 'Notifications, ' + N.nUnread + ' unread',
+    });
+  }
+
+  renderVals() { return Object.assign(this.renderValsBase(), this.notifVals()); }
+
+  renderValsBase() {
     const st = this.state;
     const empty = !!this.props.emptyAccount;
     const busy = !!this.props.loading;

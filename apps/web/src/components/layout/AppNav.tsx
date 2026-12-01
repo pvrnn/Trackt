@@ -4,11 +4,12 @@ import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authClient } from '../../lib/auth-client';
-import { useFriends, useFlag } from '@trackt/client';
+import { useFlag } from '@trackt/client';
 import { Avatar } from '../ui/Avatar';
 import { Tooltip } from '../ui/Tooltip';
 import { LocaleMenu } from './LocaleMenu';
 import { NavSearch } from './NavSearch';
+import { NotificationBell } from './NotificationBell';
 import { Wordmark } from './Wordmark';
 
 interface NavItem {
@@ -66,10 +67,6 @@ export function AppNav({ user }: { user: AppNavUser }) {
   // A half-rolled-out instance must not offer a destination that answers
   // "unavailable": a user below the bucket simply doesn't see LISTS.
   const items = navItems(user.username).filter((item) => item.key !== 'nav.lists' || listsOn);
-  // No dedicated friends surface yet, so a badge on PROFILE covers discoverability
-  // instead of a sixth top-level nav item (docs/friends-plan.md §6).
-  const { data: friendsOverview } = useFriends();
-  const incomingCount = friendsOverview?.incoming.length ?? 0;
   const stripRef = useRef<HTMLDivElement>(null);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   // Below `lg` the links are a sideways-scrolling strip; bring the current
@@ -98,11 +95,6 @@ export function AppNav({ user }: { user: AppNavUser }) {
               className="flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent whitespace-nowrap text-dim hover:text-fg data-[status=active]:border-pink data-[status=active]:text-fg lg:min-h-0 lg:pb-0.5"
             >
               {t(item.key)}
-              {item.key === 'nav.profile' && incomingCount > 0 && (
-                <span className="rounded-full bg-pink px-1.5 py-0.5 text-[10px] font-bold text-on-prism">
-                  {incomingCount}
-                </span>
-              )}
             </Link>
           ) : (
             <Tooltip key={item.key} label={t('shell.comingSoon')}>
@@ -116,6 +108,7 @@ export function AppNav({ user }: { user: AppNavUser }) {
       <div className="flex-1" />
       <NavSearch />
       <LocaleMenu />
+      <NotificationBell username={user.username} />
       <AccountMenu user={user} />
     </nav>
   );
