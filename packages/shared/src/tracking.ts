@@ -65,14 +65,13 @@ export const MediaDetailSchema = z.object({
   /**
    * Typed links to other works (ADR-0004), pre-labelled for display: a
    * reverse-traversed edge already reads as prequel/source/parent. Empty for
-   * anything but adjacent series seasons until the catalog publishes edges —
-   * the client then falls back to `related` below.
+   * anything but adjacent series seasons until the catalog publishes edges.
    */
   relations: z.array(RelatedWorkSchema),
   /**
-   * Same-kind, genre-overlapping *suggestions* — not relations. The labelled
-   * fallback the client renders ("You might also like") when `relations` is
-   * empty; always sent, so the payload's meaning never depends on hidden state.
+   * *Suggestions*, not relations, rendered under their own "You might also like"
+   * heading below `relations`: what the provider's users recommend, else same-kind
+   * works sharing a genre. Never repeats a work already in `relations`.
    */
   related: z.array(SearchResultSchema),
   viewer: ViewerStateSchema.nullable(),

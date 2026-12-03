@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight, Check, Flag, Heart, Plus, Star } from 'lucide-react';
 import {
@@ -88,16 +88,16 @@ type RelatedItem = {
   title: string;
   coverUrl: string | null;
   seasonNumber: number | null;
-  label: string;
+  label?: string;
 };
 
-/** Related works, three across: the artwork stays clean and the words sit under it. */
-function RelatedGrid({ items }: { items: RelatedItem[] }) {
-  const { t } = useTranslation();
+/** Linked works, three across: the artwork stays clean and the words sit under it. */
+function WorkGrid({ title, items }: { title: string; items: RelatedItem[] }) {
+  const titleId = useId();
   return (
-    <section aria-labelledby="related-title" className="flex flex-col gap-3.5">
-      <h2 id="related-title" className="font-heading text-2xl uppercase">
-        {t('media.relatedTitle')}
+    <section aria-labelledby={titleId} className="flex flex-col gap-3.5">
+      <h2 id={titleId} className="font-heading text-2xl uppercase">
+        {title}
       </h2>
       <div className="grid grid-cols-3 gap-3">
         {items.map((item) => (
@@ -122,9 +122,11 @@ function RelatedGrid({ items }: { items: RelatedItem[] }) {
                 </span>
               )}
             </div>
-            <span className="font-label text-[10px] font-bold tracking-label text-pink">
-              {item.label}
-            </span>
+            {item.label && (
+              <span className="font-label text-[10px] font-bold tracking-label text-pink">
+                {item.label}
+              </span>
+            )}
             <span className="text-[13px] leading-tight font-semibold transition-colors group-hover:text-pink">
               {item.title}
             </span>
@@ -399,10 +401,10 @@ function MediaPage() {
           },
         };
 
-  const relatedItems: RelatedItem[] =
-    detail.relations.length > 0
-      ? detail.relations.map((item) => ({ ...item, label: t(RELATION_LABELS[item.relation]) }))
-      : detail.related.map((item) => ({ ...item, label: t('media.relation.similar') }));
+  const relatedItems: RelatedItem[] = detail.relations.map((item) => ({
+    ...item,
+    label: t(RELATION_LABELS[item.relation]),
+  }));
   /** Upstream records for the ALSO ON row: the ids are also the redirect targets. */
   const external = externalProfiles(detail.kind, detail.externalIds, detail.metadata);
   const fromTmdb = external.some(({ provider }) => provider.toLowerCase() === 'tmdb');
@@ -810,7 +812,12 @@ function MediaPage() {
           {/* Central news touching this work (ADR-0005); renders nothing when empty. */}
           <MediaNews mediaId={detail.id} />
 
-          {relatedItems.length > 0 && <RelatedGrid items={relatedItems} />}
+          {relatedItems.length > 0 && (
+            <WorkGrid title={t('media.relatedTitle')} items={relatedItems} />
+          )}
+          {detail.related.length > 0 && (
+            <WorkGrid title={t('media.youMightLike')} items={detail.related} />
+          )}
         </aside>
       </main>
       {addingToList && (

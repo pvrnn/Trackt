@@ -94,8 +94,7 @@ Sizing, measured on a full walk (2026-10): **19,806 anime** in trackable formats
 (music videos aside) against the 16,553 the MAL ranking reaches at its ceiling,
 and **129,994 manga** in `MANGA`/`ONE_SHOT` alone — 536 requests / 18 min for
 anime, 3,960 requests / 2h12m for manga, whose recent years hold ~8,000 works
-each. Manhwa are still refused — no identity provider, so no canonical id
-(ADR-0001).
+each. Manhwa come back as `MANGA`; see [Webtoons](#webtoons).
 
 ### Pruning the long tail: `pnpm prune:seeds`
 
@@ -160,8 +159,12 @@ The output also carries, per row:
   what separates a one-episode special from a one-episode series), `startDate`
   and `endDate` (AniList publishes partial dates, so `YYYY`, `YYYY-MM` or
   `YYYY-MM-DD`), `duration` (minutes per episode; a film's running time),
-  `volumes` (manga), `studios` (main studios only) and `credits` — the main
-  staff, see below
+  `volumes` (manga), `studios` (main studios only), `credits` — the main
+  staff, see below — `source` (`original`, `web novel`, `light novel`…: what the
+  story was adapted from; see [Webtoons](#webtoons)), `country`
+  (`JP`, `KR`, `CN`…), `tags` (names, strongest first, spoiler tags dropped) and
+  `recommendations` (up to 12 canonical ids, most votes first; a target need not be
+  in the seed). `tags` and `recommendations` are top-level only, like the credits
 - `synonyms` — at most four: romaji, English, one French, one Spanish
 - `urls` — `catalog_media.id → https://anilist.co/anime/<id>`, for redirection.
   It sits beside the table arrays rather than inside them: it is derivable from
@@ -329,16 +332,30 @@ database. Removals and derivations are logged to
 
 ## Kinds
 
-| MAL `Type`                                   | `kind`                                                                    |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `TV`, `ONA`, `OVA`, `Special`, `TV Special`  | `anime`                                                                   |
-| `Movie`                                      | `anime` (an AniList-keyed film; `movie` rows are keyed on TMDB)           |
-| `Manga`, `Manhua`                            | `manga`                                                                   |
-| `Manhwa`                                     | `webtoon` — warn: no identity provider, so no canonical id and no publish |
-| `Novel`, `Light Novel`, `One-shot`, `Doujin` | skipped                                                                   |
-| `Music`, `CM`, `PV`                          | skipped                                                                   |
+| MAL `Type`                                   | `kind`                                                          |
+| -------------------------------------------- | --------------------------------------------------------------- |
+| `TV`, `ONA`, `OVA`, `Special`, `TV Special`  | `anime`                                                         |
+| `Movie`                                      | `anime` (an AniList-keyed film; `movie` rows are keyed on TMDB) |
+| `Manga`, `Manhua`                            | `manga`                                                         |
+| `Manhwa`                                     | `webtoon`                                                       |
+| `Novel`, `Light Novel`, `One-shot`, `Doujin` | skipped                                                         |
+| `Music`, `CM`, `PV`                          | skipped                                                         |
 
 `--kind` forces a kind for both the row and its relation targets.
+
+### Webtoons
+
+AniList has no webtoon format, so `isWebtoon` (`scrape.ts`) files a print work as
+`webtoon` when any of these holds:
+
+- it has the `Long Strip` tag;
+- its source is a web novel and it is not Japanese — Japanese manga adapt web
+  novels too (Shangri-La Frontier);
+- it is Korean and from 2010 or later.
+
+The id is the one it would have as a manga (ADR-0001). Relation targets carry no
+tags, so one of the two seeds can miss the signal: `pnpm mark:webtoons` judges
+each work on both copies and is part of `pnpm seed:all`.
 
 ## Output
 

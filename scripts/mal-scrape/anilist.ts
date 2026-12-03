@@ -159,6 +159,12 @@ export interface AniListNode {
   /** Wide header artwork, 1900×400-ish; null for most manga and older works. */
   bannerImage?: string | null;
   description?: string | null;
+  /** `MediaSource`: what the story was adapted from, which says nothing of the work's own format. */
+  source?: string | null;
+  /** ISO 3166-1 alpha-2. */
+  countryOfOrigin?: string | null;
+  tags?: AniListTag[] | null;
+  recommendations?: { nodes: AniListRecommendation[] } | null;
   /** Main studios only; sub-contractors are filed without `isMain`. */
   studios?: { nodes: { name: string }[] } | null;
   /** Credit edges of the work itself; relation targets do not carry them. */
@@ -169,6 +175,25 @@ export interface AniListNode {
 export interface AniListStaffEdge {
   role: string;
   node: { name: { full?: string | null } | null } | null;
+}
+
+export interface AniListTag {
+  name: string;
+  /** 0–100: how strongly users say the tag applies. */
+  rank?: number | null;
+  isGeneralSpoiler?: boolean | null;
+  isMediaSpoiler?: boolean | null;
+}
+
+export interface AniListRecommendation {
+  /** Net votes; negative when more users disagree than agree. */
+  rating?: number | null;
+  /** Null when the recommended entry was deleted. */
+  mediaRecommendation: {
+    id: number;
+    type: string | null;
+    format: string | null;
+  } | null;
 }
 
 export interface AniListMedia extends AniListNode {
@@ -185,6 +210,7 @@ const NODE_FIELDS = `
   title { romaji english native }
   synonyms genres averageScore popularity startDate { year month day } endDate { year month day }
   duration volumes coverImage { extraLarge large } bannerImage
+  source(version: 3) countryOfOrigin
 `;
 
 /**
@@ -203,6 +229,14 @@ const CREDITS_FIELDS = `
   staff(perPage: 25, sort: [RELEVANCE]) { edges { role node { name { full } } } }
 `;
 
+/** Top-level only, for the same payload reason as the credits. */
+const DISCOVERY_FIELDS = `
+  tags { name rank isGeneralSpoiler isMediaSpoiler }
+  recommendations(perPage: 12, sort: [RATING_DESC]) {
+    nodes { rating mediaRecommendation { id type format } }
+  }
+`;
+
 /**
  * `description` is opt-in: it is a paragraph per work, and pulling it for 50
  * works × 5 relation targets per page would multiply the payload for a field the
@@ -214,6 +248,7 @@ export function mediaFields(options: { withDescription?: boolean } = {}): string
     ${NODE_FIELDS}
     ${description}
     ${CREDITS_FIELDS}
+    ${DISCOVERY_FIELDS}
     relations {
       edges {
         relationType

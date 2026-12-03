@@ -50,7 +50,12 @@ the access method.
    | ------------- | --------------------------------- |
    | movie, series | `tmdb`                            |
    | anime, manga  | `anilist`                         |
-   | webtoon       | none — user-created, random UUIDs |
+   | webtoon       | `anilist`, keyed as `manga`; random UUID when AniList lacks it |
+
+   AniList files webtoons in its manga namespace, so a webtoon's key is
+   `anilist:manga:<id>` (amended 2026-12-04, before any AniList webtoon was
+   published under another key). Correcting a row from `manga` to `webtoon`
+   therefore never changes its ID.
 
    Every instance derives the same ID with zero coordination. Implementation:
    `packages/shared/src/canonical-id.ts`.

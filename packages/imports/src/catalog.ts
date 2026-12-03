@@ -5,7 +5,7 @@ import { IMPORT_SOURCES } from './sources.js';
 import { uncertainFrom, type UncertainMatch } from './uncertain.js';
 import { entryKey, type ImportTarget } from './resolve.js';
 import { normaliseTitle } from './titles.js';
-import { warning, type ImportEntry, type ImportWarning } from './types.js';
+import { matchableKinds, warning, type ImportEntry, type ImportWarning } from './types.js';
 
 /**
  * The central catalog as a source of *rows*, not of lists.
@@ -100,7 +100,7 @@ function normalisedTitles(hit: CatalogSearchHit): Set<string> {
 function eligibleHits(entry: ImportEntry, hits: readonly CatalogSearchHit[]): CatalogSearchHit[] {
   const sameWork = hits.filter(
     (hit) =>
-      hit.kind === entry.kind &&
+      matchableKinds(entry.kind).includes(hit.kind) &&
       (entry.seasonNumber === null || hit.seasonNumber === entry.seasonNumber),
   );
   const year = entry.year;
@@ -122,7 +122,7 @@ function pinnedHit(entry: ImportEntry, hits: readonly CatalogSearchHit[]): Catal
     if (value === undefined || value === null || value === '') continue;
     const hit = hits.find(
       (candidate) =>
-        candidate.kind === entry.kind &&
+        matchableKinds(entry.kind).includes(candidate.kind) &&
         (entry.seasonNumber === null || candidate.seasonNumber === entry.seasonNumber) &&
         String(candidate.externalIds[key] ?? '') === String(value),
     );
@@ -210,13 +210,20 @@ export async function findCatalogMatches(
     for (let attempt = 1; ; attempt++) {
       await sleep(spacingMs);
       try {
-        const { results } = await fetchCatalogSearch(catalogUrl, entry.title, {
-          kind: entry.kind,
-          limit: 10,
-          timeoutMs,
-          fetchImpl,
-        });
-        return { hits: eligibleHits(entry, results), pinned: pinnedHit(entry, results) };
+        const found: CatalogSearchHit[] = [];
+        for (const [index, kind] of matchableKinds(entry.kind).entries()) {
+          if (index > 0) await sleep(spacingMs);
+          const { results } = await fetchCatalogSearch(catalogUrl, entry.title, {
+            kind,
+            limit: 10,
+            timeoutMs,
+            fetchImpl,
+          });
+          found.push(...results);
+          const pinned = pinnedHit(entry, results);
+          if (pinned) return { hits: [], pinned };
+        }
+        return { hits: eligibleHits(entry, found), pinned: null };
       } catch (error) {
         if (isRateLimited(error) && attempt < maxAttempts) {
           await sleep(1000 * attempt * attempt);

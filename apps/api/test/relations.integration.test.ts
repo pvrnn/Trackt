@@ -53,13 +53,19 @@ const absentTargetId = '5b6e0f1a-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
 const slugCollisionTargetId = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const softDeletedTargetId = '6c7f1a2b-3d4e-4f5a-9b8c-1d2e3f4a5b6c';
 
-/** Minimal central-catalog stub serving the /v1/catalog/relations contract. */
+/** Minimal central-catalog stub serving the relations and recommendations contracts. */
 function catalogStub(
   handler: (query: URLSearchParams) => { relations: unknown[] } | 'error',
   onRequest?: () => void,
+  recommendations?: unknown[],
 ): Server {
   return createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
+    if (recommendations && url.pathname === '/v1/catalog/recommendations') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ results: recommendations }));
+      return;
+    }
     if (url.pathname !== '/v1/catalog/relations') {
       res.writeHead(404).end();
       return;
@@ -246,6 +252,45 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
       expect(detail.relations).toEqual([]);
       const [row] = await db.select().from(media).where(eq(media.id, softDeletedTargetId)).limit(1);
       expect(row!.deletedAt).not.toBeNull();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('suggests what the catalog recommends, in order, without repeating a relation', async () => {
+    const frierenId = canonicalMediaId('anime', 154587);
+    server = catalogStub(
+      () => ({ relations: [edge({ id: absentTargetId, title: 'Bebop Continues' })] }),
+      undefined,
+      [
+        edge({ id: absentTargetId, title: 'Bebop Continues' }),
+        edge({ id: slugCollisionTargetId, title: 'Never Seen Here' }),
+        edge({ id: frierenId, title: 'Frieren' }),
+      ],
+    );
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app);
+      expect(detail.relations.map((item) => item.id)).toEqual([absentTargetId]);
+      expect(detail.related.map((item) => item.id)).toEqual([slugCollisionTargetId, frierenId]);
+      // Materialized, so the card links to a page that exists.
+      const [row] = await db
+        .select()
+        .from(media)
+        .where(eq(media.id, slugCollisionTargetId))
+        .limit(1);
+      expect(detail.related[0]!.slug).toBe(row!.slug);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('falls back to genre overlap when nothing is recommended', async () => {
+    server = catalogStub(() => ({ relations: [] }), undefined, []);
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app);
+      expect(detail.related.length).toBeGreaterThan(0);
     } finally {
       await app.close();
     }

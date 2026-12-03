@@ -604,6 +604,31 @@ describe.runIf(available)('account import (postgres)', () => {
       expect(viaMal.targets.size).toBe(0);
     });
 
+    it('matches a manga-list entry to a row the catalog files as a webtoon', async () => {
+      const webtoonId = canonicalMediaId('webtoon', 105398);
+      await db.insert(media).values({
+        id: webtoonId,
+        kind: 'webtoon',
+        title: 'Solo Leveling',
+        slug: 'solo-leveling-import-test',
+        year: 2018,
+        externalIds: { anilist: 105398 },
+        source: 'provider',
+        moderation: 'verified',
+      });
+      try {
+        const listed = entry({
+          kind: 'manga',
+          externalId: '105398',
+          externalIds: { anilist: 105398 },
+        });
+        const { targets } = await resolveImportEntries(db, [listed]);
+        expect(targets.get(entryKey(listed))).toMatchObject({ id: webtoonId, kind: 'webtoon' });
+      } finally {
+        await db.delete(media).where(eq(media.id, webtoonId));
+      }
+    });
+
     it('scopes a per-season entry to the row for that season', async () => {
       // What Trakt will declare: one entry per season, joined on the show id.
       const perSeason: Record<ImportSource, ImportSourceDefinition> = {

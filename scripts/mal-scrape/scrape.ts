@@ -42,9 +42,29 @@ export const IDENTITY_PROVIDER_BY_KIND: Record<MediaKind, string | null> = {
   series: 'tmdb',
   anime: 'anilist',
   manga: 'anilist',
-  webtoon: null,
+  webtoon: 'anilist',
   game: 'igdb',
 };
+
+/** Korean comics from before the webtoon portals took over are mostly print. */
+const KOREAN_WEBTOON_YEAR = 2010;
+
+/**
+ * Whether a print work is a webtoon. AniList has no such format — manhwa come
+ * back as `MANGA` — so its other facts decide. A web novel source alone is not
+ * enough: Japanese manga adapt web novels too (Shangri-La Frontier).
+ */
+export function isWebtoon(row: {
+  kind: string | null;
+  year: number | null;
+  metadata: Record<string, unknown>;
+}): boolean {
+  if (row.kind !== 'manga' && row.kind !== 'webtoon') return false;
+  const { source, country, tags } = row.metadata;
+  if (Array.isArray(tags) && tags.includes('Long Strip')) return true;
+  if (source === 'web novel' && typeof country === 'string' && country !== 'JP') return true;
+  return country === 'KR' && row.year !== null && row.year >= KOREAN_WEBTOON_YEAR;
+}
 
 /* ------------------------------------------------------------------ *
  * Types
@@ -143,6 +163,10 @@ export function providerMetadata(facts: {
   volumes?: number | null;
   studios?: string[] | null;
   credits?: ProviderCredit[] | null;
+  source?: string | null;
+  country?: string | null;
+  tags?: string[] | null;
+  recommendations?: string[] | null;
 }): Record<string, unknown> {
   const metadata: Record<string, unknown> = {};
   const format = facts.format?.trim().toLowerCase().replaceAll('_', ' ');
@@ -156,6 +180,11 @@ export function providerMetadata(facts: {
   if (facts.volumes !== null && facts.volumes !== undefined) metadata.volumes = facts.volumes;
   if (facts.studios?.length) metadata.studios = facts.studios;
   if (facts.credits?.length) metadata.credits = facts.credits;
+  const source = facts.source?.trim().toLowerCase().replaceAll('_', ' ');
+  if (source) metadata.source = source;
+  if (facts.country) metadata.country = facts.country;
+  if (facts.tags?.length) metadata.tags = facts.tags;
+  if (facts.recommendations?.length) metadata.recommendations = facts.recommendations;
   return metadata;
 }
 
@@ -690,13 +719,7 @@ export function mapKind(malType: MalPageType, format: string | null): KindDecisi
       reason: `MAL type '${format}' is not a trackable work (music video, CM, PV)`,
     };
   }
-  if (normalized === 'manhwa') {
-    return {
-      kind: 'webtoon',
-      warning:
-        'webtoons have no identity provider, so no canonical id: the row cannot be published',
-    };
-  }
+  if (normalized === 'manhwa') return { kind: 'webtoon' };
   if (MANGA_FORMATS.has(normalized)) return { kind: 'manga' };
   return { kind: null, reason: `MAL type '${format}' is not a manga (novel, one-shot, doujin)` };
 }
@@ -985,7 +1008,7 @@ export function uuidv5(namespace: string, name: string): string {
 /**
  * The work's public page at its identity provider — the link a client can send
  * someone to, and the one place a provider's URL shape is encoded. Null when the
- * work has no provider (a webtoon) or the row does not carry the provider id.
+ * row does not carry the provider id.
  */
 export function providerUrl(
   kind: MediaKind,
@@ -995,15 +1018,16 @@ export function providerUrl(
   const externalId = provider ? externalIds[provider] : undefined;
   if (!provider || externalId === undefined) return null;
   if (provider === 'anilist')
-    return `https://anilist.co/${kind === 'manga' ? 'manga' : 'anime'}/${externalId}`;
+    return `https://anilist.co/${kind === 'anime' ? 'anime' : 'manga'}/${externalId}`;
   if (provider === 'tmdb')
     return `https://www.themoviedb.org/${kind === 'movie' ? 'movie' : 'tv'}/${externalId}`;
   return null;
 }
 
-/** `provider:kind:externalId`, frozen by ADR-0001. */
+/** `provider:kind:externalId`, frozen by ADR-0001; an AniList webtoon is keyed as manga. */
 export function canonicalMediaKey(provider: string, kind: MediaKind, externalId: string | number) {
-  return `${provider}:${kind}:${externalId}`;
+  const namespace = provider === 'anilist' && kind === 'webtoon' ? 'manga' : kind;
+  return `${provider}:${namespace}:${externalId}`;
 }
 
 export function canonicalMediaId(
@@ -1345,16 +1369,6 @@ export function assemblePayload(works: ScrapedWork[], options: AssembleOptions =
         });
         continue;
       }
-      // A webtoon target is a real work but has no identity provider, so it has no
-      // canonical id to point an edge at (ADR-0001). Skip it, loudly.
-      if (!IDENTITY_PROVIDER_BY_KIND[targetKind]) {
-        skipped.push({
-          malId: planned.target.malId,
-          title: planned.target.title,
-          reason: `relation target is a ${targetKind}, which has no canonical identity`,
-        });
-        continue;
-      }
       const targetId = canonicalMediaId(targetKind, targetRecord.id);
       let fromId = planned.direction === 'forward' ? sourceId : targetId;
       let toId = planned.direction === 'forward' ? targetId : sourceId;
@@ -1466,13 +1480,17 @@ export function mergeSeedFiles(base: SeedFile | null, next: SeedFile): SeedFile 
     // AniList row's external ids and metadata, and replacing the row wholesale on
     // a re-scrape would drop it — the duplicate is gone from the TMDB seed by
     // then, so it cannot be derived again.
+    const metadata = { ...previous?.metadata, ...row.metadata };
     media.set(
       row.id,
       previous
         ? {
             ...row,
+            // Judged on the merged metadata: a relation target comes back without
+            // tags, so on its own it can read as a manga.
+            kind: isWebtoon({ ...row, metadata }) ? 'webtoon' : row.kind,
             externalIds: { ...previous.externalIds, ...row.externalIds },
-            metadata: { ...previous.metadata, ...row.metadata },
+            metadata,
             // Same reason: `--with-description` buys a paragraph per work, so a
             // re-scrape without it must not blank a synopsis already imported.
             description: row.description ?? previous.description,

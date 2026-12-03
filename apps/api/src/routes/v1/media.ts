@@ -10,6 +10,7 @@ import {
   rating,
   userMedia,
   type Db,
+  type PersistedMediaRow,
 } from '@trackt/db';
 import {
   ApiErrorSchema,
@@ -21,6 +22,7 @@ import {
   SearchResultSchema,
   StatusFilterSchema,
   fetchCatalogMedia,
+  fetchCatalogRecommendations,
   fetchCatalogSearch,
   fetchCatalogShowcase,
   type CatalogShowcaseQuery,
@@ -96,16 +98,78 @@ async function loadCurrentMetadata(
   }
 }
 
+const RECOMMENDED_LIMIT = 6;
+const GENRE_OVERLAP_LIMIT = 3;
+
+type RecommendationsCache = ShowcaseCache<
+  NonNullable<Awaited<ReturnType<typeof fetchCatalogRecommendations>>>
+>;
+
+function toSearchResult(row: PersistedMediaRow): SearchResult {
+  return {
+    id: row.id,
+    slug: row.slug,
+    kind: row.kind,
+    title: row.title,
+    year: row.year,
+    status: row.status,
+    seasonNumber: row.seasonNumber,
+    coverUrl: row.coverUrl,
+    description: row.description,
+  };
+}
+
 /**
- * Same-kind suggestions sharing at least one genre, strongest overlap first —
- * the labelled fallback the client shows under "You might also like" when a work
- * has no typed relations (ADR-0004). A suggestion heuristic, not a relation:
- * always computed and always sent, so the payload's meaning never depends on
- * whether `relations` happened to be empty.
+ * What AniList's users recommend from this work, asked of the catalog rather than
+ * read off the local row: `media.metadata` is a snapshot from when the work was
+ * materialized, and nothing refreshes it. Any failure is an empty list.
  */
-async function loadRelated(
+async function loadRecommended(
+  db: Db,
+  catalogUrl: string | undefined,
+  row: { id: string; externalIds: Record<string, string | number> },
+  {
+    exclude,
+    timeoutMs,
+    logger,
+    cache,
+  }: {
+    exclude: ReadonlySet<string>;
+    timeoutMs: number;
+    logger: FastifyBaseLogger;
+    cache: RecommendationsCache;
+  },
+): Promise<SearchResult[]> {
+  // Only the AniList import records recommendations.
+  if (!catalogUrl || row.externalIds.anilist === undefined) return [];
+  try {
+    const response = await cache.get(row.id, () =>
+      fetchCatalogRecommendations(catalogUrl, row.id, { timeoutMs }),
+    );
+    const works = (response?.results ?? [])
+      .filter((work) => work.id !== row.id && !exclude.has(work.id))
+      .slice(0, RECOMMENDED_LIMIT);
+    const persisted = await insertNewProviderMedia(db, works.map(buildProviderMediaRow));
+    const byId = new Map(persisted.map((work) => [work.id, work]));
+    return works.flatMap((work) => {
+      const local = byId.get(work.id);
+      return local && canViewMedia(local) ? [toSearchResult(local)] : [];
+    });
+  } catch (error) {
+    logger.warn({ err: error, id: row.id }, 'central catalog recommendations failed');
+    return [];
+  }
+}
+
+/**
+ * Same-kind suggestions sharing at least one genre, strongest overlap first: what
+ * a work nobody has recommended from shows instead. A heuristic, not a relation
+ * (ADR-0004).
+ */
+async function loadGenreOverlap(
   db: Db,
   row: { id: string; kind: string; genres: string[] },
+  exclude: ReadonlySet<string>,
 ): Promise<SearchResult[]> {
   if (row.genres.length === 0) return [];
   // Self-join on the source row: its genres never leave Postgres (array params
@@ -120,19 +184,22 @@ async function loadRelated(
       AND m.genres && src.genres
       AND ${visibleMediaSql(sql.raw('m.'))}
     ORDER BY overlap DESC, m.year DESC NULLS LAST, m.title ASC
-    LIMIT 3
+    LIMIT ${GENRE_OVERLAP_LIMIT + exclude.size}
   `);
-  return [...rows].map((related) => ({
-    id: related.id as string,
-    slug: related.slug as string,
-    kind: related.kind as SearchResult['kind'],
-    title: related.title as string,
-    year: related.year as number | null,
-    status: related.status as SearchResult['status'],
-    seasonNumber: related.season_number as number | null,
-    coverUrl: related.cover_url as string | null,
-    description: related.description as string | null,
-  }));
+  return [...rows]
+    .filter((related) => !exclude.has(related.id as string))
+    .slice(0, GENRE_OVERLAP_LIMIT)
+    .map((related) => ({
+      id: related.id as string,
+      slug: related.slug as string,
+      kind: related.kind as SearchResult['kind'],
+      title: related.title as string,
+      year: related.year as number | null,
+      status: related.status as SearchResult['status'],
+      seasonNumber: related.season_number as number | null,
+      coverUrl: related.cover_url as string | null,
+      description: related.description as string | null,
+    }));
 }
 
 async function loadViewer(db: Db, userId: string, mediaId: string): Promise<ViewerState> {
@@ -339,6 +406,10 @@ async function localShowcase(
 }
 
 export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
+  const recommendationsCache: RecommendationsCache = new ShowcaseCache({
+    onRefreshError: (error) =>
+      app.log.warn({ err: error }, 'background recommendations refresh failed'),
+  });
   const showcaseCache: CatalogShowcaseCache = new ShowcaseCache({
     onRefreshError: (error) =>
       app.log.warn(
@@ -469,13 +540,26 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.status(404).send({ error: 'media not found' });
       }
 
-      const [community, relations, related, viewer, metadata] = await Promise.all([
-        loadCommunity(db, row.id),
-        loadRelations(db, app.deps.env.CATALOG_URL, row, {
+      const loadLinkedWorks = async () => {
+        const relations = await loadRelations(db, app.deps.env.CATALOG_URL, row, {
           timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS,
           logger: request.log,
-        }),
-        loadRelated(db, row),
+        });
+        const exclude = new Set(relations.map((work) => work.id));
+        const recommended = await loadRecommended(db, app.deps.env.CATALOG_URL, row, {
+          exclude,
+          timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS,
+          logger: request.log,
+          cache: recommendationsCache,
+        });
+        const related =
+          recommended.length > 0 ? recommended : await loadGenreOverlap(db, row, exclude);
+        return { relations, related };
+      };
+
+      const [community, { relations, related }, viewer, metadata] = await Promise.all([
+        loadCommunity(db, row.id),
+        loadLinkedWorks(),
         user ? loadViewer(db, user.id, row.id) : Promise.resolve(null),
         loadCurrentMetadata(
           app.deps.env.CATALOG_URL,

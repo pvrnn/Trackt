@@ -43,7 +43,9 @@ export const SlimMediaSchema = z.object({
    * by the importer: `providerScore` (0–100, AniList's `averageScore`), `format`
    * (the source's own vocabulary — `tv`, `ova`, `special`…), and from AniList
    * `startDate`/`endDate` (partial, `YYYY`/`YYYY-MM`/`YYYY-MM-DD`), `duration`,
-   * `volumes`, `studios` and `credits` (`[{role, name}]`, main staff only).
+   * `volumes`, `studios`, `credits` (`[{role, name}]`, main staff only), `source`
+   * (what the story was adapted from), `country`, `tags` (strongest first) and
+   * `recommendations` (canonical ids, most votes first; a target may not exist).
    * Carried for analysis — nothing renders it — and copied verbatim into the
    * instance's own `media.metadata` when a hit is materialized.
    */
@@ -178,6 +180,18 @@ export const CatalogRelationsResponseSchema = z.object({
   relations: z.array(CatalogRelationEdgeSchema),
 });
 export type CatalogRelationsResponse = z.infer<typeof CatalogRelationsResponseSchema>;
+
+/** Query for `GET /v1/catalog/recommendations`: provider users' suggestions, not edges. */
+export const CatalogRecommendationsQuerySchema = z.object({
+  id: z.uuid(),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+});
+export type CatalogRecommendationsQuery = z.infer<typeof CatalogRecommendationsQuerySchema>;
+
+export const CatalogRecommendationsResponseSchema = z.object({
+  results: z.array(SlimMediaSchema),
+});
+export type CatalogRecommendationsResponse = z.infer<typeof CatalogRecommendationsResponseSchema>;
 
 /**
  * Result of `POST /v1/admin/media`. Publishing is an upsert keyed on the

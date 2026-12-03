@@ -37,10 +37,11 @@ import {
   type AniListDate,
   type AniListMedia,
   type AniListPage,
+  type AniListRecommendation,
   type AniListStaffEdge,
+  type AniListTag,
 } from './anilist.ts';
 import {
-  IDENTITY_PROVIDER_BY_KIND,
   RELATION_RULES,
   type DraftMedia,
   type MediaKind,
@@ -52,6 +53,7 @@ import {
   type SeedRelationRow,
   canonicalMediaId,
   emptySeed,
+  isWebtoon,
   mergeSeedFiles,
   isRefusedAdultWork,
   normalizeGenres,
@@ -80,8 +82,8 @@ export interface KindResult {
 /**
  * `Media.type`/`Media.format` → Trackt kind. Mirrors `mapKind` in scrape.ts
  * (which speaks MAL's vocabulary) and refuses the same things: a music video is
- * not a work, a light novel is not a manga, and a manhwa is a webtoon — real, but
- * without an identity provider, so it cannot be given a canonical id.
+ * not a work and a light novel is not a manga. The format cannot tell a webtoon
+ * from a manga; `rowFromMedia` settles that with `isWebtoon`.
  */
 export function mapAniListKind(type: string | null, format: string | null): KindResult {
   const normalized = (format ?? '').toUpperCase();
@@ -93,9 +95,6 @@ export function mapAniListKind(type: string | null, format: string | null): Kind
   }
   if (type === 'MANGA') {
     if (MANGA_FORMATS.has(normalized)) return { kind: 'manga' };
-    if (normalized === 'MANHWA') {
-      return { kind: 'webtoon', reason: 'webtoons have no identity provider, so no canonical id' };
-    }
     return { kind: null, reason: `AniList format '${format}' is not a manga (novel)` };
   }
   return { kind: null, reason: `unsupported AniList type '${type}'` };
@@ -382,6 +381,29 @@ export function studiosOf(node: AniListNodeLike): string[] {
   return [...new Set(names)];
 }
 
+/** Tag names, strongest first. Spoiler tags are dropped: the list is display data. */
+export function tagsOf(node: AniListNodeLike): string[] {
+  return (node.tags ?? [])
+    .filter((tag) => !tag.isGeneralSpoiler && !tag.isMediaSpoiler)
+    .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+    .map((tag) => tag.name);
+}
+
+/**
+ * Canonical ids of the works AniList users recommend from this one, most votes
+ * first. A target may be absent from the catalog (pruned, refused), so a reader
+ * resolves them and drops the misses.
+ */
+export function recommendationsOf(node: AniListNodeLike): string[] {
+  const ids = new Set<string>();
+  for (const { rating, mediaRecommendation: target } of node.recommendations?.nodes ?? []) {
+    if (!target || (rating ?? 0) <= 0) continue;
+    const { kind } = mapAniListKind(target.type, target.format);
+    if (kind) ids.add(canonicalMediaId(kind, target.id));
+  }
+  return [...ids];
+}
+
 /** AniList's partial date → `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; null when unset. */
 export function isoDate(
   date: { year?: number | null; month?: number | null; day?: number | null } | null | undefined,
@@ -419,6 +441,10 @@ type AniListNodeLike = {
   coverImage?: { extraLarge?: string | null; large?: string | null } | null;
   bannerImage?: string | null;
   description?: string | null;
+  source?: string | null;
+  countryOfOrigin?: string | null;
+  tags?: AniListTag[] | null;
+  recommendations?: { nodes: AniListRecommendation[] } | null;
 };
 
 export interface RowOptions {
@@ -448,9 +474,9 @@ export function rowFromMedia(media: AniListNodeLike, options: RowOptions = {}): 
 
   const synonyms = curateSynonyms(media);
 
-  const kind = decision.kind;
+  const { kind } = decision;
   const row: DraftMedia = {
-    id: IDENTITY_PROVIDER_BY_KIND[kind] ? canonicalMediaId(kind, media.id) : null,
+    id: canonicalMediaId(kind, media.id),
     kind,
     title,
     synonyms,
@@ -470,6 +496,10 @@ export function rowFromMedia(media: AniListNodeLike, options: RowOptions = {}): 
       volumes: media.volumes ?? null,
       studios: studiosOf(media),
       credits: creditsOf(media, kind),
+      source: media.source ?? null,
+      country: media.countryOfOrigin ?? null,
+      tags: tagsOf(media),
+      recommendations: recommendationsOf(media),
     }),
     description: options.withDescription ? meaningfulDescription(media.description) : null,
     // `large` is ~230px wide (AniList files it under `/cover/medium/`); the media
@@ -479,7 +509,8 @@ export function rowFromMedia(media: AniListNodeLike, options: RowOptions = {}): 
       : null,
     bannerUrl: options.withBanner === false ? null : (media.bannerImage ?? null),
   };
-  return { row, kind, reason: decision.reason };
+  if (isWebtoon(row)) row.kind = 'webtoon';
+  return { row, kind: row.kind, reason: decision.reason };
 }
 
 /** AniList's relation enum → the label `RELATION_RULES` is keyed by. */
@@ -515,8 +546,7 @@ export interface PlanEdgesOptions extends RowOptions {
 /**
  * Turn one work's `relations` into publishable edges plus the rows their targets
  * need. Both ids are AniList ids, so nothing has to be looked up: the only way an
- * edge is dropped is a target this catalog cannot identify (a webtoon) or cannot
- * track (a music video, a novel).
+ * edge is dropped is a target this catalog cannot track (a music video, a novel).
  */
 export function planEdges(
   media: AniListMedia,
@@ -557,10 +587,6 @@ export function planEdges(
     const targetDecision = mapAniListKind(node.type, node.format);
     if (!targetDecision.kind) {
       skip(targetDecision.reason ?? 'unsupported target kind');
-      continue;
-    }
-    if (!IDENTITY_PROVIDER_BY_KIND[targetDecision.kind]) {
-      skip(`target is a ${targetDecision.kind}, which has no canonical identity`);
       continue;
     }
     if (isRefusedAdultWork(node)) {
@@ -1228,7 +1254,9 @@ export async function walkImport(
     if (merged % options.writeEvery === 0) await writeSeed(options.out, seed);
   };
 
-  const kindRows = () => seed.catalog_media.filter((row) => row.kind === options.kind).length;
+  const kindRows = () =>
+    seed.catalog_media.filter((row) => (row.kind === 'anime') === (options.kind === 'anime'))
+      .length;
   pages =
     options.source === 'anilist'
       ? await walkAniListRanking(options, client, { log, now }, onPage)

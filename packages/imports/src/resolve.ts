@@ -10,7 +10,13 @@ import {
 } from './match.js';
 import { IMPORT_SOURCES, type ImportSourceDefinition } from './sources.js';
 import { uncertainFrom, type UncertainMatch } from './uncertain.js';
-import { warning, type ImportEntry, type ImportSource, type ImportWarning } from './types.js';
+import {
+  matchableKinds,
+  warning,
+  type ImportEntry,
+  type ImportSource,
+  type ImportWarning,
+} from './types.js';
 
 /**
  * Provider id → local media row. The seeds carry `external_ids.mal` (and
@@ -160,7 +166,7 @@ export async function resolveImportEntries(
       if (value === undefined || value === null || value === '') continue;
       const candidates = (rowsByKey.get(key)?.get(String(value)) ?? []).filter(
         (row) =>
-          row.kind === entry.kind &&
+          matchableKinds(entry.kind).includes(row.kind) &&
           (entry.seasonNumber === null || row.seasonNumber === entry.seasonNumber),
       );
       const [first, ...rest] = candidates;
@@ -234,7 +240,7 @@ async function resolveByTitle(
       .from(media)
       .where(
         and(
-          eq(media.kind, kind),
+          inArray(media.kind, [...matchableKinds(kind)]),
           inArray(media.year, [...years]),
           isNull(media.deletedAt),
           eq(media.moderation, 'verified'),
