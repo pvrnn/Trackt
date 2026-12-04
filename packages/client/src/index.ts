@@ -14,6 +14,7 @@
  */
 export * from './auth-errors.js';
 export * from './brand-marks.js';
+export * from './captcha.js';
 export * from './cover.js';
 export * from './external.js';
 export * from './game-search.js';

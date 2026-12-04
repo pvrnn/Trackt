@@ -1,12 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { authErrorKey } from '@trackt/client';
+import { authErrorKey, captchaHeaders, useTurnstileSiteKey } from '@trackt/client';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { authClient } from '../../lib/auth-client';
 import { openDoors } from '../../lib/door-transition';
 import { AuthSwitch, PasswordToggle } from './AuthControls';
+import { TurnstileWidget } from './TurnstileWidget';
 
 /** Mirrors better-auth's username plugin defaults (3–30 chars). */
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,30}$/;
@@ -32,8 +33,12 @@ function validate(f: Fields): Partial<Record<keyof Fields, ValidationKey>> {
   return errors;
 }
 
-/** Username, email and password; the display name starts as the username. */
-export function RegisterForm() {
+/**
+ * Username, email and password; the display name starts as the username.
+ * Mounted behind the sign-in form too, so the human check waits for `active`:
+ * signing in must not load Cloudflare's script.
+ */
+export function RegisterForm({ active }: { active: boolean }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [fields, setFields] = useState<Fields>({ username: '', email: '', password: '' });
@@ -41,6 +46,10 @@ export function RegisterForm() {
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof Fields, ValidationKey>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const siteKey = useTurnstileSiteKey();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
 
   const set = (key: keyof Fields) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setFields((f) => ({ ...f, [key]: e.target.value }));
@@ -56,6 +65,10 @@ export function RegisterForm() {
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length > 0) return;
+    if (siteKey && !captchaToken) {
+      setFormError(t('errors.captchaFailed'));
+      return;
+    }
 
     setSubmitting(true);
     const email = fields.email.trim();
@@ -65,8 +78,11 @@ export function RegisterForm() {
       email,
       password: fields.password,
       username: fields.username,
+      fetchOptions: { headers: captchaHeaders(captchaToken) },
     });
     setSubmitting(false);
+    // The attempt spent the token, whatever the server refused it for.
+    if (error) setCaptchaAttempt((attempt) => attempt + 1);
     if (error?.code === 'DISPOSABLE_EMAIL') {
       setFieldErrors({ email: 'auth.validation.disposableEmail' });
       return;
@@ -129,6 +145,9 @@ export function RegisterForm() {
             required
           />
         </div>
+        {siteKey && active && (
+          <TurnstileWidget key={captchaAttempt} siteKey={siteKey} onToken={setCaptchaToken} />
+        )}
         {formError && (
           <p role="alert" className="text-sm text-red-400">
             {formError}

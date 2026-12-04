@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { authErrorKey } from '@trackt/client';
+import { authErrorKey, captchaHeaders, useTurnstileSiteKey } from '@trackt/client';
 import { isDisposableEmail } from '@trackt/shared/disposable-email';
 import { Field } from '../../src/components/Field';
 import { GlassCard } from '../../src/components/GlassCard';
@@ -10,6 +10,7 @@ import { PasswordToggle } from '../../src/components/PasswordToggle';
 import { PrismButton } from '../../src/components/PrismButton';
 import { PrismText } from '../../src/components/PrismText';
 import { Screen } from '../../src/components/Screen';
+import { TurnstileWidget } from '../../src/components/TurnstileWidget';
 import { authClient, localeHeaders } from '../../src/lib/auth-client';
 import { color, space } from '../../src/theme/tokens';
 import { type } from '../../src/theme/typography';
@@ -49,6 +50,10 @@ export default function Register() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const siteKey = useTurnstileSiteKey();
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaAttempt, setCaptchaAttempt] = useState(0);
+
   const set = (key: keyof Fields) => (value: string) => setFields((f) => ({ ...f, [key]: value }));
   const error = (key: keyof Fields) =>
     fieldErrors[key] && t(fieldErrors[key], { min: MIN_PASSWORD_LENGTH });
@@ -58,6 +63,10 @@ export default function Register() {
     setFieldErrors(errors);
     setFormError(null);
     if (Object.keys(errors).length > 0) return;
+    if (siteKey && !captchaToken) {
+      setFormError(t('errors.captchaFailed'));
+      return;
+    }
 
     setSubmitting(true);
     const email = fields.email.trim();
@@ -67,9 +76,16 @@ export default function Register() {
       email,
       password: fields.password,
       username: fields.username,
-      ...localeHeaders(),
+      fetchOptions: {
+        headers: { ...localeHeaders().fetchOptions.headers, ...captchaHeaders(captchaToken) },
+      },
     });
     setSubmitting(false);
+    // The attempt spent the token, whatever the server refused it for.
+    if (signUpError) {
+      setCaptchaToken(null);
+      setCaptchaAttempt((attempt) => attempt + 1);
+    }
     if (signUpError?.code === 'DISPOSABLE_EMAIL') {
       setFieldErrors({ email: 'auth.validation.disposableEmail' });
       return;
@@ -135,6 +151,7 @@ export default function Register() {
             />
           }
         />
+        {siteKey ? <TurnstileWidget key={captchaAttempt} onToken={setCaptchaToken} /> : null}
         {formError ? (
           <Text style={[type.bodySm, styles.error]} accessibilityRole="alert">
             {formError}

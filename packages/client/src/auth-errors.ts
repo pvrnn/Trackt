@@ -15,7 +15,8 @@ export type AuthErrorKey =
   | 'errors.invalidCode'
   | 'errors.codeExpired'
   | 'errors.tooManyAttempts'
-  | 'errors.verifyFailed';
+  | 'errors.verifyFailed'
+  | 'errors.captchaFailed';
 
 export function authErrorKey(
   error: { code?: string | undefined; status?: number | undefined } | null,
@@ -44,6 +45,9 @@ export function authErrorKey(
       return 'errors.codeExpired';
     case 'TOO_MANY_ATTEMPTS':
       return 'errors.tooManyAttempts';
+    case 'MISSING_RESPONSE':
+    case 'VERIFICATION_FAILED':
+      return 'errors.captchaFailed';
     default:
       return fallback;
   }

@@ -15,6 +15,7 @@ import { loadStoredLocale } from '../src/lib/storage';
 import { startNetworkWatch } from '../src/lib/network';
 import { PERSIST_BUSTER, PERSIST_MAX_AGE_MS, makeMobileQueryClient } from '../src/lib/offline';
 import { createInstancePersister } from '../src/lib/persist';
+import { useKeepSessionLive } from '../src/lib/session';
 import { ToastProvider } from '../src/lib/toast';
 import { AuraBackground } from '../src/components/AuraBackground';
 import { color } from '../src/theme/tokens';
@@ -63,6 +64,7 @@ function App() {
   const { origin } = useInstance();
   const [fontsLoaded] = useFonts(fontAssets);
   const [localeReady, setLocaleReady] = useState(false);
+  useKeepSessionLive(origin);
 
   useEffect(() => {
     let cancelled = false;

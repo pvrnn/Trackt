@@ -30,6 +30,9 @@ services:
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
       AUTH_EMAIL_VERIFICATION: ${AUTH_EMAIL_VERIFICATION:-}
+      # Optional Cloudflare Turnstile check on sign-up; set both or neither.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       CATALOG_URL: ${CATALOG_URL:-}
       FEATURE_FLAGS: ${FEATURE_FLAGS:-}
       FLAG_COUNTRY_HEADER: ${FLAG_COUNTRY_HEADER:-}

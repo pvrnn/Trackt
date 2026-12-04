@@ -179,7 +179,7 @@ function FormTrack({ mode, redirect }: { mode: AuthMode; redirect?: string }) {
           <LoginForm redirect={redirect} />
         </div>
         <div {...panel(mode === 'register')}>
-          <RegisterForm />
+          <RegisterForm active={mode === 'register'} />
         </div>
       </div>
     </div>

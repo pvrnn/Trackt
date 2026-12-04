@@ -17,6 +17,12 @@ export const HealthResponseSchema = z.object({
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
 
+/** What a sign-up form must send besides the account: null when the instance asks for no captcha. */
+export const CaptchaConfigSchema = z.object({
+  turnstileSiteKey: z.string().nullable(),
+});
+export type CaptchaConfig = z.infer<typeof CaptchaConfigSchema>;
+
 export const ReadyCheckSchema = z.enum(['ok', 'error', 'skipped']);
 export const ReadyResponseSchema = z.object({
   status: z.enum(['ok', 'degraded']),

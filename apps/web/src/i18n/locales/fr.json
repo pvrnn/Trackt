@@ -127,6 +127,7 @@
     "weakPassword": "Le mot de passe est trop court.",
     "signInFailed": "Connexion impossible. Réessayez.",
     "signUpFailed": "Création du compte impossible. Réessayez.",
+    "captchaFailed": "Confirmez que vous êtes humain, puis réessayez.",
     "instanceUnreachable": "Impossible de joindre l’API de l’instance. Est-elle démarrée ? Réessayez dans un instant.",
     "searchFailed": "La recherche a échoué. L’API de l’instance est-elle joignable ? Réessayez dans un instant.",
     "emailNotVerified": "Confirmez votre adresse e-mail pour vous connecter.",
@@ -155,6 +156,7 @@
     "errorBody": "La page n’a pas pu s’afficher. Réessayez ou revenez à l’accueil."
   },
   "auth": {
+    "captcha": "Vérification anti-robot",
     "login": {
       "title": "Bon retour",
       "pitchTop": "Reprenez là où",

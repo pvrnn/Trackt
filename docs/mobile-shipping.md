@@ -69,6 +69,12 @@ app talks to one server, the user names it, and nothing is sent anywhere else â€
 there is no analytics SDK, no crash reporter, and no ad identifier in the
 dependency tree.
 
+The exception is an instance with `TURNSTILE_*` set, whose sign-up screen loads
+Cloudflare's widget in a WebView. If the instance a store build points at turns it
+on, recheck the label's answers against what Turnstile collects. Ship the build
+that has the widget **before** setting the keys: older builds send no token, so
+every sign-up from them is refused.
+
 ### Account deletion
 
 App Store guideline 5.1.1(v) requires an account created in the app to be
