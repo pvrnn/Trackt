@@ -357,7 +357,7 @@ describe('payload and seed file', () => {
     for (const edge of payload.relations) assert.notEqual(edge.fromId, edge.toId);
   });
 
-  it('skips an edge whose target is a webtoon, which has no canonical identity', () => {
+  it('links a webtoon target under its manga-keyed id', () => {
     const page = parseMalPage(fixture('anime-5114.html'), FMA);
     const work = buildWork(page);
     if ('skipped' in work) throw new Error(work.skipped);
@@ -385,8 +385,10 @@ describe('payload and seed file', () => {
         ['manga:4242', { id: 999, idMal: 4242, title: {} }],
       ]),
     });
-    assert.equal(payload.relations.length, 0, 'no edge without a canonical target id');
-    assert.ok(payload.skipped.some((entry) => /webtoon.*no canonical identity/.test(entry.reason)));
+    assert.deepEqual(
+      payload.relations.map((edge) => edge.fromId),
+      [canonicalMediaId('manga', 999)],
+    );
   });
 
   it('drops a hentai work, and an edge to a hentai target', () => {

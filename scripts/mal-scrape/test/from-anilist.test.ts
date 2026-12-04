@@ -30,14 +30,7 @@ import {
   type AniListMedia,
   type AniListPage,
 } from '../anilist.ts';
-import {
-  IDENTITY_PROVIDER_BY_KIND,
-  MEDIA_KINDS,
-  type SeedFile,
-  canonicalMediaId,
-  mergeSeedFiles,
-  providerUrl,
-} from '../scrape.ts';
+import { type SeedFile, canonicalMediaId, mergeSeedFiles, providerUrl } from '../scrape.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const payload = JSON.parse(readFileSync(join(here, 'fixtures', 'anilist-media.json'), 'utf8')) as {
@@ -140,6 +133,44 @@ describe('mapping an AniList record', () => {
     // Credits and studios sit on the work only: repeating 25 staff edges on each
     // of a page's relation targets would multiply the payload.
     assert.doesNotMatch(mediaFields().slice(mediaFields().indexOf('relations')), /staff/);
+  });
+
+  it('records source, country and tags, strongest first and without spoilers', () => {
+    const { metadata } = rowFromMedia({
+      ...frieren,
+      source: 'WEB_NOVEL',
+      countryOfOrigin: 'KR',
+      tags: [
+        { name: 'Long Strip', rank: 66 },
+        { name: 'Dungeon', rank: 95 },
+        { name: 'Time Manipulation', rank: 99, isMediaSpoiler: true },
+        { name: 'Tragedy', rank: 98, isGeneralSpoiler: true },
+      ],
+    }).row!;
+    assert.equal(metadata.source, 'web novel');
+    assert.equal(metadata.country, 'KR');
+    assert.deepEqual(metadata.tags, ['Dungeon', 'Long Strip']);
+  });
+
+  it('turns recommendations into canonical ids, dropping what it cannot identify', () => {
+    const node = (id: number, type: string, format: string) => ({ id, type, format });
+    const { metadata } = rowFromMedia({
+      ...frieren,
+      recommendations: {
+        nodes: [
+          { rating: 1380, mediaRecommendation: node(119257, 'MANGA', 'MANGA') },
+          { rating: 40, mediaRecommendation: node(5114, 'ANIME', 'TV') },
+          { rating: 30, mediaRecommendation: node(1, 'MANGA', 'NOVEL') },
+          { rating: 20, mediaRecommendation: null },
+          { rating: 0, mediaRecommendation: node(85143, 'MANGA', 'MANGA') },
+          { rating: -3, mediaRecommendation: node(109957, 'MANGA', 'MANGA') },
+        ],
+      },
+    }).row!;
+    assert.deepEqual(metadata.recommendations, [
+      canonicalMediaId('manga', 119257),
+      canonicalMediaId('anime', 5114),
+    ]);
   });
 
   it('keeps the main staff and drops episode-level and localisation credits', () => {
@@ -271,11 +302,15 @@ describe('mapping an AniList record', () => {
     assert.equal(mapAniListKind('ANIME', 'MUSIC').kind, null);
     assert.equal(mapAniListKind('MANGA', 'MANGA').kind, 'manga');
     assert.equal(mapAniListKind('MANGA', 'NOVEL').kind, null);
-    assert.equal(mapAniListKind('MANGA', 'MANHWA').kind, 'webtoon');
-    // Only webtoons lack an identity provider, so only they cannot be identified.
-    for (const kind of MEDIA_KINDS) {
-      assert.equal(Boolean(IDENTITY_PROVIDER_BY_KIND[kind]), kind !== 'webtoon');
-    }
+  });
+
+  it('files a webtoon as one, under the id it would have as a manga', () => {
+    const print = (over: Partial<AniListMedia>) =>
+      rowFromMedia({ ...frieren, id: 105398, type: 'MANGA', format: 'MANGA', ...over }).row!;
+    const solo = print({ source: 'WEB_NOVEL', countryOfOrigin: 'KR', seasonYear: 2018 });
+    assert.equal(solo.kind, 'webtoon');
+    assert.equal(solo.id, canonicalMediaId('manga', 105398));
+    assert.equal(print({ source: 'ORIGINAL', countryOfOrigin: 'JP' }).kind, 'manga');
   });
 
   it('maps statuses, letting the kind break the hiatus tie', () => {
@@ -291,6 +326,7 @@ describe('mapping an AniList record', () => {
     assert.equal(providerUrl('anime', { anilist: 154587 }), 'https://anilist.co/anime/154587');
     assert.equal(providerUrl('manga', { anilist: 118586 }), 'https://anilist.co/manga/118586');
     assert.equal(providerUrl('series', { tmdb: 1396 }), 'https://www.themoviedb.org/tv/1396');
+    assert.equal(providerUrl('webtoon', { anilist: 105398 }), 'https://anilist.co/manga/105398');
     assert.equal(providerUrl('webtoon', {}), null);
   });
 });

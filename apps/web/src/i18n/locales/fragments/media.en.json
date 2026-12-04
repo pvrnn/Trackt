@@ -103,6 +103,7 @@
   },
   "reportIssue": "REPORT AN ISSUE",
   "relatedTitle": "Related",
+  "youMightLike": "You might also like",
   "relation": {
     "prequel": "PREQUEL",
     "sequel": "SEQUEL",
@@ -110,8 +111,7 @@
     "adaptation": "ADAPTATION",
     "spinoff": "SPIN-OFF",
     "parent": "PARENT WORK",
-    "related": "RELATED",
-    "similar": "SIMILAR"
+    "related": "RELATED"
   },
   "addToList": {
     "title": "Add to list",

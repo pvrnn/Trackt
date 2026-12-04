@@ -239,6 +239,34 @@ export async function fetchCatalogRelations(
   return { relations: items, skipped };
 }
 
+export interface FetchCatalogRecommendationsResult {
+  /** Suggested works that match this build's contract, most recommended first. */
+  results: SlimMedia[];
+  skipped: SkippedItem[];
+}
+
+/** What the provider's users recommend from a work, or null when the catalog predates the route (404). */
+export async function fetchCatalogRecommendations(
+  catalogUrl: string,
+  id: string,
+  options: FetchCatalogRelationsOptions,
+): Promise<FetchCatalogRecommendationsResult | null> {
+  const { limit, timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL('/v1/catalog/recommendations', catalogUrl);
+  url.searchParams.set('id', id);
+  if (limit) url.searchParams.set('limit', String(limit));
+
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog recommendations failed: ${response.status} ${response.statusText}`);
+  }
+
+  const envelope = SearchEnvelopeSchema.parse(await response.json());
+  const { items, skipped } = parseItems(envelope.results, SlimMediaSchema, '(work)');
+  return { results: items, skipped };
+}
+
 export interface FetchCatalogMediaOptions {
   timeoutMs: number;
   fetchImpl?: typeof fetch;

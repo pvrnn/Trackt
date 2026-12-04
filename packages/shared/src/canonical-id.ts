@@ -9,8 +9,7 @@ export const TRACKT_CATALOG_NAMESPACE = 'f8d11238-d681-551c-875d-5ac53892f6e7';
 
 /**
  * The single provider whose external ID defines a work's canonical identity, per kind.
- * Webtoons have no upstream identity provider: entries are user-created and keep
- * random UUIDs (ADR-0001).
+ * A webtoon AniList does not carry is user-created and keeps a random UUID (ADR-0001).
  */
 export const IDENTITY_PROVIDER_BY_KIND: Record<MediaKind, string | null> = {
   movie: 'tmdb',
@@ -18,7 +17,7 @@ export const IDENTITY_PROVIDER_BY_KIND: Record<MediaKind, string | null> = {
   series: 'tmdb',
   anime: 'anilist',
   manga: 'anilist',
-  webtoon: null,
+  webtoon: 'anilist',
 };
 
 /**
@@ -99,13 +98,18 @@ export function uuidv5(namespace: string, name: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-/** Canonical key for a work, e.g. 'tmdb:movie:603'. */
+/**
+ * Canonical key for a work, e.g. 'tmdb:movie:603'. AniList files webtoons in its
+ * manga namespace, so both kinds share one key: correcting a row's kind must
+ * never change its id.
+ */
 export function canonicalMediaKey(
   provider: string,
   kind: MediaKind,
   externalId: string | number,
 ): string {
-  return `${provider}:${kind}:${externalId}`;
+  const namespace = provider === 'anilist' && kind === 'webtoon' ? 'manga' : kind;
+  return `${provider}:${namespace}:${externalId}`;
 }
 
 /**

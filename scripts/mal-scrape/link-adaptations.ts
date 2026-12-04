@@ -85,7 +85,7 @@ export function unlinkedPairs(rows: SeedRow[], edges: SeedRelation[]): Pair[] {
   const pairs: Pair[] = [];
   for (const bucket of buckets.values()) {
     const animes = bucket.filter((row) => row.kind === 'anime');
-    const mangas = bucket.filter((row) => row.kind === 'manga');
+    const mangas = bucket.filter((row) => row.kind === 'manga' || row.kind === 'webtoon');
     for (const anime of animes) {
       for (const manga of mangas) {
         if (!joined(anime.id, manga.id)) pairs.push({ anime, manga });

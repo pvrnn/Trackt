@@ -148,7 +148,8 @@ export function MediaFooter({ media }: { media: MediaDetail }) {
     <View style={styles.footer}>
       {media.relations.length > 0 ? (
         <RelatedShelf title={t('media.relatedTitle')} works={media.relations} />
-      ) : media.related.length > 0 ? (
+      ) : null}
+      {media.related.length > 0 ? (
         <RelatedShelf title={t('media.youMightLike')} works={media.related} />
       ) : null}
 

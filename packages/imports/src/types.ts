@@ -13,6 +13,14 @@ export type ImportSource =
 /** The media kinds an import can target — the catalog's own vocabulary, not a source's. */
 export type ImportKind = MediaKind;
 
+/**
+ * The catalog kinds a provider row can land on. MyAnimeList and AniList keep
+ * webtoons in their manga lists.
+ */
+export function matchableKinds(kind: ImportKind): readonly ImportKind[] {
+  return kind === 'manga' ? ['manga', 'webtoon'] : [kind];
+}
+
 /** One provider row, already normalised into Trackt's vocabulary. */
 export interface ImportEntry {
   source: ImportSource;

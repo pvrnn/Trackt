@@ -74,6 +74,38 @@ describe('central catalog lookup', () => {
     expect(outcome.matches[0]?.hit.title).toBe('Donkey Skin');
   });
 
+  it('finds a manga-list entry the catalog files as a webtoon', async () => {
+    const asked: (string | null)[] = [];
+    const fetchImpl = (async (url: URL) => {
+      const kind = url.searchParams.get('kind');
+      asked.push(kind);
+      // A same-title manga in the first answer must not win over the pinned id.
+      return ok([
+        hit({
+          kind,
+          title: 'Solo Leveling',
+          year: 2018,
+          externalIds: kind === 'webtoon' ? { mal: 121496 } : {},
+        }),
+      ]);
+    }) as unknown as typeof fetch;
+    const outcome = await findCatalogMatches(
+      [
+        entry({
+          source: 'mal',
+          kind: 'manga',
+          externalId: '121496',
+          title: 'Solo Leveling',
+          year: 2018,
+          externalIds: { mal: 121496 },
+        }),
+      ],
+      { catalogUrl: 'http://catalog.test', fetchImpl, spacingMs: 0 },
+    );
+    expect(asked).toEqual(['manga', 'webtoon']);
+    expect(outcome.matches[0]?.hit.kind).toBe('webtoon');
+  });
+
   it('waits out a 429 instead of calling the work absent', async () => {
     const outcome = await findCatalogMatches([entry()], {
       catalogUrl: 'http://catalog.test',

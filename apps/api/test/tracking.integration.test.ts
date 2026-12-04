@@ -135,16 +135,17 @@ describe.runIf(available)('media detail + tracking (postgres)', () => {
       expect(item.kind).toBe('anime');
       expect(item.id).not.toBe(bebopId);
     }
-    // Bebop has no edges and no sibling season, so the client shows the fallback.
     expect(detail.relations).toEqual([]);
   });
 
   it('always sends both lists, so the payload never depends on hidden state', async () => {
     // Severance S1 has a stored sequel edge *and* genre overlap: the API sends
-    // both and lets the client decide which to render (ADR-0004 point 5).
+    // both, and no work appears in the two at once (ADR-0004 point 5).
     const detail = await getDetail(canonicalSeriesSeasonId(95396, 1), false);
     expect(detail.relations.length).toBeGreaterThan(0);
     expect(detail.related.length).toBeGreaterThan(0);
+    const linked = new Set(detail.relations.map((item) => item.id));
+    expect(detail.related.filter((item) => linked.has(item.id))).toEqual([]);
   });
 
   it('derives adjacent series seasons with no stored edge', async () => {

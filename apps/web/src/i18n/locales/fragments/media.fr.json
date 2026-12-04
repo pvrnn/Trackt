@@ -103,6 +103,7 @@
   },
   "reportIssue": "SIGNALER UN PROBLÈME",
   "relatedTitle": "Lié",
+  "youMightLike": "Vous aimerez peut-être aussi",
   "relation": {
     "prequel": "PRÉQUELLE",
     "sequel": "SUITE",
@@ -110,8 +111,7 @@
     "adaptation": "ADAPTATION",
     "spinoff": "HORS-SÉRIE",
     "parent": "ŒUVRE PARENTE",
-    "related": "LIÉ",
-    "similar": "SIMILAIRE"
+    "related": "LIÉ"
   },
   "addToList": {
     "title": "Ajouter à une liste",

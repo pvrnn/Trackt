@@ -65,10 +65,13 @@ describe('canonicalMediaId', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('throws for webtoons unless a provider is given explicitly', () => {
-    expect(IDENTITY_PROVIDER_BY_KIND.webtoon).toBeNull();
-    expect(() => canonicalMediaId('webtoon', 1)).toThrow(/identity provider/);
-    expect(canonicalMediaId('webtoon', 1, 'mangaupdates')).toMatch(/^[0-9a-f-]{36}$/);
+  it('keys an AniList webtoon as manga, so correcting the kind keeps the id', () => {
+    expect(IDENTITY_PROVIDER_BY_KIND.webtoon).toBe('anilist');
+    expect(canonicalMediaId('webtoon', 105398)).toBe(canonicalMediaId('manga', 105398));
+    expect(canonicalMediaId('webtoon', 105398)).toBe('61e5ad93-ca50-5b9b-8dde-93a502474a27');
+    expect(canonicalMediaId('webtoon', 1, 'mangaupdates')).not.toBe(
+      canonicalMediaId('manga', 1, 'mangaupdates'),
+    );
   });
 });
 

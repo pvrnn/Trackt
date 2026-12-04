@@ -20,12 +20,13 @@ export type CanonicalIdCheck = { ok: true } | { ok: false; error: string };
  */
 export function checkCanonicalId(media: SlimMedia): CanonicalIdCheck {
   const provider = IDENTITY_PROVIDER_BY_KIND[media.kind];
-  // Webtoons have no upstream identity provider (ADR-0001): they are user-created
-  // and keep random UUIDs, so there is nothing to recompute against.
   if (!provider) return { ok: true };
 
   const externalId = media.externalIds[provider];
   if (externalId === undefined || String(externalId) === '') {
+    // A webtoon AniList does not carry is user-created and keeps a random UUID
+    // (ADR-0001), so there is nothing to recompute against.
+    if (media.kind === 'webtoon') return { ok: true };
     return {
       ok: false,
       error: `missing externalIds.${provider}, which defines canonical identity for kind '${media.kind}'`,
