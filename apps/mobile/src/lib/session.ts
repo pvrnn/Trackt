@@ -23,6 +23,15 @@ export interface SessionState {
 }
 
 /**
+ * Keeps the session store subscribed for the app's lifetime. The auth screens
+ * don't read it, and an unsubscribed store misses the sign-in they perform: the
+ * next gated screen would read a stale signed-out value and bounce to login.
+ */
+export function useKeepSessionLive(origin: string): void {
+  useEffect(() => authClient().$store.atoms.session?.listen(() => {}), [origin]);
+}
+
+/**
  * Session resolution without the gate, for screens that render either way —
  * the signed-out landing and (from phase 2) News.
  */
