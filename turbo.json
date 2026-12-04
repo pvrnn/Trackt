@@ -38,7 +38,9 @@
         "RESEND_API_KEY",
         "SMTP_URL",
         "MAIL_FROM",
-        "AUTH_EMAIL_VERIFICATION"
+        "AUTH_EMAIL_VERIFICATION",
+        "TURNSTILE_SITE_KEY",
+        "TURNSTILE_SECRET_KEY"
       ]
     },
     "typecheck": {

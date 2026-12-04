@@ -34,6 +34,10 @@ Set `MAIL_FROM` to a sender your provider accepts. An instance that cannot send 
 
 Sign-up refuses disposable inboxes and on-demand relay aliases (Firefox Relay, DuckDuckGo, Apple Hide My Email, SimpleLogin, addy.io, Proton Pass). The list is [disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains), through `disposable-email-domains-js`, plus the relay domains in `packages/shared/src/disposable-email.ts`. Accounts that already exist are unaffected.
 
+### Bot protection
+
+Optional: [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on sign-up, web and mobile. Your site does not have to be behind Cloudflare. Create a widget in Managed mode for `APP_URL`'s hostname, then set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (both or neither). Sign-in is not affected. With the keys set, sign-up needs Cloudflare to be reachable, and a mobile app built before this existed cannot create accounts on the instance.
+
 ## Development
 
 Requirements: Node 22+, pnpm 11 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.

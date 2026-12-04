@@ -1,6 +1,6 @@
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { expo } from '@better-auth/expo';
-import { emailOTP, username } from 'better-auth/plugins';
+import { captcha, emailOTP, username } from 'better-auth/plugins';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { accounts, sessions, users, verifications, type Db } from '@trackt/db';
@@ -177,6 +177,16 @@ export function baseAuthOptions(env: Env, mailer: Mailer = createMailer(env)) {
       disposableEmailGuard as BetterAuthPlugin,
       expo() as BetterAuthPlugin,
       ...(verify ? [emailVerificationPlugin(env, mailer) as BetterAuthPlugin] : []),
+      ...(env.TURNSTILE_SECRET_KEY
+        ? [
+            captcha({
+              provider: 'cloudflare-turnstile',
+              secretKey: env.TURNSTILE_SECRET_KEY,
+              // Left out, the plugin also guards sign-in, whose forms have no widget.
+              endpoints: ['/sign-up/email'],
+            }) as BetterAuthPlugin,
+          ]
+        : []),
     ],
     advanced: {
       database: {

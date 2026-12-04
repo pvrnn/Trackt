@@ -138,6 +138,7 @@
     "weakPassword": "Password is too short.",
     "signInFailed": "Sign in failed. Try again.",
     "signUpFailed": "Sign up failed. Try again.",
+    "captchaFailed": "Confirm you’re human, then try again.",
     "instanceUnreachable": "Couldn’t reach the instance API. Is it running? Try again in a moment.",
     "searchFailed": "Search failed. Is the instance API reachable? Try again in a moment.",
     "invalidInstanceAddress": "That doesn't look like a server address. Try something like trackt.example.com.",
@@ -171,6 +172,7 @@
     "errorBody": "The page failed to render. Try again, or head home."
   },
   "auth": {
+    "captcha": "Human check",
     "login": {
       "title": "Welcome back",
       "subtitle": "Track everything. Lose nothing."

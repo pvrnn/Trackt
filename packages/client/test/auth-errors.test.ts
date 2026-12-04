@@ -10,6 +10,9 @@ describe('authErrorKey', () => {
       'errors.usernameTaken',
     );
     expect(authErrorKey({ code: 'OTP_EXPIRED' }, 'errors.verifyFailed')).toBe('errors.codeExpired');
+    expect(authErrorKey({ code: 'MISSING_RESPONSE' }, 'errors.signUpFailed')).toBe(
+      'errors.captchaFailed',
+    );
   });
 
   it('falls back for codes it does not know, and for no error at all', () => {

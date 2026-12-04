@@ -57,6 +57,22 @@ describe('loadEnv', () => {
     expect(env.DISCORD_GUILD_ID).toBeUndefined();
   });
 
+  it('takes both Turnstile keys or neither', () => {
+    expect(loadEnv({ TURNSTILE_SITE_KEY: '', TURNSTILE_SECRET_KEY: '' })).toMatchObject({
+      TURNSTILE_SITE_KEY: undefined,
+      TURNSTILE_SECRET_KEY: undefined,
+    });
+    expect(loadEnv({ TURNSTILE_SITE_KEY: '1x00AA', TURNSTILE_SECRET_KEY: 's' })).toMatchObject({
+      TURNSTILE_SITE_KEY: '1x00AA',
+      TURNSTILE_SECRET_KEY: 's',
+    });
+    expect(() => loadEnv({ TURNSTILE_SITE_KEY: '1x00AA' })).toThrowError(/TURNSTILE_SECRET_KEY/);
+    expect(() => loadEnv({ TURNSTILE_SECRET_KEY: 's' })).toThrowError(/TURNSTILE_SITE_KEY/);
+    expect(() => loadEnv({ TURNSTILE_SITE_KEY: "'+x+'", TURNSTILE_SECRET_KEY: 's' })).toThrowError(
+      EnvValidationError,
+    );
+  });
+
   it('treats empty TMDB_API_KEY as unset', () => {
     const env = loadEnv({ TMDB_API_KEY: '' });
     expect(env.TMDB_API_KEY).toBeUndefined();

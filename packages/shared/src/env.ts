@@ -116,6 +116,16 @@ const RawEnvSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.enum(['on', 'off']).optional(),
   ),
+  /** Cloudflare Turnstile on sign-up; set both keys or neither. */
+  TURNSTILE_SITE_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    // Written into the widget page's script, so nothing that could break out of a string.
+    z
+      .string()
+      .regex(/^[\w-]+$/, 'must be a Turnstile site key')
+      .optional(),
+  ),
+  TURNSTILE_SECRET_KEY: optionalString,
   /** The queues this worker process consumes, comma-separated; both when unset. */
   WORKER_QUEUES: z.preprocess(
     (value) =>
@@ -184,6 +194,10 @@ const HINTS: Record<string, string> = {
   MAIL_FROM: 'sender address for verification mail, e.g. Trackt <no-reply@trackt.example.com>',
   AUTH_EMAIL_VERIFICATION:
     'on|off — set off to let new accounts sign in without confirming their email (no mail transport needed)',
+  TURNSTILE_SITE_KEY:
+    'optional, with TURNSTILE_SECRET_KEY — asks new accounts to pass Cloudflare Turnstile; create a widget at https://dash.cloudflare.com/?to=/:account/turnstile',
+  TURNSTILE_SECRET_KEY:
+    'optional, with TURNSTILE_SITE_KEY — the secret key of the same Turnstile widget',
   WORKER_QUEUES: 'optional — comma-separated subset of importer,trophies; both when unset',
   WORKER_IDLE_SECONDS:
     'optional — seconds without an import before the worker drops its connections so the host can sleep it',
@@ -237,6 +251,9 @@ export interface Env {
   SMTP_URL?: string | undefined;
   MAIL_FROM: string;
   AUTH_EMAIL_VERIFICATION: 'on' | 'off';
+  /** Public half of the Turnstile widget; set exactly when the secret is. */
+  TURNSTILE_SITE_KEY?: string | undefined;
+  TURNSTILE_SECRET_KEY?: string | undefined;
   WORKER_QUEUES: WorkerQueueName[];
   WORKER_IDLE_SECONDS?: number | undefined;
   WORKER_WAKE_URL?: string | undefined;
@@ -311,6 +328,14 @@ export function loadEnv(
         `Missing required environment variables in production:\n  ✗ ${withHint('MAIL_FROM')}`,
       );
     }
+  }
+
+  // A secret alone refuses every sign-up; a site key alone shows a check nobody verifies.
+  if (!raw.TURNSTILE_SITE_KEY !== !raw.TURNSTILE_SECRET_KEY) {
+    const missing = raw.TURNSTILE_SITE_KEY ? 'TURNSTILE_SECRET_KEY' : 'TURNSTILE_SITE_KEY';
+    throw new EnvValidationError(
+      `Turnstile needs both of its keys, or neither:\n  ✗ ${withHint(missing)}`,
+    );
   }
 
   // NODE_ENV defaults to development, so a bare-metal deployment that forgets
