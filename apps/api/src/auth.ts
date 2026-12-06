@@ -50,11 +50,14 @@ function emailVerificationPlugin(env: Env, mailer: Mailer) {
       const link = new URL('/verify-email', env.APP_URL);
       link.searchParams.set('email', email);
       link.searchParams.set('code', otp);
+      const locale = mailLocale(ctx?.request?.headers ?? ctx?.headers);
       const message = verificationEmail({
         to: email,
         code: otp,
         link: link.toString(),
-        locale: mailLocale(ctx?.request?.headers ?? ctx?.headers),
+        locale,
+        resendTemplateId:
+          locale === 'fr' ? env.RESEND_VERIFY_TEMPLATE_FR : env.RESEND_VERIFY_TEMPLATE_EN,
       });
       // Not awaited: a response that waits on the mail provider only for real
       // accounts would tell a caller which addresses are registered.

@@ -44,6 +44,20 @@ describe('resendMailer', () => {
     });
   });
 
+  it('sends a template in place of subject, html and text when the message names one', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response('{"id":"1"}'));
+    await resendMailer('re_key', 'Trackt <no-reply@trackt.test>', fetchImpl).send({
+      ...message,
+      resendTemplate: { id: 'verify-en', variables: { CODE: '123456' } },
+    });
+
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toEqual({
+      from: 'Trackt <no-reply@trackt.test>',
+      to: ['vera@example.com'],
+      template: { id: 'verify-en', variables: { CODE: '123456' } },
+    });
+  });
+
   it('throws when Resend rejects the message', async () => {
     const fetchImpl = vi.fn<typeof fetch>(
       async () => new Response('domain not verified', { status: 403 }),
@@ -82,6 +96,25 @@ describe('verification email', () => {
     });
     expect(html).toContain('href="https://t.test/verify-email?email=a%40b.c&amp;code=123456"');
     expect(text).toContain('https://t.test/verify-email?email=a%40b.c&code=123456');
+  });
+
+  it('hands a configured Resend template the raw code and link, and keeps the inline body', () => {
+    const link = 'https://t.test/verify-email?email=a%40b.c&code=123456';
+    const message = verificationEmail({
+      to: 'a@b.c',
+      code: '123456',
+      link,
+      locale: 'fr',
+      resendTemplateId: 'verify-fr',
+    });
+    expect(message.resendTemplate).toEqual({
+      id: 'verify-fr',
+      variables: { CODE: '123456', VERIFY_URL: link },
+    });
+    expect(message.text).toContain('123456');
+    expect(
+      verificationEmail({ to: 'a@b.c', code: '1', link, locale: 'en' }).resendTemplate,
+    ).toBeUndefined();
   });
 });
 

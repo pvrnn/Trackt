@@ -36,6 +36,8 @@
         "DISCORD_APPLICATION_ID",
         "DISCORD_GUILD_ID",
         "RESEND_API_KEY",
+        "RESEND_VERIFY_TEMPLATE_EN",
+        "RESEND_VERIFY_TEMPLATE_FR",
         "SMTP_URL",
         "MAIL_FROM",
         "AUTH_EMAIL_VERIFICATION",

@@ -27,7 +27,7 @@ Migrations run automatically on boot; upgrading is `docker compose pull && docke
 
 New accounts confirm their address before they can sign in: one email carries a 6-digit code and a link that submits it. Configure one transport:
 
-- **Resend** (`RESEND_API_KEY`): plain HTTPS. Use this on Railway, which blocks outbound SMTP below the Pro plan.
+- **Resend** (`RESEND_API_KEY`): plain HTTPS. Use this on Railway, which blocks outbound SMTP below the Pro plan. Optionally, `RESEND_VERIFY_TEMPLATE_EN` and `RESEND_VERIFY_TEMPLATE_FR` name published Resend templates (id or alias) to send instead of the built-in HTML. Each receives the variables `CODE` and `VERIFY_URL`. A locale without one keeps the built-in mail.
 - **SMTP** (`SMTP_URL`, e.g. `smtps://user:pass@smtp.example.com:465`), used when no Resend key is set.
 
 Set `MAIL_FROM` to a sender your provider accepts. An instance that cannot send mail can set `AUTH_EMAIL_VERIFICATION=off`. Without a transport or that switch, production refuses to boot. Verification is off by default in development. Set `AUTH_EMAIL_VERIFICATION=on` to try it, and with no transport the code and link go to the API log.

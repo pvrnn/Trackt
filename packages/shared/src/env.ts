@@ -105,6 +105,9 @@ const RawEnvSchema = z.object({
   DISCORD_GUILD_ID: optionalString,
   /** Resend API key; when set, mail goes over Resend's HTTPS API (works where SMTP is blocked). */
   RESEND_API_KEY: optionalString,
+  /** Published Resend template (id or alias) for the verification mail, per locale; inline HTML when unset. */
+  RESEND_VERIFY_TEMPLATE_EN: optionalString,
+  RESEND_VERIFY_TEMPLATE_FR: optionalString,
   /** `smtp://` or `smtps://` URL with credentials; used when RESEND_API_KEY is unset. */
   SMTP_URL: z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -189,6 +192,10 @@ const HINTS: Record<string, string> = {
   FLAG_COUNTRY: 'optional — ISO 3166-1 alpha-2 country for a single-region deployment, e.g. FR',
   RESEND_API_KEY:
     'sends sign-up verification mail over HTTPS; create a key at https://resend.com/api-keys (preferred on hosts that block SMTP, e.g. Railway)',
+  RESEND_VERIFY_TEMPLATE_EN:
+    'optional, with RESEND_API_KEY — id or alias of a published Resend template for the English verification mail; it gets CODE and VERIFY_URL',
+  RESEND_VERIFY_TEMPLATE_FR:
+    'optional, with RESEND_API_KEY — the same for the French verification mail',
   SMTP_URL:
     'sends sign-up verification mail over SMTP, e.g. smtps://user:pass@smtp.example.com:465',
   MAIL_FROM: 'sender address for verification mail, e.g. Trackt <no-reply@trackt.example.com>',
@@ -248,6 +255,8 @@ export interface Env {
   DISCORD_APPLICATION_ID?: string | undefined;
   DISCORD_GUILD_ID?: string | undefined;
   RESEND_API_KEY?: string | undefined;
+  RESEND_VERIFY_TEMPLATE_EN?: string | undefined;
+  RESEND_VERIFY_TEMPLATE_FR?: string | undefined;
   SMTP_URL?: string | undefined;
   MAIL_FROM: string;
   AUTH_EMAIL_VERIFICATION: 'on' | 'off';
