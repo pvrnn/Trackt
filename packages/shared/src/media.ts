@@ -111,11 +111,18 @@ export function trackingVerbLabel(kind: MediaKind, tense: 'present' | 'past' = '
 /**
  * How one work relates to another (ADR-0004). An edge is always stored in the
  * FORWARD direction: `A →sequel→ B` means B is A's sequel, `A →adaptation→ B`
- * means B adapts A, `A →spinoff→ B` means B spins off A. `related` is symmetric
- * and publishers emit it once. Reading an edge backwards never produces one of
- * these values — it produces a label (see MEDIA_RELATION_LABELS).
+ * means B adapts A, `A →spinoff→ B` means B spins off A, `A →remake→ B`
+ * means B remakes A. `related` is symmetric and publishers emit it once. Reading
+ * an edge backwards never produces one of these values — it produces a label
+ * (see MEDIA_RELATION_LABELS).
  */
-export const MEDIA_RELATION_TYPES = ['sequel', 'adaptation', 'spinoff', 'related'] as const;
+export const MEDIA_RELATION_TYPES = [
+  'sequel',
+  'adaptation',
+  'spinoff',
+  'related',
+  'remake',
+] as const;
 export const MediaRelationTypeSchema = z.enum(MEDIA_RELATION_TYPES);
 export type MediaRelationType = z.infer<typeof MediaRelationTypeSchema>;
 
@@ -125,8 +132,8 @@ export const RelationDirectionSchema = z.enum(RELATION_DIRECTIONS);
 export type RelationDirection = z.infer<typeof RelationDirectionSchema>;
 
 /**
- * The vocabulary a relation *renders* under: the four stored types plus the
- * three reverse readings. Deliberately a separate type from
+ * The vocabulary a relation *renders* under: the stored types plus the
+ * reverse readings. Deliberately a separate type from
  * MEDIA_RELATION_TYPES, which constrains database columns — `prequel` must
  * never reach one. Listed in display order; consumers group sections by it.
  */
@@ -137,6 +144,8 @@ export const MEDIA_RELATION_LABELS = [
   'adaptation',
   'spinoff',
   'parent',
+  'original',
+  'remake',
   'related',
 ] as const;
 export const MediaRelationLabelSchema = z.enum(MEDIA_RELATION_LABELS);
@@ -148,6 +157,7 @@ export const REVERSE_RELATION_LABEL: Record<MediaRelationType, MediaRelationLabe
   adaptation: 'source',
   spinoff: 'parent',
   related: 'related',
+  remake: 'original',
 };
 
 /**

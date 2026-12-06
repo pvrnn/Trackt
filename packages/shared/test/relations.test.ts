@@ -32,6 +32,7 @@ describe('relation vocabularies', () => {
     expect(relationLabel('sequel', 'reverse')).toBe('prequel');
     expect(relationLabel('adaptation', 'reverse')).toBe('source');
     expect(relationLabel('spinoff', 'reverse')).toBe('parent');
+    expect(relationLabel('remake', 'reverse')).toBe('original');
   });
 
   it('treats `related` as its own inverse', () => {
@@ -55,7 +56,7 @@ describe('relation vocabularies', () => {
     }
     // The reverse-only readings must never be storable — that's the whole point
     // of keeping two enums instead of one.
-    for (const reverseOnly of ['prequel', 'source', 'parent'] as const) {
+    for (const reverseOnly of ['prequel', 'source', 'parent', 'original'] as const) {
       expect(MediaRelationTypeSchema.safeParse(reverseOnly).success).toBe(false);
     }
   });

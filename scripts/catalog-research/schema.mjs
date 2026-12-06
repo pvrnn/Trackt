@@ -11,7 +11,7 @@
  *     to one copy is undone by the other. The merge writes every copy.
  */
 
-export const RELATION_TYPES = ['sequel', 'adaptation', 'spinoff', 'related'];
+export const RELATION_TYPES = ['sequel', 'adaptation', 'spinoff', 'related', 'remake'];
 
 /** Which column defines canonical identity per kind (packages/shared/src/media.ts). */
 export const IDENTITY_PROVIDER = {

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."media_relation_type" ADD VALUE 'remake';

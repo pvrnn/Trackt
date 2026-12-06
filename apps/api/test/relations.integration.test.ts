@@ -221,7 +221,7 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
   it('keeps good edges when one carries an unknown relation type', async () => {
     server = catalogStub(() => ({
       relations: [
-        edge({ id: slugCollisionTargetId, title: 'Unknown Type', type: 'remake' }),
+        edge({ id: slugCollisionTargetId, title: 'Unknown Type', type: 'homage' }),
         edge({ id: absentTargetId, title: 'Known Type' }),
       ],
     }));

@@ -24,7 +24,7 @@ import { RELATION_TYPES, validateResult } from './schema.mjs';
 const SEED_DIR = resolve('apps/catalog/seed');
 const RESEARCH_DIR = resolve(SEED_DIR, 'research');
 const CARRIER_SEED = 'top-series-tmdb.json';
-const STRONG = new Set(['sequel', 'adaptation', 'spinoff']);
+const STRONG = new Set(['sequel', 'adaptation', 'spinoff', 'remake']);
 
 const pairKey = (a, b) => [a, b].sort().join('|');
 

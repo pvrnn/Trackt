@@ -78,6 +78,8 @@ const RELATION_LABELS = {
   adaptation: 'media.relation.adaptation',
   spinoff: 'media.relation.spinoff',
   parent: 'media.relation.parent',
+  original: 'media.relation.original',
+  remake: 'media.relation.remake',
   related: 'media.relation.related',
 } as const satisfies Record<MediaRelationLabel, string>;
 
