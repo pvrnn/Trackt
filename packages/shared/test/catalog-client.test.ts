@@ -177,7 +177,7 @@ describe('fetchCatalogRelations', () => {
     const unknownType = {
       ...validEdge,
       id: '8e1c929b-ab13-5b76-9706-c68e438b6a08',
-      type: 'remake',
+      type: 'homage',
     };
     const result = await fetchCatalogRelations('http://catalog.test', MEDIA_ID, {
       ...OPTIONS,

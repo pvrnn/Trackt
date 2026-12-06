@@ -111,6 +111,8 @@
     "adaptation": "ADAPTATION",
     "spinoff": "SPIN-OFF",
     "parent": "PARENT WORK",
+    "original": "ORIGINAL",
+    "remake": "REMAKE",
     "related": "RELATED"
   },
   "addToList": {
