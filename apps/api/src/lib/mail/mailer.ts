@@ -6,6 +6,8 @@ export interface MailMessage {
   subject: string;
   html: string;
   text: string;
+  /** Resend only: a published template sent in place of subject/html/text, which the other transports still use. */
+  resendTemplate?: { id: string; variables: Record<string, string> } | undefined;
 }
 
 export interface Mailer {
@@ -24,11 +26,13 @@ export function resendMailer(
 ): Mailer {
   return {
     kind: 'resend',
-    async send({ to, subject, html, text }) {
+    async send({ to, subject, html, text, resendTemplate }) {
+      // Resend rejects `template` alongside html/text; its subject comes from the template.
+      const content = resendTemplate ? { template: resendTemplate } : { subject, html, text };
       const response = await fetchImpl(RESEND_ENDPOINT, {
         method: 'POST',
         headers: { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ from, to: [to], subject, html, text }),
+        body: JSON.stringify({ from, to: [to], ...content }),
         signal: AbortSignal.timeout(10_000),
       });
       if (!response.ok) {

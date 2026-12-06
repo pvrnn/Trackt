@@ -103,11 +103,13 @@ export function verificationEmail({
   code,
   link,
   locale,
+  resendTemplateId,
 }: {
   to: string;
   code: string;
   link: string;
   locale: MailLocale;
+  resendTemplateId?: string | undefined;
 }): MailMessage {
   const copy = COPY[locale];
   const body = layout({
@@ -120,7 +122,10 @@ export function verificationEmail({
     linkHint: copy.linkHint,
     footer: [copy.expiry, copy.ignore],
   });
-  return { to, subject: copy.subject(code), ...body };
+  const resendTemplate = resendTemplateId
+    ? { id: resendTemplateId, variables: { CODE: code, VERIFY_URL: link } }
+    : undefined;
+  return { to, subject: copy.subject(code), ...body, resendTemplate };
 }
 
 const EXISTING_COPY = {
