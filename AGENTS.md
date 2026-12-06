@@ -36,7 +36,7 @@ Database-backed integration tests can self-skip without the development Compose 
 
 ## Environment
 
-Development uses Node 22+ and pnpm 10+. Start supporting services with:
+Development uses Node 22+ and pnpm 12+. Start supporting services with:
 
 ```sh
 docker compose -f docker-compose.dev.yml up -d

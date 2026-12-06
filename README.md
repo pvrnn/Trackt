@@ -36,7 +36,7 @@ Sign-up refuses disposable inboxes and on-demand relay aliases (Firefox Relay, D
 
 ## Development
 
-Requirements: Node 22+, pnpm 11 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.
+Requirements: Node 22+, pnpm 12 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.
 
 ```sh
 pnpm install

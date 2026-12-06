@@ -4,7 +4,7 @@
   "private": true,
   "description": "Open-source, self-hostable tracker for movies, series, anime, manga, and webtoons.",
   "license": "GPL-3.0-only",
-  "packageManager": "pnpm@11.10.0+sha512.0b7f8b98060031904c017e3a41eb187a16d40eeb829b95c4f8cb03681761fc4ab53dd219115b9b447f4dce1a05a214764461e7d3703392a9f32f9511ce8c86c8",
+  "packageManager": "pnpm@12.10.0+sha512.122a7b6ddf9d40268bc0db1a9780899b95e4fa8badfca7bd450615ad8cf7c2659f5f569c20ed7c53886bc7b08d0d50a54f4ad50706847f5682ec6c5048416539",
   "engines": {
     "node": ">=22"
   },
@@ -44,5 +44,8 @@
     "turbo": "^2.10.4",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.63.0"
+  },
+  "dependencies": {
+    "playwright": "^1.65.1"
   }
 }
