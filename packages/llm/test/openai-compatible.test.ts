@@ -64,6 +64,55 @@ describe('OpenAiCompatibleClient', () => {
     expect(requestBody(fetchImpl, 0).stream).toBe(false);
   });
 
+  it('joins the text parts of a content array and drops thinking parts', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse(200, {
+        model: 'm',
+        choices: [
+          {
+            message: {
+              content: [
+                { type: 'thinking', thinking: [{ type: 'text', text: 'hmm' }] },
+                { type: 'text', text: '{"answer":' },
+                { type: 'text', text: '"42"}' },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const client = new OpenAiCompatibleClient({
+      baseUrl: 'https://api.test/v1',
+      model: 'm',
+      jsonMode: 'json_object',
+      fetchImpl: asFetch(fetchImpl),
+    });
+
+    const result = await client.completeJson({
+      system: 's',
+      user: 'u',
+      schema: TestSchema,
+      schemaName: 'Test',
+    });
+
+    expect(result.value).toEqual({ answer: '42' });
+  });
+
+  it('treats a content array with only thinking parts as no content', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      jsonResponse(200, {
+        choices: [{ message: { content: [{ type: 'thinking', thinking: [] }] } }],
+      }),
+    );
+    const client = new OpenAiCompatibleClient({
+      baseUrl: 'https://api.test/v1',
+      model: 'm',
+      fetchImpl: asFetch(fetchImpl),
+    });
+
+    await expect(client.complete({ system: 's', user: 'u' })).rejects.toThrow('no content');
+  });
+
   it('completeJson in json_schema mode sends a schema and parses the result', async () => {
     const fetchImpl = vi
       .fn()

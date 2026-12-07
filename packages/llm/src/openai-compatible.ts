@@ -35,7 +35,21 @@ const ChatCompletionResponseSchema = z.object({
     .array(
       z.object({
         message: z.object({
-          content: z.string().nullable().optional(),
+          // Reasoning models (Mistral's among them) answer with parts: drop `thinking`, keep `text`.
+          content: z
+            .union([
+              z.string(),
+              z.array(z.object({ type: z.string(), text: z.string().optional() })),
+            ])
+            .nullable()
+            .optional()
+            .transform((content) => {
+              if (!Array.isArray(content)) return content;
+              const text = content
+                .map((part) => (part.type === 'text' ? (part.text ?? '') : ''))
+                .join('');
+              return text === '' ? null : text;
+            }),
         }),
         finish_reason: z.string().nullable().optional(),
       }),
