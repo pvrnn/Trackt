@@ -458,6 +458,119 @@ describe.runIf(available)('media detail by id — catalog fallback (postgres)', 
   });
 });
 
+describe.runIf(available)('media detail — re-sync from the catalog (postgres)', () => {
+  let db: Db;
+  let server: Server | undefined;
+  const staleId = '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
+  const userId = '4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d';
+
+  beforeAll(async () => {
+    await runMigrations(TEST_DATABASE_URL);
+    db = createDb(TEST_DATABASE_URL, { max: 1 });
+  });
+
+  afterEach(async () => {
+    server?.close();
+    server = undefined;
+    await db.delete(media).where(inArray(media.id, [staleId, userId]));
+  });
+
+  /** Serves every work as the catalog has it today, recording which were read. */
+  function stub(seen: string[]): Server {
+    return createServer((req, res) => {
+      const url = new URL(req.url!, 'http://localhost');
+      if (url.pathname === '/v1/catalog/relations') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ relations: [] }));
+        return;
+      }
+      const id = /^\/v1\/catalog\/media\/(.+)$/.exec(url.pathname)?.[1];
+      if (!id) {
+        res.writeHead(404).end();
+        return;
+      }
+      seen.push(id);
+      const {
+        type: _type,
+        direction: _direction,
+        ...work
+      } = edge({
+        id,
+        title: 'Berserk',
+        kind: 'manga',
+      });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ...work,
+          status: 'airing',
+          partCount: null,
+          genres: ['action'],
+          description: null,
+          metadata: { tags: ['Seinen'], latestChapter: 386 },
+        }),
+      );
+    });
+  }
+
+  async function get(catalogUrl: string, id: string): Promise<MediaDetail> {
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error', CATALOG_URL: catalogUrl });
+    const app = await buildApp({ env, db, auth: createAuth(db, env) });
+    try {
+      const response = await app.inject({ method: 'GET', url: `/api/v1/media/${id}` });
+      expect(response.statusCode).toBe(200);
+      return response.json();
+    } finally {
+      await app.close();
+    }
+  }
+
+  it('brings a stale snapshot up to date, keeping its slug and local-only values', async () => {
+    await db.insert(media).values({
+      id: staleId,
+      kind: 'manga',
+      title: 'Berserk',
+      slug: 'berserk-sync-test',
+      status: 'airing',
+      partCount: null,
+      description: 'Kept: the catalog has none.',
+      metadata: { format: 'manga' },
+      externalIds: { anilist: 30002 },
+    });
+    const seen: string[] = [];
+    server = stub(seen);
+    const detail = await get(await listen(server), staleId);
+
+    expect(detail).toMatchObject({
+      slug: 'berserk-sync-test',
+      genres: ['action'],
+      description: 'Kept: the catalog has none.',
+      metadata: { format: 'manga', tags: ['Seinen'], latestChapter: 386 },
+    });
+    const [row] = await db.select().from(media).where(eq(media.id, staleId)).limit(1);
+    expect(row!.metadata).toEqual({ format: 'manga', tags: ['Seinen'], latestChapter: 386 });
+    expect(seen).toEqual([staleId]);
+  });
+
+  it('never asks about a work a user created', async () => {
+    await db.insert(media).values({
+      id: userId,
+      kind: 'manga',
+      title: 'Homebrew',
+      slug: 'homebrew-sync-test',
+      source: 'user',
+      moderation: 'verified',
+      externalIds: {},
+    });
+    const seen: string[] = [];
+    server = stub(seen);
+    const detail = await get(await listen(server), userId);
+
+    expect(detail.metadata.latestChapter).toBeUndefined();
+    expect(seen).toEqual([]);
+  });
+});
+
 describe.runIf(!available)('media detail relations — federated (postgres)', () => {
   it.skip('skipped: dev Postgres not reachable — run docker compose -f docker-compose.dev.yml up -d', () => {});
 });

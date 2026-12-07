@@ -4,6 +4,7 @@ import { upNextPartKey } from '../src/home.js';
 import {
   PART_BLOCK_SIZE,
   firstUnwatched,
+  listedPartCount,
   partBlocks,
   partLayout,
   partWindow,
@@ -109,6 +110,30 @@ describe('volumeCount', () => {
     expect(volumeCount({ volumes: 0 })).toBeNull();
     expect(volumeCount({ volumes: '5' })).toBeNull();
     expect(volumeCount({ volumes: 5.5 })).toBeNull();
+  });
+});
+
+describe('listedPartCount', () => {
+  const work = (kind: 'manga' | 'anime', partCount: number | null, latestChapter?: unknown) =>
+    ({
+      kind,
+      partCount,
+      metadata: latestChapter === undefined ? {} : { latestChapter },
+    }) as Parameters<typeof listedPartCount>[0];
+
+  it('lists the final count when there is one', () => {
+    expect(listedPartCount(work('manga', 55, 80), [])).toBe(55);
+  });
+
+  it('lists an ongoing print work up to its latest chapter, or past it to the highest check-in', () => {
+    expect(listedPartCount(work('manga', null, 386), [1, 2])).toBe(386);
+    expect(listedPartCount(work('manga', null, 386), new Set([387]))).toBe(387);
+  });
+
+  it('is null with no count and no usable latest chapter, or for a kind without one', () => {
+    expect(listedPartCount(work('manga', null), [3])).toBeNull();
+    expect(listedPartCount(work('manga', null, '386'), [])).toBeNull();
+    expect(listedPartCount(work('anime', null, 12), [])).toBeNull();
   });
 });
 

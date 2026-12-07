@@ -37,6 +37,7 @@ import {
   todayIso,
   firstUnwatched,
   invalidateTracking,
+  listedPartCount,
   mediaFacts,
   partLayout,
   partWindow,
@@ -170,9 +171,9 @@ function partNoun(detail: MediaDetail) {
   return null;
 }
 
-function partTotal(detail: MediaDetail): number | null {
+function partTotal(detail: MediaDetail, watched: readonly number[]): number | null {
   // Whole-work kinds have no episodes/chapters; all others use partCount (ADR-0003).
-  return detail.kind === 'movie' ? null : detail.partCount;
+  return detail.kind === 'movie' ? null : listedPartCount(detail, watched);
 }
 
 type ViewerPatch = Partial<NonNullable<MediaDetail['viewer']>>;
@@ -330,7 +331,7 @@ function MediaPage() {
   const noun = partNoun(detail);
   const unit = noun ? t(noun.singular) : null;
   const units = noun ? t(noun.plural) : null;
-  const total = partTotal(detail);
+  const total = partTotal(detail, viewer.watched);
   const watchedSet = new Set(viewer.watched);
   const listLength = total ?? (viewer.watched.length > 0 ? Math.max(...viewer.watched) : 0);
   // Candidates stop at the known part count, so never offer "CHECK IN E13" on a

@@ -206,6 +206,21 @@ gradually and safely. The three timeouts
 `CATALOG_NEWS_TIMEOUT_MS`) are optional overrides — raise them if the container
 runs at min-scale 0 and cold starts are being tolerated deliberately.
 
+### 5. Schedule the latest-chapter refresh
+
+AniList and MAL state no chapter total for a manga or webtoon still publishing,
+so those works carry `partCount: null`. `latest-chapters-cli` stores a running
+count in `metadata.latestChapter` (read from MangaDex and MangaUpdates); the
+clients list chapters up to it. Instances re-sync a work from the catalog when its
+page is viewed (at most every six hours), so the count reaches them without a redeploy.
+Run it daily from the same image, against the same `DATABASE_URL`:
+
+    node apps/catalog/dist/latest-chapters-cli.js
+
+On Railway that is a second service from the same image with this start
+command and a cron schedule such as `0 4 * * *`. A full pass over ~3,600 works
+takes one to two hours; `--limit <n>` caps it, most popular first.
+
 ### Fallback: Railway
 
 1. New Railway project → deploy from the same `ghcr.io/pvrnn/trackt-catalog`
