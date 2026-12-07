@@ -33,6 +33,7 @@ import {
   gutter,
   layout,
   radius,
+  smooth,
   space,
   stroke,
   surface,
@@ -421,6 +422,7 @@ const styles = StyleSheet.create({
   },
   slab: {
     borderRadius: radius.card,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
@@ -514,6 +516,7 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget + 8,
     paddingHorizontal: space.lg,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,

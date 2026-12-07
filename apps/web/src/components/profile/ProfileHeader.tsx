@@ -94,7 +94,7 @@ export function ProfileHeader({
                 href={user.socialLinks[key]}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition hover:border-pink hover:text-pink"
+                className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
               >
                 {SOCIAL_PLATFORMS[key].label}
                 <InlineIcon icon={ArrowUpRight} />
@@ -108,7 +108,7 @@ export function ProfileHeader({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 overflow-hidden rounded-card-sm border border-glass-border bg-glass backdrop-blur-[16px] sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 overflow-hidden rounded-card-sm border border-glass-border bg-glass backdrop-blur-[16px] squircle sm:grid-cols-3 lg:grid-cols-5">
         {cells.map((cell) => {
           const body = (
             <>
@@ -166,7 +166,7 @@ function ShareButton({ username }: { username: string }) {
       onClick={() => void share()}
       aria-live="polite"
       className={clsx(
-        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-glass-border-strong bg-glass px-5 py-3 text-[13px] font-bold tracking-btn transition hover:border-pink',
+        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-glass-border-strong bg-glass px-5 py-3 text-[13px] font-bold tracking-btn transition squircle hover:border-pink',
         state === 'copied' ? 'text-pink' : state === 'failed' ? 'text-red-400' : 'text-fg',
       )}
     >

@@ -173,8 +173,11 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
   return (
     <div
       className={clsx(
-        'relative flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset',
-        mini ? 'rounded-card-sm' : 'rounded-[18px]',
+        'relative flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset squircle',
+        // Mini: concentric with its corner arrows, half their size + 1px ring + their top-2 inset.
+        mini
+          ? 'rounded-[calc(--spacing(11)/2+1px+--spacing(2))] sm:rounded-[calc(--spacing(7)/2+1px+--spacing(2))]'
+          : 'rounded-[18px]',
       )}
     >
       {!mini && (
@@ -449,7 +452,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
               type="button"
               aria-label={t(direction < 0 ? 'history.timeline.earlier' : 'history.timeline.later')}
               onClick={() => step(direction)}
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#191520] text-base ring-1 ring-white/20 transition ring-inset hover:ring-pink sm:size-7 sm:text-sm"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#191520] text-base ring-1 ring-white/20 transition ring-inset squircle hover:ring-pink sm:size-7 sm:text-sm"
             >
               {direction < 0 ? '‹' : '›'}
             </button>

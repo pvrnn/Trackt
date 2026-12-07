@@ -21,7 +21,7 @@ import { InlineIcon } from '../ui/InlineIcon';
 const ghostClass =
   'font-label text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-[#e58cc4] hover:text-fg';
 const pillClass =
-  'inline-flex h-11 cursor-pointer items-center justify-center self-start rounded-full bg-white/6 px-[22px] font-label text-xs font-bold tracking-[0.08em] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]';
+  'squircle inline-flex h-11 cursor-pointer items-center justify-center self-start rounded-full bg-white/6 px-[22px] font-label text-xs font-bold tracking-[0.08em] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]';
 
 /**
  * The owner's imports on their profile (docs/design/Profile.dc.html): an
@@ -93,7 +93,7 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
       {waiting > 0 && (
         <Link
           to="/import/matches"
-          className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-pink/50 bg-pink/12 px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-fg transition hover:bg-pink/20"
+          className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-cover border border-pink/50 bg-pink/12 px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-fg transition squircle hover:bg-pink/20"
         >
           <span className="font-display text-[22px] leading-none font-normal tracking-normal">
             {waiting}

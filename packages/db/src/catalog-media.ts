@@ -6,9 +6,8 @@ import type { Db } from './index.js';
 
 /**
  * Materializes a central-catalog search hit into the local `media` table
- * (ADR-0002): a one-time snapshot insert, never re-synced or refreshed —
- * canonical UUIDs make dedup by `id` trivial, so no background staleness
- * tracking is needed once a row lands here.
+ * (ADR-0002): a snapshot insert — canonical UUIDs make dedup by `id` trivial.
+ * The media detail route re-syncs a row from the catalog when it is viewed.
  */
 
 /** Insert shape with the id required — provider rows always carry a canonical id. */

@@ -60,9 +60,8 @@ export interface KindStripProps {
 }
 
 /**
- * ALL, then one colour dot per kind. The picked kind, or the one under the
- * pointer, opens into its name and count. Picking the open one again goes back
- * to ALL, so the strip never needs a separate clear.
+ * ALL, then each kind by its colour dot, name and count. Picking the picked
+ * one again goes back to ALL, so the strip never needs a separate clear.
  */
 export function KindStrip({ value, onChange, counts, total: totalProp }: KindStripProps) {
   const { t } = useTranslation();

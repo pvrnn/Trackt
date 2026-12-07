@@ -102,7 +102,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="cursor-pointer rounded-full border border-glass-border-strong bg-glass px-6 py-3 text-[13px] font-bold tracking-btn text-fg transition hover:border-pink hover:text-pink"
+              className="cursor-pointer rounded-full border border-glass-border-strong bg-glass px-6 py-3 text-[13px] font-bold tracking-btn text-fg transition squircle hover:border-pink hover:text-pink"
             >
               {t('profile.action.editProfile')}
             </button>
@@ -157,7 +157,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               <button
                 type="button"
                 onClick={() => setSendingFeedback(true)}
-                className="cursor-pointer rounded-full border border-glass-border bg-glass px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition hover:border-pink hover:text-pink"
+                className="cursor-pointer rounded-full border border-glass-border bg-glass px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition squircle hover:border-pink hover:text-pink"
               >
                 {t('profile.action.feedback')}
               </button>
@@ -262,7 +262,7 @@ function FriendsCard({
             <button
               type="button"
               onClick={onOpen}
-              className="cursor-pointer rounded-full border border-gold/50 px-3 py-1.25 font-label text-[11px] font-bold tracking-[0.08em] text-gold transition hover:border-gold"
+              className="cursor-pointer rounded-full border border-gold/50 px-3 py-1.25 font-label text-[11px] font-bold tracking-[0.08em] text-gold transition squircle hover:border-gold"
             >
               {t('profile.friends.requests', { count: requests })}
             </button>
@@ -468,7 +468,7 @@ function EditProfileDialog({
             value={bio}
             placeholder={t('profile.edit.bioPlaceholder')}
             onChange={(event) => setBio(event.target.value)}
-            className="resize-none rounded-cover border border-white/12 bg-white/6 px-[18px] py-3.5 font-sans text-base text-fg transition-colors outline-none placeholder:text-faint focus:border-pink/60 sm:text-[15px]"
+            className="resize-none rounded-cover border border-white/12 bg-white/6 px-[18px] py-3.5 font-sans text-base text-fg transition-colors outline-none squircle placeholder:text-faint focus:border-pink/60 sm:text-[15px]"
           />
           <p className="text-right text-xs text-faint">{bio.length}/280</p>
         </div>
@@ -492,7 +492,7 @@ function EditProfileDialog({
                   onChange={(event) =>
                     setLinks((current) => ({ ...current, [key]: event.target.value }))
                   }
-                  className="rounded-cover border border-white/12 bg-white/6 px-3 py-2 font-sans text-base text-fg transition-colors outline-none placeholder:text-faint focus:border-pink/60 sm:text-[13px]"
+                  className="rounded-cover border border-white/12 bg-white/6 px-3 py-2 font-sans text-base text-fg transition-colors outline-none squircle placeholder:text-faint focus:border-pink/60 sm:text-[13px]"
                 />
               </label>
             ))}

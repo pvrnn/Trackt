@@ -90,7 +90,7 @@ export function AddToListDialog({
                 <GlassCard
                   as="li"
                   key={entry.id}
-                  className="flex items-center gap-3 rounded-card-sm px-4 py-3"
+                  className="flex items-center gap-3 rounded-cover px-4 py-3 squircle"
                 >
                   <div className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[15px] font-bold">{entry.title}</span>
@@ -124,11 +124,13 @@ export function AddToListDialog({
               maxLength={120}
               onChange={(event) => setNewTitle(event.target.value)}
               placeholder={t('media.addToList.namePlaceholder')}
+              className="h-[52px]"
             />
           </div>
           <Button
             type="submit"
             variant="secondary"
+            className="sm:h-[52px]"
             disabled={createList.isPending || newTitle.trim().length === 0}
           >
             {createList.isPending

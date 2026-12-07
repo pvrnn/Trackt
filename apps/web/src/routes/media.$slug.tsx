@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight, Check, Flag, Heart, Plus, Star } from 'lucide-react';
+import { m } from 'motion/react';
 import {
   LOG_STATUSES,
   type LogDates,
@@ -24,6 +25,7 @@ import { MediaNews } from '../components/news/MediaNews';
 import { Button } from '../components/ui/Button';
 import { InlineIcon } from '../components/ui/InlineIcon';
 import { KindDot } from '../components/ui/KindDot';
+import { RollingLabel } from '../components/ui/RollingLabel';
 import { Select, type SelectItem } from '../components/ui/Select';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useAuthedPage } from '../lib/auth-client';
@@ -35,6 +37,7 @@ import {
   todayIso,
   firstUnwatched,
   invalidateTracking,
+  listedPartCount,
   mediaFacts,
   partLayout,
   partWindow,
@@ -111,7 +114,7 @@ function WorkGrid({ title, items }: { title: string; items: RelatedItem[] }) {
           >
             <div
               aria-hidden
-              className="relative aspect-2/3 rounded-[9px] bg-cover bg-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14),0_10px_26px_-14px_rgba(0,0,0,0.9)]"
+              className="relative aspect-2/3 rounded-[12px] bg-cover bg-center shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14),0_10px_26px_-14px_rgba(0,0,0,0.9)] squircle"
               style={
                 item.coverUrl
                   ? { backgroundImage: `url(${item.coverUrl})` }
@@ -119,7 +122,7 @@ function WorkGrid({ title, items }: { title: string; items: RelatedItem[] }) {
               }
             >
               {item.seasonNumber !== null && (
-                <span className="absolute top-2 left-2 rounded-full bg-on-prism px-2 py-0.5 font-label text-[10px] font-bold tracking-label text-pink">
+                <span className="absolute top-1.5 left-1.5 rounded-[6px] bg-on-prism px-2 py-0.5 font-label text-[10px] font-bold tracking-label text-pink squircle">
                   S{item.seasonNumber}
                 </span>
               )}
@@ -168,9 +171,9 @@ function partNoun(detail: MediaDetail) {
   return null;
 }
 
-function partTotal(detail: MediaDetail): number | null {
+function partTotal(detail: MediaDetail, watched: readonly number[]): number | null {
   // Whole-work kinds have no episodes/chapters; all others use partCount (ADR-0003).
-  return detail.kind === 'movie' ? null : detail.partCount;
+  return detail.kind === 'movie' ? null : listedPartCount(detail, watched);
 }
 
 type ViewerPatch = Partial<NonNullable<MediaDetail['viewer']>>;
@@ -328,7 +331,7 @@ function MediaPage() {
   const noun = partNoun(detail);
   const unit = noun ? t(noun.singular) : null;
   const units = noun ? t(noun.plural) : null;
-  const total = partTotal(detail);
+  const total = partTotal(detail, viewer.watched);
   const watchedSet = new Set(viewer.watched);
   const listLength = total ?? (viewer.watched.length > 0 ? Math.max(...viewer.watched) : 0);
   // Candidates stop at the known part count, so never offer "CHECK IN E13" on a
@@ -521,7 +524,7 @@ function MediaPage() {
 
         <div className="relative mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-[60px] pb-9 sm:px-10 md:flex-row md:items-end">
           <div
-            className="cover h-[330px] w-[220px] shrink-0 bg-cover bg-center"
+            className="cover h-[330px] w-[220px] shrink-0 rounded-cover bg-cover bg-center squircle"
             style={
               detail.coverUrl
                 ? { backgroundImage: `url(${detail.coverUrl})` }
@@ -556,11 +559,12 @@ function MediaPage() {
             {/* Three controls, in the order you use them: do the next thing,
                 change the state, love it. */}
             <div className="mt-2 flex flex-wrap items-center gap-2.5">
-              <button
+              <m.button
                 type="button"
+                whileTap={{ scale: 0.97 }}
                 onClick={primary.onClick}
                 className={clsx(
-                  'flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full px-7 transition',
+                  'flex h-[52px] cursor-pointer items-center gap-2.5 rounded-full px-7 transition squircle',
                   primary.done
                     ? 'bg-[#1d1826] text-muted inset-ring inset-ring-white/18 hover:inset-ring-pink'
                     : 'bg-prism text-on-prism hover:brightness-110',
@@ -575,10 +579,14 @@ function MediaPage() {
                 ) : (
                   <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />
                 )}
-                <span className="font-label text-[13px] font-bold tracking-label whitespace-nowrap">
+                {/* E1 rolls up and E2 rolls in, so the step reads as progress. */}
+                <RollingLabel
+                  value={primary.label}
+                  className="font-label text-[13px] font-bold tracking-label"
+                >
                   {primary.label}
-                </span>
-              </button>
+                </RollingLabel>
+              </m.button>
 
               {/* Named by the hidden label *plus* the trigger, so the pill
                   announces "Status, COMPLETED"; an `aria-label` here would
@@ -594,10 +602,11 @@ function MediaPage() {
                 value={viewer.status ?? ''}
                 selected={viewer.status !== null}
                 onChange={setStatus}
-                className="h-[52px] font-bold"
+                className="h-[52px] font-bold squircle"
               />
 
-              <button
+              <m.button
+                whileTap={{ scale: 0.97 }}
                 type="button"
                 aria-pressed={viewer.favorited}
                 onClick={() =>
@@ -608,21 +617,32 @@ function MediaPage() {
                   )
                 }
                 className={clsx(
-                  'flex h-[52px] cursor-pointer items-center gap-[9px] rounded-full bg-[#1d1826] px-5 inset-ring transition hover:inset-ring-pink',
+                  'flex h-[52px] cursor-pointer items-center gap-[9px] rounded-full bg-[#1d1826] px-5 inset-ring transition duration-300 squircle hover:inset-ring-pink',
                   viewer.favorited
                     ? 'text-pink inset-ring-pink/60'
                     : 'text-[#cfc9d8] inset-ring-white/18',
                 )}
               >
-                <Heart
-                  aria-hidden
-                  className={clsx('size-4 shrink-0', viewer.favorited && 'fill-current')}
-                  strokeWidth={2.4}
-                />
-                <span className="font-label text-xs font-bold tracking-[0.08em]">
+                {/* A beat when it fills, a small give when it empties. */}
+                <m.span
+                  initial={false}
+                  animate={{ scale: viewer.favorited ? [1, 1.4, 0.9, 1] : [1, 0.8, 1] }}
+                  transition={{ duration: viewer.favorited ? 0.45 : 0.25, ease: 'easeOut' }}
+                  className="flex"
+                >
+                  <Heart
+                    aria-hidden
+                    className={clsx('size-4 shrink-0', viewer.favorited && 'fill-current')}
+                    strokeWidth={2.4}
+                  />
+                </m.span>
+                <RollingLabel
+                  value={String(viewer.favorited)}
+                  className="font-label text-xs font-bold tracking-[0.08em]"
+                >
                   {viewer.favorited ? t('media.favourited') : t('media.favourite')}
-                </span>
-              </button>
+                </RollingLabel>
+              </m.button>
             </div>
 
             {viewerMutation.isError && (
@@ -637,7 +657,7 @@ function MediaPage() {
       {/* FACTS: a strip, not a table. */}
       <div className="relative mx-auto flex max-w-[1360px] flex-col gap-3 px-4 pt-1 sm:px-10">
         {facts.length > 0 && (
-          <dl className="m-0 overflow-hidden rounded-card bg-glass inset-ring inset-ring-white/10 backdrop-blur-[16px]">
+          <dl className="m-0 overflow-hidden rounded-card bg-glass inset-ring inset-ring-white/10 backdrop-blur-[16px] squircle">
             {/* Every cell rules its top and left edge; the -1px offset tucks
                 the first row's and column's rules under the card's own edge,
                 so the strip can wrap without a stray line. */}
@@ -787,7 +807,7 @@ function MediaPage() {
               )}
             </>
           ) : (
-            <p className="rounded-card bg-glass px-6 py-5 text-[15px] text-muted inset-ring inset-ring-white/10">
+            <p className="rounded-card bg-glass px-6 py-5 text-[15px] text-muted inset-ring inset-ring-white/10 squircle">
               {detail.kind === 'movie' || detail.kind === 'game'
                 ? t(`media.empty.${detail.kind}`)
                 : t('media.empty.noParts')}
@@ -862,7 +882,7 @@ function MediaSkeleton() {
   return (
     <SkeletonRegion>
       <div className="mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-[60px] pb-9 sm:px-10 md:flex-row md:items-end">
-        <Bone className="h-[330px] w-[220px] shrink-0 rounded-cover" />
+        <Bone className="h-[330px] w-[220px] shrink-0 rounded-cover squircle" />
         <div className="flex max-w-[600px] min-w-0 flex-1 flex-col gap-3.5">
           <Bone className="h-3 w-40" />
           <Bone className="h-[clamp(40px,5.4vw,68px)] w-4/5" />
@@ -873,25 +893,25 @@ function MediaSkeleton() {
           </div>
           <Bone className="h-3 w-32" />
           <div className="mt-2 flex flex-wrap items-center gap-2.5">
-            <Bone className="h-[52px] w-48 rounded-full" />
-            <Bone className="h-[52px] w-36 rounded-full" />
-            <Bone className="h-[52px] w-36 rounded-full" />
+            <Bone className="h-[52px] w-48 rounded-full squircle" />
+            <Bone className="h-[52px] w-36 rounded-full squircle" />
+            <Bone className="h-[52px] w-36 rounded-full squircle" />
           </div>
         </div>
       </div>
       <div className="mx-auto max-w-[1360px] px-4 pt-1 sm:px-10">
-        <Bone className="h-[76px] rounded-card" />
+        <Bone className="h-[76px] rounded-card squircle" />
       </div>
       <div className="mx-auto grid max-w-[1360px] grid-cols-1 items-start gap-12 px-4 pt-9 pb-20 sm:px-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-[18px]">
           <Bone className="h-8 w-40" />
           <div className="flex flex-col gap-2">
             {Array.from({ length: 6 }, (_, index) => (
-              <Bone key={index} className="h-14 rounded-card-sm" />
+              <Bone key={index} className="h-14 rounded-cover squircle" />
             ))}
           </div>
         </div>
-        <Bone className="h-[260px] rounded-card" />
+        <Bone className="h-[260px] rounded-card squircle" />
       </div>
     </SkeletonRegion>
   );

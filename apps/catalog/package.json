@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx src/seed-cli.ts",
     "db:seed:all": "tsx src/seed-all-cli.ts",
-    "db:clear": "tsx src/clear-cli.ts"
+    "db:clear": "tsx src/clear-cli.ts",
+    "chapters:refresh": "tsx src/latest-chapters-cli.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.3.0",

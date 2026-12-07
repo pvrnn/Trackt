@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { commitHaptic, errorHaptic } from '../lib/haptics';
-import { color, layout, radius, space, stroke, surface, text } from '../theme/tokens';
+import { color, layout, radius, smooth, space, stroke, surface, text } from '../theme/tokens';
 import { type } from '../theme/typography';
 import { Field } from './Field';
 import { Icon } from './Icon';
@@ -166,6 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
