@@ -111,11 +111,11 @@ export function RightNow({
               <Link
                 to="/media/$slug"
                 params={{ slug: entry.slug }}
-                className="flex items-center gap-3.5 rounded-card-sm border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 backdrop-blur-[16px] transition hover:border-pink/55"
+                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 backdrop-blur-[16px] transition squircle hover:border-pink/55"
               >
                 <span
                   aria-hidden
-                  className="h-[75px] w-[50px] shrink-0 rounded-[7px] bg-cover bg-center"
+                  className="h-[75px] w-[50px] shrink-0 rounded-[7px] bg-cover bg-center squircle"
                   style={
                     entry.coverUrl
                       ? { backgroundImage: `url(${entry.coverUrl})` }
@@ -250,7 +250,8 @@ export function RecentActivity({
   );
 }
 
-const cardClass = 'flex flex-col rounded-card-sm p-5.5';
+// Concentric with the 12px rows inside (Imports): row radius + 1px border + p-5.5.
+const cardClass = 'flex flex-col rounded-[calc(var(--radius-cover)+1px+--spacing(5.5))] p-5.5';
 const cardTitleClass = 'font-heading text-2xl uppercase';
 const eyebrowClass = 'font-label text-[11px] font-bold tracking-[0.12em] text-dim';
 

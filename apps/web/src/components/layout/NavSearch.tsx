@@ -201,7 +201,7 @@ export function NavSearch() {
         <form
           ref={formRef}
           onSubmit={submit}
-          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition focus-within:border-glass-border-strong lg:flex"
+          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition squircle focus-within:border-glass-border-strong lg:flex"
         >
           <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
           <input
@@ -251,7 +251,7 @@ export function NavSearch() {
           onInteractOutside={(event) => {
             if (formRef.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px]"
+          className="z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px] squircle"
         >
           {/* Status copy sits *outside* the listbox: only `option` and `group`
               are valid children of `role="listbox"`, and a paragraph in there

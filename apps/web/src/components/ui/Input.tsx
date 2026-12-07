@@ -14,7 +14,7 @@ export interface InputProps extends ComponentPropsWithRef<'input'> {
 export function Input({ label, error, labelEnd, trailing, id, className, ...props }: InputProps) {
   const inputId = id ?? props.name;
   const well = clsx(
-    'rounded-cover border bg-white/6 transition-colors',
+    'squircle rounded-cover border bg-white/6 transition-colors',
     error ? 'border-red-400/60' : 'border-white/12',
   );
   const field =

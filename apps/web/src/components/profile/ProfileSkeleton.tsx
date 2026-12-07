@@ -20,11 +20,11 @@ export function ProfileSkeleton({ own = false }: { own?: boolean }) {
             </div>
           </div>
           <div className="flex gap-2.5">
-            <Bone className="h-11 w-36 rounded-full" />
-            <Bone className="h-11 w-24 rounded-full" />
+            <Bone className="h-11 w-36 rounded-full squircle" />
+            <Bone className="h-11 w-24 rounded-full squircle" />
           </div>
         </div>
-        <Bone className="h-[62px] rounded-card-sm" />
+        <Bone className="h-[62px] rounded-card-sm squircle" />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -33,7 +33,7 @@ export function ProfileSkeleton({ own = false }: { own?: boolean }) {
             <Bone className="h-8 w-44" />
             <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-6">
               {Array.from({ length: 6 }, (_, index) => (
-                <Bone key={index} className="aspect-2/3 rounded-cover" />
+                <Bone key={index} className="aspect-2/3 rounded-cover squircle" />
               ))}
             </div>
           </div>
@@ -64,7 +64,7 @@ export function ProfileSkeleton({ own = false }: { own?: boolean }) {
 
 function SideCardSkeleton({ rows }: { rows: number }) {
   return (
-    <GlassCard className="flex flex-col gap-4 rounded-card-sm p-5.5">
+    <GlassCard className="flex flex-col gap-4 rounded-[calc(var(--radius-cover)+1px+--spacing(5.5))] p-5.5">
       <Bone className="h-6 w-24" />
       <Bone className="h-2.5 rounded-full" />
       {Array.from({ length: rows }, (_, index) => (

@@ -153,7 +153,7 @@ export function Favourites({
                 to="/search"
                 search={{ kind: block.kind }}
                 aria-label={t('profile.favourites.findMore')}
-                className="flex aspect-2/3 items-center justify-center rounded-cover border border-dashed border-white/20 text-faint transition hover:border-pink hover:text-pink"
+                className="flex aspect-2/3 items-center justify-center rounded-cover border border-dashed border-white/20 text-faint transition squircle hover:border-pink hover:text-pink"
               >
                 <Plus aria-hidden className="size-6" strokeWidth={2} />
               </Link>

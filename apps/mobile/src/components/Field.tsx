@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
-import { color, radius, space, stroke, surface } from '../theme/tokens';
+import { color, radius, smooth, space, stroke, surface } from '../theme/tokens';
 import { type } from '../theme/typography';
 
 /**
@@ -56,6 +56,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     borderRadius: radius.cover,
+    ...smooth,
   },
   input: {
     flex: 1,

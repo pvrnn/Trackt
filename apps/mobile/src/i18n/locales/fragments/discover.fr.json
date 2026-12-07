@@ -4,7 +4,9 @@
   "searchAria": "rechercher des titres",
   "filterAria": "filtrer par type",
   "year": "ANNÉE",
-  "anyYear": "Toutes",
+  "anyYear": "TOUTES",
+  "otherYear": "Autre année",
+  "yearRange": "Une année de {{from}} à {{to}}.",
   "results": "Résultats",
   "browseEmpty": "Rien ne correspond à ce filtre.",
   "minQuery": "Saisissez au moins {{count}} caractères pour lancer la recherche.",
@@ -58,7 +60,6 @@
   "sortNewest": "Plus récents",
   "sortAz": "A–Z",
   "filters": "FILTRES",
-  "filtersHint": "STATUT · GENRES",
   "filtersActive": "{{count}} ACTIFS",
   "pickOne": "UN SEUL",
   "pickAny": "AU CHOIX",
@@ -72,6 +73,5 @@
   "clear": "EFFACER",
   "genre": "GENRE",
   "removeFilter": "Retirer {{label}} {{value}}",
-  "filtersNone": "AUCUN",
   "onThisInstance": "Sur cette instance"
 }

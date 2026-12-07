@@ -1,7 +1,6 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import {
   MIN_MEDIA_SEARCH_QUERY,
-  SELECTABLE_YEARS,
   gameSearchContext,
   useDebounced,
   useMediaSearch,
@@ -26,9 +25,9 @@ import {
   FilterSheet,
   FilterTokens,
   FiltersCell,
+  activeFilterCount,
 } from '../../../src/components/DiscoverFilterPanel';
-import { FilterBar, type MenuRow } from '../../../src/components/FilterBar';
-import { FilterSlab, KindDock, SlabCell, SlabRow } from '../../../src/components/FilterSlab';
+import { FilterSlab, KindDock, SlabRow } from '../../../src/components/FilterSlab';
 import { Icon } from '../../../src/components/Icon';
 import { KindDot } from '../../../src/components/KindDot';
 import { Sheet, useSheetController } from '../../../src/components/Sheet';
@@ -44,7 +43,17 @@ import {
 import { SearchSkeleton } from '../../../src/components/Skeleton';
 import { Touchable } from '../../../src/components/Touchable';
 import { useAuthedScreen } from '../../../src/lib/session';
-import { color, gutter, layout, space, stroke, surface, text } from '../../../src/theme/tokens';
+import {
+  color,
+  gutter,
+  layout,
+  radius,
+  smooth,
+  space,
+  stroke,
+  surface,
+  text,
+} from '../../../src/theme/tokens';
 import { font, type } from '../../../src/theme/typography';
 
 const COLUMNS = 3;
@@ -65,11 +74,11 @@ const SORTS: SearchSort[] = ['relevance', 'newest', 'az'];
  * a hint rather than replacing it, because typing `t` on the way to a title
  * should not take the page away twice as fast as it arrived.
  *
- * The slab's second row is YEAR and FILTERS; FILTERS opens a sheet with STATUS
- * and a genre search, and what it sets shows as tokens under the slab. SORT
- * orders results rather than narrowing them, so it sits beside the result count
- * (`Search.dc.html`), and only once there are results to reorder: the shelf has
- * one order of its own.
+ * The slab's last row is FILTERS, a sheet with YEAR, STATUS and a genre search,
+ * and what it sets shows as tokens under the slab. SORT orders results rather
+ * than narrowing them, so it sits beside the result count (`Search.dc.html`),
+ * and only once there are results to reorder: the shelf has one order of its
+ * own.
  *
  * `Can't find it?` from the mockup is absent by design — entry creation moved to
  * the central catalog, so there is no create route to send anyone to. The
@@ -88,8 +97,8 @@ export default function DiscoverTab() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const filters = { genres, status: mediaStatus };
-  const panelActive = genres.length + (mediaStatus ? 1 : 0);
-  const narrowed = kind !== undefined || year !== undefined || panelActive > 0;
+  const panelActive = activeFilterCount({ year, genres, status: mediaStatus });
+  const narrowed = kind !== undefined || panelActive > 0;
   const debounced = useDebounced(query, 250);
   const trimmed = debounced.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < MIN_MEDIA_SEARCH_QUERY;
@@ -147,18 +156,6 @@ export default function DiscoverTab() {
     list.current?.scrollToOffset({ offset: 0, animated: false });
   }, [browsing, kind, year, sort, genres, mediaStatus]);
 
-  // Static from next year down to 1900, not a facet of what this instance holds:
-  // a fresh self-host has materialized almost nothing and the central catalog
-  // answers for the rest.
-  const yearRows: MenuRow[] = [
-    { key: 'any', label: t('discover.anyYear'), selected: year === undefined },
-    ...SELECTABLE_YEARS.map((value) => ({
-      key: String(value),
-      label: String(value),
-      selected: year === value,
-    })),
-  ];
-
   // The server's count when it has one; otherwise only a fully loaded list's.
   const resultCount =
     hitCount ?? (items.length > 0 && !hasNext && !showSkeleton ? items.length : undefined);
@@ -174,29 +171,30 @@ export default function DiscoverTab() {
     az: t('discover.sortAz'),
   };
   const panelProps = {
+    year,
     genres,
     status: mediaStatus,
+    onYear: setYear,
     onGenres: setGenres,
     onStatus: setMediaStatus,
   };
 
-  const emptyBrowse =
-    kind !== undefined || year !== undefined || panelActive > 0
-      ? t('discover.browseEmpty')
-      : t('discover.emptyInitial');
-  const emptyResults = panelActive
-    ? t('discover.emptyFiltered', { query: trimmed })
-    : kind
-      ? year
-        ? t('discover.emptyInKindYear', {
-            query: trimmed,
-            kind: labels.kind(kind).toLowerCase(),
-            year,
-          })
-        : t('discover.emptyInKind', { query: trimmed, kind: labels.kind(kind).toLowerCase() })
-      : year
-        ? t('discover.emptyInYear', { query: trimmed, year })
-        : t('discover.empty', { query: trimmed });
+  const emptyBrowse = narrowed ? t('discover.browseEmpty') : t('discover.emptyInitial');
+  // The year has sentences of its own; only status and genres fall back to "these filters".
+  const emptyResults =
+    genres.length > 0 || mediaStatus
+      ? t('discover.emptyFiltered', { query: trimmed })
+      : kind
+        ? year
+          ? t('discover.emptyInKindYear', {
+              query: trimmed,
+              kind: labels.kind(kind).toLowerCase(),
+              year,
+            })
+          : t('discover.emptyInKind', { query: trimmed, kind: labels.kind(kind).toLowerCase() })
+        : year
+          ? t('discover.emptyInYear', { query: trimmed, year })
+          : t('discover.empty', { query: trimmed });
 
   // The grid is measured, not guessed: the columns share whatever is left of the
   // screen after the gutters and the gaps between them.
@@ -243,21 +241,6 @@ export default function DiscoverTab() {
             </View>
             <KindDock kind={kind} onKind={setKind} counts={browsing ? undefined : kindCounts} />
             <SlabRow row>
-              <SlabCell>
-                <FilterBar
-                  variant="slab"
-                  filters={[
-                    {
-                      key: 'year',
-                      icon: 'clock',
-                      caption: t('discover.year'),
-                      label: year === undefined ? t('discover.anyYear') : String(year),
-                      rows: yearRows,
-                      onSelect: (key) => setYear(key === 'any' ? undefined : Number(key)),
-                    },
-                  ]}
-                />
-              </SlabCell>
               <FiltersCell active={panelActive} onPress={() => setSheetOpen(true)} />
             </SlabRow>
           </FilterSlab>
@@ -491,7 +474,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: layout.touchTarget,
     paddingHorizontal: space.md,
-    borderRadius: 10,
+    borderRadius: radius.cover,
+    ...smooth,
   },
   sortRowOn: {
     backgroundColor: surface.pinkRow,
@@ -548,6 +532,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke,
     borderColor: surface.glassBorderStrong,
     borderRadius: 4,
+    ...smooth,
     paddingHorizontal: 5,
     paddingVertical: 1,
     overflow: 'hidden',

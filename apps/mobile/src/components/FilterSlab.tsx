@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useLabels } from '../lib/labels';
-import { color, radius, stroke, surface } from '../theme/tokens';
+import { color, radius, smooth, space, stroke, surface } from '../theme/tokens';
 import { font } from '../theme/typography';
 import { KIND_COLORS } from './KindDot';
 
@@ -45,8 +45,9 @@ export function SlabNote({ children }: { children: string }) {
 /**
  * The kind dock (`Mobile App.dc.html`): all seven choices at once,
  * named, one tap each and no sideways scroll; there is no hover on a phone, so
- * the names stay visible. A hollow ring is every kind, a dot each kind, and the
- * picked one wears a ring. Picking the picked kind again goes back to all.
+ * the names, and the counts when there are any, stay visible. A hollow ring is
+ * every kind, a dot each kind, and the picked one wears a ring. Picking the
+ * picked kind again goes back to all.
  */
 export function KindDock({
   kind,
@@ -102,12 +103,19 @@ export function KindDock({
                 ]}
               />
             </View>
-            <Text
-              numberOfLines={1}
-              style={[styles.dockLabel, { color: on ? color.fg : color.dim }]}
-            >
-              {name}
-            </Text>
+            <View style={styles.dockText}>
+              <Text
+                numberOfLines={1}
+                style={[styles.dockLabel, { color: on ? color.fg : color.dim }]}
+              >
+                {name}
+              </Text>
+              {count !== undefined ? (
+                <Text numberOfLines={1} style={[styles.dockLabel, styles.dockCount]}>
+                  {count}
+                </Text>
+              ) : null}
+            </View>
           </Pressable>
         );
       })}
@@ -118,6 +126,7 @@ export function KindDock({
 const styles = StyleSheet.create({
   slab: {
     borderRadius: radius.card,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
@@ -149,17 +158,18 @@ const styles = StyleSheet.create({
   },
   dock: {
     flexDirection: 'row',
-    paddingHorizontal: 4,
-    paddingVertical: 2,
+    padding: space.xs,
   },
   dockItem: {
     flex: 1,
     minWidth: 0,
-    height: 56,
+    height: 52,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    borderRadius: 10,
+    // Concentric with the slab where the dock is its first row.
+    borderRadius: radius.card - stroke - space.xs,
+    ...smooth,
   },
   dockPressed: {
     backgroundColor: 'rgba(255,255,255,0.06)',
@@ -178,9 +188,16 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
+  dockText: {
+    alignItems: 'center',
+    gap: 1,
+  },
   dockLabel: {
     fontFamily: font.label,
     fontSize: 9,
     letterSpacing: 0.36,
+  },
+  dockCount: {
+    color: color.dim,
   },
 });

@@ -17,7 +17,7 @@ import { AuraBackground } from '../components/layout/AuraBackground';
 import { FilterPanel, FilterTokens, FiltersCell } from '../components/search/DiscoverFilterPanel';
 import { DiscoverPoster } from '../components/search/DiscoverPoster';
 import { DiscoverSkeleton } from '../components/search/DiscoverSkeleton';
-import { FilterBar, FilterCell, KindStrip } from '../components/ui/FilterBar';
+import { FilterBar, KindStrip } from '../components/ui/FilterBar';
 import { Select } from '../components/ui/Select';
 import type { SelectItem } from '../components/ui/Select';
 import { useAuthedPage } from '../lib/auth-client';
@@ -25,7 +25,6 @@ import { useLabels } from '../lib/labels';
 import { useLoadMoreSentinel } from '../lib/use-load-more-sentinel';
 import {
   MIN_MEDIA_SEARCH_QUERY,
-  SELECTABLE_YEARS,
   gameSearchContext,
   groupGameSearchResults,
   isSelectableYear,
@@ -125,7 +124,7 @@ function SearchPage() {
   const filtersButton = useRef<HTMLButtonElement>(null);
   const genres = genreParam ? genreParam.split(',') : [];
   const filters = { genres, status: mediaStatus };
-  const panelActive = genres.length + (mediaStatus ? 1 : 0);
+  const panelActive = genres.length + (mediaStatus ? 1 : 0) + (year ? 1 : 0);
   const { status, results, hasMore, loadMore, loadingMore } = useMediaSearch(
     q,
     kind,
@@ -145,8 +144,11 @@ function SearchPage() {
     hitCount ??
     (status === 'success' && results.length > 0 && !hasMore ? results.length : undefined);
   const panelProps = {
+    year,
     genres,
     status: mediaStatus,
+    onYear: (next: number | undefined) =>
+      navigate({ search: (previous) => ({ ...previous, year: next }) }),
     onGenres: (next: string[]) =>
       navigate({
         search: (previous) => ({
@@ -180,23 +182,21 @@ function SearchPage() {
     { value: 'newest', label: t('discover.sortNewest') },
     { value: 'az', label: t('discover.sortAz') },
   ];
-  const yearItems: SelectItem[] = [
-    { value: '', label: t('discover.anyYear') },
-    ...SELECTABLE_YEARS.map((value) => ({ value: String(value), label: String(value) })),
-  ];
-  const emptyMessage = panelActive
-    ? t('discover.emptyFiltered', { query: q })
-    : kind
-      ? year
-        ? t('discover.emptyInKindYear', {
-            query: q,
-            kind: labels.kind(kind).toLowerCase(),
-            year,
-          })
-        : t('discover.emptyInKind', { query: q, kind: labels.kind(kind).toLowerCase() })
-      : year
-        ? t('discover.emptyInYear', { query: q, year })
-        : t('discover.empty', { query: q });
+  // The year has sentences of its own; only status and genres fall back to "these filters".
+  const emptyMessage =
+    genres.length > 0 || mediaStatus
+      ? t('discover.emptyFiltered', { query: q })
+      : kind
+        ? year
+          ? t('discover.emptyInKindYear', {
+              query: q,
+              kind: labels.kind(kind).toLowerCase(),
+              year,
+            })
+          : t('discover.emptyInKind', { query: q, kind: labels.kind(kind).toLowerCase() })
+        : year
+          ? t('discover.emptyInYear', { query: q, year })
+          : t('discover.empty', { query: q });
 
   // Infinite scroll on both grids: the results, and the shelf the page shows
   // before anything is typed. Only one of the two is rendered at a time, so the
@@ -318,20 +318,6 @@ function SearchPage() {
                 counts={browsing ? undefined : kindCounts}
                 onChange={(next) =>
                   navigate({ search: (previous) => ({ ...previous, kind: next }) })
-                }
-              />
-              <FilterCell
-                className="fcell-year"
-                label={t('discover.year')}
-                items={yearItems}
-                value={year === undefined ? '' : String(year)}
-                onChange={(value) =>
-                  navigate({
-                    search: (previous) => ({
-                      ...previous,
-                      year: value ? Number(value) : undefined,
-                    }),
-                  })
                 }
               />
               <FiltersCell

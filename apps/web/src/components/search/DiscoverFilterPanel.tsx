@@ -1,18 +1,29 @@
-import { Check, Search, X } from 'lucide-react';
+import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
 import clsx from 'clsx';
 import { useEffect, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_GENRE_FILTERS, type MediaKind, type StatusFilter } from '@trackt/shared';
-import { useDebounced, useGenreSuggestions } from '@trackt/client';
+import {
+  SEARCH_YEAR_FLOOR,
+  SELECTABLE_YEARS,
+  isSelectableYear,
+  useDebounced,
+  useGenreSuggestions,
+} from '@trackt/client';
 
 /** The design's order: what is out now, then what is done, then what is coming. */
 const STATUS_ORDER: StatusFilter[] = ['ongoing', 'ended', 'announced', 'cancelled'];
 
+/** This year and the two before it; any other year, next year's included, is typed. */
+const RECENT_YEARS = SELECTABLE_YEARS.slice(1, 4);
+
 export interface DiscoverFiltersProps {
   /** The kind cell's value: genre suggestions come from that kind's vocabulary. */
   kind: MediaKind | undefined;
+  year: number | undefined;
   genres: readonly string[];
   status: StatusFilter | undefined;
+  onYear: (year: number | undefined) => void;
   onGenres: (genres: string[]) => void;
   onStatus: (status: StatusFilter | undefined) => void;
   /** Hits for the current filters, when the page knows them; names the SHOW button. */
@@ -20,8 +31,8 @@ export interface DiscoverFiltersProps {
 }
 
 /**
- * The console's last cell (`Search.dc.html` › FILTERS): the same grammar as
- * YEAR, label, value and chevron. It only toggles: the panel renders outside
+ * The console's last cell (`Search.dc.html` › FILTERS): its name, how many
+ * filters are on, and a chevron. It only toggles: the panel renders outside
  * the bar, whose `overflow: hidden` and backdrop filter would clip it.
  */
 export function FiltersCell({
@@ -51,14 +62,17 @@ export function FiltersCell({
         open && 'bg-white/[0.06]',
       )}
     >
-      <span className="fcell-label">{t('discover.filters')}</span>
+      <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
       <span
         className={clsx(
-          'min-w-0 truncate pr-[22px] font-label text-xs font-bold tracking-[0.06em]',
-          active > 0 ? 'text-pink-ink' : 'text-muted',
+          'font-label text-xs font-bold tracking-[0.06em] whitespace-nowrap',
+          active > 0 ? 'text-fg' : 'text-muted',
         )}
       >
-        {active > 0 ? t('discover.filtersActive', { count: active }) : t('discover.filtersHint')}
+        {t('discover.filters')}
+      </span>
+      <span className="min-w-0 truncate pr-[22px] font-label text-xs font-bold tracking-[0.06em] text-pink-ink">
+        {active > 0 && t('discover.filtersActive', { count: active })}
       </span>
       <span
         aria-hidden
@@ -73,15 +87,17 @@ export function FiltersCell({
 export function FilterPanel({
   id,
   kind,
+  year,
   genres,
   status,
+  onYear,
   onGenres,
   onStatus,
   total,
   onClose,
 }: DiscoverFiltersProps & { id: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const active = genres.length + (status ? 1 : 0);
+  const active = genres.length + (status ? 1 : 0) + (year ? 1 : 0);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -105,7 +121,9 @@ export function FilterPanel({
         aria-label={t('discover.moreFilters')}
         className="absolute top-[calc(100%+8px)] right-0 z-[26] flex w-[min(440px,100%)] flex-col rounded-2xl bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255_/_0.13),0_28px_60px_-18px_rgb(0_0_0_/_0.95)]"
       >
-        <section className="flex flex-col gap-3 px-5 py-[18px]">
+        <YearSection year={year} onYear={onYear} />
+
+        <section className="flex flex-col gap-3 px-5 py-[18px] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.09)]">
           <div className="flex items-baseline justify-between gap-3">
             <span className="fcell-label">{t('discover.status')}</span>
             <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
@@ -140,6 +158,7 @@ export function FilterPanel({
             aria-disabled={active === 0}
             onClick={() => {
               if (active === 0) return;
+              onYear(undefined);
               onGenres([]);
               onStatus(undefined);
             }}
@@ -165,6 +184,88 @@ export function FilterPanel({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * YEAR: the recent years one tap away, any other one typed, so the panel never
+ * lists the century the URL accepts.
+ */
+function YearSection({
+  year,
+  onYear,
+}: {
+  year: number | undefined;
+  onYear: (year: number | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  const typedYear = year !== undefined && !RECENT_YEARS.includes(year);
+  const shown = typedYear ? String(year) : '';
+  const [text, setText] = useState(shown);
+  // RESET and the chips move `year` from outside the field; it follows.
+  const [seenYear, setSeenYear] = useState(year);
+  if (year !== seenYear) {
+    setSeenYear(year);
+    setText(shown);
+  }
+  const outOfRange = text.length === 4 && !isSelectableYear(Number(text));
+
+  const pick = (next: number | undefined) => {
+    setText('');
+    onYear(next);
+  };
+
+  return (
+    <section className="flex flex-col gap-3 px-5 py-[18px]">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="fcell-label">{t('discover.year')}</span>
+        <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
+          {t('discover.pickOne')}
+        </span>
+      </div>
+      <div role="radiogroup" aria-label={t('discover.year')} className="flex flex-wrap gap-1.5">
+        {[undefined, ...RECENT_YEARS].map((value) => (
+          <button
+            key={value ?? 'any'}
+            type="button"
+            role="radio"
+            aria-checked={year === value}
+            onClick={() => pick(value)}
+            className="fopt"
+          >
+            {value ?? t('discover.anyYear')}
+          </button>
+        ))}
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={4}
+          value={text}
+          onChange={(event) => {
+            const digits = event.target.value.replace(/\D/g, '').slice(0, 4);
+            setText(digits);
+            const next = Number(digits);
+            if (digits.length === 4 && isSelectableYear(next)) onYear(next);
+            else if (digits.length === 0 && typedYear) onYear(undefined);
+          }}
+          // Half a year or one out of range never applied: show the one that did.
+          onBlur={() => setText(shown)}
+          aria-label={t('discover.otherYear')}
+          aria-invalid={outOfRange || undefined}
+          placeholder={t('discover.otherYear')}
+          className={clsx(
+            'fopt w-[120px] cursor-text bg-transparent text-fg outline-none placeholder:text-dim placeholder:uppercase',
+            'focus:shadow-[inset_0_0_0_1px_var(--color-pink)]',
+            typedYear && 'bg-pink-row shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.6)]',
+          )}
+        />
+      </div>
+      {outOfRange && (
+        <p role="status" className="text-[13px] text-dim">
+          {t('discover.yearRange', { from: SEARCH_YEAR_FLOOR, to: SELECTABLE_YEARS[0] })}
+        </p>
+      )}
+    </section>
   );
 }
 
@@ -268,14 +369,26 @@ function GenreSection({
 
 /** What the panel has set, one removable token each, under the bar. */
 export function FilterTokens({
+  year,
   genres,
   status,
+  onYear,
   onGenres,
   onStatus,
 }: Omit<DiscoverFiltersProps, 'kind' | 'total'>) {
   const { t } = useTranslation();
-  if (genres.length === 0 && !status) return null;
+  if (genres.length === 0 && !status && !year) return null;
   const tokens = [
+    ...(year
+      ? [
+          {
+            key: 'year',
+            label: t('discover.year'),
+            value: String(year),
+            remove: () => onYear(undefined),
+          },
+        ]
+      : []),
     ...(status
       ? [
           {
@@ -311,6 +424,7 @@ export function FilterTokens({
       <button
         type="button"
         onClick={() => {
+          onYear(undefined);
           onGenres([]);
           onStatus(undefined);
         }}

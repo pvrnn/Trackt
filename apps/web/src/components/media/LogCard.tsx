@@ -1,6 +1,6 @@
 import { Plus, type LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../../lib/format';
 import { InlineIcon } from '../ui/InlineIcon';
@@ -57,7 +57,7 @@ export function LogCard({
   return (
     <section
       aria-labelledby="log-card-title"
-      className="flex flex-col rounded-card bg-glass px-[22px] pt-[22px] pb-2 inset-ring inset-ring-white/10 backdrop-blur-[16px]"
+      className="flex flex-col rounded-card bg-glass px-[22px] pt-[22px] pb-2 inset-ring inset-ring-white/10 backdrop-blur-[16px] squircle"
     >
       <h2 id="log-card-title" className="mb-[18px] font-heading text-2xl uppercase">
         {t('media.logCard.title')}
@@ -133,6 +133,16 @@ function RatingMeter({
   const { t } = useTranslation();
   const format = useFormat();
   const [value, setValue] = useState(score ?? 0);
+  // What the pointer is over, previewed until it leaves; the saved value comes back then.
+  const [hover, setHover] = useState<number | null>(null);
+  const pointing = useRef(false);
+
+  /** The bar under the pointer: its left half is the half point, its right half the whole one. */
+  const valueAt = (event: PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const fraction = Math.min(Math.max((event.clientX - box.left) / box.width, 0), 1);
+    return Math.ceil((fraction * MAX) / STEP) * STEP;
+  };
 
   const commit = () => {
     if (value === 0) {
@@ -142,7 +152,8 @@ function RatingMeter({
     if (value !== score) onCommit(value);
   };
 
-  const shown = value > 0 || score === 0;
+  const preview = hover ?? value;
+  const shown = preview > 0 || (hover === null && score === 0);
 
   return (
     <div className="flex items-end gap-[18px]">
@@ -152,7 +163,7 @@ function RatingMeter({
           shown ? 'text-prism' : 'text-dim',
         )}
       >
-        {shown ? format.score(value) : '–'}
+        {shown ? format.score(preview) : '–'}
       </span>
       <div className="relative h-11 min-w-0 flex-1 rounded-md has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-[6px] has-[input:focus-visible]:outline-pink">
         <div aria-hidden className="pointer-events-none absolute inset-0 flex items-end gap-1">
@@ -163,9 +174,9 @@ function RatingMeter({
               style={{
                 height: `${46 + i * 6}%`,
                 background:
-                  value >= i + 1
+                  preview >= i + 1
                     ? fill
-                    : value >= i + STEP
+                    : preview >= i + STEP
                       ? `linear-gradient(90deg, ${fill} 50%, ${BAR_EMPTY} 50%)`
                       : BAR_EMPTY,
               }}
@@ -178,8 +189,27 @@ function RatingMeter({
           max={MAX}
           step={STEP}
           value={value}
-          onChange={(event) => setValue(Number(event.target.value))}
-          onPointerUp={commit}
+          // The pointer sets the value itself, by the bar it is over; the native step is the keyboard's.
+          onChange={(event) => {
+            if (!pointing.current) setValue(Number(event.target.value));
+          }}
+          onPointerDown={(event) => {
+            pointing.current = true;
+            setValue(valueAt(event));
+          }}
+          onPointerMove={(event) => {
+            const next = valueAt(event);
+            if (event.pointerType !== 'touch') setHover(next);
+            if (pointing.current) setValue(next);
+          }}
+          onPointerLeave={() => setHover(null)}
+          onPointerUp={() => {
+            pointing.current = false;
+            commit();
+          }}
+          onPointerCancel={() => {
+            pointing.current = false;
+          }}
           onKeyUp={commit}
           onBlur={commit}
           aria-label={t('media.rating.scrub')}
