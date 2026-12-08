@@ -187,6 +187,8 @@ describe.runIf(available)('news (postgres)', () => {
         ['POST', '/v1/admin/news/sources'],
         ['GET', '/v1/admin/news/items'],
         ['POST', '/v1/admin/news/items'],
+        ['PATCH', '/v1/admin/news/items'],
+        ['GET', '/v1/admin/news/steam-games?fromYear=2026'],
       ] as const) {
         const response = await app.inject({ method, url, payload: {} });
         // 400 would mean body validation ran and rejected first; these must be
@@ -713,6 +715,118 @@ describe.runIf(available)('news (postgres)', () => {
         },
       });
       expect(replay.json().created.map((item: { guid: string }) => item.guid)).toEqual(['c']);
+    });
+
+    async function registerSource(payload: Record<string, unknown> = {}) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/news/sources',
+        headers: auth,
+        payload: { name: 'Example Wire', feedUrl: 'https://example.test/feed.xml', ...payload },
+      });
+      return response.json() as { id: string };
+    }
+
+    it('patches one field without resetting the others', async () => {
+      const source = await registerSource({
+        homepageUrl: 'https://example.test',
+        kinds: ['anime', 'manga'],
+      });
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/sources/${source.id}`,
+        headers: auth,
+        payload: { enabled: false },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        enabled: false,
+        homepageUrl: 'https://example.test',
+        kinds: ['anime', 'manga'],
+      });
+    });
+
+    it('stores the poll state the agent reports', async () => {
+      const source = await registerSource();
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/sources/${source.id}`,
+        headers: auth,
+        payload: {
+          etag: 'W/"abc"',
+          lastModified: 'Mon, 07 Dec 2026 20:00:00 GMT',
+          lastPolledAt: '2026-12-08T00:00:00.000Z',
+        },
+      });
+      expect(response.json()).toMatchObject({
+        etag: 'W/"abc"',
+        lastModified: 'Mon, 07 Dec 2026 20:00:00 GMT',
+        lastPolledAt: '2026-12-08T00:00:00.000Z',
+      });
+    });
+
+    it('keeps an entry’s text and re-files entries, but never a used one', async () => {
+      const source = await registerSource();
+      const items = ['a', 'b'].map((guid) => ({
+        sourceId: source.id,
+        guid,
+        url: `https://example.test/${guid}`,
+        title: guid.toUpperCase(),
+        content: `Text of ${guid}`,
+      }));
+      const created = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/news/items',
+        headers: auth,
+        payload: { items },
+      });
+      expect(created.json().created[0].content).toBe('Text of a');
+
+      await db.update(newsSourceItem).set({ status: 'used' }).where(eq(newsSourceItem.guid, 'b'));
+      const skipped = await app.inject({
+        method: 'PATCH',
+        url: '/v1/admin/news/items',
+        headers: auth,
+        payload: {
+          status: 'skipped',
+          items: items.map(({ sourceId, guid }) => ({ sourceId, guid })),
+        },
+      });
+      expect(skipped.json()).toEqual({ updated: 1 });
+
+      const rows = await db.select().from(newsSourceItem).orderBy(newsSourceItem.guid);
+      expect(rows.map((row) => row.status)).toEqual(['skipped', 'used']);
+    });
+
+    it('lists the Steam games to watch: popular or recent, one per app id', async () => {
+      await db.insert(catalogMedia).values(
+        [
+          ['44444444-4444-5444-8444-444444444441', 'Old Favourite', 2011, 4000, 100],
+          ['44444444-4444-5444-8444-444444444442', 'Old Favourite Remastered', 2026, 10, 100],
+          ['44444444-4444-5444-8444-444444444443', 'New Release', 2026, 3, 200],
+          ['44444444-4444-5444-8444-444444444444', 'Obscure Old Game', 2012, 3, 300],
+        ].map(([id, title, year, ratingCount, steam]) => ({
+          id: id as string,
+          kind: 'game' as const,
+          title: title as string,
+          synonyms: [],
+          year: year as number,
+          status: 'ended' as const,
+          genres: [],
+          externalIds: { steam: steam as number },
+          metadata: { ratingCount },
+        })),
+      );
+      const response = await app.inject({
+        method: 'GET',
+        url: '/v1/admin/news/steam-games?minRatingCount=500&fromYear=2026',
+        headers: auth,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().games).toEqual([
+        { mediaId: '44444444-4444-5444-8444-444444444441', title: 'Old Favourite', appId: 100 },
+        { mediaId: '44444444-4444-5444-8444-444444444443', title: 'New Release', appId: 200 },
+      ]);
     });
 
     it('rejects items for a source that is not registered', async () => {

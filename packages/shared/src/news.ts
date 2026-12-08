@@ -260,12 +260,19 @@ export function decodeNewsCursor(raw: string): NewsCursor | null {
  * Behind CATALOG_ADMIN_TOKEN, same as the media/relation publish path.
  * ------------------------------------------------------------------ */
 
-/** A registered feed. Sources are data, not code: added over the API, no redeploy. */
-export const NewsSourceInputSchema = z.object({
+/** A source's editable fields without defaults, for the same reason as {@link NewsArticleFieldsSchema}. */
+const NewsSourceFieldsSchema = z.object({
   name: z.string().min(1).max(120),
   feedUrl: z.url(),
-  homepageUrl: z.url().nullable().default(null),
+  homepageUrl: z.url().nullable(),
   /** Which media kinds this outlet covers; advisory, used to steer the agent. */
+  kinds: z.array(MediaKindSchema),
+  enabled: z.boolean(),
+});
+
+/** A registered feed. Sources are data, not code: added over the API, no redeploy. */
+export const NewsSourceInputSchema = NewsSourceFieldsSchema.extend({
+  homepageUrl: z.url().nullable().default(null),
   kinds: z.array(MediaKindSchema).default([]),
   enabled: z.boolean().default(true),
 });
@@ -282,14 +289,21 @@ export const NewsSourceSchema = NewsSourceInputSchema.extend({
 });
 export type NewsSource = z.infer<typeof NewsSourceSchema>;
 
-/** Every field optional — a PATCH may touch one. */
-export const NewsSourceUpdateSchema = NewsSourceInputSchema.partial();
+/** Every field optional — a PATCH may touch one. The poll state is the agent's to write. */
+export const NewsSourceUpdateSchema = NewsSourceFieldsSchema.partial().extend({
+  etag: z.string().max(500).nullable().optional(),
+  lastModified: z.string().max(200).nullable().optional(),
+  lastPolledAt: z.iso.datetime().nullable().optional(),
+});
 export type NewsSourceUpdate = z.infer<typeof NewsSourceUpdateSchema>;
 
 /** Where a feed entry stands: unwritten, written up, or judged not news. */
 export const NEWS_ITEM_STATUSES = ['pending', 'used', 'skipped'] as const;
 export const NewsItemStatusSchema = z.enum(NEWS_ITEM_STATUSES);
 export type NewsItemStatus = z.infer<typeof NewsItemStatusSchema>;
+
+/** How much of an entry's text the ledger keeps. */
+export const NEWS_ITEM_CONTENT_MAX = 20_000;
 
 /**
  * One entry seen in a registered feed. `(sourceId, guid)` is the primary key, so
@@ -301,6 +315,8 @@ export const NewsSourceItemInputSchema = z.object({
   guid: z.string().min(1).max(500),
   url: z.url(),
   title: z.string().min(1).max(500),
+  /** The entry's plain text as the feed carried it, for the agent only. */
+  content: z.string().max(NEWS_ITEM_CONTENT_MAX).nullable().default(null),
   publishedAt: z.iso.datetime().nullable().default(null),
 });
 export type NewsSourceItemInput = z.infer<typeof NewsSourceItemInputSchema>;
@@ -326,6 +342,38 @@ export type NewsSourceItemsResponse = z.infer<typeof NewsSourceItemsResponseSche
 export const NewsSourceItemRefSchema = z.object({
   sourceId: z.uuid(),
   guid: z.string().min(1).max(500),
+});
+export type NewsSourceItemRef = z.infer<typeof NewsSourceItemRefSchema>;
+
+/**
+ * Re-file ledger entries the agent judged not news (`skipped`), or hand them
+ * back (`pending`). `used` is only ever set by creating a draft from the entry.
+ */
+export const NewsSourceItemsStatusUpdateSchema = z.object({
+  items: z.array(NewsSourceItemRefSchema).min(1).max(200),
+  status: z.enum(['pending', 'skipped']),
+});
+export const NewsSourceItemsStatusResponseSchema = z.object({
+  updated: z.number().int().nonnegative(),
+});
+
+/**
+ * The games the agent polls Steam news for: everything popular enough
+ * (`minRatingCount` IGDB ratings) plus everything from `fromYear` on.
+ */
+export const NewsSteamGamesQuerySchema = z.object({
+  minRatingCount: z.coerce.number().int().min(0).default(500),
+  fromYear: z.coerce.number().int().min(1970).max(2200),
+  limit: z.coerce.number().int().min(1).max(2000).default(1000),
+});
+export const NewsSteamGameSchema = z.object({
+  mediaId: z.uuid(),
+  title: z.string().min(1),
+  appId: z.number().int().positive(),
+});
+export type NewsSteamGame = z.infer<typeof NewsSteamGameSchema>;
+export const NewsSteamGamesResponseSchema = z.object({
+  games: z.array(NewsSteamGameSchema),
 });
 
 /** A link from an article to a work the catalog already has. */

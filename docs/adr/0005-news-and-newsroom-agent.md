@@ -2,7 +2,7 @@
 
 **Status:** Accepted — 2026-08-06
 **Extends:** ADR-0002 (a second live-read surface, same degradation posture), ADR-0001 (news is central, published through the admin path), ADR-0004 (a third trigger for lazy materialization)
-**Implements:** phases 1–3 of [docs/news-and-newsroom-plan.md](../news-and-newsroom-plan.md). Phases 0, 4 and 5 — the `@trackt/llm` port, the `apps/newsroom` agent, and its MCP face — are **not** built; this ADR records the decisions the shipped half settles and the seams left for them.
+**Implements:** phases 1–3 of [docs/news-and-newsroom-plan.md](../news-and-newsroom-plan.md). Phases 0 and 4 — the `@trackt/llm` port and the `apps/newsroom` agent ([docs/newsroom.md](../newsroom.md)) — shipped later, without media proposals; its MCP face (phase 5) is not built. This ADR records the decisions the shipped half settles and the seams left for them.
 
 ## Context
 

@@ -177,6 +177,12 @@ export const newsSourceItem = pgTable(
     guid: text('guid').notNull(),
     url: text('url').notNull(),
     title: text('title').notNull(),
+    /**
+     * The entry's text as the feed carried it, plain and truncated, so a later run
+     * can still write the story after the entry has scrolled off the feed.
+     * Admin-only: never served publicly, and never shown as our own prose.
+     */
+    content: text('content'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
     status: text('status', { enum: NEWS_ITEM_STATUSES }).notNull().default('pending'),

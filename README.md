@@ -71,6 +71,7 @@ apps/
   worker/     BullMQ background jobs: importers, notifications (none built yet)
   discord/    Optional Discord bot (discord.js): news feeds per channel; starts only with DISCORD_BOT_TOKEN
   catalog/    Central slim catalog service, and the News surface (project-operated, not self-hosted)
+  newsroom/   News agent: reads registered feeds and Steam, files article drafts for review (project-operated)
 packages/
   shared/     Zod schemas, shared types, env validation — single source of truth
   client/     The API data layer every client shares: fetch + Zod + React Query, no UI

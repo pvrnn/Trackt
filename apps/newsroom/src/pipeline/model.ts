@@ -1,0 +1,84 @@
+import type { z } from 'zod';
+import type { CheckResult } from '../checks.js';
+import type { RunContext } from '../context.js';
+import type { PromptStep } from '../prompts.js';
+
+export interface Usage {
+  inputTokens: number;
+  outputTokens: number;
+  calls: number;
+}
+
+export function emptyUsage(): Usage {
+  return { inputTokens: 0, outputTokens: 0, calls: 0 };
+}
+
+export interface StepCall<T> {
+  step: PromptStep;
+  /** House rules and output contract; fixed per step, never machine-rewritten. */
+  frame: string;
+  input: unknown;
+  schema: z.ZodType<T>;
+  schemaName: string;
+  maxOutputTokens?: number;
+  /** Appended to the user message on a retry, e.g. the checks a draft failed. */
+  feedback?: string;
+  checks?: (value: T) => CheckResult[];
+}
+
+/**
+ * One bounded model step: the resolved instruction bundle plus the frame as the
+ * system prompt, the input as JSON, the result parsed by `schema`, and a trace
+ * recorded either way.
+ */
+export async function callStep<T>(
+  ctx: RunContext,
+  usage: Usage,
+  call: StepCall<T>,
+): Promise<{ value: T; checks: CheckResult[] }> {
+  const bundle = ctx.prompts.resolve(call.step, ctx.model);
+  const started = Date.now();
+  const system = `${bundle.instruction.trim()}\n\n${call.frame.trim()}`;
+  const user = `${JSON.stringify(call.input, null, 2)}${call.feedback ? `\n\n${call.feedback}` : ''}`;
+  try {
+    const result = await ctx.llm.completeJson({
+      system,
+      user,
+      schema: call.schema,
+      schemaName: call.schemaName,
+      ...(call.maxOutputTokens ? { maxOutputTokens: call.maxOutputTokens } : {}),
+    });
+    usage.inputTokens += result.usage.inputTokens;
+    usage.outputTokens += result.usage.outputTokens;
+    usage.calls += 1;
+    const checks = call.checks?.(result.value) ?? [];
+    await ctx.recorder.record({
+      runId: ctx.runId,
+      step: call.step,
+      promptId: bundle.id,
+      model: result.model,
+      input: call.feedback ? { input: call.input, feedback: call.feedback } : call.input,
+      parsed: result.value,
+      error: null,
+      checks,
+      usage: result.usage,
+      latencyMs: Date.now() - started,
+    });
+    return { value: result.value, checks };
+  } catch (error) {
+    usage.calls += 1;
+    await ctx.recorder.record({
+      runId: ctx.runId,
+      step: call.step,
+      promptId: bundle.id,
+      model: ctx.model,
+      input: call.input,
+      parsed: null,
+      error: String(error),
+      checks: [],
+      usage: { inputTokens: 0, outputTokens: 0 },
+      latencyMs: Date.now() - started,
+    });
+    throw error;
+  }
+}

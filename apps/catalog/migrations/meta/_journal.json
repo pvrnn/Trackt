@@ -85,6 +85,13 @@
       "when": 1793108037695,
       "tag": "0011_drop_raw_trgm_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796685257674,
+      "tag": "0012_yielding_centennial",
+      "breakpoints": true
     }
   ]
 }
