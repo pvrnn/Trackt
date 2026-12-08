@@ -4,11 +4,13 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   buildProviderMediaRow,
+  canViewMedia,
   favorite,
   insertNewProviderMedia,
   media,
   rating,
   userMedia,
+  visibleMediaSql,
   type Db,
   type PersistedMediaRow,
 } from '@trackt/db';
@@ -33,7 +35,6 @@ import { loadRelations } from '../../lib/relations.js';
 import { ShowcaseCache } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
 import { getSessionUser } from '../../lib/session.js';
-import { canViewMedia, visibleMediaSql } from '../../lib/visibility.js';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 

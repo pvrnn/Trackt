@@ -27,9 +27,9 @@ Decision doc behind the shipped **catalog service deployment** (ROADMAP → Done
 `apps/catalog` is deliberately easy to host (see [ADR-0001](adr/0001-central-slim-catalog.md)):
 
 - One tiny Fastify container (Node 22), self-migrates on boot, `/healthz` + `/readyz`.
-- One small dedicated Postgres. Eight tables: `catalog_media`, `catalog_media_relation` (ADR-0004), the five `news_*` tables (ADR-0005) and `feedback`. Populated catalog likely **0.5–2 GB**, essentially all of it `catalog_media` (anime-offline-database + TVmaze + Wikidata movies + manga ≈ a few hundred thousand slim rows); relations, news and feedback are rounding errors beside it.
+- One small dedicated Postgres. Nine tables: `catalog_media`, `catalog_media_part` (ADR-0012), `catalog_media_relation` (ADR-0004), the five `news_*` tables (ADR-0005) and `feedback`. Populated catalog likely **0.5–2 GB**, essentially all of it `catalog_media` (anime-offline-database + TVmaze + Wikidata movies + manga ≈ a few hundred thousand slim rows); relations, news and feedback are rounding errors beside it.
 - **Read path is live, not polled** — the three endpoints in the callout above, each timeout-bounded and each degrading rather than failing.
-- Write path is a single-writer admin path (`POST /v1/admin/media`, `/v1/admin/relations`, `/v1/admin/news`), hit occasionally by the operator or an importer. The one public write is `POST /v1/feedback`, rate-limited per IP: it is the intake every instance forwards its users' reports to.
+- Write path is a single-writer admin path (`POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`, `/v1/admin/relations`, `/v1/admin/news`), hit occasionally by the operator or an importer. The one public write is `POST /v1/feedback`, rate-limited per IP: it is the intake every instance forwards its users' reports to. An importer should send `runtimeMinutes` with each work and publish episode lists through the parts route: Discord watch parties read both (ADR-0012).
 - No account data in the catalog. A feedback report carries the message, the page it was filed from, the work it is about when filed from a media page (its canonical id and the title as shown) and the instance's URL — never the reporter's identity — and EU hosting is a nice-to-have (project operator is in France).
 
 ## TL;DR comparison
@@ -173,7 +173,8 @@ section), skip this step entirely — Railway builds straight from
    - `NODE_ENV=production`
    - `DATABASE_URL=<Neon pooled connection string>`
    - `CATALOG_ADMIN_TOKEN=<openssl rand -base64 32>` — keep secret; gates every
-     admin route: `POST /v1/admin/media`, `POST /v1/admin/relations`, the
+     admin route: `POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`,
+     `POST /v1/admin/relations`, the
      `/v1/admin/news` surface and the feedback inbox (`GET /v1/admin/feedback`),
      all behind one `requireAdmin` preHandler.
    - `LOG_LEVEL=info` (optional)

@@ -131,7 +131,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
         FROM (
           SELECT id, kind, title, synonyms, year, status, genres,
                  part_count, season_number,
-                 external_ids, metadata, description, cover_url, banner_url,
+                 external_ids, metadata, description, cover_url, banner_url, runtime_minutes,
                  (CASE
                     WHEN immutable_unaccent(lower(title)) = immutable_unaccent(lower(${q})) THEN 5
                     WHEN immutable_unaccent(lower(title)) LIKE immutable_unaccent(lower(${q})) || '%' THEN 4
@@ -173,6 +173,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
         description: row.description as string | null,
         coverUrl: row.cover_url as string | null,
         bannerUrl: (row.banner_url as string | null) ?? null,
+        runtimeMinutes: (row.runtime_minutes as number | null) ?? null,
         rank: row.rank as number,
       }));
       return { results };
@@ -205,7 +206,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
         WITH visible AS (
           SELECT id, kind, title, synonyms, year, status, genres,
                  part_count, season_number,
-                 external_ids, metadata, description, cover_url, banner_url,
+                 external_ids, metadata, description, cover_url, banner_url, runtime_minutes,
                  (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END) AS format_class,
                  COALESCE(
                    CASE WHEN metadata->>'providerPopularity' ~ '^[0-9]+$'
@@ -260,6 +261,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
           description: row.description as string | null,
           coverUrl: row.cover_url as string | null,
           bannerUrl: (row.banner_url as string | null) ?? null,
+          runtimeMinutes: (row.runtime_minutes as number | null) ?? null,
         })),
       };
     },

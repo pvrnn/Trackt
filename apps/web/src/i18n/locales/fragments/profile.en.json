@@ -283,5 +283,19 @@
     "title": "Timeline",
     "hint": "SCROLL BACK THROUGH TIME",
     "open": "OPEN IN HISTORY"
+  },
+  "discord": {
+    "label": "DISCORD",
+    "unlink": "UNLINK",
+    "title": "Link Discord",
+    "linked": "Discord account <name>@{{discord}}</name> is now linked. Try <cmd>/profile</cmd> in Discord.",
+    "back": "BACK TO PROFILE",
+    "unreachable": "Couldn’t check this link. Is the instance API reachable?",
+    "expired": "This link has expired or was already used. Run /link in Discord again for a fresh one.",
+    "confirm": "Link Discord account <name>@{{discord}}</name> to your Trackt account <name>@{{username}}</name>? The bot will show your profile when asked, and mark what you watch together in watch parties.",
+    "failed": "Linking failed. The link may have just expired, so run /link in Discord again.",
+    "link": "LINK ACCOUNTS",
+    "linking": "LINKING…",
+    "cancel": "CANCEL"
   }
 }

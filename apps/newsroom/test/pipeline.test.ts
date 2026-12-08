@@ -41,6 +41,7 @@ function media(overrides: Partial<CatalogSearchHit>): CatalogSearchHit {
     description: null,
     coverUrl: null,
     bannerUrl: null,
+    runtimeMinutes: null,
     rank: 1,
     ...overrides,
   };

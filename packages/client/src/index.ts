@@ -21,6 +21,7 @@ export * from './game-search.js';
 export * from './feedback.js';
 export * from './flags.js';
 export * from './format.js';
+export * from './discord.js';
 export * from './friends.js';
 export * from './history.js';
 export * from './home.js';

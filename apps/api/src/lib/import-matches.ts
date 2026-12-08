@@ -2,13 +2,13 @@ import { and, eq, inArray } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   buildProviderMediaRow,
+  canViewMedia,
   insertNewProviderMedia,
   media,
   userMedia,
   type Db,
 } from '@trackt/db';
 import { fetchCatalogMedia } from '@trackt/shared';
-import { canViewMedia } from './visibility.js';
 
 export type MatchMediaRow = typeof media.$inferSelect;
 

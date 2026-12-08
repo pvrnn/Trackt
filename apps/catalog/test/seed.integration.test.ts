@@ -50,6 +50,7 @@ function media(overrides: Partial<SlimMedia> & Pick<SlimMedia, 'id' | 'kind'>): 
     coverUrl: null,
     metadata: {},
     bannerUrl: null,
+    runtimeMinutes: null,
     ...overrides,
   };
 }

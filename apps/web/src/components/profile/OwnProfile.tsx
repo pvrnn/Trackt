@@ -40,7 +40,9 @@ import {
   TasteCard,
 } from './ProfileSections';
 import {
+  useDiscordLink,
   useFriends,
+  useUnlinkDiscord,
   removeAvatar,
   updateProfile,
   uploadAvatar,
@@ -153,6 +155,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
                 </span>
               </Tooltip>
             </div>
+            <DiscordLinkRow />
             <div className="flex flex-wrap gap-2.5 px-1.5">
               <button
                 type="button"
@@ -178,6 +181,27 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
         <ImportDialog initialSource={importing} onClose={() => setImporting(false)} />
       )}
     </>
+  );
+}
+
+/** Shown only once linked: linking starts from `/link` in Discord, never from here. */
+function DiscordLinkRow() {
+  const { t } = useTranslation();
+  const { data } = useDiscordLink();
+  const unlink = useUnlinkDiscord();
+  if (!data?.linked) return null;
+  return (
+    <div className="flex items-center justify-between gap-3 px-1.5 py-1">
+      <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
+        {t('profile.discord.label')}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-right text-sm text-fg">
+        @{data.linked.discordUsername}
+      </span>
+      <Button variant="ghost" onClick={() => unlink.mutate()} disabled={unlink.isPending}>
+        {t('profile.discord.unlink')}
+      </Button>
+    </div>
   );
 }
 

@@ -3,9 +3,11 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -58,6 +60,8 @@ export const catalogMedia = pgTable(
     coverUrl: text('cover_url'),
     /** Wide header artwork (AniList `bannerImage`); enrichment, usually null. */
     bannerUrl: text('banner_url'),
+    /** Movie runtime, or a season's typical episode runtime (ADR-0012). */
+    runtimeMinutes: integer('runtime_minutes'),
     /**
      * Monotonic change cursor, bumped by trigger on every insert/update (see the
      * custom migration). Catalog version = max(seq). Requires a single-writer
@@ -85,6 +89,25 @@ export const catalogMedia = pgTable(
     // drizzle-kit cannot express `immutable_unaccent(lower(...))` in a table
     // definition.
   ],
+);
+
+/**
+ * Per-part facts for a work (ADR-0012): episode titles, runtimes and air dates.
+ * Replaced wholesale by `PUT /v1/admin/media/:id/parts`; a work with no rows
+ * here simply has no published part metadata.
+ */
+export const catalogMediaPart = pgTable(
+  'catalog_media_part',
+  {
+    mediaId: uuid('media_id')
+      .notNull()
+      .references(() => catalogMedia.id, { onDelete: 'cascade' }),
+    number: numeric('number', { precision: 8, scale: 2, mode: 'number' }).notNull(),
+    title: text('title'),
+    runtimeMinutes: integer('runtime_minutes'),
+    airDate: date('air_date', { mode: 'string' }),
+  },
+  (t) => [primaryKey({ columns: [t.mediaId, t.number] })],
 );
 
 /**

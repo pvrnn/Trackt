@@ -157,6 +157,7 @@ async function loadAdminArticle(db: CatalogDb, id: string): Promise<NewsAdminArt
     description: work.description,
     coverUrl: work.coverUrl,
     bannerUrl: work.bannerUrl,
+    runtimeMinutes: work.runtimeMinutes,
     role,
   }));
 

@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { favorite, media, type Db } from '@trackt/db';
+import { favorite, media, visibleMediaSql, type Db } from '@trackt/db';
 import {
   MEDIA_KINDS,
   PART_KIND_BY_MEDIA,
@@ -9,7 +9,6 @@ import {
   type MediaKind,
   type ProfileTaste,
 } from '@trackt/shared';
-import { visibleMediaSql } from './visibility.js';
 
 /** Subject-scoped tracking aggregates shared by the home and profile summaries. */
 

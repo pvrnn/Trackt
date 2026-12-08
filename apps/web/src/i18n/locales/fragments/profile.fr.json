@@ -283,5 +283,19 @@
     "title": "Frise",
     "hint": "REMONTEZ LE TEMPS",
     "open": "OUVRIR DANS L’HISTORIQUE"
+  },
+  "discord": {
+    "label": "DISCORD",
+    "unlink": "DÉLIER",
+    "title": "Lier Discord",
+    "linked": "Le compte Discord <name>@{{discord}}</name> est maintenant lié. Essayez <cmd>/profile</cmd> sur Discord.",
+    "back": "RETOUR AU PROFIL",
+    "unreachable": "Impossible de vérifier ce lien. L’API de l’instance est-elle joignable ?",
+    "expired": "Ce lien a expiré ou a déjà servi. Relancez /link sur Discord pour en obtenir un nouveau.",
+    "confirm": "Lier le compte Discord <name>@{{discord}}</name> à votre compte Trackt <name>@{{username}}</name> ? Le bot affichera votre profil à la demande et marquera ce que vous regardez ensemble pendant les watch parties.",
+    "failed": "La liaison a échoué. Le lien vient peut-être d’expirer : relancez /link sur Discord.",
+    "link": "LIER LES COMPTES",
+    "linking": "LIAISON…",
+    "cancel": "ANNULER"
   }
 }

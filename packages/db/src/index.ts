@@ -10,9 +10,11 @@ export { seedMedia, seedMediaRelations } from './seed.js';
 export { SEED_MEDIA, SEED_MEDIA_RELATIONS } from './seed-data.js';
 export {
   buildProviderMediaRow,
+  ensureWatchMetadata,
   findSoftDeletedMediaIds,
   insertNewProviderMedia,
   type PersistedMediaRow,
+  type WatchMetadataOptions,
 } from './catalog-media.js';
 export { setAllProgress, setProgressUpTo, type ProgressMediaRow } from './progress.js';
 export {
@@ -35,3 +37,13 @@ export function createDb(databaseUrl: string, options: CreateDbOptions = {}) {
 }
 
 export type Db = ReturnType<typeof createDb>;
+export {
+  deleteExpiredLinkCodes,
+  findLinkCode,
+  hashLinkCode,
+  issueLinkCode,
+  redeemLinkCode,
+  type DiscordIdentity,
+} from './discord-link.js';
+export { canViewMedia, visibleMediaSql } from './visibility.js';
+export { checkInPart, setLogStatus, startLog } from './tracking.js';

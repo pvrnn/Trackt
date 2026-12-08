@@ -377,7 +377,7 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
 
   it('hides non-verified entries from anonymous viewers, shows them once verified', async () => {
     // The seed's community webtoon is unverified with no creator, so anonymous
-    // searches can't see it (creator+moderator visibility, lib/visibility.ts).
+    // searches can't see it (creator+moderator visibility, packages/db/src/visibility.ts).
     const webtoonId = '7b0c6d3e-2f41-4a9d-9c1c-8f4d2a6b5e10';
     const { results: hidden } = await search('q=Cosmic%20Delivery%20Club');
     expect(hidden).toEqual([]);
