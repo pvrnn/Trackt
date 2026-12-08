@@ -3,7 +3,9 @@
 > **Status:** **Phases 1–3 shipped** (contracts, catalog service, instance API + web) —
 > recorded as [ADR-0005](adr/0005-news-and-newsroom-agent.md), which is authoritative
 > where it and this plan disagree. **Phase 0 (`packages/llm`) and Phase 4 (`apps/newsroom`,
-> without media proposals) shipped** — operating guide in [newsroom.md](newsroom.md).
+> without media proposals) shipped** — operating guide in [newsroom.md](newsroom.md). Unlike
+> this plan, the agent now publishes what passes its checks, updates its own articles and
+> corrects works' status and release dates (ADR-0005's 2026-12-08 amendment).
 > **Phases 5 and 6 — the MCP server and the offline prompt optimizer — are not built**; the
 > sections below are still the plan for them.
 > Deltas the implementation settled differently are noted inline as **[shipped: …]**.

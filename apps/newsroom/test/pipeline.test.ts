@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { LlmClient, LlmJsonRequest, LlmResult } from '@trackt/llm';
 import type {
+  CatalogMediaFactsUpdate,
   CatalogSearchHit,
   NewsAdminArticle,
+  NewsArticleUpdate,
   NewsDraft,
   NewsSource,
   NewsSourceItem,
   NewsSteamGame,
+  NewsroomRun,
 } from '@trackt/shared';
 import type { CatalogAdmin } from '../src/catalog-admin-client.js';
 import type { RunConfig, RunContext } from '../src/context.js';
-import { createPromptSet } from '../src/prompts.js';
+import { PROMPT_STEPS, createPromptSet } from '../src/prompts.js';
 import type { StepTrace } from '../src/record.js';
 import { runOnce } from '../src/run.js';
 import { STEAM_NEWS_URL } from '../src/sources/steam.js';
@@ -59,7 +62,18 @@ function fakeCatalog() {
   const sources: NewsSource[] = [];
   const items = new Map<string, NewsSourceItem>();
   const drafts: NewsDraft[] = [];
+  const articles: NewsAdminArticle[] = [];
+  const patches: { id: string; patch: NewsArticleUpdate }[] = [];
+  const facts: { id: string; facts: CatalogMediaFactsUpdate }[] = [];
+  const runs: NewsroomRun[] = [];
   const key = (sourceId: string, guid: string) => `${sourceId}|${guid}`;
+  const markUsed = (refs: { sourceId: string; guid: string }[], articleId: string) => {
+    for (const ref of refs) {
+      const item = items.get(key(ref.sourceId, ref.guid))!;
+      item.status = 'used';
+      item.articleId = articleId;
+    }
+  };
   const admin: CatalogAdmin = {
     async listSources() {
       return sources;
@@ -118,13 +132,67 @@ function fakeCatalog() {
     },
     async createDraft(draft) {
       drafts.push(draft);
-      const id = crypto.randomUUID();
-      for (const ref of draft.sourceItemIds) {
-        const item = items.get(key(ref.sourceId, ref.guid))!;
-        item.status = 'used';
-        item.articleId = id;
+      const { sourceItemIds, media: links, ...fields } = draft;
+      const article: NewsAdminArticle = {
+        ...fields,
+        id: crypto.randomUUID(),
+        slug: `article-${articles.length + 1}`,
+        media: links.map((link) => ({
+          ...CATALOG.find((hit) => hit.id === link.id)!,
+          role: link.role,
+        })),
+        status: 'draft',
+        publishedAt: null,
+        createdAt: NOW.toISOString(),
+        updatedAt: NOW.toISOString(),
+      };
+      articles.push(article);
+      markUsed(sourceItemIds, article.id);
+      return structuredClone(article);
+    },
+    async listArticles(status, limit) {
+      return structuredClone(articles.filter((a) => a.status === status).slice(0, limit));
+    },
+    async updateArticle(id, patch) {
+      patches.push({ id, patch });
+      const article = articles.find((entry) => entry.id === id)!;
+      const { sourceItemIds, media: links, status, ...fields } = patch;
+      Object.assign(article, fields);
+      if (links) {
+        article.media = links.map((link) => ({
+          ...CATALOG.find((hit) => hit.id === link.id)!,
+          role: link.role,
+        }));
       }
-      return { id, slug: 'x', title: draft.title } as NewsAdminArticle;
+      if (status) {
+        article.status = status;
+        if (status === 'published') article.publishedAt ??= NOW.toISOString();
+      }
+      markUsed(sourceItemIds ?? [], id);
+      return structuredClone(article);
+    },
+    async updateMediaFacts(id, update) {
+      facts.push({ id, facts: update });
+    },
+    async startRun(input) {
+      const run: NewsroomRun = {
+        id: input.id ?? crypto.randomUUID(),
+        status: 'running',
+        model: input.model,
+        dryRun: input.dryRun ?? false,
+        summary: {},
+        stories: [],
+        error: null,
+        startedAt: NOW.toISOString(),
+        finishedAt: null,
+      };
+      runs.push(run);
+      return run;
+    },
+    async finishRun(id, finish) {
+      const run = runs.find((entry) => entry.id === id)!;
+      Object.assign(run, finish, { finishedAt: NOW.toISOString() });
+      return run;
     },
     async steamGames() {
       return GAMES;
@@ -135,7 +203,7 @@ function fakeCatalog() {
       );
     },
   };
-  return { admin, sources, items, drafts };
+  return { admin, sources, items, drafts, articles, patches, facts, runs };
 }
 
 const longText = (topic: string) =>
@@ -225,12 +293,12 @@ function steamResponse(): WebResponse {
   };
 }
 
-function fakeWeb(requests: string[]): Web {
+function fakeWeb(requests: string[], responses: Record<string, WebResponse>): Web {
   return {
     async get(url) {
       requests.push(url);
       if (url.startsWith(STEAM_NEWS_URL)) return steamResponse();
-      return RESPONSES[url] ?? { status: 404, headers: new Headers(), text: '' };
+      return responses[url] ?? { status: 404, headers: new Headers(), text: '' };
     },
     async allowed() {
       return true;
@@ -242,6 +310,9 @@ interface StoryInput {
   n: number;
   headline: string;
 }
+
+/** A sentence every long source text contains, so it passes as evidence. */
+const EVIDENCE = 'the studio described production plans, the returning cast and the schedule';
 
 /** A model that answers from the input alone. `copyTitle` makes every draft fail its checks. */
 function fakeLlm(options: { copyTitle?: boolean } = {}) {
@@ -310,6 +381,22 @@ function fakeLlm(options: { copyTitle?: boolean } = {}) {
               : []),
           ],
         };
+      } else if (req.schemaName === 'FollowUp') {
+        value = { article: 0, reason: 'same renewal' };
+      } else if (req.schemaName === 'WorkUpdates') {
+        const { works } = input as { works: { title: string }[] };
+        value = {
+          updates: works.map((work, n) =>
+            work.title === 'Neon Harbor'
+              ? { work: n, status: 'ended', startDate: null, evidence: EVIDENCE }
+              : {
+                  work: n,
+                  status: 'cancelled',
+                  startDate: null,
+                  evidence: 'Made up by the model.',
+                },
+          ),
+        };
       } else {
         const story = input as { sources: { headline: string }[]; topic: string };
         value = {
@@ -337,6 +424,9 @@ function fakeLlm(options: { copyTitle?: boolean } = {}) {
 
 const CONFIG: RunConfig = {
   dryRun: false,
+  autoPublish: true,
+  followUpDays: 3,
+  updateWorks: true,
   maxStoriesPerRun: 10,
   minImportance: 4,
   maxItemAgeDays: 7,
@@ -361,53 +451,49 @@ async function setup(options: { config?: Partial<RunConfig>; copyTitle?: boolean
   });
   await catalog.admin.registerSource({ name: 'Steam', feedUrl: STEAM_NEWS_URL, kinds: ['game'] });
   const requests: string[] = [];
+  const responses = { ...RESPONSES };
   const model = fakeLlm({ copyTitle: options.copyTitle });
   const traces: StepTrace[] = [];
   const ctx: RunContext = {
     config: { ...CONFIG, ...options.config },
     admin: catalog.admin,
-    web: fakeWeb(requests),
+    web: fakeWeb(requests, responses),
     llm: model.llm,
     model: 'fake-model',
-    prompts: createPromptSet([
-      {
-        step: 'cluster',
+    prompts: createPromptSet(
+      PROMPT_STEPS.map((step) => ({
+        step,
         id: 'default',
         models: ['*'],
-        instruction: 'Sort.',
+        instruction: `Do the ${step} step.`,
         demos: [],
-        provenance: { kind: 'hand', createdAt: 'x' },
-      },
-      {
-        step: 'write',
-        id: 'default',
-        models: ['*'],
-        instruction: 'Write.',
-        demos: [],
-        provenance: { kind: 'hand', createdAt: 'x' },
-      },
-    ]),
+        provenance: { kind: 'hand' as const, createdAt: 'x' },
+      })),
+    ),
     recorder: { record: async (trace) => void traces.push(trace) },
     log: silent,
     now: () => NOW,
-    runId: 'test-run',
+    runId: '33333333-3333-4333-8333-333333333333',
   };
-  return { ctx, catalog, requests, calls: model.calls, traces };
+  return { ctx, catalog, requests, responses, calls: model.calls, traces };
 }
 
 describe('runOnce', () => {
   it('turns feed entries into drafts linked to catalog works', async () => {
     const { ctx, catalog, requests } = await setup();
-    const summary = await runOnce(ctx);
+    const { summary, stories } = await runOnce(ctx);
 
     expect(summary).toMatchObject({
       ingested: 4,
       notNews: 1,
       stories: 2,
       filed: 2,
+      published: 2,
       rejected: 0,
       failed: 0,
     });
+    expect(catalog.articles.every((article) => article.status === 'published')).toBe(true);
+    expect(stories.map((story) => story.outcome)).toEqual(['filed', 'filed']);
     const [neon, steam] = [...catalog.drafts].sort((a) => (a.topic === 'renewal' ? -1 : 1));
 
     expect(neon!.sources.map((source) => source.outlet).sort()).toEqual(['Daily', 'Wire']);
@@ -439,7 +525,7 @@ describe('runOnce', () => {
     const { ctx, catalog, requests } = await setup();
     await runOnce(ctx);
     const steamCalls = requests.filter((url) => url.startsWith(STEAM_NEWS_URL)).length;
-    const second = await runOnce(ctx);
+    const { summary: second } = await runOnce(ctx);
     expect(second).toMatchObject({ ingested: 0, pending: 0, filed: 0 });
     expect(catalog.drafts).toHaveLength(2);
     expect(requests.filter((url) => url.startsWith(STEAM_NEWS_URL))).toHaveLength(steamCalls);
@@ -447,15 +533,17 @@ describe('runOnce', () => {
 
   it('files nothing and changes no entry in a dry run', async () => {
     const { ctx, catalog } = await setup({ config: { dryRun: true } });
-    const summary = await runOnce(ctx);
+    const { summary } = await runOnce(ctx);
     expect(summary.filed).toBe(2);
     expect(catalog.drafts).toEqual([]);
+    expect(catalog.facts).toEqual([]);
+    expect(catalog.runs).toEqual([]);
     expect([...catalog.items.values()].every((item) => item.status === 'pending')).toBe(true);
   });
 
   it('retries a draft that fails its checks once, then files nothing', async () => {
     const { ctx, catalog, calls, traces } = await setup({ copyTitle: true });
-    const summary = await runOnce(ctx);
+    const { summary } = await runOnce(ctx);
     expect(summary).toMatchObject({ filed: 0, rejected: 2 });
     expect(catalog.drafts).toEqual([]);
     expect(calls.filter((name) => name === 'Article')).toHaveLength(4);
@@ -469,15 +557,89 @@ describe('runOnce', () => {
 
   it('leaves minor stories unwritten and files them as skipped', async () => {
     const { ctx, catalog } = await setup({ config: { minImportance: 5 } });
-    const summary = await runOnce(ctx);
+    const { summary } = await runOnce(ctx);
     expect(summary).toMatchObject({ minor: 2, stories: 0, filed: 0 });
     expect(catalog.drafts).toEqual([]);
   });
 
   it('files entries older than the age limit as skipped', async () => {
     const { ctx, catalog } = await setup({ config: { maxItemAgeDays: 0.5 } });
-    const summary = await runOnce(ctx);
+    const { summary } = await runOnce(ctx);
     expect(summary.ingested).toBe(0);
     expect(catalog.items.size).toBe(0);
+  });
+
+  it('files drafts for review when auto-publish is off', async () => {
+    const { ctx, catalog } = await setup({ config: { autoPublish: false } });
+    const { summary } = await runOnce(ctx);
+    expect(summary).toMatchObject({ filed: 2, published: 0 });
+    expect(catalog.articles.every((article) => article.status === 'draft')).toBe(true);
+  });
+
+  it('updates the earlier article when a later story is a follow-up', async () => {
+    const { ctx, catalog, responses } = await setup();
+    await runOnce(ctx);
+    const first = catalog.articles.find((article) => article.topic === 'renewal')!;
+
+    responses['https://daily.test/feed.xml'] = {
+      status: 200,
+      headers: new Headers(),
+      text: rss([
+        {
+          title: 'Neon Harbor season 3 sets its premiere',
+          link: 'https://daily.test/neon-premiere',
+          description: longText('the premiere'),
+          date: 'Tue, 08 Dec 2026 09:00:00 +0000',
+        },
+      ]),
+    };
+    const { summary, stories } = await runOnce(ctx);
+
+    expect(summary).toMatchObject({ filed: 0, updated: 1 });
+    expect(stories[0]).toMatchObject({ outcome: 'updated', articleId: first.id, published: true });
+    expect(catalog.articles).toHaveLength(2);
+    const updated = catalog.articles.find((article) => article.id === first.id)!;
+    expect(updated.sources.map((source) => source.url)).toEqual([
+      'https://wire.test/neon-harbor-renewed',
+      'https://daily.test/neon-third-season',
+      'https://daily.test/neon-premiere',
+    ]);
+    expect(updated.title).toContain('Neon Harbor season 3 sets');
+    const premiere = [...catalog.items.values()].find((item) =>
+      item.url.endsWith('neon-premiere'),
+    )!;
+    expect(premiere).toMatchObject({ status: 'used', articleId: first.id });
+  });
+
+  it('applies only the work updates its sources back up', async () => {
+    const { ctx, catalog } = await setup();
+    const { summary, stories } = await runOnce(ctx);
+    // Neon Harbor's change quotes the sources; Starfall's evidence was invented.
+    expect(catalog.facts).toEqual([{ id: SERIES_S2, facts: { status: 'ended' } }]);
+    expect(summary.worksUpdated).toBe(1);
+    const neon = stories.find((story) => story.topic === 'renewal')!;
+    expect(neon.workUpdates).toMatchObject([{ mediaId: SERIES_S2, status: 'ended' }]);
+  });
+
+  it('records the run in the catalog history', async () => {
+    const { ctx, catalog } = await setup();
+    await runOnce(ctx);
+    expect(catalog.runs).toHaveLength(1);
+    expect(catalog.runs[0]).toMatchObject({
+      id: ctx.runId,
+      status: 'succeeded',
+      model: 'fake-model',
+      summary: expect.objectContaining({ filed: 2, published: 2 }),
+    });
+    expect(catalog.runs[0]!.stories).toHaveLength(2);
+  });
+
+  it('records a failed run, then rethrows', async () => {
+    const { ctx, catalog } = await setup();
+    ctx.admin.listItems = async () => {
+      throw new Error('catalog down');
+    };
+    await expect(runOnce(ctx)).rejects.toThrow('catalog down');
+    expect(catalog.runs[0]).toMatchObject({ status: 'failed', error: 'Error: catalog down' });
   });
 });

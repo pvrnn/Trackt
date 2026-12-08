@@ -29,8 +29,8 @@ const WriteOutputSchema = z.object({
 });
 
 const FRAME = `
-Input: JSON with the story's topic, the catalog works it is about, and its sources (outlet,
-headline, publication date and text).
+Input: JSON with the story's topic, the catalog works it is about, its sources (outlet,
+headline, publication date and text), and possibly "previous", an article already written.
 
 Return JSON with:
 - "title": a new headline of 10 to 120 characters. Never reuse a source headline.
@@ -40,6 +40,10 @@ Return JSON with:
 - "topic": one of announcement, renewal, cancellation, release_date, trailer, casting,
   adaptation, award, general.
 - "kinds": the media kinds the story is about.
+
+When the input has "previous", the story is a development of an article already published:
+return that article rewritten in full, leading with what is new and keeping the earlier facts
+that still hold.
 
 House rules:
 - Write in English, in your own words. Never copy a sentence or a run of more than ten words
@@ -68,6 +72,7 @@ export async function writeStory(
   story: Story,
   materials: Material[],
   works: LinkedWork[],
+  previous: { title: string; dek: string | null; body: string } | null = null,
 ): Promise<WriteResult> {
   const perSource = Math.floor(SOURCE_BUDGET / Math.max(1, materials.length));
   const input = {
@@ -85,6 +90,7 @@ export async function writeStory(
       publishedAt: candidate.item.publishedAt,
       text: truncate(text, perSource),
     })),
+    ...(previous ? { previous } : {}),
   };
   // What gets filed: the model's kinds, the story's, and the linked works'.
   const kindsOf = (value: WrittenArticle): MediaKind[] => [

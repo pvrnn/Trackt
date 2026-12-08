@@ -13,6 +13,9 @@ describe('loadNewsroomEnv', () => {
     expect(env).toMatchObject({
       catalogUrl: 'http://localhost:3002',
       dryRun: false,
+      autoPublish: true,
+      followUpDays: 3,
+      updateWorks: true,
       minImportance: 4,
       steamIntervalHours: 6,
       steamMinRatingCount: 500,
@@ -29,5 +32,15 @@ describe('loadNewsroomEnv', () => {
     });
     expect(env.catalogUrl).toBe('https://catalog.example.test');
     expect(env.dryRun).toBe(true);
+  });
+
+  it('turns off auto-publish and work updates, and treats an empty flag as its default', () => {
+    const env = loadNewsroomEnv({
+      CATALOG_ADMIN_TOKEN: TOKEN,
+      NEWSROOM_AUTO_PUBLISH: 'false',
+      NEWSROOM_UPDATE_WORKS: '0',
+      NEWSROOM_DRY_RUN: '',
+    });
+    expect(env).toMatchObject({ autoPublish: false, updateWorks: false, dryRun: false });
   });
 });

@@ -52,6 +52,19 @@ export async function callStep<T>(
     usage.outputTokens += result.usage.outputTokens;
     usage.calls += 1;
     const checks = call.checks?.(result.value) ?? [];
+    ctx.log.info(
+      {
+        step: call.step,
+        promptId: bundle.id,
+        model: result.model,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        latencyMs: Date.now() - started,
+        retry: call.feedback !== undefined,
+        failedChecks: checks.filter((check) => !check.ok).map((check) => check.name),
+      },
+      'model call',
+    );
     await ctx.recorder.record({
       runId: ctx.runId,
       step: call.step,
@@ -67,6 +80,10 @@ export async function callStep<T>(
     return { value: result.value, checks };
   } catch (error) {
     usage.calls += 1;
+    ctx.log.warn(
+      { step: call.step, promptId: bundle.id, latencyMs: Date.now() - started, err: String(error) },
+      'model call failed',
+    );
     await ctx.recorder.record({
       runId: ctx.runId,
       step: call.step,

@@ -1,6 +1,6 @@
 # ADR-0005: News section (and the newsroom agent it prepares for)
 
-**Status:** Accepted — 2026-08-06
+**Status:** Accepted — 2026-08-06; decisions 2 and 3 amended 2026-12-08 (see [Amendment](#amendment-2026-12-08-the-agent-publishes))
 **Extends:** ADR-0002 (a second live-read surface, same degradation posture), ADR-0001 (news is central, published through the admin path), ADR-0004 (a third trigger for lazy materialization)
 **Implements:** phases 1–3 of [docs/news-and-newsroom-plan.md](../news-and-newsroom-plan.md). Phases 0 and 4 — the `@trackt/llm` port and the `apps/newsroom` agent ([docs/newsroom.md](../newsroom.md)) — shipped later, without media proposals; its MCP face (phase 5) is not built. This ADR records the decisions the shipped half settles and the seams left for them.
 
@@ -140,3 +140,30 @@ learn central data live, per request, or not at all.
   `packages/providers` for central TMDB/AniList lookups — legitimate centrally,
   and exactly what ADR-0001 reserved them for, but it will be the project's first
   live provider traffic and deserves its own decision record.
+
+## Amendment (2026-12-08): the agent publishes
+
+The operator chose a feed that keeps itself current over one that waits for a reviewer, so
+the newsroom now publishes what passes its checks, updates its own articles, and corrects
+two facts on catalog works.
+
+- **Decision 2, the gate, moves into the agent.** The create route is unchanged: a write
+  still lands `draft`, and publication is still the separate `PATCH {status:'published'}`.
+  The agent makes that second call itself when `NEWSROOM_AUTO_PUBLISH` is on (its default).
+  What guards the feed is now `src/checks.ts` plus the catalog's own refusals (no source, a
+  copied headline). With the flag off, the human gate is back as it was.
+- **Follow-ups.** A story about a work an article covered in the last
+  `NEWSROOM_FOLLOW_UP_DAYS` may be judged the same story; the article is then rewritten
+  through the existing `PATCH`, with every earlier source and work kept. That `PATCH` now
+  takes `sourceItemIds`, closing the ledger entries the update came from. The slug and
+  `published_at` stay, so an update does not jump the feed.
+- **Decision 3 holds, with one narrow write.** The agent still never mints an id or creates
+  a work. `PATCH /v1/admin/media/:id` lets it change a work's `status` and its release date
+  (`metadata.startDate`, and `year` from it), and nothing else. The agent applies a change
+  only when the sentence quoted as evidence is in the sources word for word, the status
+  move is one a work of that kind can make, and the date is plausible and no less precise
+  than the one stored. Importers still own the row: the next import overwrites both fields.
+- **Run history.** `newsroom_run` (migration 0013) keeps one row per run — counts, token
+  use, and each story's outcome and work changes — under `/v1/admin/newsroom/runs`. Like the
+  other news tables it carries no `seq`.
+

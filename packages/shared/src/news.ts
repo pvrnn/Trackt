@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { SlimMediaSchema } from './catalog.js';
-import { MEDIA_KINDS, MediaKindSchema, type MediaKind } from './media.js';
+import { MEDIA_KINDS, MediaKindSchema, MediaStatusSchema, type MediaKind } from './media.js';
 
 /**
  * The News contract (ADR-0005). News is central-only: articles live in
@@ -432,6 +432,8 @@ export type NewsDraft = z.infer<typeof NewsDraftSchema>;
  */
 export const NewsArticleUpdateSchema = NewsArticleFieldsSchema.partial().extend({
   status: NewsStatusSchema.optional(),
+  /** Ledger entries a follow-up was written from; marked `used` by this article. */
+  sourceItemIds: z.array(NewsSourceItemRefSchema).optional(),
 });
 export type NewsArticleUpdate = z.infer<typeof NewsArticleUpdateSchema>;
 
@@ -466,3 +468,80 @@ export const NewsItemsResponseSchema = z.object({
 export const NewsSourcesResponseSchema = z.object({
   sources: z.array(NewsSourceSchema),
 });
+
+/* ------------------------------------------------------------------ *
+ * Newsroom run history: one row per agent run, so what a run read,
+ * dropped, wrote and changed can be looked up after its logs are gone.
+ * ------------------------------------------------------------------ */
+
+export const NEWSROOM_RUN_STATUSES = ['running', 'succeeded', 'failed'] as const;
+export const NewsroomRunStatusSchema = z.enum(NEWSROOM_RUN_STATUSES);
+export type NewsroomRunStatus = z.infer<typeof NewsroomRunStatusSchema>;
+
+export const NEWSROOM_STORY_OUTCOMES = [
+  'filed',
+  'updated',
+  'rejected',
+  'failed',
+  'deferred',
+] as const;
+
+/** A change the newsroom made to a catalog work from what a story reported. */
+export const NewsroomWorkUpdateSchema = z.object({
+  mediaId: z.uuid(),
+  title: z.string().min(1).max(300),
+  status: MediaStatusSchema.optional(),
+  startDate: z.string().max(10).optional(),
+  evidence: z.string().max(600),
+});
+export type NewsroomWorkUpdate = z.infer<typeof NewsroomWorkUpdateSchema>;
+
+export const NewsroomStoryOutcomeSchema = z.object({
+  outcome: z.enum(NEWSROOM_STORY_OUTCOMES),
+  importance: z.number().int().min(1).max(5),
+  topic: NewsTopicSchema,
+  headlines: z.array(z.string().max(300)).max(50),
+  articleId: z.uuid().nullable(),
+  slug: z.string().nullable(),
+  title: z.string().max(300).nullable(),
+  published: z.boolean(),
+  reason: z.string().max(2000).nullable(),
+  workUpdates: z.array(NewsroomWorkUpdateSchema).max(20),
+});
+export type NewsroomStoryOutcome = z.infer<typeof NewsroomStoryOutcomeSchema>;
+
+export const NewsroomRunStartSchema = z.object({
+  /** The agent's own run id, so its logs, traces and this row share one id. */
+  id: z.uuid().optional(),
+  model: z.string().min(1).max(200),
+  dryRun: z.boolean().default(false),
+});
+export type NewsroomRunStart = z.infer<typeof NewsroomRunStartSchema>;
+
+export const NewsroomRunFinishSchema = z.object({
+  status: z.enum(['succeeded', 'failed']),
+  /** Counts and token usage; free-form so a new counter needs no migration. */
+  summary: z.record(z.string(), z.unknown()).default({}),
+  stories: z.array(NewsroomStoryOutcomeSchema).max(200).default([]),
+  error: z.string().max(4000).nullable().default(null),
+});
+export type NewsroomRunFinish = z.infer<typeof NewsroomRunFinishSchema>;
+
+export const NewsroomRunSchema = z.object({
+  id: z.uuid(),
+  status: NewsroomRunStatusSchema,
+  model: z.string(),
+  dryRun: z.boolean(),
+  summary: z.record(z.string(), z.unknown()),
+  stories: z.array(NewsroomStoryOutcomeSchema),
+  error: z.string().nullable(),
+  startedAt: z.iso.datetime(),
+  finishedAt: z.iso.datetime().nullable(),
+});
+export type NewsroomRun = z.infer<typeof NewsroomRunSchema>;
+
+export const NewsroomRunsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const NewsroomRunsResponseSchema = z.object({ runs: z.array(NewsroomRunSchema) });

@@ -36,6 +36,8 @@ export interface Story {
   topic: NewsTopic;
   kinds: MediaKind[];
   works: WorkProposal[];
+  /** The cluster step's own one-line reason, kept for the logs and the run history. */
+  reason: string;
 }
 
 const ClusterOutputSchema = z.object({
@@ -128,6 +130,10 @@ export async function cluster(
       if (members.length === 0) continue;
       if (!story.newsworthy) {
         result.notNews.push(...members);
+        ctx.log.info(
+          { reason: story.reason, headlines: members.map((m) => m.item.title) },
+          'not news',
+        );
         continue;
       }
       result.stories.push({
@@ -136,6 +142,7 @@ export async function cluster(
         topic: story.topic,
         kinds: story.kinds.length > 0 ? [...new Set(story.kinds)] : kindsOf(members),
         works: story.works,
+        reason: story.reason,
       });
     }
   }

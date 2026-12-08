@@ -12,10 +12,12 @@ import { createWeb } from './web.js';
 const env = loadNewsroomEnv();
 const log = pino({
   level: env.logLevel,
+  base: { service: 'newsroom' },
   ...(env.nodeEnv === 'development' ? { transport: { target: 'pino-pretty' } } : {}),
 });
 
 function context(env: NewsroomEnv): RunContext {
+  const runId = randomUUID();
   return {
     config: env,
     admin: createCatalogAdmin({ baseUrl: env.catalogUrl, token: env.catalogAdminToken }),
@@ -27,9 +29,10 @@ function context(env: NewsroomEnv): RunContext {
     model: env.llm.model,
     prompts: loadPrompts(),
     recorder: createRecorder(env.recordDir),
-    log,
+    // Every line of a run carries its id, which is also its row in the run history.
+    log: log.child({ runId }),
     now: () => new Date(),
-    runId: `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}`,
+    runId,
   };
 }
 
@@ -37,8 +40,8 @@ async function once(): Promise<boolean> {
   try {
     await runOnce(context(env));
     return true;
-  } catch (error) {
-    log.error({ err: error }, 'run failed');
+  } catch {
+    // runOnce has already logged and recorded the failure.
     return false;
   }
 }

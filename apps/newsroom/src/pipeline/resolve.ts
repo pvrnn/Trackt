@@ -1,4 +1,10 @@
-import type { CatalogSearchHit, MediaKind, NewsMediaRole } from '@trackt/shared';
+import {
+  PartialDateSchema,
+  type CatalogSearchHit,
+  type MediaKind,
+  type MediaStatus,
+  type NewsMediaRole,
+} from '@trackt/shared';
 import type { RunContext } from '../context.js';
 import { foldTitle } from '../text.js';
 import type { Story, WorkProposal } from './cluster.js';
@@ -11,6 +17,9 @@ export interface LinkedWork {
   seasonNumber: number | null;
   coverUrl: string | null;
   bannerUrl: string | null;
+  status: MediaStatus | null;
+  /** `metadata.startDate` as the importer wrote it: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
+  startDate: string | null;
   role: NewsMediaRole;
 }
 
@@ -37,6 +46,8 @@ export async function resolveWorks(ctx: RunContext, story: Story): Promise<Linke
       seasonNumber: null,
       coverUrl: hit?.coverUrl ?? null,
       bannerUrl: hit?.bannerUrl ?? null,
+      status: hit?.status ?? null,
+      startDate: hit ? startDateOf(hit) : null,
       role: 'subject',
     });
   }
@@ -62,10 +73,17 @@ export async function resolveWorks(ctx: RunContext, story: Story): Promise<Linke
       seasonNumber: hit.seasonNumber,
       coverUrl: hit.coverUrl,
       bannerUrl: hit.bannerUrl,
+      status: hit.status,
+      startDate: startDateOf(hit),
       role: proposal.role,
     });
   }
   return [...linked.values()];
+}
+
+function startDateOf(hit: CatalogSearchHit): string | null {
+  const value = hit.metadata.startDate;
+  return typeof value === 'string' && PartialDateSchema.safeParse(value).success ? value : null;
 }
 
 async function searchSafely(

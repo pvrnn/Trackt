@@ -1,17 +1,24 @@
 import { z } from 'zod';
 import { loadLlmEnv, type LlmEnv } from '@trackt/llm';
 
-const booleanFlag = z
-  .enum(['true', 'false', '1', '0', ''])
-  .default('false')
-  .transform((value) => value === 'true' || value === '1');
+const flag = (fallback: boolean) =>
+  z
+    .enum(['true', 'false', '1', '0', ''])
+    .default(fallback ? 'true' : 'false')
+    .transform((value) => (value === '' ? fallback : value === 'true' || value === '1'));
 
 const RawNewsroomEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
   CATALOG_URL: z.url().default('http://localhost:3002'),
   CATALOG_ADMIN_TOKEN: z.string().min(16, 'must be at least 16 characters'),
-  NEWSROOM_DRY_RUN: booleanFlag,
+  NEWSROOM_DRY_RUN: flag(false),
+  /** Publish what passes the checks; off, everything is filed as a draft for review. */
+  NEWSROOM_AUTO_PUBLISH: flag(true),
+  /** A story about a work an article covered this recently may update that article. 0: never. */
+  NEWSROOM_FOLLOW_UP_DAYS: z.coerce.number().min(0).default(3),
+  /** Apply status changes and release dates the sources state to the catalog's works. */
+  NEWSROOM_UPDATE_WORKS: flag(true),
   NEWSROOM_MAX_STORIES_PER_RUN: z.coerce.number().int().positive().default(10),
   /** Stories the cluster step rates below this (1–5) are filed as skipped, never written. */
   NEWSROOM_MIN_IMPORTANCE: z.coerce.number().int().min(1).max(5).default(4),
@@ -33,6 +40,9 @@ export interface NewsroomEnv {
   catalogUrl: string;
   catalogAdminToken: string;
   dryRun: boolean;
+  autoPublish: boolean;
+  followUpDays: number;
+  updateWorks: boolean;
   maxStoriesPerRun: number;
   minImportance: number;
   maxItemAgeDays: number;
@@ -72,6 +82,9 @@ export function loadNewsroomEnv(
     catalogUrl: raw.CATALOG_URL.replace(/\/+$/, ''),
     catalogAdminToken: raw.CATALOG_ADMIN_TOKEN,
     dryRun: raw.NEWSROOM_DRY_RUN,
+    autoPublish: raw.NEWSROOM_AUTO_PUBLISH,
+    followUpDays: raw.NEWSROOM_FOLLOW_UP_DAYS,
+    updateWorks: raw.NEWSROOM_UPDATE_WORKS,
     maxStoriesPerRun: raw.NEWSROOM_MAX_STORIES_PER_RUN,
     minImportance: raw.NEWSROOM_MIN_IMPORTANCE,
     maxItemAgeDays: raw.NEWSROOM_MAX_ITEM_AGE_DAYS,

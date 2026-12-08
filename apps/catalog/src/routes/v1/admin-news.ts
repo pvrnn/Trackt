@@ -636,7 +636,7 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       await db.transaction(async (tx) => {
-        const { sources, media, status, ...fields } = patch;
+        const { sources, media, status, sourceItemIds, ...fields } = patch;
 
         await tx
           .update(newsArticle)
@@ -666,6 +666,15 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
               publishedAt: source.publishedAt ? new Date(source.publishedAt) : null,
             })),
           );
+        }
+
+        for (const ref of sourceItemIds ?? []) {
+          await tx
+            .update(newsSourceItem)
+            .set({ status: 'used', articleId: existing.id })
+            .where(
+              and(eq(newsSourceItem.sourceId, ref.sourceId), eq(newsSourceItem.guid, ref.guid)),
+            );
         }
 
         if (media) {

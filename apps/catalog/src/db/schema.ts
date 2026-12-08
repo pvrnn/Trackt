@@ -21,7 +21,9 @@ import {
   NEWS_MEDIA_ROLES,
   NEWS_STATUSES,
   NEWS_TOPICS,
+  NEWSROOM_RUN_STATUSES,
   type ExternalIds,
+  type NewsroomStoryOutcome,
 } from '@trackt/shared';
 
 /**
@@ -275,6 +277,26 @@ export const newsArticleMedia = pgTable(
     // Serves /v1/news/by-media — the media detail page's "In the news" block.
     index('news_article_media_media_idx').on(t.mediaId),
   ],
+);
+
+/**
+ * One newsroom agent run: started when it begins, finished with its counts and
+ * one outcome per story it took on. A run that dies stays `running`.
+ */
+export const newsroomRun = pgTable(
+  'newsroom_run',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    status: text('status', { enum: NEWSROOM_RUN_STATUSES }).notNull().default('running'),
+    model: text('model').notNull(),
+    dryRun: boolean('dry_run').notNull().default(false),
+    summary: jsonb('summary').$type<Record<string, unknown>>().notNull().default({}),
+    stories: jsonb('stories').$type<NewsroomStoryOutcome[]>().notNull().default([]),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('newsroom_run_started_at_idx').on(t.startedAt.desc())],
 );
 
 /* ------------------------------------------------------------------ *

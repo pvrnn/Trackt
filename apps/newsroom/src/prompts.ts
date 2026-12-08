@@ -10,7 +10,7 @@ import { z } from 'zod';
  * matches every model, and must always be present: deleting every other bundle
  * has to leave a working agent.
  */
-export const PROMPT_STEPS = ['cluster', 'write'] as const;
+export const PROMPT_STEPS = ['cluster', 'match', 'write', 'facts'] as const;
 export type PromptStep = (typeof PROMPT_STEPS)[number];
 
 export const PromptBundleSchema = z.object({

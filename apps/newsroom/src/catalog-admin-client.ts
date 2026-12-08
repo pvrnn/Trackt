@@ -1,16 +1,21 @@
 import type { z } from 'zod';
 import {
+  CatalogMediaFactsResponseSchema,
   CatalogSearchResponseSchema,
   NewsAdminArticleSchema,
+  NewsAdminListResponseSchema,
   NewsItemsResponseSchema,
   NewsSourceItemsResponseSchema,
   NewsSourceItemsStatusResponseSchema,
   NewsSourceSchema,
   NewsSourcesResponseSchema,
   NewsSteamGamesResponseSchema,
+  NewsroomRunSchema,
+  type CatalogMediaFactsUpdate,
   type CatalogSearchHit,
   type MediaKind,
   type NewsAdminArticle,
+  type NewsArticleUpdate,
   type NewsDraft,
   type NewsItemStatus,
   type NewsSource,
@@ -19,7 +24,11 @@ import {
   type NewsSourceItemInput,
   type NewsSourceItemRef,
   type NewsSourceUpdate,
+  type NewsStatus,
   type NewsSteamGame,
+  type NewsroomRun,
+  type NewsroomRunFinish,
+  type NewsroomRunStart,
 } from '@trackt/shared';
 
 /**
@@ -36,6 +45,11 @@ export interface CatalogAdmin {
   listItems(status: NewsItemStatus, limit: number): Promise<NewsSourceItem[]>;
   setItemStatus(items: NewsSourceItemRef[], status: 'pending' | 'skipped'): Promise<number>;
   createDraft(draft: NewsDraft): Promise<NewsAdminArticle>;
+  listArticles(status: NewsStatus, limit: number): Promise<NewsAdminArticle[]>;
+  updateArticle(id: string, patch: NewsArticleUpdate): Promise<NewsAdminArticle>;
+  updateMediaFacts(id: string, facts: CatalogMediaFactsUpdate): Promise<void>;
+  startRun(run: Partial<NewsroomRunStart> & Pick<NewsroomRunStart, 'model'>): Promise<NewsroomRun>;
+  finishRun(id: string, finish: NewsroomRunFinish): Promise<NewsroomRun>;
   steamGames(query: { minRatingCount: number; fromYear: number }): Promise<NewsSteamGame[]>;
   search(query: { q: string; kind: MediaKind; limit?: number }): Promise<CatalogSearchHit[]>;
 }
@@ -153,6 +167,22 @@ export function createCatalogAdmin(options: HttpCatalogAdminOptions): CatalogAdm
     },
     createDraft(draft) {
       return call('POST', '/v1/admin/news', NewsAdminArticleSchema, draft);
+    },
+    async listArticles(status, limit) {
+      const query = new URLSearchParams({ status, limit: String(limit) });
+      return (await call('GET', `/v1/admin/news?${query}`, NewsAdminListResponseSchema)).articles;
+    },
+    updateArticle(id, patch) {
+      return call('PATCH', `/v1/admin/news/${id}`, NewsAdminArticleSchema, patch);
+    },
+    async updateMediaFacts(id, facts) {
+      await call('PATCH', `/v1/admin/media/${id}`, CatalogMediaFactsResponseSchema, facts);
+    },
+    startRun(run) {
+      return call('POST', '/v1/admin/newsroom/runs', NewsroomRunSchema, run);
+    },
+    finishRun(id, finish) {
+      return call('PATCH', `/v1/admin/newsroom/runs/${id}`, NewsroomRunSchema, finish);
     },
     async steamGames({ minRatingCount, fromYear }) {
       const query = new URLSearchParams({

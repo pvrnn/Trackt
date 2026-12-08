@@ -15,6 +15,7 @@ import {
   newsArticleSource,
   newsSource,
   newsSourceItem,
+  newsroomRun,
   runCatalogMigrations,
   type CatalogDb,
 } from '../src/db/index.js';
@@ -128,6 +129,7 @@ describe.runIf(available)('news (postgres)', () => {
     await db.delete(newsSourceItem);
     await db.delete(newsArticle);
     await db.delete(newsSource);
+    await db.delete(newsroomRun);
     await db.delete(catalogMedia);
   });
 
@@ -189,6 +191,10 @@ describe.runIf(available)('news (postgres)', () => {
         ['POST', '/v1/admin/news/items'],
         ['PATCH', '/v1/admin/news/items'],
         ['GET', '/v1/admin/news/steam-games?fromYear=2026'],
+        ['PATCH', `/v1/admin/media/${seriesId}`],
+        ['GET', '/v1/admin/newsroom/runs'],
+        ['POST', '/v1/admin/newsroom/runs'],
+        ['PATCH', `/v1/admin/newsroom/runs/${seriesId}`],
       ] as const) {
         const response = await app.inject({ method, url, payload: {} });
         // 400 would mean body validation ran and rejected first; these must be
@@ -847,6 +853,118 @@ describe.runIf(available)('news (postgres)', () => {
         },
       });
       expect(response.statusCode).toBe(404);
+    });
+  });
+
+  describe('the newsroom agent', () => {
+    it('closes the ledger entries a follow-up was written from', async () => {
+      const [source] = await db
+        .insert(newsSource)
+        .values({ name: 'Wire', feedUrl: 'https://wire.test/feed.xml' })
+        .returning();
+      await db.insert(newsSourceItem).values({
+        sourceId: source!.id,
+        guid: 'follow-up',
+        url: 'https://wire.test/follow-up',
+        title: 'Neon Harbor sets a date',
+      });
+      const { body: article } = await createDraft();
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/${article.id}`,
+        headers: auth,
+        payload: {
+          body: 'The renewal now has a premiere date.',
+          sourceItemIds: [{ sourceId: source!.id, guid: 'follow-up' }],
+        },
+      });
+      expect(response.statusCode).toBe(200);
+      const [item] = await db.select().from(newsSourceItem);
+      expect(item).toMatchObject({ status: 'used', articleId: article.id });
+    });
+
+    it('updates a work’s status and release date, and moves its seq', async () => {
+      const [before] = await db.select().from(catalogMedia).where(eq(catalogMedia.id, seriesId));
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/media/${seriesId}`,
+        headers: auth,
+        payload: { status: 'ended', startDate: '2027-03-12' },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().seq).toBeGreaterThan(before!.seq);
+      const [after] = await db.select().from(catalogMedia).where(eq(catalogMedia.id, seriesId));
+      expect(after).toMatchObject({
+        status: 'ended',
+        year: 2027,
+        metadata: { startDate: '2027-03-12' },
+        title: 'Neon Harbor',
+      });
+
+      for (const [url, payload, status] of [
+        [`/v1/admin/media/${tombstonedId}`, { status: 'cancelled' }, 404],
+        [`/v1/admin/media/${seriesId}`, {}, 400],
+        [`/v1/admin/media/${seriesId}`, { startDate: 'March 2027' }, 400],
+        [`/v1/admin/media/${seriesId}`, { title: 'Renamed' }, 400],
+      ] as const) {
+        const refused = await app.inject({ method: 'PATCH', url, headers: auth, payload });
+        expect(refused.statusCode).toBe(status);
+      }
+    });
+
+    it('records runs and lists them newest first', async () => {
+      const id = '55555555-5555-4555-8555-555555555555';
+      const started = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/newsroom/runs',
+        headers: auth,
+        payload: { id, model: 'deepseek-v4-1-flash-1017' },
+      });
+      expect(started.statusCode).toBe(200);
+      expect(started.json()).toMatchObject({ id, status: 'running', finishedAt: null });
+
+      const finished = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/newsroom/runs/${id}`,
+        headers: auth,
+        payload: {
+          status: 'succeeded',
+          summary: { filed: 1 },
+          stories: [
+            {
+              outcome: 'filed',
+              importance: 4,
+              topic: 'renewal',
+              headlines: ['Neon Harbor renewed'],
+              articleId: null,
+              slug: null,
+              title: 'Neon Harbor will return',
+              published: true,
+              reason: null,
+              workUpdates: [],
+            },
+          ],
+        },
+      });
+      expect(finished.statusCode).toBe(200);
+      expect(finished.json().finishedAt).not.toBeNull();
+
+      const list = await app.inject({
+        method: 'GET',
+        url: '/v1/admin/newsroom/runs',
+        headers: auth,
+      });
+      expect(list.json().runs).toMatchObject([
+        { id, status: 'succeeded', summary: { filed: 1 }, stories: [{ outcome: 'filed' }] },
+      ]);
+
+      const unknown = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/newsroom/runs/${seriesId}`,
+        headers: auth,
+        payload: { status: 'failed' },
+      });
+      expect(unknown.statusCode).toBe(404);
     });
   });
 });

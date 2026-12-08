@@ -15,6 +15,9 @@ export interface Log {
 export type RunConfig = Pick<
   NewsroomEnv,
   | 'dryRun'
+  | 'autoPublish'
+  | 'followUpDays'
+  | 'updateWorks'
   | 'maxStoriesPerRun'
   | 'minImportance'
   | 'maxItemAgeDays'

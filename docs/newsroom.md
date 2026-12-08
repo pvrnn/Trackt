@@ -1,9 +1,11 @@
 # Newsroom
 
 `apps/newsroom` reads the news sources registered in the central catalog, picks the stories
-that matter, and files each as a **draft** article. A person reads the draft and publishes
-it; nothing it writes reaches `/news` on its own ([ADR-0005](adr/0005-news-and-newsroom-agent.md)).
-It is project-operated, like `apps/catalog`: self-hosted instances never run it.
+that matter, writes them up and **publishes** them — or, when a story continues one it
+already ran, updates that article. It also corrects a work's status or release date when the
+sources state the change. With `NEWSROOM_AUTO_PUBLISH=false` it files drafts for a person
+instead ([ADR-0005](adr/0005-news-and-newsroom-agent.md) and its amendment). It is
+project-operated, like `apps/catalog`: self-hosted instances never run it.
 
 ## One run
 
@@ -13,14 +15,44 @@ It is project-operated, like `apps/catalog`: self-hosted instances never run it.
 | Cluster | `pipeline/cluster.ts` | 1 call per 100 entries | From headlines and the first 500 characters only: groups entries reporting the same event, drops what is not news, rates each story's importance 1–5, and names the works it is about. |
 | Extract | `pipeline/extract.ts` | — | The text to write from. Feed text of 500+ characters is used as is; a teaser means the article page is fetched (only URLs from a registered feed, only where `robots.txt` allows) and reduced to plain text with Readability. |
 | Resolve | `pipeline/resolve.ts` | — | Links the story to catalog works by exact title or synonym match; works that share a title (a remake) need the year, or stay unlinked. Steam posts are linked to the game they were polled for. A work the catalog lacks stays unlinked. |
-| Write | `pipeline/write.ts` | 1–2 calls per story | Writes the title, dek and body, then runs `checks.ts`. A draft that fails gets one retry with the failures listed; failing twice, nothing is filed. |
-| File | `pipeline/publish.ts` | — | `POST /v1/admin/news` as a draft, with every source credited and the ledger entries marked used. The cover is the subject work's own catalog art, never a third-party image. |
+| Follow-up | `pipeline/followup.ts` | 1 call, only when a recent article shares a subject work | Decides whether the story is a development of an article from the last `NEWSROOM_FOLLOW_UP_DAYS`. |
+| Write | `pipeline/write.ts` | 1–2 calls per story | Writes the title, dek and body (for a follow-up, the whole earlier article revised), then runs `checks.ts`. A draft that fails gets one retry with the failures listed; failing twice, nothing is filed. |
+| File | `pipeline/publish.ts` | — | `POST /v1/admin/news`, then `PATCH {status:'published'}` when auto-publish is on; a follow-up is one `PATCH` that keeps every earlier source and work. Every source is credited and the ledger entries are marked used. The cover is the subject work's own catalog art, never a third-party image. |
+| Update works | `pipeline/facts.ts` | 1 call per story with a linked subject | Proposes a status change or release date per subject work; `vetUpdate` applies it through `PATCH /v1/admin/media/:id` only if the quoted evidence is in the sources word for word, the status move fits the kind, and the date is plausible and no less precise. |
 
 Entries the run sets aside are filed `skipped` (not news, below the importance bar, too
 old, no usable text, draft rejected). Stories that do not fit in `NEWSROOM_MAX_STORIES_PER_RUN`
 stay `pending` for the next run, most important first.
 
-## Running it
+## Deploying it
+
+`apps/newsroom/Dockerfile` builds an image that runs once and exits; CI builds it and runs
+`docker/smoke-test-newsroom.sh` on every PR (`docker-newsroom`). On Railway, create a service
+from this repository, set its config-as-code path to `apps/newsroom/railway.json` — Dockerfile
+build, cron `0 */3 * * *` (every 3 hours, UTC), never restarted — and give it the variables in
+`.env.example` (`CATALOG_URL`, `CATALOG_ADMIN_TOKEN`, `LLM_*`, `NODE_ENV=production`). Leave
+`NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. Steam still polls at most every
+`NEWSROOM_STEAM_INTERVAL_HOURS`, so every other run reads it.
+
+## What it logs
+
+Every line is JSON (pino; pretty-printed only with `NODE_ENV=development`) and carries the
+run's `runId`. A run logs its settings, every entry ingested, every entry set aside with the
+reason, every story the cluster step found with its importance, works and reason, each model
+call with its step, tokens and latency, each story's source texts, linked works, follow-up
+decision, checks, filing and publication, every work change applied or refused with the
+evidence, and a closing summary. A run of 195 entries is about 450 lines.
+
+The same `runId` is the run's row in the catalog's history, with its counts, token use and
+one outcome per story (`filed`, `updated`, `rejected`, `failed` or `deferred`):
+
+```sh
+curl -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" "$CATALOG_URL/v1/admin/newsroom/runs?limit=10"
+```
+
+A run that died stays `running` there; one that threw is `failed` with its error.
+
+## Running it locally
 
 ```sh
 cp apps/newsroom/.env.example .env            # fill CATALOG_ADMIN_TOKEN and LLM_API_KEY
@@ -28,8 +60,8 @@ pnpm --filter @trackt/newsroom sources:seed   # once: registers the starting sou
 NEWSROOM_DRY_RUN=true pnpm --filter @trackt/newsroom exec tsx --env-file=../../.env src/index.ts
 ```
 
-A dry run still ingests (so the ledger fills) but logs each draft instead of filing it and
-leaves every entry `pending`. Without `NEWSROOM_INTERVAL_MINUTES` the process runs once and
+A dry run still ingests (so the ledger fills) but logs each article and work change instead of
+making it, records no run, and leaves every entry `pending`. Without `NEWSROOM_INTERVAL_MINUTES` the process runs once and
 exits, for cron or a scheduled job; with it, it loops. Set `NEWSROOM_RECORD_DIR` to keep a
 JSONL trace of every model step (input, output, checks, tokens) — the corpus the prompt
 optimizer will grade against (news plan, Phase 6).
@@ -64,7 +96,10 @@ curl -X PATCH -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" -H 'content-type: 
   -d '{"enabled":false}' "$CATALOG_URL/v1/admin/news/sources/<id>"
 ```
 
-## Reviewing drafts
+## Reviewing articles
+
+Published articles can be corrected or pulled with the same `PATCH`
+(`{"status":"rejected"}` takes one off the feed). With auto-publish off, drafts wait here:
 
 ```sh
 curl -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" "$CATALOG_URL/v1/admin/news?status=draft"
@@ -93,7 +128,7 @@ copied headline.
 
 ## Not built yet
 
-- Media **proposals**: a story about a work the catalog lacks (an unreleased film) is filed
-  unlinked rather than creating the work. The plan's TMDB/AniList resolution is still open.
+- Media **proposals**: a story about a work the catalog lacks (an unreleased film, a season
+  not yet imported) is filed unlinked rather than creating the work, so its release date
+  cannot be recorded either. The plan's TMDB/AniList resolution is still open.
 - The MCP server (news plan, Phase 5) and offline prompt optimization (Phase 6).
-- A Dockerfile and CI build job, as `apps/catalog` has.

@@ -20,10 +20,16 @@ export async function ingest(ctx: RunContext): Promise<number> {
       const items = isSteamSource(source.feedUrl)
         ? await readSteam(ctx, source)
         : await readFeed(ctx, source);
-      if (items === null || items.length === 0) continue;
-      const added = await ctx.admin.addItems(items);
+      if (items === null) continue;
+      const added = items.length > 0 ? await ctx.admin.addItems(items) : [];
       created += added.length;
-      ctx.log.info({ source: source.name, seen: items.length, new: added.length }, 'ingested');
+      for (const item of added) {
+        ctx.log.info(
+          { source: source.name, title: item.title, url: item.url, publishedAt: item.publishedAt },
+          'entry ingested',
+        );
+      }
+      ctx.log.info({ source: source.name, seen: items.length, new: added.length }, 'source read');
     } catch (error) {
       ctx.log.warn({ source: source.name, err: String(error) }, 'source failed; skipped this run');
     }
@@ -67,6 +73,7 @@ async function readFeed(
   const polledAt = ctx.now().toISOString();
   if (response.status === 304) {
     await ctx.admin.updateSource(source.id, { lastPolledAt: polledAt });
+    ctx.log.info({ source: source.name }, 'feed unchanged since the last poll');
     return null;
   }
   if (response.status !== 200) throw new Error(`feed answered ${response.status}`);
@@ -95,7 +102,13 @@ async function readSteam(
     !source.lastPolledAt ||
     ctx.now().getTime() - new Date(source.lastPolledAt).getTime() >=
       ctx.config.steamIntervalHours * HOUR_MS;
-  if (!due) return null;
+  if (!due) {
+    ctx.log.info(
+      { source: source.name, lastPolledAt: source.lastPolledAt },
+      'Steam not due this run',
+    );
+    return null;
+  }
 
   const games = await ctx.admin.steamGames({
     minRatingCount: ctx.config.steamMinRatingCount,
@@ -119,7 +132,10 @@ async function readSteam(
       }
     } catch (error) {
       failures += 1;
-      ctx.log.debug({ appId: game.appId, err: String(error) }, 'steam game failed');
+      ctx.log.warn(
+        { appId: game.appId, game: game.title, err: String(error) },
+        'Steam game failed',
+      );
     }
   }
   if (games.length > 0 && failures > games.length / 2) {

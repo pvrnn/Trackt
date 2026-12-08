@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createPromptSet, loadPrompts, type PromptBundle } from '../src/prompts.js';
+import {
+  PROMPT_STEPS,
+  createPromptSet,
+  loadPrompts,
+  type PromptBundle,
+  type PromptStep,
+} from '../src/prompts.js';
 
-function bundle(step: 'cluster' | 'write', id: string, models: string[]): PromptBundle {
+function bundle(step: PromptStep, id: string, models: string[]): PromptBundle {
   return {
     step,
     id,
@@ -12,13 +18,14 @@ function bundle(step: 'cluster' | 'write', id: string, models: string[]): Prompt
   };
 }
 
-const defaults = [bundle('cluster', 'default', ['*']), bundle('write', 'default', ['*'])];
+const defaults = PROMPT_STEPS.map((step) => bundle(step, 'default', ['*']));
 
 describe('prompt bundles', () => {
   it('ships a loadable default for every step', () => {
     const prompts = loadPrompts();
-    expect(prompts.resolve('cluster', 'any-model').id).toBe('default');
-    expect(prompts.resolve('write', 'any-model').id).toBe('default');
+    for (const step of PROMPT_STEPS) {
+      expect(prompts.resolve(step, 'any-model').id).toBe('default');
+    }
   });
 
   it('prefers the most specific matching glob, case-insensitively', () => {
@@ -34,7 +41,7 @@ describe('prompt bundles', () => {
   });
 
   it('refuses a set without a default for every step', () => {
-    expect(() => createPromptSet([defaults[0]!])).toThrow(
+    expect(() => createPromptSet(defaults.filter((entry) => entry.step !== 'write'))).toThrow(
       /no default prompt bundle for step "write"/,
     );
   });
