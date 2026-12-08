@@ -1,7 +1,7 @@
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import clsx from 'clsx';
-import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { todayIso } from '@trackt/client';
 import { useFormat } from '../../lib/format';
@@ -94,7 +94,8 @@ export function DateRangePicker({
   });
 
   const hint = t('date.picker.format');
-  const width = (text: string) => ({ width: `${Math.max(text.length, hint.length, 8) + 1}ch` });
+  const width = (text: string) =>
+    ({ '--w': `${Math.max(text.length, hint.length, 8) + 1}ch` }) as CSSProperties;
 
   const closeFromPanel = () => {
     setOpen(false);
@@ -147,7 +148,7 @@ export function DateRangePicker({
         <div
           ref={wellRef}
           className={clsx(
-            'flex w-fit max-w-full items-center gap-2 rounded-full border px-3.5 py-2 transition',
+            'flex w-full max-w-full items-center gap-1.5 rounded-full border px-3 py-2 transition sm:w-fit sm:gap-2 sm:px-3.5',
             start.invalid || end.invalid
               ? 'border-red-400/60'
               : open
@@ -174,7 +175,7 @@ export function DateRangePicker({
             aria-label={t('date.picker.start')}
             style={width(start.text)}
             className={clsx(
-              'min-w-0 bg-transparent font-label text-xs outline-none placeholder:text-faint',
+              'min-w-0 flex-1 basis-0 bg-transparent font-sans text-base tracking-tight outline-none placeholder:text-faint sm:w-(--w) sm:flex-none sm:basis-auto sm:font-label sm:text-xs sm:tracking-normal',
               start.text ? 'text-fg' : 'text-faint',
             )}
           />
@@ -196,7 +197,7 @@ export function DateRangePicker({
             aria-label={t('date.picker.end')}
             style={width(end.text)}
             className={clsx(
-              'min-w-0 bg-transparent font-label text-xs outline-none placeholder:text-faint',
+              'min-w-0 flex-1 basis-0 bg-transparent font-sans text-base tracking-tight outline-none placeholder:text-faint sm:w-(--w) sm:flex-none sm:basis-auto sm:font-label sm:text-xs sm:tracking-normal',
               end.text ? 'text-fg' : 'text-faint',
             )}
           />

@@ -254,7 +254,7 @@ function YearSection({
           aria-invalid={outOfRange || undefined}
           placeholder={t('discover.otherYear')}
           className={clsx(
-            'fopt w-[120px] cursor-text bg-transparent text-fg outline-none placeholder:text-dim placeholder:uppercase',
+            'fopt w-[160px] cursor-text bg-transparent text-base text-fg outline-none placeholder:text-dim placeholder:uppercase sm:w-[120px] sm:text-xs',
             'focus:shadow-[inset_0_0_0_1px_var(--color-pink)]',
             typedYear && 'bg-pink-row shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.6)]',
           )}

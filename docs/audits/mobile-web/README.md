@@ -23,7 +23,7 @@ Behind the nav there are smaller layout bugs that will still be there once the n
 | 10  | Medium   | Many tap targets are below 44px (nav links 24px, kind chips 30px, timeline arrows 28px) | most pages                               |
 | 11  | Low      | "ALL STATUSES" is clipped to "ALL STATUS"; "EVERYTHING" is truncated     | History, News filter bars                |
 | 12  | Low      | Profile timeline is cramped: 11px labels and empty left third           | `/users/:username`                       |
-| 13  | Low      | Trophy shelves cut items mid-word; copy says "click"                     | `/trophies`                              |
+| 13  | Trophy shelves snap to an item on the left edge, and a shelf too wide for the screen is sized so that exactly half an item shows at the right edge (`shelfTrackWidth`). The hint says "PICK ONE" instead of "CLICK ONE", in the web app and the mobile app's copy. |
 
 ## Method
 
@@ -203,7 +203,7 @@ Re-measured after the fixes with the same method (Playwright, Chromium phone emu
 | 5   | Every `<main>` uses `px-4 sm:px-10`.                                                                                                                                                                                                      |
 | 6   | Below `sm`, kind chips always show their name and count, sit in a strip that scrolls sideways, and are 44px tall.                                                                                                                         |
 | 7   | The Add to list form stacks below `sm`.                                                                                                                                                                                                   |
-| 8   | `Input`, the list, profile and feedback textareas, profile social links, onboarding search, genre search and the date field are 16px below `sm`. The label-font date cells in filter bars are unchanged.                                  |
+| 8   | `Input`, the list, profile and feedback textareas, profile social links, onboarding search, genre search, Discover's year field and every date field (the log dates range, the News custom range) are 16px below `sm`. Checked with a sweep that opens every button on each signed-in route at 390px and reads the computed `font-size` of every visible text field: none is under 16px. Not tried on a real iPhone. |
 | 9   | `MarketingNav` is one 70px row below `sm`: wordmark, a menu holding NEWS / API / GITHUB, locale, SIGN IN.                                                                                                                                 |
 | 10  | New `tap-area` utility gives small text controls a hit area of at least 44×44px without changing how they look. It is used on section links (ALL NEWS →, FULL HISTORY →, …), REPORT AN ISSUE, CLEAR PROGRESS, the dates EDIT button and the onboarding step tabs. |
 | 11  | Filter cells stack one per row below `sm`.                                                                                                                                                                                                |
