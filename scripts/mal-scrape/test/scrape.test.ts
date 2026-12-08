@@ -516,6 +516,7 @@ describe('seed rows match the catalog schema', () => {
       'description',
       'coverUrl',
       'bannerUrl',
+      'runtimeMinutes',
       'seq',
       'deletedAt',
       'createdAt',
