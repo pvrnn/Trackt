@@ -70,6 +70,8 @@ function movie(overrides: Partial<SlimMedia> = {}): SlimMedia {
     externalIds: { tmdb: 603 },
     description: null,
     coverUrl: null,
+    metadata: {},
+    bannerUrl: null,
     runtimeMinutes: 136,
     ...overrides,
   };
@@ -89,6 +91,8 @@ function manga(overrides: Partial<SlimMedia> = {}): SlimMedia {
     externalIds: { anilist: 30025 },
     description: null,
     coverUrl: null,
+    metadata: {},
+    bannerUrl: null,
     runtimeMinutes: null,
     ...overrides,
   };
@@ -156,6 +160,30 @@ describe.runIf(available)('POST /v1/admin (postgres)', () => {
 
       const [row] = await db.select().from(catalogMedia);
       expect(row).toMatchObject({ title: 'The Matrix', kind: 'movie', year: 1999 });
+    });
+
+    it('stores the banner and serves it back from search', async () => {
+      const bannerUrl =
+        'https://s4.anilist.co/file/anilistcdn/media/anime/banner/9253-JIhmKgBKsWUN.jpg';
+      expect((await publishMedia(movie({ bannerUrl }))).statusCode).toBe(200);
+
+      const [row] = await db.select().from(catalogMedia);
+      expect(row?.bannerUrl).toBe(bannerUrl);
+
+      const response = await app.inject({ method: 'GET', url: '/v1/catalog/search?q=Matrix' });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().results[0]).toMatchObject({ bannerUrl });
+    });
+
+    it('stores provider metadata and serves it back from search', async () => {
+      const metadata = { providerScore: 83 };
+      expect((await publishMedia(movie({ metadata }))).statusCode).toBe(200);
+
+      const [row] = await db.select().from(catalogMedia);
+      expect(row?.metadata).toEqual(metadata);
+
+      const response = await app.inject({ method: 'GET', url: '/v1/catalog/search?q=Matrix' });
+      expect(response.json().results[0]).toMatchObject({ metadata });
     });
 
     it('is idempotent: a re-send updates in place and reports created: false', async () => {
@@ -230,7 +258,21 @@ describe.runIf(available)('POST /v1/admin (postgres)', () => {
       expect(response.json().error).toMatch(/seasonNumber/);
     });
 
-    it('accepts a webtoon under a random id — it has no identity provider', async () => {
+    it('holds a webtoon AniList carries to its manga-keyed id', async () => {
+      const webtoon = {
+        ...movie(),
+        kind: 'webtoon' as const,
+        title: 'Solo Leveling',
+        externalIds: { anilist: 105398 },
+      };
+      const published = await publishMedia({ ...webtoon, id: canonicalMediaId('manga', 105398) });
+      expect(published.statusCode).toBe(200);
+
+      const minted = await publishMedia({ ...webtoon, id: '9f1b6c2e-0000-4000-8000-0000000000aa' });
+      expect(minted.statusCode).toBe(400);
+    });
+
+    it('accepts a webtoon under a random id when AniList does not carry it', async () => {
       const response = await publishMedia({
         ...movie(),
         id: '9f1b6c2e-0000-4000-8000-0000000000aa',
@@ -350,7 +392,7 @@ describe.runIf(available)('POST /v1/admin (postgres)', () => {
     });
   });
 
-  describe('runtime (ADR-0009)', () => {
+  describe('runtime (ADR-0012)', () => {
     it('stores the runtime and serves it back', async () => {
       await publishMedia(movie());
       const read = await app.inject({
@@ -401,7 +443,9 @@ describe.runIf(available)('POST /v1/admin (postgres)', () => {
         seasonNumber: 1,
         externalIds: { tmdb: 1396 },
         description: null,
+        metadata: {},
         coverUrl: null,
+        bannerUrl: null,
         runtimeMinutes: 47,
       };
     }

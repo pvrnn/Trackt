@@ -66,11 +66,17 @@ export const media = pgTable(
     seasonNumber: integer('season_number'),
     description: text('description'),
     coverUrl: text('cover_url'),
+    /**
+     * Wide artwork for the detail page's header (AniList `bannerImage`), where
+     * a poster crop leaves the panel mostly empty. Null for most works, so every
+     * reader falls back to `cover_url`.
+     */
+    bannerUrl: text('banner_url'),
     releaseDate: date('release_date'),
     status: mediaStatusEnum('status'),
     /** {"tmdb": 123, "anilist": 456, ...} — dedup, cross-import, provider switching. */
     externalIds: jsonb('external_ids').$type<ExternalIds>().notNull().default({}),
-    /** Movie runtime, or a season's typical episode runtime (ADR-0009). */
+    /** Movie runtime, or a season's typical episode runtime (ADR-0012). */
     runtimeMinutes: integer('runtime_minutes'),
     /** Type-specific fields: studios, demographics... */
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
@@ -100,8 +106,9 @@ export const media = pgTable(
     // Derived season-sibling lookup, run on every series detail page (ADR-0004).
     // The jsonb GIN index above serves containment, not `->>` equality.
     index('media_external_tmdb_idx').on(sql`(${t.externalIds} ->> 'tmdb')`),
-    // Typo-tolerant title search via pg_trgm (extension created in the initial migration).
-    index('media_title_trgm_idx').using('gin', sql`${t.title} gin_trgm_ops`),
+    // Search indexes sit on the unaccented, lowercased expressions rather than on
+    // the raw columns, in hand-written migrations 0019 and 0020: drizzle-kit
+    // cannot express `immutable_unaccent(lower(...))` in a table definition.
   ],
 );
 

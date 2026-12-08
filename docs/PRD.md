@@ -8,7 +8,7 @@
 
 ## 1. Vision & Principles
 
-A community-owned, open-source tracker for **movies, series, anime, manga, and webtoons** that can never be taken away from its users.
+A community-owned, open-source tracker for **movies, series, anime, manga, webtoons, and video games** that can never be taken away from its users.
 
 **Founding principles:**
 
@@ -35,6 +35,7 @@ A community-owned, open-source tracker for **movies, series, anime, manga, and w
 ### 3.1 Tracking
 
 - Log status per media: planned / in progress / completed / dropped / paused.
+- Games are tracked as whole works with play-status, rating, favourites, and dates; they have no episode/chapter progress.
 - **Granular progress:** per-episode for series/anime, per-chapter (and volume) for manga/webtoons, simple watched-date for movies.
 - One-tap check-in for "next episode/chapter" (speed is a hard UX requirement: ≤2 taps from home screen).
 - Rewatch / reread counters with dated history.
@@ -76,7 +77,7 @@ A community-owned, open-source tracker for **movies, series, anime, manga, and w
 
 ### 3.7 Discovery (v1 minimal)
 
-- Trending on this instance, airing calendar (from metadata providers), new-episode notifications (web push + email digest).
+- Trending on this instance, airing calendar (from metadata providers), new-episode notifications in the in-app bell. Notifications stay in the app: no push (web, iOS or Android) and no email.
 
 ---
 
@@ -110,8 +111,9 @@ interface MetadataProvider {
 | Anime      | AniList (GraphQL, no key) | Jikan (MAL), Kitsu              |
 | Manga      | AniList                   | MangaDex API, MangaUpdates      |
 | Webtoons   | **agent-created entities** (central) | MangaUpdates (partial coverage) |
+| Video games | IGDB | — |
 
-- External IDs stored per media (`{tmdb, imdb, anilist, mal, mangadex, mangaupdates}`) → enables dedup, cross-import, and provider switching.
+- External IDs stored per media (`{tmdb, imdb, anilist, mal, mangadex, mangaupdates, igdb}`) → enables dedup, cross-import, and provider switching.
 - Cache policy: details refreshed by background job (weekly for ended titles, daily for airing/publishing ones). Respect provider rate limits with a per-provider token bucket.
 - TMDB attribution displayed in footer/media pages as required by their terms.
 
@@ -147,7 +149,7 @@ A small central service — run by the project, optional to use — that only ho
 ```sql
 media (
   id uuid pk,
-  kind enum('movie','series','anime','manga','webtoon'),
+  kind enum('movie','series','anime','manga','webtoon','game'),
   title text, original_title text, slug text,
   description text, cover_url text, release_date date,
   status enum('announced','airing','publishing','ended','cancelled'),
@@ -267,7 +269,7 @@ Shard-friendly design rules (enforced from day one):
 
 - **v0.1 (MVP):** auth, catalog search (TMDB+AniList), track/rate/progress movies+series+anime, profiles with favourites, Docker Compose. **TV Time importer.**
 - **v0.2:** manga + webtoons, centrally-published catalog entries, comments, lists, activity feed, Railway template.
-- **v1.0:** episode rating graphs, airing calendar + notifications, Trakt/MAL/AniList importers, public API v1 (OpenAPI), Meilisearch.
+- **v1.0:** episode rating graphs, airing calendar + in-app notifications, Trakt/MAL/AniList importers, public API v1 (OpenAPI), Meilisearch.
 - **v2:** community catalog service, Plex/Jellyfin scrobbling, ActivityPub federation of activity feeds, ~~mobile apps~~ _(pulled forward — ADR-0008)_.
 
 ## 10. Open Questions

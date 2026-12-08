@@ -5,3 +5,7 @@ export * from './tracking.js';
 export * from './social.js';
 export * from './lists.js';
 export * from './discord.js';
+export * from './flags.js';
+export * from './imports.js';
+export * from './trophies.js';
+export * from './notifications.js';

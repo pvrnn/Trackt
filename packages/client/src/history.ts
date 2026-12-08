@@ -16,19 +16,37 @@ import { http, useIsAuthed } from './runtime.js';
  */
 
 export interface HistoryFilters {
+  /**
+   * Whose history: a handle reads someone else's (`/users/:username/history`,
+   * anonymous-readable); absent reads the viewer's own (`/me/history`).
+   */
+  username?: string | undefined;
   /** Undefined = all time. */
   year?: number | undefined;
   kind?: MediaKind | undefined;
   status?: LogStatus | undefined;
+  /** Page size; the timeline asks for the largest so it fills in fewer trips. */
+  limit?: number | undefined;
+  /** False holds the request; not part of the key. */
+  enabled?: boolean | undefined;
 }
 
 export const historyKey = (filters: HistoryFilters) =>
-  ['history', filters.year ?? 'all', filters.kind, filters.status] as const;
+  [
+    'history',
+    filters.username ?? null,
+    filters.year ?? 'all',
+    filters.kind,
+    filters.status,
+    filters.limit ?? null,
+  ] as const;
 
 export interface HistoryState {
   entries: HistoryEntry[];
   /** Every year the viewer has anything in, newest first. Never year-filtered. */
   years: { year: number; count: number }[];
+  /** Per-kind counts for the current year and status. Never kind-filtered. */
+  kinds: Partial<Record<MediaKind, number>>;
   totals: HistoryTotals;
   isLoading: boolean;
   isError: boolean;
@@ -48,9 +66,12 @@ const EMPTY_TOTALS: HistoryTotals = { titles: 0, completed: 0, episodes: 0, chap
 
 export function useHistory(filters: HistoryFilters): HistoryState {
   const isAuthed = useIsAuthed();
+  const { username } = filters;
+  // Someone else's history is public, so it is fetched signed out too; the
+  // viewer's own is not.
   const query = useInfiniteQuery({
     queryKey: historyKey(filters),
-    enabled: isAuthed,
+    enabled: filters.enabled !== false && (username !== undefined || isAuthed),
     initialPageParam: undefined as string | undefined,
     // Switching year re-fetches; without this the whole page blanks between
     // the click and the response, including the year chips you clicked from.
@@ -60,8 +81,11 @@ export function useHistory(filters: HistoryFilters): HistoryState {
       if (filters.year !== undefined) searchParams.year = String(filters.year);
       if (filters.kind) searchParams.kind = filters.kind;
       if (filters.status) searchParams.status = filters.status;
+      if (filters.limit) searchParams.limit = String(filters.limit);
       if (pageParam) searchParams.cursor = pageParam;
-      const json = await http().get('me/history', { searchParams, signal }).json();
+      const path =
+        username !== undefined ? `users/${encodeURIComponent(username)}/history` : 'me/history';
+      const json = await http().get(path, { searchParams, signal }).json();
       return HistoryPageSchema.parse(json);
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
@@ -74,6 +98,7 @@ export function useHistory(filters: HistoryFilters): HistoryState {
     updatedAt: query.dataUpdatedAt,
     entries: query.data?.pages.flatMap((page) => page.entries) ?? [],
     years: first?.years ?? [],
+    kinds: Object.fromEntries((first?.kinds ?? []).map((entry) => [entry.kind, entry.count])),
     totals: first?.totals ?? EMPTY_TOTALS,
     isLoading: query.isPending,
     isError: query.isError,
@@ -90,44 +115,25 @@ export function useHistory(filters: HistoryFilters): HistoryState {
  * off-by-one bugs live.
  * ------------------------------------------------------------------ */
 
-const MONTHS = [
-  'JANUARY',
-  'FEBRUARY',
-  'MARCH',
-  'APRIL',
-  'MAY',
-  'JUNE',
-  'JULY',
-  'AUGUST',
-  'SEPTEMBER',
-  'OCTOBER',
-  'NOVEMBER',
-  'DECEMBER',
-] as const;
-
-const SHORT_MONTHS = [
-  'JAN',
-  'FEB',
-  'MAR',
-  'APR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AUG',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DEC',
-] as const;
-
 /** Today in UTC — the same day the server stamps with `CURRENT_DATE`. */
 export function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** '2026-02-11' → '11 FEB'. Sliced, not parsed — a `Date` would re-timezone it. */
-export function shortDate(isoDate: string): string {
-  return `${isoDate.slice(8, 10)} ${SHORT_MONTHS[Number(isoDate.slice(5, 7)) - 1]}`;
+/** UTC midnight for an ISO date, so formatting cannot shift the day. */
+function utcDate(isoDate: string): Date {
+  return new Date(`${isoDate}T00:00:00Z`);
+}
+
+/** '2026-02-11' → '11 FEB' (or '11 FÉVR.' with `fr`). */
+export function shortDate(isoDate: string, locale = 'en-GB'): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  })
+    .format(utcDate(isoDate))
+    .toLocaleUpperCase(locale);
 }
 
 /**
@@ -135,6 +141,9 @@ export function shortDate(isoDate: string): string {
  * it: '04 JAN → 11 FEB' when both dates exist, the bare day when they're equal
  * (a film watched in one sitting), 'FROM 04 JAN' while it's still open, and
  * 'UNTIL 11 FEB' in the odd case where only a finish date was typed in.
+ *
+ * The words are English: web composes its own from translated keys and
+ * `shortDate`, because "FROM"/"UNTIL" are copy, not formatting.
  */
 export function dateRangeLabel(startedAt: string | null, finishedAt: string | null): string | null {
   if (startedAt === null && finishedAt === null) return null;
@@ -156,19 +165,30 @@ export interface HistoryGroup {
   entries: HistoryEntry[];
 }
 
+/** Translated season names, when the caller has a catalog. */
+export type HistorySeasonLabels = Record<string, string>;
+
 /** The block one entry belongs to, under a given grouping. */
 function blockOf(
   loggedOn: string,
   grouping: HistoryGrouping,
   withYear: boolean,
+  locale: string,
+  seasonLabels: HistorySeasonLabels,
 ): { key: string; label: string } {
   const year = loggedOn.slice(0, 4);
   if (grouping === 'year') return { key: year, label: year };
   if (grouping === 'season') {
-    const season = seasonOf(loggedOn).toUpperCase();
-    return { key: `${year}-${season}`, label: withYear ? `${season} ${year}` : season };
+    const season = seasonOf(loggedOn);
+    const label = seasonLabels[season] ?? season.toLocaleUpperCase(locale);
+    return { key: `${year}-${season.toUpperCase()}`, label: withYear ? `${label} ${year}` : label };
   }
-  const month = MONTHS[Number(loggedOn.slice(5, 7)) - 1]!;
+  const month = new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    timeZone: 'UTC',
+  })
+    .format(utcDate(loggedOn))
+    .toLocaleUpperCase(locale);
   return { key: loggedOn.slice(0, 7), label: withYear ? `${month} ${year}` : month };
 }
 
@@ -188,10 +208,12 @@ export function groupEntries(
   entries: HistoryEntry[],
   grouping: HistoryGrouping,
   withYear: boolean,
+  locale = 'en-GB',
+  seasonLabels: HistorySeasonLabels = {},
 ): HistoryGroup[] {
   const groups: HistoryGroup[] = [];
   for (const entry of entries) {
-    const block = blockOf(entry.loggedOn, grouping, withYear);
+    const block = blockOf(entry.loggedOn, grouping, withYear, locale, seasonLabels);
     let group = groups.at(-1);
     if (!group || group.key !== block.key) {
       group = { ...block, entries: [] };

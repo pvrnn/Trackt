@@ -1,0 +1,55 @@
+{
+  "title": "Up next",
+  "empty": {
+    "title": "Nothing up next",
+    "body": "Track your first title and this page becomes your dashboard: what to watch or read next, progress across everything, and your year in stats.",
+    "cta": "FIND SOMETHING ON DISCOVER"
+  },
+  "pending": {
+    "episodes_one": "{{count}} EPISODE",
+    "episodes_other": "{{count}} EPISODES",
+    "chapters_one": "{{count}} CHAPTER",
+    "chapters_other": "{{count}} CHAPTERS"
+  },
+  "progress": {
+    "episodeOf": "Episode {{next}} of {{total}}",
+    "episode": "Episode {{next}}",
+    "chapterOf": "Chapter {{next}} of {{total}}",
+    "chapter": "Chapter {{next}}"
+  },
+  "upNext": {
+    "checkIn": "Check in {{part}} of {{title}}",
+    "checkedIn": "Checked in · {{part}}",
+    "allCaughtUp": "ALL CAUGHT UP",
+    "allInProgress_one": "{{count}} IN PROGRESS",
+    "allInProgress_other": "ALL {{count}} IN PROGRESS",
+    "allInProgressMore": "ALL IN PROGRESS"
+  },
+  "caughtUp": "All caught up: you’ve logged all known progress.",
+  "news": {
+    "title": "News",
+    "caption": "FROM WHAT YOU TRACK",
+    "all": "ALL NEWS",
+    "tracking": "TRACKING",
+    "empty": "No news yet on what you’re tracking. The full feed is one click away."
+  },
+  "activity": {
+    "title": "Recent activity",
+    "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
+    "empty": "What you watch and read, ratings, and status changes show up here.",
+    "all": "FULL HISTORY"
+  },
+  "errors": {
+    "save": "Couldn’t save your progress. Try again.",
+    "load": "Couldn’t load your dashboard. Is the instance API reachable?"
+  },
+  "importNudge": {
+    "titles_one": "{{count}} TITLE",
+    "titles_other": "{{count}} TITLES",
+    "source_one": " FROM YOUR {{source}} IMPORT NEEDS YOU",
+    "source_other": " FROM YOUR {{source}} IMPORT NEED YOU",
+    "all_one": " FROM YOUR IMPORTS NEEDS YOU",
+    "all_other": " FROM YOUR IMPORTS NEED YOU",
+    "resolve": "RESOLVE"
+  }
+}

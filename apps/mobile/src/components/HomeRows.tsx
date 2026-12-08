@@ -1,5 +1,7 @@
-import { KIND_LABELS_SINGULAR, activityVerbLabel, relativeTime } from '@trackt/client';
-import { trackingVerbLabel, type ActivityEntry, type UpNextEntry } from '@trackt/shared';
+import { useLabels } from '../lib/labels';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { type UpNextEntry } from '@trackt/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Cover } from './Cover';
@@ -15,6 +17,7 @@ import {
   layout,
   nativeSurface,
   radius,
+  smooth,
   space,
   stroke,
   surface,
@@ -32,6 +35,19 @@ export function undoWrite(entry: UpNextEntry): PartWrite {
 
 export function partLabel(entry: UpNextEntry): string {
   return `${entry.partKind === 'episode' ? 'E' : 'CH'}${entry.next}`;
+}
+
+/** 'Episode 5 of 24' / 'Chapter 112' — the row's part line. */
+function progressLabel(t: TFunction, entry: UpNextEntry): string {
+  const { next, total } = entry;
+  if (entry.partKind === 'episode') {
+    return total
+      ? t('home.progress.episodeOf', { next, total })
+      : t('home.progress.episode', { next });
+  }
+  return total
+    ? t('home.progress.chapterOf', { next, total })
+    : t('home.progress.chapter', { next });
 }
 
 /**
@@ -55,8 +71,10 @@ export function UpNextRow({
   checkedIn: boolean;
   onCheckIn: () => void;
 }) {
-  const verb = trackingVerbLabel(entry.kind).toUpperCase();
-  const action = `${trackingVerbLabel(entry.kind, 'present')} ${partLabel(entry)}`;
+  const { t } = useTranslation();
+  const labels = useLabels();
+  const verb = labels.trackingVerb(entry.kind, 'past').toUpperCase();
+  const action = `${labels.trackingVerb(entry.kind, 'present')} ${partLabel(entry)}`;
   const press = usePressMotion();
   return (
     <Animated.View entering={FadeIn.delay(staggerDelay(index)).duration(duration.commit)}>
@@ -80,9 +98,8 @@ export function UpNextRow({
             </Text>
             <View style={styles.metaRow}>
               <KindDot kind={entry.kind} />
-              <Text style={[type.eyebrow, text.dim]}>
-                {KIND_LABELS_SINGULAR[entry.kind]} · {partLabel(entry)}
-                {entry.total ? ` OF ${entry.total}` : ''}
+              <Text style={[type.eyebrow, text.dim, styles.metaText]} numberOfLines={1}>
+                {progressLabel(t, entry).toUpperCase()}
               </Text>
             </View>
           </View>
@@ -90,7 +107,7 @@ export function UpNextRow({
             accessibilityRole="button"
             accessibilityLabel={`Mark ${entry.title} ${partLabel(entry)} ${verb.toLowerCase()}`}
             accessibilityState={{ disabled: checkedIn }}
-            accessibilityHint="Or swipe the row right"
+            accessibilityHint={t('home.swipeHint')}
             disabled={checkedIn}
             onPress={onCheckIn}
             onPressIn={press.onPressIn}
@@ -108,21 +125,6 @@ export function UpNextRow({
   );
 }
 
-export function ActivityRow({ entry, first }: { entry: ActivityEntry; first: boolean }) {
-  return (
-    <Touchable
-      href={`/media/${entry.slug}`}
-      style={[styles.activityRow, !first && styles.activityDivider]}
-    >
-      <KindDot kind={entry.kind} />
-      <Text style={[type.bodySm, styles.activityText]} numberOfLines={2}>
-        {activityVerbLabel(entry)} {entry.title} <Text style={text.dim}>{entry.detail}</Text>
-      </Text>
-      <Text style={[type.eyebrow, text.dim]}>{relativeTime(entry.at)}</Text>
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
   row: {
     height: 72,
@@ -131,6 +133,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     paddingHorizontal: space.md,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: nativeSurface.row,
@@ -147,6 +150,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
   },
+  metaText: {
+    flexShrink: 1,
+  },
   check: {
     minWidth: layout.touchTarget,
     minHeight: layout.touchTarget,
@@ -155,20 +161,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     paddingLeft: space.md,
-  },
-  activityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingVertical: space.md,
-    minHeight: layout.touchTarget,
-  },
-  activityDivider: {
-    borderTopWidth: stroke,
-    borderTopColor: surface.divider,
-  },
-  activityText: {
-    flex: 1,
-    color: color.fg,
   },
 });

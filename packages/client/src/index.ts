@@ -12,20 +12,33 @@
  *
  * Configure it once at startup with `configureClient()`; see `runtime.ts`.
  */
+export * from './auth-errors.js';
+export * from './brand-marks.js';
+export * from './captcha.js';
 export * from './cover.js';
+export * from './external.js';
+export * from './game-search.js';
+export * from './feedback.js';
+export * from './flags.js';
+export * from './format.js';
 export * from './discord.js';
 export * from './friends.js';
 export * from './history.js';
 export * from './home.js';
 export * from './http.js';
+export * from './imports.js';
+export * from './jellyfin/index.js';
 export * from './kinds.js';
 export * from './lists.js';
 export * from './markdown.js';
 export * from './media.js';
 export * from './news.js';
+export * from './notifications.js';
 export * from './profile.js';
 export * from './query-client.js';
 export * from './runtime.js';
 export * from './search.js';
+export * from './timeline.js';
+export * from './trophies.js';
 export * from './url.js';
 export * from './use-debounced.js';

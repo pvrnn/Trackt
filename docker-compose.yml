@@ -24,8 +24,28 @@ services:
       DATABASE_URL: postgres://trackt:${POSTGRES_PASSWORD:-trackt}@postgres:5432/trackt
       REDIS_URL: redis://redis:6379
       AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env — generate one with `openssl rand -base64 32`}
+      # Sign-up verification mail: RESEND_API_KEY or SMTP_URL, plus MAIL_FROM —
+      # or AUTH_EMAIL_VERIFICATION=off. The app refuses to boot with neither.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      AUTH_EMAIL_VERIFICATION: ${AUTH_EMAIL_VERIFICATION:-}
+      # Optional Cloudflare Turnstile check on sign-up; set both or neither.
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       CATALOG_URL: ${CATALOG_URL:-}
+      FEATURE_FLAGS: ${FEATURE_FLAGS:-}
+      FLAG_COUNTRY_HEADER: ${FLAG_COUNTRY_HEADER:-}
+      FLAG_COUNTRY: ${FLAG_COUNTRY:-}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
+      # Imports (PRD §6): TRAKT_CLIENT_ID and STEAM_API_KEY enable those two
+      # sources (MyAnimeList and AniList need no credential), IMPORT_FETCH_MODE
+      # opts the scrape sources into a browser (not installed in this image —
+      # see .env.example).
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+      STEAM_API_KEY: ${STEAM_API_KEY:-}
+      IMPORT_FETCH_MODE: ${IMPORT_FETCH_MODE:-}
+      PLAYWRIGHT_WS_ENDPOINT: ${PLAYWRIGHT_WS_ENDPOINT:-}
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_APPLICATION_ID: ${DISCORD_APPLICATION_ID:-}
       UPLOADS_DIR: /app/data/uploads

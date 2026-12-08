@@ -1,110 +1,125 @@
+import { Check } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { m } from 'motion/react';
-import { trackingVerbLabel, type MediaKind } from '@trackt/shared';
+import { useTranslation } from 'react-i18next';
+import type { MediaKind } from '@trackt/shared';
 import { coverGradient } from '@trackt/client';
-import { GlassCard } from '../ui/GlassCard';
+import { useLabels } from '../../lib/labels';
+import { kindDotClass } from '../ui/KindDot';
+import { Bone } from '../ui/Skeleton';
+import { InlineIcon } from '../ui/InlineIcon';
 
 export interface UpNextCardProps {
   kind: MediaKind;
+  slug: string;
   title: string;
-  /** e.g. 'Episode 18 of 24' or 'S2 E5 — "Undertow"' */
+  /** e.g. 'Episode 18 of 24' */
   progressLine: string;
+  /** Completion 0..1; omitted when the work has no known total. */
+  progress?: number | undefined;
+  coverUrl?: string | null;
   checkedIn: boolean;
   onCheckIn: () => void;
-  /** Links the thumb and title to the media page. Omitted by the landing demo. */
-  slug?: string;
-  /** Real artwork replaces the generated gradient, as on CoverCard. */
-  coverUrl?: string | null;
-  className?: string;
 }
 
 /**
- * Up-next card: 96×136 cover thumb, meta column, one-tap check-in pill.
- *
- * The thumb and title link to the media page; the card as a whole deliberately
- * does not, since the check-in button lives inside it and a button nested in an
- * anchor is invalid markup that would navigate on every check-in.
+ * One slot of the up-next rail: 54×81 thumb, kind, title, next part, PRISM bar,
+ * and a round one-tap ✓. The card itself is not a link — the button lives inside it.
  */
 export function UpNextCard({
   kind,
+  slug,
   title,
   progressLine,
+  progress,
+  coverUrl,
   checkedIn,
   onCheckIn,
-  slug,
-  coverUrl,
-  className,
 }: UpNextCardProps) {
-  const coverClass = 'flex h-[136px] w-24 shrink-0 items-end bg-cover bg-center p-2';
-  const coverStyle = coverUrl
-    ? { backgroundImage: `url(${coverUrl})` }
-    : { background: coverGradient(kind, title) };
-  // The gradient carries the title because it has no other identity; real
-  // artwork already shows it, and the meta column repeats it either way.
-  const coverTitle = coverUrl ? null : (
-    <span className="font-display text-xs leading-[1.15] text-white/92 uppercase">{title}</span>
-  );
+  const { t } = useTranslation();
+  const labels = useLabels();
 
   return (
-    <GlassCard className={clsx('flex overflow-hidden', className)}>
-      {slug ? (
-        // Same destination as the title link below, so it's kept out of the tab
-        // order and the accessible tree rather than announced twice.
+    <div
+      className={clsx(
+        'flex min-w-0 items-center gap-3.5 rounded-card-sm border bg-glass py-2.5 pr-3.5 pl-2.5 backdrop-blur-[16px] transition-colors',
+        checkedIn ? 'border-pink/45' : 'border-glass-border',
+      )}
+    >
+      <Link
+        to="/media/$slug"
+        params={{ slug }}
+        aria-hidden
+        tabIndex={-1}
+        className="h-[81px] w-[54px] shrink-0 rounded-[7px] bg-cover bg-center ring-1 ring-white/14 ring-inset"
+        style={
+          coverUrl
+            ? { backgroundImage: `url(${coverUrl})` }
+            : { background: coverGradient(kind, title) }
+        }
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-center gap-1.5">
+          <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass[kind])} />
+          <span className="font-label text-[10px] font-bold tracking-label text-dim uppercase">
+            {labels.kindSingular(kind)}
+          </span>
+        </span>
         <Link
           to="/media/$slug"
           params={{ slug }}
-          aria-hidden
-          tabIndex={-1}
-          className={coverClass}
-          style={coverStyle}
+          className="truncate text-[15px] leading-tight font-bold hover:text-pink"
         >
-          {coverTitle}
+          {title}
         </Link>
-      ) : (
-        <div className={coverClass} style={coverStyle}>
-          {coverTitle}
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 px-4 py-4">
-        <span className="font-label text-[11px] font-bold tracking-label text-dim uppercase">
-          {kind}
+        <span className="truncate text-[13px] text-muted">
+          {checkedIn && <InlineIcon icon={Check} className="mr-1 inline align-[-0.2em]" />}
+          {checkedIn ? t('home.upNext.checkedIn', { part: progressLine }) : progressLine}
         </span>
-        {slug ? (
-          <Link
-            to="/media/$slug"
-            params={{ slug }}
-            className="text-base leading-tight font-bold transition-colors hover:text-pink"
-          >
-            {title}
-          </Link>
-        ) : (
-          <span className="text-base leading-tight font-bold">{title}</span>
+        {progress !== undefined && (
+          <span aria-hidden className="mt-0.75 h-0.75 overflow-hidden rounded-full bg-white/10">
+            <span
+              className="block h-full rounded-full bg-prism"
+              style={{ width: `${Math.round(Math.min(Math.max(progress, 0), 1) * 100)}%` }}
+            />
+          </span>
         )}
-        <span className="text-[13px] text-muted">{progressLine}</span>
-        <span className="flex-1" />
-        <div className="flex">
-          <m.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={onCheckIn}
-            className={clsx(
-              // `whitespace-nowrap`: 'MARK WATCHED' is two words and wrapped to
-              // two lines in a 3-up grid, which made this card taller than its
-              // neighbours. The label is the control's whole meaning, so it
-              // stays one line and the padding gives way instead.
-              'cursor-pointer rounded-full px-4 py-2.25 text-[13px] font-bold tracking-btn whitespace-nowrap transition-colors',
-              checkedIn ? 'bg-white/25 text-fg' : 'bg-prism text-on-prism hover:brightness-115',
-            )}
-          >
-            {/* 'MARK WATCHED' / 'MARK READ' before, the bare past tense after —
-                'READ' alone would be ambiguous as a call to action. */}
-            {checkedIn
-              ? `✓ ${trackingVerbLabel(kind).toUpperCase()}`
-              : `✓ MARK ${trackingVerbLabel(kind).toUpperCase()}`}
-          </m.button>
-        </div>
       </div>
-    </GlassCard>
+      <m.button
+        type="button"
+        whileTap={checkedIn ? undefined : { scale: 0.92 }}
+        onClick={onCheckIn}
+        disabled={checkedIn}
+        aria-pressed={checkedIn}
+        aria-label={t('home.upNext.checkIn', { title, part: progressLine })}
+        className={clsx(
+          'flex size-11 shrink-0 items-center justify-center rounded-full transition',
+          checkedIn
+            ? 'bg-pink/16 text-[#e58cc4] ring-1 ring-pink/60 ring-inset'
+            : 'cursor-pointer bg-prism text-on-prism hover:brightness-115',
+        )}
+      >
+        <Check aria-hidden className="size-[18px]" strokeWidth={3} />
+      </m.button>
+    </div>
+  );
+}
+
+/** An `UpNextCard` still loading: same frame, bones for its content. */
+export function UpNextCardSkeleton() {
+  return (
+    <div
+      aria-hidden
+      className="flex min-w-0 items-center gap-3.5 rounded-card-sm border border-glass-border bg-glass py-2.5 pr-3.5 pl-2.5 backdrop-blur-[16px]"
+    >
+      <Bone className="h-[81px] w-[54px] shrink-0 rounded-[7px]" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <Bone className="h-2.5 w-14" />
+        <Bone className="h-3.5 w-3/4" />
+        <Bone className="h-3 w-1/2" />
+      </div>
+      <Bone className="size-11 shrink-0 rounded-full" />
+    </div>
   );
 }

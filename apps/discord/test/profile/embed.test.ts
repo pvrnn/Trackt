@@ -56,6 +56,9 @@ const profile: PublicProfile = {
       at: '2026-09-29T10:00:00.000Z',
     },
   ],
+  inProgress: [],
+  inProgressCount: 0,
+  taste: { kinds: [], genres: [], ratedCount: 0, perfectTens: 0 },
   friendState: 'none',
   friendCount: 2,
 };

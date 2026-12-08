@@ -12,9 +12,8 @@ import type { Db } from './index.js';
 
 /**
  * Materializes a central-catalog search hit into the local `media` table
- * (ADR-0002): a one-time snapshot insert, never re-synced or refreshed —
- * canonical UUIDs make dedup by `id` trivial, so no background staleness
- * tracking is needed once a row lands here.
+ * (ADR-0002): a snapshot insert — canonical UUIDs make dedup by `id` trivial.
+ * The media detail route re-syncs a row from the catalog when it is viewed.
  */
 
 /** Insert shape with the id required — provider rows always carry a canonical id. */
@@ -36,8 +35,13 @@ export function buildProviderMediaRow(hit: SlimMedia): ProviderMediaRow {
     partCount: hit.partCount,
     seasonNumber: hit.seasonNumber,
     externalIds: hit.externalIds,
+    // Provider extras (`providerScore`, `format`) are carried, not interpreted:
+    // the instance keeps them beside its other type-specific metadata, and no
+    // read path renders them yet.
+    metadata: hit.metadata,
     description: hit.description,
     coverUrl: hit.coverUrl,
+    bannerUrl: hit.bannerUrl ?? null,
     runtimeMinutes: hit.runtimeMinutes,
     source: 'provider',
     moderation: 'verified',
@@ -109,7 +113,7 @@ export interface WatchMetadataOptions {
 
 /**
  * Backfill what a one-time snapshot (ADR-0002) may predate: the work's runtime
- * and its per-part titles, runtimes and air dates (ADR-0009). Each is fetched
+ * and its per-part titles, runtimes and air dates (ADR-0012). Each is fetched
  * only while still missing locally, so a work the catalog knows nothing more
  * about costs one cheap request per call. Throws when the catalog does.
  */

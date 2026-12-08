@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fetchCatalogRelations, fetchCatalogSearch } from '../src/catalog-client.js';
+import {
+  fetchCatalogRecommendations,
+  fetchCatalogRelations,
+  fetchCatalogSearch,
+} from '../src/catalog-client.js';
 
 /**
  * Wire-contract tests for the catalog clients: hard failures (non-2xx,
@@ -114,6 +118,27 @@ const validEdge = {
   direction: 'forward',
 };
 
+describe('fetchCatalogRecommendations', () => {
+  it('answers null for a catalog that predates the route', async () => {
+    const result = await fetchCatalogRecommendations('http://catalog.test', MEDIA_ID, {
+      ...OPTIONS,
+      fetchImpl: fetchReturning({}, 404),
+    });
+    expect(result).toBeNull();
+  });
+
+  it('keeps the served order and skips a work it cannot parse', async () => {
+    const second = { ...validHit, id: '3e1c929b-ab13-5b76-9706-c68e438b6a03' };
+    const unknownKind = { ...validHit, kind: 'podcast' };
+    const result = await fetchCatalogRecommendations('http://catalog.test', MEDIA_ID, {
+      ...OPTIONS,
+      fetchImpl: fetchReturning({ results: [second, unknownKind, validHit] }),
+    });
+    expect(result!.results.map((work) => work.id)).toEqual([second.id, validHit.id]);
+    expect(result!.skipped).toHaveLength(1);
+  });
+});
+
 describe('fetchCatalogRelations', () => {
   it('throws on a non-2xx catalog response', async () => {
     await expect(
@@ -152,7 +177,7 @@ describe('fetchCatalogRelations', () => {
     const unknownType = {
       ...validEdge,
       id: '8e1c929b-ab13-5b76-9706-c68e438b6a08',
-      type: 'remake',
+      type: 'homage',
     };
     const result = await fetchCatalogRelations('http://catalog.test', MEDIA_ID, {
       ...OPTIONS,

@@ -18,6 +18,22 @@ No `.env` is required in development — defaults are baked into `packages/share
 
 If your dev database predates the central-catalog pivot ([ADR-0001](docs/adr/0001-central-slim-catalog.md)), reset it once: `docker compose -f docker-compose.dev.yml down -v && docker compose -f docker-compose.dev.yml up -d && pnpm db:migrate && pnpm db:seed`.
 
+### The central catalog's own database
+
+`pnpm db:seed` above is the _instance_ fixture. The catalog service has its own
+Postgres (`:5433`) and its own seed path, which loads the scraper outputs in
+`apps/catalog/seed/` (gitignored — they carry provider data):
+
+```sh
+pnpm --filter @trackt/catalog db:seed:all              # every seed, in dependency order
+pnpm --filter @trackt/catalog db:seed -- <file.json>   # one seed (absolute path)
+pnpm --filter @trackt/catalog db:clear -- --yes        # empty media + edges, then reseed
+```
+
+`db:seed:all` is idempotent (upserts), so it is also the way to refresh a
+catalog after re-scraping. `db:clear` deletes published rows and requires
+`--yes`; it leaves news, feedback and the `catalog_seq` cursor alone.
+
 ## Running the mobile app
 
 `pnpm dev` already starts Metro — `@trackt/mobile:dev` is `expo start`, so port 8081 is taken from the moment the stack is up and its output is in the turbo stream prefixed `@trackt/mobile:dev:`. Running `expo start` again in `apps/mobile` collides with it and, being non-interactive, exits with `Skipping dev server` rather than prompting for another port. There is only ever one Metro.
@@ -75,7 +91,7 @@ CI runs exactly these. `pnpm format` fixes formatting. The Postgres-backed searc
 
 Two gotchas worth knowing before you debug a red run:
 
-- **Stop `pnpm dev` before `pnpm test`.** `loadEnv` applies its dev fallback (`CATALOG_URL=http://localhost:3002`) under `NODE_ENV=test` as well, so an explicitly-empty `CATALOG_URL` still resolves to localhost. `apps/api`'s "no catalog is configured" news tests therefore only pass when nothing is listening on 3002 — with a dev catalog up they fail against the live service, which is an environment artifact, not a regression.
+- **A suite that needs the central catalog states its URL.** `loadEnv` applies the development fallback (`CATALOG_URL=http://localhost:3002`) under `NODE_ENV=development` only — in `test`, unset and empty both mean _no central catalog_. The suites that pass `CATALOG_URL: ''` are therefore local-only whatever the developer has running on 3002, and one that wants a catalog (the news poller, the federated-search cases) points at its own stub. Before this was true, a `pnpm dev` catalog leaked live rows into the test databases and turned green suites red.
 - Migration `0003` creates an `immutable_array_to_string` SQL function outside drizzle's model — `drizzle-kit push`/`studio` won't know about it; always go through migrations.
 
 ## Making schema changes
@@ -103,6 +119,46 @@ Schema rules (PRD §5): UUID primary keys, `user_id` on every user-owned table, 
 Search is **federated**: an instance queries its own `media` table _and_ the project-operated central catalog (`apps/catalog`) live, in parallel, then materializes central-only hits into `media` on first sight — see [ADR-0001](docs/adr/0001-central-slim-catalog.md) for the central-catalog design and [ADR-0002](docs/adr/0002-federated-catalog-search.md) for the federation that replaced the old sync job. There is no full-catalog mirror and no background re-sync; relation targets ([ADR-0004](docs/adr/0004-typed-media-relations.md)) and news-linked works ([ADR-0005](docs/adr/0005-news-and-newsroom-agent.md)) materialize the same way.
 
 Every central call must stay timeout-bounded and degrade instead of failing the request — that posture is the contract, not an implementation detail. Canonical media IDs are deterministic UUIDv5s (`packages/shared/src/canonical-id.ts`) and must be identical on every instance: never mint random IDs for provider-identified works. `packages/providers` is parked (future per-instance enrichment) — don't extend it for core features.
+
+## Rolling a feature out
+
+Feature flags are rollout controls, not authorization (ADR-0011). A registry entry
+in `packages/shared/src/flags.ts` names the key and its shipped `default`; the
+database row in `feature_flag` is an optional deviation, so an instance that
+never touches one keeps exactly what the code says. Three commands cover almost
+everything:
+
+```sh
+pnpm --filter @trackt/db db:flag:list                           # registry + live rules
+pnpm --filter @trackt/db db:flag -- lists.custom=10             # 10% of signed-in users
+pnpm --filter @trackt/db db:flag -- lists.custom=off            # kill it now
+```
+
+`on`/`off` are booleans and a number is a percentage of _signed-in_ users;
+anonymous visitors are eligible only at 100%. Options: `--countries=FR,BE`
+(ISO 3166-1 alpha-2) and `--from=` / `--until=` (ISO timestamps, the window is
+end-exclusive). The same rules are writable over HTTP at `/v1/admin/flags`
+(role `admin`, bootstrapped with `pnpm db:set-role`) and per user through
+`PUT /v1/admin/flags/:key/overrides/:userId` — the tool for instances too small
+for a meaningful percentage. `db:flag -- lists.custom --reset` drops the row and
+returns to the compiled default.
+
+The API evaluates every gate; clients only read booleans from `GET /v1/flags`
+and fall back to the compiled default whenever it cannot answer. A closed gate
+answers `404`. The rule could take up to 5 seconds to reach another API process,
+and an env override wins over the row in both directions:
+
+```sh
+FEATURE_FLAGS="lists.custom=off"   # emergency knob; warns about unknown keys at boot
+```
+
+Country allowlists need a source. Set `FLAG_COUNTRY_HEADER` to the header your
+own reverse proxy sets (`cf-ipcountry`, `x-vercel-ip-country`) or pin
+`FLAG_COUNTRY`; with neither, every viewer reads as unknown and fails closed. A
+flag is never a substitute for a role, visibility or friendship check. When a
+feature is done, retire the flag in this order: flip the registry `default` to
+the shipped state and deploy, drop the row (`DELETE /v1/admin/flags/:key`), then
+delete the key and its branches in one PR.
 
 ## Tests
 

@@ -9,29 +9,35 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TrophiesRouteImport } from './routes/trophies'
 import { Route as SearchRouteImport } from './routes/search'
-import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as NewsRouteImport } from './routes/news'
-import { Route as LoginRouteImport } from './routes/login'
 import { Route as ListsRouteImport } from './routes/lists'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UsersUsernameRouteImport } from './routes/users.$username'
 import { Route as NewsSlugRouteImport } from './routes/news_.$slug'
 import { Route as MediaSlugRouteImport } from './routes/media.$slug'
 import { Route as ListsIdRouteImport } from './routes/lists_.$id'
 import { Route as LinkDiscordRouteImport } from './routes/link.discord'
+import { Route as ImportMatchesRouteImport } from './routes/import.matches'
+import { Route as AuthVerifyEmailRouteImport } from './routes/_auth.verify-email'
+import { Route as AuthRegisterRouteImport } from './routes/_auth.register'
+import { Route as AuthLoginRouteImport } from './routes/_auth.login'
+import { Route as UsersUsernameHistoryRouteImport } from './routes/users_.$username.history'
+import { Route as MediaIdIdRouteImport } from './routes/media_.id.$id'
 
+const TrophiesRoute = TrophiesRouteImport.update({
+  id: '/trophies',
+  path: '/trophies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RegisterRoute = RegisterRouteImport.update({
-  id: '/register',
-  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -42,11 +48,6 @@ const ProfileRoute = ProfileRouteImport.update({
 const NewsRoute = NewsRouteImport.update({
   id: '/news',
   path: '/news',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LoginRoute = LoginRouteImport.update({
-  id: '/login',
-  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListsRoute = ListsRouteImport.update({
@@ -62,6 +63,10 @@ const HomeRoute = HomeRouteImport.update({
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -94,55 +99,101 @@ const LinkDiscordRoute = LinkDiscordRouteImport.update({
   path: '/link/discord',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImportMatchesRoute = ImportMatchesRouteImport.update({
+  id: '/import/matches',
+  path: '/import/matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthRegisterRoute = AuthRegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const UsersUsernameHistoryRoute = UsersUsernameHistoryRouteImport.update({
+  id: '/users_/$username/history',
+  path: '/users/$username/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MediaIdIdRoute = MediaIdIdRouteImport.update({
+  id: '/media_/id/$id',
+  path: '/media/id/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/lists': typeof ListsRoute
-  '/login': typeof LoginRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
-  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/trophies': typeof TrophiesRoute
+  '/login': typeof AuthLoginRoute
+  '/register': typeof AuthRegisterRoute
+  '/verify-email': typeof AuthVerifyEmailRoute
+  '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/media/id/$id': typeof MediaIdIdRoute
+  '/users/$username/history': typeof UsersUsernameHistoryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/lists': typeof ListsRoute
-  '/login': typeof LoginRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
-  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/trophies': typeof TrophiesRoute
+  '/login': typeof AuthLoginRoute
+  '/register': typeof AuthRegisterRoute
+  '/verify-email': typeof AuthVerifyEmailRoute
+  '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/media/id/$id': typeof MediaIdIdRoute
+  '/users/$username/history': typeof UsersUsernameHistoryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_auth': typeof AuthRouteWithChildren
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/lists': typeof ListsRoute
-  '/login': typeof LoginRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
-  '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/trophies': typeof TrophiesRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_auth/register': typeof AuthRegisterRoute
+  '/_auth/verify-email': typeof AuthVerifyEmailRoute
+  '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists_/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news_/$slug': typeof NewsSlugRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/media_/id/$id': typeof MediaIdIdRoute
+  '/users_/$username/history': typeof UsersUsernameHistoryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,81 +202,100 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/lists'
-    | '/login'
     | '/news'
     | '/profile'
-    | '/register'
     | '/search'
+    | '/trophies'
+    | '/login'
+    | '/register'
+    | '/verify-email'
+    | '/import/matches'
     | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
     | '/users/$username'
+    | '/media/id/$id'
+    | '/users/$username/history'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/history'
     | '/home'
     | '/lists'
-    | '/login'
     | '/news'
     | '/profile'
-    | '/register'
     | '/search'
+    | '/trophies'
+    | '/login'
+    | '/register'
+    | '/verify-email'
+    | '/import/matches'
     | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
     | '/users/$username'
+    | '/media/id/$id'
+    | '/users/$username/history'
   id:
     | '__root__'
     | '/'
+    | '/_auth'
     | '/history'
     | '/home'
     | '/lists'
-    | '/login'
     | '/news'
     | '/profile'
-    | '/register'
     | '/search'
+    | '/trophies'
+    | '/_auth/login'
+    | '/_auth/register'
+    | '/_auth/verify-email'
+    | '/import/matches'
     | '/link/discord'
     | '/lists_/$id'
     | '/media/$slug'
     | '/news_/$slug'
     | '/users/$username'
+    | '/media_/id/$id'
+    | '/users_/$username/history'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRouteWithChildren
   HistoryRoute: typeof HistoryRoute
   HomeRoute: typeof HomeRoute
   ListsRoute: typeof ListsRoute
-  LoginRoute: typeof LoginRoute
   NewsRoute: typeof NewsRoute
   ProfileRoute: typeof ProfileRoute
-  RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
+  TrophiesRoute: typeof TrophiesRoute
+  ImportMatchesRoute: typeof ImportMatchesRoute
   LinkDiscordRoute: typeof LinkDiscordRoute
   ListsIdRoute: typeof ListsIdRoute
   MediaSlugRoute: typeof MediaSlugRoute
   NewsSlugRoute: typeof NewsSlugRoute
   UsersUsernameRoute: typeof UsersUsernameRoute
+  MediaIdIdRoute: typeof MediaIdIdRoute
+  UsersUsernameHistoryRoute: typeof UsersUsernameHistoryRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/trophies': {
+      id: '/trophies'
+      path: '/trophies'
+      fullPath: '/trophies'
+      preLoaderRoute: typeof TrophiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/register': {
-      id: '/register'
-      path: '/register'
-      fullPath: '/register'
-      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -240,13 +310,6 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/news'
       preLoaderRoute: typeof NewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lists': {
@@ -268,6 +331,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof HistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -312,24 +382,83 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LinkDiscordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/import/matches': {
+      id: '/import/matches'
+      path: '/import/matches'
+      fullPath: '/import/matches'
+      preLoaderRoute: typeof ImportMatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/verify-email': {
+      id: '/_auth/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof AuthVerifyEmailRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/register': {
+      id: '/_auth/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof AuthRegisterRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/users_/$username/history': {
+      id: '/users_/$username/history'
+      path: '/users/$username/history'
+      fullPath: '/users/$username/history'
+      preLoaderRoute: typeof UsersUsernameHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/media_/id/$id': {
+      id: '/media_/id/$id'
+      path: '/media/id/$id'
+      fullPath: '/media/id/$id'
+      preLoaderRoute: typeof MediaIdIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthRouteChildren {
+  AuthLoginRoute: typeof AuthLoginRoute
+  AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthLoginRoute: AuthLoginRoute,
+  AuthRegisterRoute: AuthRegisterRoute,
+  AuthVerifyEmailRoute: AuthVerifyEmailRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRouteWithChildren,
   HistoryRoute: HistoryRoute,
   HomeRoute: HomeRoute,
   ListsRoute: ListsRoute,
-  LoginRoute: LoginRoute,
   NewsRoute: NewsRoute,
   ProfileRoute: ProfileRoute,
-  RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
+  TrophiesRoute: TrophiesRoute,
+  ImportMatchesRoute: ImportMatchesRoute,
   LinkDiscordRoute: LinkDiscordRoute,
   ListsIdRoute: ListsIdRoute,
   MediaSlugRoute: MediaSlugRoute,
   NewsSlugRoute: NewsSlugRoute,
   UsersUsernameRoute: UsersUsernameRoute,
+  MediaIdIdRoute: MediaIdIdRoute,
+  UsersUsernameHistoryRoute: UsersUsernameHistoryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

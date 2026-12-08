@@ -1,31 +1,57 @@
 import type { FriendState, UserSummary } from '@trackt/shared';
+import { useTranslation } from 'react-i18next';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from './Avatar';
 import { Icon } from './Icon';
 import { AnimatedPressable, ripple, usePressMotion } from './Press';
 import { Touchable } from './Touchable';
-import { PRISM, color, radius, space, stroke, surface, text } from '../theme/tokens';
+import {
+  PRISM,
+  color,
+  control,
+  nativeInk,
+  radius,
+  space,
+  stroke,
+  surface,
+  text,
+} from '../theme/tokens';
 import { type } from '../theme/typography';
+
+import { i18n } from '../i18n';
 
 /** What the roster says under a name when it is a search result. */
 export function friendStateNote(state: FriendState): string {
-  if (state === 'friends') return 'FRIENDS';
-  if (state === 'incoming') return 'WANTS TO BE FRIENDS';
-  if (state === 'outgoing') return 'REQUEST SENT';
-  if (state === 'self') return 'THIS IS YOU';
-  return '';
+  const key =
+    state === 'friends'
+      ? 'social.stateNote.friends'
+      : state === 'incoming'
+        ? 'social.stateNote.incoming'
+        : state === 'outgoing'
+          ? 'social.stateNote.outgoing'
+          : state === 'self'
+            ? 'social.stateNote.self'
+            : 'social.stateNote.none';
+  return i18n.t(key as never);
 }
 
 /** The pill each state wears, and what pressing it does (`fCard` in the mockup). */
-const ACTION: Record<FriendState, { label: string; tone: 'prism' | 'friends' | 'quiet' | 'add' }> =
-  {
-    incoming: { label: 'ACCEPT', tone: 'prism' },
-    friends: { label: 'FRIENDS', tone: 'friends' },
-    outgoing: { label: 'REQUESTED', tone: 'quiet' },
-    none: { label: 'ADD', tone: 'add' },
-    self: { label: 'YOU', tone: 'quiet' },
-  };
+const ACTION_KEY: Record<FriendState, string> = {
+  incoming: 'social.action.accept',
+  friends: 'social.action.friends',
+  outgoing: 'social.action.requested',
+  none: 'social.action.add',
+  self: 'social.action.you',
+};
+
+const ACTION_TONE: Record<FriendState, 'prism' | 'friends' | 'quiet' | 'add'> = {
+  incoming: 'prism',
+  friends: 'friends',
+  outgoing: 'quiet',
+  none: 'add',
+  self: 'quiet',
+};
 
 export function PersonRow({
   person,
@@ -42,8 +68,9 @@ export function PersonRow({
   onAct: () => void;
   onDecline: () => void;
 }) {
-  const action = ACTION[state];
   const press = usePressMotion();
+  const { t } = useTranslation();
+  const action = { label: t(ACTION_KEY[state] as never), tone: ACTION_TONE[state] };
   const inert = disabled || state === 'self';
 
   return (
@@ -67,10 +94,10 @@ export function PersonRow({
       {state === 'incoming' ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decline ${person.name}`}
+          accessibilityLabel={t('social.declineName', { name: person.name })}
           disabled={disabled}
           onPress={onDecline}
-          hitSlop={space.sm}
+          hitSlop={(control.inRow - control.disc) / 2}
           style={({ pressed }) => [styles.decline, { opacity: pressed ? 0.6 : 1 }]}
         >
           <Icon name="close" color={color.dim} size={12} />
@@ -79,7 +106,10 @@ export function PersonRow({
 
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={`${action.label.toLowerCase()} ${person.name}`}
+        accessibilityLabel={t('social.actionAria', {
+          action: String(action.label).toLowerCase(),
+          name: person.name,
+        })}
         accessibilityState={{ disabled: inert }}
         disabled={inert}
         onPress={onAct}
@@ -99,6 +129,9 @@ export function PersonRow({
           </LinearGradient>
         ) : (
           <View style={[styles.pillFill, TONES[action.tone]]}>
+            {action.tone === 'friends' ? (
+              <Icon name="check" color={nativeInk.pinkInk} size={11} />
+            ) : null}
             <Text style={[styles.pillLabel, TONE_TEXT[action.tone]]}>{action.label}</Text>
           </View>
         )}
@@ -166,8 +199,8 @@ const styles = StyleSheet.create({
     color: color.dim,
   },
   decline: {
-    width: 30,
-    height: 30,
+    width: control.disc,
+    height: control.disc,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.pill,
@@ -176,17 +209,23 @@ const styles = StyleSheet.create({
   },
   /**
    * Geometry only — the rounding belongs to the face below. `overflow: 'hidden'`
-   * against a pill radius chops a corner off the gradient on Android.
+   * against a pill radius chops a corner off the gradient on Android. One width
+   * for every state (§08), so the list's right edge is a straight line.
    */
   pill: {
-    alignSelf: 'flex-start',
+    width: 104,
+    height: control.inRow,
   },
   pillInert: {
     opacity: 0.6,
   },
   pillFill: {
-    paddingVertical: space.sm + 1,
-    paddingHorizontal: space.md,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.xs,
+    paddingHorizontal: space.sm,
     borderRadius: radius.pill,
     // The gradient needs a transparent ring so it matches the toned faces' height.
     borderWidth: stroke,
@@ -231,8 +270,8 @@ const TONES = StyleSheet.create({
   prism: {},
   friends: {
     borderWidth: stroke,
-    borderColor: 'rgba(139,92,246,0.5)',
-    backgroundColor: 'rgba(139,92,246,0.16)',
+    borderColor: 'rgba(217,107,176,0.55)',
+    backgroundColor: 'rgba(217,107,176,0.16)',
   },
   quiet: {
     borderWidth: stroke,
@@ -248,7 +287,7 @@ const TONES = StyleSheet.create({
 
 const TONE_TEXT = StyleSheet.create({
   prism: { color: color.onPrism },
-  friends: { color: '#c4b5fd' },
+  friends: { color: nativeInk.pinkInk },
   quiet: { color: color.dim },
   add: { color: color.pink },
 });

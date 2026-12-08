@@ -13,7 +13,11 @@ import {
   NewsSourceInputSchema,
   NewsSourceItemsInputSchema,
   NewsSourceItemsResponseSchema,
+  NewsSourceItemsStatusResponseSchema,
+  NewsSourceItemsStatusUpdateSchema,
   NewsSourceSchema,
+  NewsSteamGamesQuerySchema,
+  NewsSteamGamesResponseSchema,
   NewsSourceUpdateSchema,
   NewsSourcesResponseSchema,
   mediaSlug,
@@ -47,8 +51,8 @@ type CatalogTx = Parameters<Parameters<CatalogDb['transaction']>[0]>[0];
  * on the public feed and stamps `published_at`. That gate is what makes it safe
  * to point a model at this API in Phase 4.
  *
- * The source registry and the item ledger below have no consumer yet — they are
- * the server half of the newsroom agent, and are inert until it lands.
+ * The source registry and the item ledger below are the server half of the
+ * newsroom agent (`apps/newsroom`).
  */
 
 function iso(value: unknown): string {
@@ -81,6 +85,7 @@ function toItem(row: typeof newsSourceItem.$inferSelect): NewsSourceItem {
     guid: row.guid,
     url: row.url,
     title: row.title,
+    content: row.content,
     publishedAt: isoOrNull(row.publishedAt),
     status: row.status,
     articleId: row.articleId,
@@ -148,8 +153,10 @@ async function loadAdminArticle(db: CatalogDb, id: string): Promise<NewsAdminArt
     partCount: work.partCount,
     seasonNumber: work.seasonNumber,
     externalIds: work.externalIds as ExternalIds,
+    metadata: work.metadata,
     description: work.description,
     coverUrl: work.coverUrl,
+    bannerUrl: work.bannerUrl,
     runtimeMinutes: work.runtimeMinutes,
     role,
   }));
@@ -266,13 +273,18 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
 
-      const patch = request.body;
-      if (Object.keys(patch).length === 0) {
+      const { lastPolledAt, ...patch } = request.body;
+      if (Object.keys(request.body).length === 0) {
         return reply.status(400).send({ error: 'no fields to update' });
       }
       const [row] = await db
         .update(newsSource)
-        .set(patch)
+        .set({
+          ...patch,
+          ...(lastPolledAt === undefined
+            ? {}
+            : { lastPolledAt: lastPolledAt ? new Date(lastPolledAt) : null }),
+        })
         .where(eq(newsSource.id, request.params.id))
         .returning();
       if (!row) return reply.status(404).send({ error: 'source not found' });
@@ -350,6 +362,92 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
         .onConflictDoNothing()
         .returning();
       return { created: created.map(toItem) };
+    },
+  );
+
+  app.patch(
+    '/admin/news/items',
+    {
+      schema: {
+        tags: ['admin'],
+        body: NewsSourceItemsStatusUpdateSchema,
+        response: {
+          200: NewsSourceItemsStatusResponseSchema,
+          401: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+      preHandler: requireAdmin,
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const { items, status } = request.body;
+      // An entry an article was written from stays `used`: re-filing it would
+      // let the next run write the same story twice.
+      const updated = await db
+        .update(newsSourceItem)
+        .set({ status })
+        .where(
+          and(
+            sql`${newsSourceItem.status} <> 'used'`,
+            or(
+              ...items.map((ref) =>
+                and(eq(newsSourceItem.sourceId, ref.sourceId), eq(newsSourceItem.guid, ref.guid)),
+              ),
+            ),
+          ),
+        )
+        .returning({ guid: newsSourceItem.guid });
+      return { updated: updated.length };
+    },
+  );
+
+  app.get(
+    '/admin/news/steam-games',
+    {
+      schema: {
+        tags: ['admin'],
+        querystring: NewsSteamGamesQuerySchema,
+        response: { 200: NewsSteamGamesResponseSchema, 401: ApiErrorSchema, 503: ApiErrorSchema },
+      },
+      preHandler: requireAdmin,
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const { minRatingCount, fromYear, limit } = request.query;
+      const ratingCount = sql`COALESCE((${catalogMedia.metadata}->>'ratingCount')::numeric, 0)`;
+      const rows = await db
+        .select({
+          mediaId: catalogMedia.id,
+          title: catalogMedia.title,
+          appId: sql<string>`${catalogMedia.externalIds}->>'steam'`,
+        })
+        .from(catalogMedia)
+        .where(
+          and(
+            eq(catalogMedia.kind, 'game'),
+            isNull(catalogMedia.deletedAt),
+            sql`${catalogMedia.externalIds} ? 'steam'`,
+            or(sql`${ratingCount} >= ${minRatingCount}`, sql`${catalogMedia.year} >= ${fromYear}`),
+          ),
+        )
+        .orderBy(desc(ratingCount), asc(catalogMedia.title))
+        .limit(limit);
+
+      // Two editions of one game can share an app id; Steam has one news feed for it.
+      const seen = new Set<number>();
+      const games = [];
+      for (const row of rows) {
+        const appId = Number(row.appId);
+        if (!Number.isSafeInteger(appId) || appId <= 0 || seen.has(appId)) continue;
+        seen.add(appId);
+        games.push({ mediaId: row.mediaId, title: row.title, appId });
+      }
+      return { games };
     },
   );
 
@@ -539,7 +637,7 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
       }
 
       await db.transaction(async (tx) => {
-        const { sources, media, status, ...fields } = patch;
+        const { sources, media, status, sourceItemIds, ...fields } = patch;
 
         await tx
           .update(newsArticle)
@@ -569,6 +667,15 @@ export const adminNewsRoutes: FastifyPluginAsyncZod = async (app) => {
               publishedAt: source.publishedAt ? new Date(source.publishedAt) : null,
             })),
           );
+        }
+
+        for (const ref of sourceItemIds ?? []) {
+          await tx
+            .update(newsSourceItem)
+            .set({ status: 'used', articleId: existing.id })
+            .where(
+              and(eq(newsSourceItem.sourceId, ref.sourceId), eq(newsSourceItem.guid, ref.guid)),
+            );
         }
 
         if (media) {

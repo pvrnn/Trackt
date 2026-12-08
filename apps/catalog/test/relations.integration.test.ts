@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { loadCatalogEnv, type CatalogRelationEdge } from '@trackt/shared';
@@ -136,6 +137,54 @@ describe.runIf(available)('GET /v1/catalog/relations (postgres)', () => {
     const body = response.json() as { relations: CatalogRelationEdge[] };
     return { statusCode: response.statusCode, relations: body.relations };
   }
+
+  // The single-work lookup rides on this suite's fixtures rather than seeding its own.
+  it('GET /v1/catalog/media/:id serves one live work, and 404s tombstoned or unknown ids', async () => {
+    const live = await app.inject({ method: 'GET', url: `/v1/catalog/media/${animeId}` });
+    expect(live.statusCode).toBe(200);
+    expect(live.json()).toMatchObject({
+      id: animeId,
+      kind: 'anime',
+      title: 'Fullmetal Alchemist: Brotherhood',
+      seasonNumber: 1,
+      bannerUrl: null,
+    });
+
+    for (const id of [tombstonedId, '55555555-5555-5555-8555-555555555555']) {
+      const response = await app.inject({ method: 'GET', url: `/v1/catalog/media/${id}` });
+      expect(response.statusCode).toBe(404);
+    }
+  });
+
+  it('GET /v1/catalog/recommendations serves live targets in the recorded order', async () => {
+    const recommend = async (query: string) => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/v1/catalog/recommendations?${query}`,
+      });
+      expect(response.statusCode).toBe(200);
+      return (response.json() as { results: { id: string }[] }).results.map((work) => work.id);
+    };
+    await db
+      .update(catalogMedia)
+      .set({
+        metadata: {
+          recommendations: [
+            spinoffId,
+            'not-a-uuid',
+            tombstonedId,
+            '55555555-5555-5555-8555-555555555555',
+            mangaId,
+            animeId,
+          ],
+        },
+      })
+      .where(eq(catalogMedia.id, mangaId));
+
+    expect(await recommend(`id=${mangaId}`)).toEqual([spinoffId, animeId]);
+    expect(await recommend(`id=${mangaId}&limit=1`)).toEqual([spinoffId]);
+    expect(await recommend(`id=${animeId}`)).toEqual([]);
+  });
 
   it('returns forward edges with the target work inlined', async () => {
     const { statusCode, relations: edges } = await relations(`id=${mangaId}`);

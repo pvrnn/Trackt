@@ -1,0 +1,366 @@
+{
+  "common": {
+    "all": "ALL",
+    "cancel": "CANCEL",
+    "close": "CLOSE",
+    "save": "SAVE",
+    "saving": "SAVING…",
+    "delete": "DELETE",
+    "remove": "REMOVE",
+    "loading": "Loading…",
+    "unknown": "UNKNOWN",
+    "soon": "SOON",
+    "comingSoon": "Coming soon"
+  },
+  "filters": {
+    "kind": "filter by kind",
+    "kindLabel": "KIND"
+  },
+  "meta": {
+    "description": "Trackt: open-source, self-hostable tracker for movies, series, anime, manga, webtoons, and games.",
+    "home": "Home · Trackt",
+    "discover": "Discover · Trackt",
+    "news": "News · Trackt",
+    "lists": "Lists · Trackt",
+    "history": "History · Trackt",
+    "trophies": "Trophies · Trackt",
+    "linkDiscord": "Link Discord · Trackt",
+    "profile": "Profile · Trackt",
+    "login": "Sign in · Trackt",
+    "register": "Create account · Trackt",
+    "notFound": "Not found · Trackt",
+    "media": "{{title}} · Trackt",
+    "list": "{{name}} · Trackt",
+    "user": "{{name}} (@{{username}}) · Trackt",
+    "userHistory": "{{username}}’s history · Trackt",
+    "newsArticle": "{{title}} · Trackt",
+    "verifyEmail": "Verify email · Trackt",
+    "importMatches": "Needs you · Trackt"
+  },
+  "locale": {
+    "switch": "Language",
+    "en": "English",
+    "fr": "Français"
+  },
+  "nav": {
+    "home": "HOME",
+    "discover": "DISCOVER",
+    "news": "NEWS",
+    "lists": "LISTS",
+    "history": "HISTORY",
+    "trophies": "TROPHIES",
+    "profile": "PROFILE",
+    "api": "API",
+    "github": "GITHUB",
+    "signIn": "SIGN IN",
+    "menu": "Menu"
+  },
+  "kind": {
+    "plural": {
+      "movie": "MOVIES",
+      "game": "GAMES",
+      "series": "SERIES",
+      "anime": "ANIME",
+      "manga": "MANGA",
+      "webtoon": "WEBTOONS"
+    },
+    "singular": {
+      "movie": "MOVIE",
+      "game": "GAME",
+      "series": "SERIES",
+      "anime": "ANIME",
+      "manga": "MANGA",
+      "webtoon": "WEBTOON"
+    }
+  },
+  "status": {
+    "planned": "PLANNED",
+    "in_progress": "IN PROGRESS",
+    "completed": "COMPLETED",
+    "dropped": "DROPPED",
+    "paused": "PAUSED"
+  },
+  "newsTopic": {
+    "announcement": "ANNOUNCED",
+    "renewal": "NEW SEASON",
+    "cancellation": "CANCELLED",
+    "release_date": "RELEASE DATE",
+    "trailer": "TRAILER",
+    "casting": "CASTING",
+    "adaptation": "ADAPTATION",
+    "award": "AWARD",
+    "general": "NEWS"
+  },
+  "visibility": {
+    "public": "PUBLIC",
+    "followers": "FOLLOWERS",
+    "private": "PRIVATE"
+  },
+  "activity": {
+    "watched": "You watched",
+    "read": "You read",
+    "played": "You played",
+    "rated": "You rated",
+    "marked": "You marked"
+  },
+  "verb": {
+    "watch": "Watch",
+    "watched": "Watched",
+    "read": "Read",
+    "readPast": "Read",
+    "play": "Play",
+    "played": "Played"
+  },
+  "time": {
+    "justNow": "JUST NOW",
+    "today": "TODAY",
+    "yesterday": "YESTERDAY",
+    "daysAgo": "{{days}}D AGO",
+    "weeksAgo": "{{weeks}}W AGO",
+    "monthsAgo": "{{months}}MO AGO"
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "invalidCredentials": "Invalid email or password.",
+    "emailTaken": "An account with this email already exists.",
+    "usernameTaken": "This username is taken.",
+    "invalidUsername": "3–30 characters: letters, numbers, dots, underscores.",
+    "weakPassword": "Password is too short.",
+    "signInFailed": "Sign in failed. Try again.",
+    "signUpFailed": "Sign up failed. Try again.",
+    "captchaFailed": "Confirm you’re human, then try again.",
+    "instanceUnreachable": "Couldn’t reach the instance API. Is it running? Try again in a moment.",
+    "searchFailed": "Search failed. Is the instance API reachable? Try again in a moment.",
+    "emailNotVerified": "Confirm your email to sign in.",
+    "invalidCode": "That code is not right. Check the email and try again.",
+    "codeExpired": "That code has expired. Send a new one.",
+    "tooManyAttempts": "Too many tries. Send a new code.",
+    "verifyFailed": "Verification failed. Try again."
+  },
+  "shell": {
+    "accountMenu": "account menu",
+    "profile": "Profile",
+    "signOut": "Sign out",
+    "comingSoon": "Coming soon",
+    "searchPlaceholder": "Search titles or people…",
+    "searchAria": "search titles and people",
+    "searchResults": "search results",
+    "searchUnavailable": "Search is unavailable right now.",
+    "nothingMatches": "Nothing matches “{{query}}”.",
+    "titles": "TITLES",
+    "people": "PEOPLE",
+    "seeAll": "See all results for “{{query}}”",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "That page doesn’t exist, or it never did.",
+    "goHome": "GO HOME",
+    "errorTitle": "Something broke",
+    "errorBody": "The page failed to render. Try again, or head home."
+  },
+  "auth": {
+    "captcha": "Human check",
+    "login": {
+      "title": "Welcome back",
+      "pitchTop": "Pick up where",
+      "pitchBottom": "you left off."
+    },
+    "register": {
+      "title": "Start your log",
+      "pitchTop": "Everything you watch,",
+      "pitchBottom": "read and play."
+    },
+    "verify": {
+      "title": "Check your inbox",
+      "sentTo": "We sent a 6-digit code to",
+      "codeLabel": "Code",
+      "codeFormat": "Enter the 6 digits from the email.",
+      "submit": "VERIFY EMAIL",
+      "submitting": "VERIFYING…",
+      "noCode": "No email?",
+      "resend": "Send a new code",
+      "resendIn": "Send a new code in {{seconds}}s",
+      "resent": "A new code is on its way.",
+      "noEmail": "Open the link from your email, or sign in to get a new code."
+    },
+    "fields": {
+      "username": "Username",
+      "email": "Email",
+      "password": "Password"
+    },
+    "passwordHint": {
+      "login": "Your password",
+      "register": "Choose a password"
+    },
+    "showPassword": "SHOW",
+    "hidePassword": "HIDE",
+    "showPasswordAria": "Show password",
+    "submit": "SIGN IN",
+    "submitting": "SIGNING IN…",
+    "createAccount": "CREATE ACCOUNT",
+    "creatingAccount": "CREATING ACCOUNT…",
+    "switchToRegister": {
+      "text": "New here?",
+      "action": "Create an account"
+    },
+    "switchToLogin": {
+      "text": "Already tracking?",
+      "action": "Sign in"
+    },
+    "backToSite": "BACK TO SITE",
+    "homeAria": "Trackt home",
+    "github": "OPEN SOURCE ON GITHUB",
+    "tvTimeSoon": "TV TIME IMPORT COMING SOON",
+    "modesAria": "Sign in or create an account",
+    "validation": {
+      "usernameFormat": "3 to 30 characters: letters, numbers, dots, underscores",
+      "emailRequired": "Email is required",
+      "disposableEmail": "Use a permanent address: disposable and relay emails (Firefox Relay, Hide My Email…) are not accepted",
+      "passwordLength": "At least {{min}} characters"
+    }
+  },
+  "marketing": {
+    "hero": {
+      "label": "Track every movie, series, anime, manga, webtoon and game",
+      "titleTop": "Track every",
+      "word": {
+        "movie": "MOVIE.",
+        "series": "SERIES.",
+        "anime": "ANIME.",
+        "manga": "MANGA.",
+        "webtoon": "WEBTOON.",
+        "game": "GAME."
+      },
+      "body": "One log for everything you watch, read and play. Check in an episode or a chapter in two taps, see what your friends are into, and get news only about what you follow.",
+      "start": "START TRACKING · FREE",
+      "github": "VIEW ON GITHUB",
+      "proof": "OPEN SOURCE · FULL EXPORT ANY TIME · <import>IMPORT FROM 6 APPS</import>",
+      "checkedIn": "Checked in",
+      "finished": "{{user}} finished it"
+    },
+    "kinds": {
+      "titleTop": "Six kinds.",
+      "titleBottom": "One log.",
+      "body": "No more one app for shows, a spreadsheet for manga and a memory for games. Each kind is tracked the way it is actually consumed.",
+      "how": {
+        "movie": "Watched, rated, rewatched.",
+        "series": "Season by season, episode by episode.",
+        "anime": "Every season, every episode.",
+        "manga": "By chapter or by volume.",
+        "webtoon": "Chapter by chapter, season by season.",
+        "game": "Playing, paused, finished or dropped."
+      },
+      "sample": {
+        "movie": "{{title}} · WATCHED · 9.0",
+        "series": "{{title}} · EPISODE 5",
+        "anime": "{{title}} · EPISODE 18",
+        "manga": "{{title}} · CHAPTER 31",
+        "webtoon": "{{title}} · CHAPTER 112",
+        "game": "{{title}} · PLAYING"
+      }
+    },
+    "features": {
+      "title": "More than a checklist",
+      "checkIn": {
+        "title": "Two taps. It’s logged.",
+        "body": "Your next episode or chapter is waiting on the home page. Try it.",
+        "next": "Episode {{next}} of {{total}}",
+        "done": "Checked in · next: episode {{next}}",
+        "action": "Check in {{title}}"
+      },
+      "friends": {
+        "title": "Friends, minus the spoilers",
+        "body": "See what your people watch, read, rate and drop. Anything past where you are stays blurred until you catch up.",
+        "rated": "<b>{{user}}</b> rated <b>{{title}}</b> {{unit}} <score>{{score}}</score>",
+        "spoiler": "<b>{{user}}</b> on {{unit}}: <spoiler>the lighthouse keeper twist</spoiler>",
+        "spoilerTag": "SPOILER"
+      },
+      "news": {
+        "title": "News you actually follow",
+        "body": "Renewals, release dates and adaptations, filtered down to the titles in your library.",
+        "renewed": "Neon Harbor renewed for a third season",
+        "premiere": "Ashfall Chronicle part two premieres 9 January"
+      },
+      "profile": {
+        "title": "A profile that reads like you",
+        "body": "Your top pick in every kind, what you are into right now, and where your time really goes.",
+        "time": "WHERE THE TIME GOES"
+      }
+    },
+    "import": {
+      "titleTop": "Bring your",
+      "titleBottom": "history with you",
+      "body": "Years of watching, reading and playing already live somewhere. Import them and start with a full log instead of an empty one.",
+      "cta": "IMPORT MY HISTORY",
+      "note": "RATINGS AND DATES COME ACROSS · IMPORT MORE THAN ONE"
+    },
+    "discord": {
+      "eyebrow": "DISCORD BOT",
+      "titleTop": "Watch together,",
+      "titleBottom": "log together",
+      "body": "Add the Trackt bot to your server and the log follows your group into the channel where you already talk.",
+      "parties": {
+        "k": "WATCH PARTIES",
+        "v": "Schedule an episode, a film or a chapter. Everyone who joins is checked in when it ends."
+      },
+      "feed": {
+        "k": "ACTIVITY FEED",
+        "v": "Check-ins, ratings and finished titles post to the channel you choose."
+      },
+      "commands": {
+        "k": "COMMANDS",
+        "v": "Look up a title, see what is up next, or log from chat without opening the app."
+      },
+      "cta": "ADD TO DISCORD",
+      "bot": "BOT",
+      "party": "WATCH PARTY · TONIGHT 21:00",
+      "partyMeta": "S2 E6 · Dead Reckoning · {{count}} going",
+      "join": "JOIN",
+      "going": "GOING",
+      "over": "Party over. <b>june_k</b>, <b>rex</b>, <b>aki</b> and <b>noor</b> were checked in to <b>S2 E6</b>. Average rating <score>8.8</score>"
+    },
+    "open": {
+      "title": "Open by default",
+      "body": "Years of history should not depend on one company staying alive. The code is public, your data leaves whenever you want, and anyone can run their own copy.",
+      "github": "VIEW ON GITHUB",
+      "docs": "API DOCS",
+      "source": {
+        "k": "OPEN SOURCE",
+        "v": "GPL-3.0, developed in the open on GitHub."
+      },
+      "data": {
+        "k": "YOUR DATA",
+        "v": "Full export at any time, in an open format."
+      },
+      "api": {
+        "k": "PUBLIC API",
+        "v": "Everything the app does, documented from day one."
+      },
+      "selfHost": {
+        "k": "SELF-HOST",
+        "v": "Prefer your own instance? One command:"
+      }
+    },
+    "closer": {
+      "title": "Start your <accent>log.</accent>",
+      "body": "Add the first thing you watched, read or played this week. The rest follows.",
+      "cta": "START TRACKING · FREE"
+    },
+    "footer": {
+      "credit": "GPL-3.0 · Metadata from <tmdb>TMDB</tmdb>, <anilist>AniList</anilist> and <tvmaze>TVmaze</tvmaze>. This product uses the TMDB API but is not endorsed or certified by TMDB."
+    }
+  },
+  "date": {
+    "from": "FROM {{date}}",
+    "until": "UNTIL {{date}}",
+    "picker": {
+      "pick": "Pick a date",
+      "start": "Start date",
+      "end": "End date",
+      "format": "DD/MM/YYYY",
+      "open": "Open calendar",
+      "today": "TODAY",
+      "clear": "CLEAR",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month"
+    }
+  }
+}

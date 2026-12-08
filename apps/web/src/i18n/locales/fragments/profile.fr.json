@@ -1,0 +1,301 @@
+{
+  "action": {
+    "editProfile": "MODIFIER LE PROFIL",
+    "feedback": "ENVOYER UN AVIS"
+  },
+  "loadError": "Impossible de charger votre profil. L’API de l’instance est-elle joignable ?",
+  "public": {
+    "loadError": "Impossible de charger ce profil. L’API de l’instance est-elle joignable ?",
+    "notFoundTitle": "Aucun utilisateur",
+    "notFoundBody": "Personne sur cette instance ne porte le nom @{{username}}.",
+    "backToSearch": "RETOUR À LA RECHERCHE"
+  },
+  "header": {
+    "joined": "INSCRIT·E EN {{date}}",
+    "streak_one": "SÉRIE DE {{count}} JOUR",
+    "streak_other": "SÉRIE DE {{count}} JOURS",
+    "share": "PARTAGER",
+    "shareCopied": "LIEN COPIÉ",
+    "shareFailed": "ÉCHEC DE LA COPIE"
+  },
+  "stats": {
+    "episodesThisYear": "Épisodes cette année",
+    "chaptersThisYear": "Chapitres cette année",
+    "completed": "Terminés",
+    "titles": "Titres suivis",
+    "meanRating": "Note moyenne"
+  },
+  "favourites": {
+    "title": "Favoris",
+    "emptyOwn": "Rien dans vos favoris pour l’instant. Appuyez sur FAVORI sur la page d’un titre et il apparaîtra ici, classé par étagère.",
+    "emptyOther": "{{name}} n’a encore rien ajouté à ses favoris.",
+    "findMore": "Trouver d’autres titres à mettre en favori",
+    "total_one": "{{count}} FAVORI",
+    "total_other": "{{count}} FAVORIS",
+    "topPicks": "COUPS DE CŒUR",
+    "topOf": "TOP {{kind}}",
+    "rank": "N° {{rank}}",
+    "seeAll": "TOUT VOIR ({{count}})",
+    "showFewer": "VOIR MOINS"
+  },
+  "recent": {
+    "title": "Récents",
+    "fullHistory": "TOUT L’HISTORIQUE",
+    "emptyOwn": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici.",
+    "emptyPublic": "Aucun suivi public pour l’instant.",
+    "rated": "Noté",
+    "marked": "Marqué"
+  },
+  "rightNow": {
+    "title": "En ce moment",
+    "count_one": "{{shown}} SUR {{count}} EN COURS",
+    "count_other": "{{shown}} SUR {{count}} EN COURS",
+    "all": "TOUT CE QUI EST EN COURS",
+    "episode_one": "{{count}} épisode vu",
+    "episode_other": "{{count}} épisodes vus",
+    "chapter_one": "{{count}} chapitre lu",
+    "chapter_other": "{{count}} chapitres lus",
+    "episodeOfTotal_one": "Épisode {{count}} sur {{total}}",
+    "episodeOfTotal_other": "Épisode {{count}} sur {{total}}",
+    "chapterOfTotal_one": "Chapitre {{count}} sur {{total}}",
+    "chapterOfTotal_other": "Chapitre {{count}} sur {{total}}"
+  },
+  "taste": {
+    "title": "Goûts",
+    "kinds": "CE QUI EST SUIVI",
+    "genres": "Y REVIENT TOUJOURS",
+    "average": "NOTE MOYENNE",
+    "rated_one": "{{count}} NOTÉ",
+    "rated_other": "{{count}} NOTÉS",
+    "perfectTens_one": "{{count}} DIX SUR DIX",
+    "perfectTens_other": "{{count}} DIX SUR DIX",
+    "emptyOwn": "Suivez quelques titres et le profil de vos goûts apparaîtra ici.",
+    "emptyOther": "{{name}} n’a encore rien suivi."
+  },
+  "friends": {
+    "all": "LES {{count}}",
+    "showFewer": "VOIR MOINS",
+    "requests_one": "{{count}} DEMANDE EN ATTENTE",
+    "requests_other": "{{count}} DEMANDES EN ATTENTE"
+  },
+  "visibility": {
+    "title": "VISIBILITÉ DU PROFIL",
+    "tooltip": "Toute personne disposant du lien de votre profil peut le consulter ; aucun réglage de visibilité par utilisateur pour l’instant (ADR-0006)"
+  },
+  "edit": {
+    "title": "Modifier le profil",
+    "photoInput": "Photo de profil",
+    "changePhoto": "CHANGER LA PHOTO",
+    "uploadPhoto": "AJOUTER UNE PHOTO",
+    "discardPhoto": "Abandonner la nouvelle photo",
+    "removePhoto": "Supprimer la photo",
+    "photoHint": "PNG, JPEG ou WebP : 2 Mo max. Appliqué à l’enregistrement.",
+    "displayName": "Nom affiché",
+    "bio": "Bio",
+    "bioPlaceholder": "Regarde trop de néo-noir. Lit des webtoons dans le tram.",
+    "socialLinks": "Réseaux sociaux",
+    "handlePlaceholder": "@pseudo ou URL",
+    "unlinkHint": "Laissez un champ vide pour le dissocier.",
+    "errors": {
+      "photoTooBig": "Cette image dépasse 2 Mo. Choisissez-en une plus légère.",
+      "nameRequired": "Le nom ne peut pas être vide.",
+      "socialUrl": "{{platform}} nécessite une URL https:// complète.",
+      "photoFailed": "Vos informations sont enregistrées, mais la photo n’a pas été envoyée. Réessayez depuis MODIFIER LE PROFIL.",
+      "saveFailed": "L’enregistrement a échoué. Réessayez."
+    }
+  },
+  "import": {
+    "title": "Importer",
+    "intro": "Rapatriez votre historique depuis un autre service. L’import tourne en arrière-plan ; suivez-le sur votre carte Imports.",
+    "retry": "RÉESSAYER",
+    "sources": {
+      "loading": "Vérification de ce que cette instance peut importer…",
+      "empty": "Cette instance ne propose aucun import. Son opérateur peut en activer un dans l’environnement de l’API.",
+      "error": "Impossible de lire les importateurs de cette instance.",
+      "unavailable": "Indisponible sur cette instance",
+      "unknown": "ce service"
+    },
+    "choose": {
+      "pick": "Depuis où ?",
+      "field": "NOM D’UTILISATEUR",
+      "fieldIdle": "Choisissez d’abord une source",
+      "fieldHint": "Le nom présent dans l’URL de votre profil, pas l’URL. Seuls les profils publics peuvent être lus.",
+      "starting": "DÉMARRAGE…",
+      "placeholder": {
+        "mal": "myanimelist.net/profile/pseudo",
+        "anilist": "anilist.co/user/pseudo",
+        "letterboxd": "letterboxd.com/pseudo",
+        "trakt": "trakt.tv/users/pseudo",
+        "steam": "steamcommunity.com/id/pseudo ou steamID64",
+        "other": "pseudo"
+      },
+      "file": {
+        "field": "FICHIERS D’EXPORT",
+        "choose": "CHOISIR DES FICHIERS",
+        "none": "Aucun fichier choisi",
+        "chosen": "{{names}}",
+        "readError": "Impossible de lire {{name}}.",
+        "how": "COMMENT OBTENIR LE FICHIER",
+        "drop": "Déposez {{file}} ici",
+        "dropOr": "ou faites-le glisser dans ce cadre",
+        "remove": "Retirer {{name}}",
+        "steps": {
+          "netflix": {
+            "one": "Ouvrez <site>netflix.com/settings/viewed</site>",
+            "two": "Cliquez sur <b>Tout télécharger</b> en bas de la liste",
+            "three": "Déposez <b>NetflixViewingHistory.csv</b> ici"
+          },
+          "tvtime": {
+            "one": "Exportez vos données avec l’outil <b>TV Time Out</b>",
+            "two": "Décompressez ce qu’il vous envoie",
+            "three": "Déposez <b>les deux fichiers JSON</b> ici (ils contiennent les dates), ou le résumé HTML"
+          }
+        },
+        "fileName": {
+          "netflix": "NetflixViewingHistory.csv",
+          "tvtime": "votre export TV Time"
+        }
+      },
+      "import": "IMPORTER"
+    },
+    "errorKind": {
+      "credential": "Cette instance n’a pas l’identifiant d’API que cette source demande.",
+      "notFound": "Aucun profil à ce nom d’utilisateur.",
+      "private": "Ce profil est privé. Rendez-le public et réessayez.",
+      "auth": "Le fournisseur a refusé les identifiants de cette instance.",
+      "http": "Le fournisseur n’a pas répondu — il nous limite peut-être. Réessayez dans une minute.",
+      "malformed": "Ce profil a répondu dans une forme que l’importateur n’a pas comprise.",
+      "browser": "Lire cette source demande un navigateur, et cette instance n’en a pas installé.",
+      "other": "Un problème est survenu en contactant le fournisseur."
+    },
+    "errors": {
+      "start": "Impossible de lancer l’import."
+    },
+    "matches": {
+      "back": "PROFIL",
+      "title": "À trancher",
+      "scope_one": "{{count}} TITRE DEPUIS {{source}}",
+      "scope_other": "{{count}} TITRES DEPUIS {{source}}",
+      "scopeMany": "{{count}} TITRES DEPUIS {{sources}} SOURCES",
+      "lede": "Un import ne devine jamais. Voici les titres sur lesquels il n’a pas su trancher : choisissez le bon et il est enregistré aussitôt.",
+      "wrote": "TEL QUE {{source}} L’ÉCRIT",
+      "season": "SAISON {{n}}",
+      "wouldLog": "SERAIT ENREGISTRÉ",
+      "episodes_one": "{{count}} ÉPISODE",
+      "episodes_other": "{{count}} ÉPISODES",
+      "chapters_one": "{{count}} CHAPITRE",
+      "chapters_other": "{{count}} CHAPITRES",
+      "tie": "ÉGALITÉ · {{count}} ŒUVRES PORTENT CE NOM",
+      "close": "PROCHE · AU MIEUX {{percent}} %",
+      "none": "AUCUN DE CEUX-LÀ",
+      "skip": "IGNORER",
+      "logged": "ENREGISTRÉ",
+      "merged": "FUSIONNÉ AVEC VOTRE JOURNAL",
+      "skipped": "IGNORÉ",
+      "undo": "ANNULER",
+      "inLog": "DÉJÀ SUIVI",
+      "candidate": "{{title}}, {{year}}, correspondance {{percent}} %",
+      "searchPlaceholder": "Chercher dans le catalogue…",
+      "cancel": "ANNULER",
+      "noResult": "Rien dans le catalogue pour « {{query}} ».",
+      "settled": "Tout est réglé",
+      "settledCopy": "Chaque titre de vos imports a trouvé sa place.",
+      "openHistory": "OUVRIR L’HISTORIQUE",
+      "filterSource": "SOURCE",
+      "filterKind": "TYPE",
+      "allSources": "Toutes les sources",
+      "allKinds": "Tous les types",
+      "loading": "Chargement des titres à trancher…",
+      "loadError": "Impossible de charger les titres à trancher.",
+      "saveError": "Impossible d’enregistrer ce choix. Réessayez."
+    },
+    "card": {
+      "bring": "Ramenez votre historique",
+      "bringCopy": "Récupérez ce que vous avez déjà vu, lu et joué. Rien n’est écrit sans votre accord.",
+      "title": "Imports",
+      "sources_one": "{{count}} SOURCE",
+      "sources_other": "{{count}} SOURCES",
+      "import": "IMPORTER",
+      "importMore": "IMPORTER UNE AUTRE SOURCE",
+      "needs_one": "TITRE À TRANCHER",
+      "needs_other": "TITRES À TRANCHER",
+      "resolve": "TRANCHER",
+      "logged": "{{matched}} SUR {{total}} ENREGISTRÉS",
+      "queued": "EN ATTENTE",
+      "matching": "RECHERCHE DES TITRES…",
+      "writing": "ÉCRITURE {{done}} / {{total}}",
+      "retry": "RÉESSAYER"
+    },
+    "jellyfin": {
+      "tabs": {
+        "connect": "SE CONNECTER AU SERVEUR",
+        "backup": "ENVOYER UNE SAUVEGARDE"
+      },
+      "privacy": "Votre historique est lu ici, dans votre navigateur. Seul ce que vous avez regardé est envoyé à Trackt — jamais une sauvegarde, un mot de passe ou une connexion.",
+      "yourServer": "votre serveur",
+      "done": "<b>{{movies}}</b> films et <b>{{episodes}}</b> épisodes lus pour <b>{{user}}</b>",
+      "change": "CHANGER",
+      "connect": {
+        "intro": "Votre navigateur lit votre historique directement depuis Jellyfin : un serveur sur votre réseau local fonctionne aussi.",
+        "field": "ADRESSE JELLYFIN",
+        "hint": "L’adresse à laquelle vous ouvrez Jellyfin. Votre navigateur peut demander l’accès aux appareils de votre réseau local : autorisez-le.",
+        "go": "SE CONNECTER",
+        "connecting": "CONNEXION…",
+        "codeTitle": "SAISISSEZ CE CODE DANS JELLYFIN",
+        "codeSteps": "Dans une application Jellyfin où vous êtes connecté, ouvrez votre profil, choisissez <b>Quick Connect</b> et saisissez ce code. En attente de {{server}}…",
+        "cancel": "ANNULER",
+        "passwordIntro": "Quick Connect est désactivé sur {{server}}. Connectez-vous plutôt avec votre compte Jellyfin : votre mot de passe ne va qu’à votre serveur, et la session est fermée une fois votre historique lu.",
+        "username": "NOM D’UTILISATEUR JELLYFIN",
+        "password": "MOT DE PASSE",
+        "signIn": "SE CONNECTER",
+        "reading": "Lecture de votre historique sur {{server}}…"
+      },
+      "backup": {
+        "steps": {
+          "one": "Dans Jellyfin, ouvrez <b>Tableau de bord → Sauvegardes</b> et créez une sauvegarde (la base de données suffit)",
+          "two": "Copiez le zip depuis le dossier <b>backups</b> du dossier de données de Jellyfin sur le serveur",
+          "three": "Déposez <b>jellyfin-backup-….zip</b> ici"
+        },
+        "drop": "Déposez votre sauvegarde Jellyfin ici",
+        "opening": "Ouverture de {{name}}…",
+        "who": "L’HISTORIQUE DE QUI ?",
+        "reading": "Lecture de l’historique de {{name}}…"
+      },
+      "errors": {
+        "invalidUrl": "Ce n’est pas une adresse. Essayez par exemple http://192.168.1.10:8096.",
+        "blocked": "Votre navigateur a bloqué la connexion à {{server}}. Chrome et Edge autorisent un serveur de votre réseau local une fois leur demande acceptée ; Safari et Firefox non. Ouvrez Trackt dans Chrome, ou envoyez plutôt une sauvegarde.",
+        "unreachable": "{{server}} n’a pas répondu. Vérifiez l’adresse, et que cet appareil peut l’atteindre.",
+        "notJellyfin": "Cette adresse ne répond pas comme un serveur Jellyfin.",
+        "auth": "Jellyfin n’a pas accepté la connexion.",
+        "http": "Jellyfin a répondu par une erreur. Réessayez dans un instant.",
+        "expired": "Le code a expiré avant d’être saisi. Reconnectez-vous pour en obtenir un nouveau.",
+        "notAZip": "Ce fichier n’est pas une archive zip.",
+        "notABackup": "Ce zip n’est pas une sauvegarde Jellyfin.",
+        "tooOld": "C’est une copie du dossier de données de Jellyfin, pas une sauvegarde. Les sauvegardes demandent Jellyfin 10.11 ou plus récent — mettez-le à jour, ou connectez-vous plutôt au serveur.",
+        "unreadable": "La sauvegarde n’a pas pu être lue.",
+        "empty": "Rien de lu n’a été trouvé pour cet utilisateur Jellyfin.",
+        "useBackup": "ENVOYER PLUTÔT UNE SAUVEGARDE"
+      },
+      "progress": "Lecture de votre historique"
+    }
+  },
+  "timeline": {
+    "title": "Frise",
+    "hint": "REMONTEZ LE TEMPS",
+    "open": "OUVRIR DANS L’HISTORIQUE"
+  },
+  "discord": {
+    "label": "DISCORD",
+    "unlink": "DÉLIER",
+    "title": "Lier Discord",
+    "linked": "Le compte Discord <name>@{{discord}}</name> est maintenant lié. Essayez <cmd>/profile</cmd> sur Discord.",
+    "back": "RETOUR AU PROFIL",
+    "unreachable": "Impossible de vérifier ce lien. L’API de l’instance est-elle joignable ?",
+    "expired": "Ce lien a expiré ou a déjà servi. Relancez /link sur Discord pour en obtenir un nouveau.",
+    "confirm": "Lier le compte Discord <name>@{{discord}}</name> à votre compte Trackt <name>@{{username}}</name> ? Le bot affichera votre profil à la demande et marquera ce que vous regardez ensemble pendant les watch parties.",
+    "failed": "La liaison a échoué. Le lien vient peut-être d’expirer : relancez /link sur Discord.",
+    "link": "LIER LES COMPTES",
+    "linking": "LIAISON…",
+    "cancel": "ANNULER"
+  }
+}

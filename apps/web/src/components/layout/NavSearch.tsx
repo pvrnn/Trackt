@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link, useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -11,24 +12,33 @@ import {
   type ReactNode,
 } from 'react';
 import type { SearchResult, UserSearchResult } from '@trackt/shared';
-import { coverGradient, useUserSearch, useMediaSearch, useDebounced } from '@trackt/client';
+import {
+  MIN_MEDIA_SEARCH_QUERY,
+  coverGradient,
+  gameSearchContext,
+  useUserSearch,
+  useMediaSearch,
+  useDebounced,
+} from '@trackt/client';
+import { useTranslation } from 'react-i18next';
 import { Avatar } from '../ui/Avatar';
 import { KindDot } from '../ui/KindDot';
 
 /**
  * Both endpoints sit behind a 60 req/min per-IP limit, and a settled keystroke
- * costs one request each — hence 250 ms rather than the 200 ms used elsewhere,
- * and a two-character gate. `users/search` already refuses shorter queries;
- * matching it here keeps the two sections appearing together.
+ * costs one request each, hence 250 ms rather than the 200 ms used elsewhere,
+ * and the same three-character gate `/search` applies (`users/search` refuses
+ * shorter queries itself; matching it here keeps the two sections appearing
+ * together, and keeps Enter from landing on a page that says "keep typing").
  */
 const DEBOUNCE_MS = 250;
-const MIN_QUERY = 2;
+const MIN_QUERY = MIN_MEDIA_SEARCH_QUERY;
 
 /** Client-side caps: the panel is a shortcut, `/search` is the full grid. */
 const MEDIA_LIMIT = 6;
 const PEOPLE_LIMIT = 4;
 
-/** A navigable panel row, in render order — the unit ↑/↓ and Enter operate on. */
+/** A navigable panel row, in render order: the unit ↑/↓ and Enter operate on. */
 type Row =
   | { kind: 'media'; result: SearchResult }
   | { kind: 'user'; result: UserSearchResult }
@@ -43,10 +53,11 @@ type Row =
  * the Discover page's (`['search', q, undefined]`), so pressing Enter renders
  * /search straight from this cache. The slicing is client-side instead.
  *
- * Renders on /search too — it owns the one global ⌘K listener in the app.
+ * Renders on /search too: it owns the one global ⌘K listener in the app.
  */
 export function NavSearch() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const listboxId = useId();
@@ -64,7 +75,7 @@ export function NavSearch() {
 
   const mediaResults = media.status === 'error' ? [] : media.results.slice(0, MEDIA_LIMIT);
   const userResults = users.isError ? [] : (users.data ?? []).slice(0, PEOPLE_LIMIT);
-  // The skeleton is for an empty panel only — once either side has landed it
+  // The skeleton is for an empty panel only: once either side has landed it
   // renders, rather than being hidden behind the slower of the two.
   const hasResults = mediaResults.length > 0 || userResults.length > 0;
   const loading = !hasResults && (media.status === 'loading' || users.isFetching);
@@ -80,10 +91,18 @@ export function NavSearch() {
     { kind: 'all' },
   ];
 
-  // ⌘K / Ctrl-K focuses the pill from anywhere, including /search.
+  // ⌘K / Ctrl-K focuses the pill from anywhere; on /search, Discover's own
+  // query field (`data-discover-query`) takes it instead, as its ⌘K chip says.
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k') return;
+      const discover = document.querySelector<HTMLInputElement>('[data-discover-query]');
+      if (discover && discover.offsetParent !== null) {
+        event.preventDefault();
+        discover.focus();
+        discover.select();
+        return;
+      }
       // The pill is `lg:flex`-only. Focusing a `display:none` input does
       // nothing, so below that breakpoint leave the browser's own Ctrl-K alone
       // rather than swallowing it for a shortcut that can't land.
@@ -97,18 +116,18 @@ export function NavSearch() {
   }, []);
 
   // The two queries settle independently, so the row list grows *after* the
-  // media half lands — keying this on `debounced` alone would leave an index
+  // media half lands; keying this on `debounced` alone would leave an index
   // taken against the short list pointing at a different row once people
   // arrive, and Enter would open something the user never highlighted.
   const rowsKey = rows.map((row) => (row.kind === 'all' ? 'all' : row.result.id)).join('|');
   useEffect(() => setHighlighted(-1), [rowsKey]);
 
-  // The panel scrolls at 70vh, and ↑/↓ only move `aria-activedescendant` —
+  // The panel scrolls at 70vh, and ↑/↓ only move `aria-activedescendant`;
   // nothing scrolls the way a focused element would, so on a short viewport the
   // highlight walked out of sight. `block: 'nearest'` scrolls only when needed,
   // and only the panel moves (the page isn't a scroll container here).
   // Rows are nested inside their TITLES/PEOPLE groups, so this goes by id
-  // rather than child index — the same ids `aria-activedescendant` points at.
+  // rather than child index: the same ids `aria-activedescendant` points at.
   useEffect(() => {
     if (highlighted < 0) return;
     document
@@ -125,7 +144,7 @@ export function NavSearch() {
     if (row.kind === 'media') navigate({ to: '/media/$slug', params: { slug: row.result.slug } });
     else if (row.kind === 'user')
       navigate({ to: '/users/$username', params: { username: row.result.username } });
-    // The row's own label reads “See all results for <debounced>” — going
+    // The row's own label reads “See all results for <debounced>”. Going
     // anywhere else would betray it, and `debounced` is the key already warm
     // in the cache that /search is about to render from.
     else seeAll(debounced);
@@ -182,11 +201,9 @@ export function NavSearch() {
         <form
           ref={formRef}
           onSubmit={submit}
-          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition focus-within:border-glass-border-strong lg:flex"
+          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition squircle focus-within:border-glass-border-strong lg:flex"
         >
-          <span aria-hidden className="text-dim">
-            ⌕
-          </span>
+          <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
           <input
             ref={inputRef}
             type="search"
@@ -203,14 +220,14 @@ export function NavSearch() {
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             onKeyDown={onKeyDown}
-            placeholder="Search titles or people…"
-            aria-label="search titles and people"
+            placeholder={t('shell.searchPlaceholder')}
+            aria-label={t('shell.searchAria')}
             aria-expanded={open}
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={open && highlighted >= 0 ? optionId(highlighted) : undefined}
             autoComplete="off"
-            className="w-full flex-1 bg-transparent text-sm outline-none placeholder:text-dim"
+            className="w-full min-w-0 flex-1 bg-transparent text-sm text-ellipsis outline-none placeholder:text-dim"
           />
           <kbd className="rounded-md border border-glass-border px-1.5 py-0.5 font-label text-[10px] text-faint">
             ⌘K
@@ -228,13 +245,13 @@ export function NavSearch() {
           onCloseAutoFocus={(event) => event.preventDefault()}
           onMouseDown={(event) => event.preventDefault()}
           // Radix exempts only `Popover.Trigger` from outside-dismissal, and
-          // there is no trigger here — the anchor is the form. Without this,
+          // there is no trigger here (the anchor is the form). Without this,
           // clicking into the input to reposition the caret counts as an
           // interaction outside and closes the panel.
           onInteractOutside={(event) => {
             if (formRef.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px]"
+          className="z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px] squircle"
         >
           {/* Status copy sits *outside* the listbox: only `option` and `group`
               are valid children of `role="listbox"`, and a paragraph in there
@@ -242,14 +259,18 @@ export function NavSearch() {
           {loading && <LoadingRows />}
           {failed && (
             <p role="alert" className="px-4 py-3 text-sm text-red-400">
-              Search is unavailable right now.
+              {t('shell.searchUnavailable')}
             </p>
           )}
-          {empty && <p className="px-4 py-3 text-sm text-muted">Nothing matches “{debounced}”.</p>}
+          {empty && (
+            <p className="px-4 py-3 text-sm text-muted">
+              {t('shell.nothingMatches', { query: debounced })}
+            </p>
+          )}
 
-          <div id={listboxId} role="listbox" aria-label="search results">
+          <div id={listboxId} role="listbox" aria-label={t('shell.searchResults')}>
             {mediaResults.length > 0 && (
-              <Section label="TITLES">
+              <Section label={t('shell.titles')}>
                 {mediaResults.map((result, index) => (
                   <MediaRow
                     key={result.id}
@@ -264,7 +285,7 @@ export function NavSearch() {
             )}
 
             {userResults.length > 0 && (
-              <Section label="PEOPLE">
+              <Section label={t('shell.people')}>
                 {userResults.map((result, index) => {
                   const rowIndex = mediaResults.length + index;
                   return (
@@ -294,7 +315,7 @@ export function NavSearch() {
                 highlighted === rows.length - 1 && 'text-pink',
               )}
             >
-              See all results for “{debounced}”
+              {t('shell.seeAll', { query: debounced })}
             </Link>
           </div>
         </Popover.Content>
@@ -331,6 +352,18 @@ function MediaRow({
   onHighlight: () => void;
   onSelect: () => void;
 }) {
+  const { t } = useTranslation();
+  const gameContext = gameSearchContext(result.kind, result.metadata ?? {});
+  const context = [
+    gameContext?.editionTitle
+      ? t('discover.gameEdition', { name: gameContext.editionTitle })
+      : gameContext?.role
+        ? t(`discover.gameRole.${gameContext.role}`)
+        : null,
+    gameContext?.parentTitle ? t('discover.gameFor', { title: gameContext.parentTitle }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Link
       to="/media/$slug"
@@ -364,6 +397,7 @@ function MediaRow({
           <KindDot kind={result.kind} showLabel />
           {result.year !== null && <span className="text-dim">· {result.year}</span>}
         </span>
+        {context && <span className="truncate text-xs text-dim">{context}</span>}
       </span>
     </Link>
   );

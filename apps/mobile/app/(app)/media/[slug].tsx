@@ -1,42 +1,50 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  LOG_STATUS_LABELS,
-  dateRangeLabel,
   invalidateTracking,
-  partBlocks,
+  listedPartCount,
+  partLayout,
   progressUpTo,
   todayIso,
   trackingApi,
+  useFlag,
   useMediaDetail,
 } from '@trackt/client';
-import { trackingVerbLabel, type LogDates, type LogStatus, type MediaDetail } from '@trackt/shared';
+import { useLabels } from '../../../src/lib/labels';
+import { useTranslation } from 'react-i18next';
+import { intlLocale } from '../../../src/i18n';
+import { shortDate } from '@trackt/client';
+import {
+  PART_KIND_BY_MEDIA,
+  type LogDates,
+  type LogStatus,
+  type MediaDetail,
+} from '@trackt/shared';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddToListSheet } from '../../../src/components/AddToListSheet';
 import { CollapsingHeader } from '../../../src/components/CollapsingHeader';
 import { LogDatesSheet } from '../../../src/components/LogDatesSheet';
-import { MediaActionRow, RatingCard } from '../../../src/components/MediaActions';
-import { MediaFooter } from '../../../src/components/MediaFooter';
+import { LogCard, MediaActions } from '../../../src/components/MediaActions';
+import { FactsStrip, MediaFooter } from '../../../src/components/MediaFooter';
 import { MediaHero } from '../../../src/components/MediaHero';
 import { PageFrame, ScreenState, StaleNotice } from '../../../src/components/Page';
 import { PartsSection, partNoun } from '../../../src/components/PartsSection';
 import { ProgressCard } from '../../../src/components/ProgressCard';
-import { RatingSheet } from '../../../src/components/RatingSheet';
 import { StatusSheet } from '../../../src/components/StatusSheet';
+import { Synopsis } from '../../../src/components/Synopsis';
 import { EMPTY_VIEWER, patchViewer, trackingPatch } from '../../../src/lib/offline';
 import type { TrackingWrite } from '../../../src/lib/offline';
 import { useViewerMutation } from '../../../src/lib/tracking';
-import { gutter, space, text } from '../../../src/theme/tokens';
-import { type } from '../../../src/theme/typography';
+import { gutter, space } from '../../../src/theme/tokens';
 
 /** Which sheet is up, if any. One at a time — they are all modal. */
-type OpenSheet = 'status' | 'rating' | 'list' | null;
+type OpenSheet = 'status' | 'list' | null;
 
 /**
- * The media screen (`docs/design/Mobile Media.dc.html`).
+ * The media screen (`docs/design/Mobile App.dc.html` §MEDIA DETAIL).
  *
  * The counter is the source of truth: progress is one integer, not a set of
  * ticked boxes, so typing the number, dragging the slider, tapping −/+ and
@@ -45,7 +53,11 @@ type OpenSheet = 'status' | 'rating' | 'list' | null;
  */
 export default function MediaScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { t, i18n } = useTranslation();
+  const labels = useLabels();
+  const loc = intlLocale(i18n.language);
   const { data: media, dataUpdatedAt, isPending, isError } = useMediaDetail(slug);
+  const listsOn = useFlag('lists.custom');
   const queryClient = useQueryClient();
   const { apply } = useViewerMutation(slug);
   const insets = useSafeAreaInsets();
@@ -67,25 +79,25 @@ export default function MediaScreen() {
     return (
       <ScreenState
         isPending={isPending}
-        title={media === null ? 'Not found' : "Couldn't load"}
-        body={
-          media === null
-            ? "This instance's catalog has no title at that address."
-            : "The instance didn't answer. Go back and try again."
-        }
+        title={media === null ? t('media.notFound.title') : t('media.loadFailed.title')}
+        body={media === null ? t('media.notFound.body', { slug }) : t('media.loadFailed.body')}
       />
     );
   }
 
   const detail = media;
-  /** Movies track in one step; every other kind counts parts (ADR-0003). */
-  const hasParts = detail.kind !== 'movie';
+  /**
+   * Whether the work is tracked part by part. Read off the kind, not off
+   * `partCount`: an airing season or a long-running manga publishes a null count
+   * while its parts still exist, and those parts stay checkable.
+   */
+  const hasParts = PART_KIND_BY_MEDIA[detail.kind] !== null;
   /** Null while a season is airing or a count is unknown — not zero. */
-  const total = hasParts ? detail.partCount : null;
+  const total = hasParts ? listedPartCount(detail, watched) : null;
   const noun = partNoun(detail);
   /** Where the viewer is: the unbroken run from part 1 (`progressUpTo`). */
   const position = progressUpTo(watched);
-  const blocks = total !== null ? partBlocks(total, position) : [];
+  const layout = partLayout(detail, total, position);
   const doneWithAll = total !== null && position >= total;
 
   const setPosition = (upTo: number) => apply({ op: 'setProgress', id: detail.id, upTo });
@@ -116,19 +128,32 @@ export default function MediaScreen() {
    */
   const primary = hasParts
     ? doneWithAll
-      ? { label: 'CAUGHT UP', caughtUp: true, onPress: () => setSheet('status') }
+      ? { label: t('media.caughtUp'), caughtUp: true, onPress: () => setSheet('status') }
       : {
-          label: `${trackingVerbLabel(detail.kind, 'present').toUpperCase()} ${noun.prefix}${position + 1}`,
+          label: `${labels.trackingVerb(detail.kind, 'present').toUpperCase()} ${noun.prefix}${position + 1}`,
           caughtUp: false,
           onPress: () => setPosition(position + 1),
         }
     : viewer.status === 'completed'
-      ? { label: 'WATCHED', caughtUp: true, onPress: () => setSheet('status') }
+      ? {
+          label: labels.trackingVerb(detail.kind).toUpperCase(),
+          caughtUp: true,
+          onPress: () => setSheet('status'),
+        }
       : {
-          label: 'MARK WATCHED',
+          label: t('media.mark', { verb: labels.trackingVerb(detail.kind, 'past').toUpperCase() }),
           caughtUp: false,
           onPress: () => setStatus('completed'),
         };
+
+  const datesLabel = (() => {
+    const { startedAt: st, finishedAt: fi } = viewer;
+    if (st === null && fi === null) return null;
+    if (st === null) return t('media.log.until', { date: shortDate(fi!, loc) });
+    if (fi === null) return t('media.log.since', { date: shortDate(st, loc) });
+    if (st === fi) return shortDate(st, loc);
+    return `${shortDate(st, loc)} → ${shortDate(fi, loc)}`;
+  })();
 
   return (
     <PageFrame>
@@ -139,34 +164,21 @@ export default function MediaScreen() {
         }}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
       >
-        <MediaHero
-          media={detail}
-          scrollY={scrollY}
-          statusLabel={viewer.status ? LOG_STATUS_LABELS[viewer.status].toUpperCase() : null}
-          dateLabel={dateRangeLabel(viewer.startedAt, viewer.finishedAt)}
-          onEditStatus={() => setSheet('status')}
-          onEditDates={() => setEditingDates({ ...viewer })}
-        />
+        <MediaHero media={detail} scrollY={scrollY} />
 
         <View style={[gutter, styles.body]}>
           <StaleNotice updatedAt={dataUpdatedAt} />
 
-          <MediaActionRow
+          <MediaActions
             label={primary.label}
             caughtUp={primary.caughtUp}
+            statusLabel={viewer.status ? labels.status(viewer.status).toUpperCase() : null}
             favorited={viewer.favorited}
             onPrimary={primary.onPress}
+            onEditStatus={() => setSheet('status')}
             onToggleFavorite={() =>
               apply({ op: viewer.favorited ? 'unfavorite' : 'favorite', id: detail.id })
             }
-            onAddToList={() => setSheet('list')}
-          />
-
-          <RatingCard
-            score={viewer.score}
-            communityScore={detail.community.averageScore}
-            ratingCount={detail.community.ratingCount}
-            onPress={() => setSheet('rating')}
           />
 
           {hasParts && total !== null ? (
@@ -175,7 +187,7 @@ export default function MediaScreen() {
               // a queued write landing, a rolled-back patch — resets its drafts
               // instead of being mirrored by an effect.
               key={position}
-              unitLabel={`${noun.plural.toUpperCase()} ${trackingVerbLabel(detail.kind).toUpperCase()}`}
+              unitLabel={`${noun.plural.toUpperCase()} ${labels.trackingVerb(detail.kind, 'past').toUpperCase()}`}
               total={total}
               position={position}
               watchedCount={watched.size}
@@ -183,19 +195,36 @@ export default function MediaScreen() {
             />
           ) : null}
 
-          {detail.description ? (
-            <Text style={[type.body, text.muted]}>{detail.description}</Text>
-          ) : null}
+          <LogCard
+            score={viewer.score}
+            communityScore={detail.community.averageScore}
+            ratingCount={detail.community.ratingCount}
+            onRate={(score) =>
+              apply(
+                score === null
+                  ? { op: 'clearScore', id: detail.id }
+                  : { op: 'setScore', id: detail.id, score },
+              )
+            }
+            // Dates live on the log row, so there is nothing to date until one
+            // exists — the same rule web applies.
+            datesLabel={viewer.status ? datesLabel : undefined}
+            onEditDates={() => setEditingDates({ ...viewer })}
+            onAddToList={listsOn ? () => setSheet('list') : undefined}
+          />
+
+          {detail.description ? <Synopsis key={detail.id} text={detail.description} /> : null}
+
+          <FactsStrip media={detail} />
         </View>
 
         {hasParts ? (
           <PartsSection
-            detail={detail}
             noun={noun}
             total={total}
             position={position}
             watched={watched}
-            blocks={blocks}
+            partLayout={layout}
             openBlock={openBlock}
             onToggleBlock={(index) => setOpenBlock((current) => (current === index ? null : index))}
             onSetPosition={setPosition}
@@ -205,28 +234,13 @@ export default function MediaScreen() {
         <MediaFooter media={detail} />
       </Animated.ScrollView>
 
-      <CollapsingHeader title={detail.title} scrollY={scrollY} />
+      <CollapsingHeader title={detail.title} scrollY={scrollY} back="disc" />
 
       {sheet === 'status' ? (
         <StatusSheet
           current={viewer.status}
           mediaTitle={detail.title}
           onPick={setStatus}
-          onClose={() => setSheet(null)}
-        />
-      ) : null}
-
-      {sheet === 'rating' ? (
-        <RatingSheet
-          score={viewer.score}
-          mediaTitle={detail.title}
-          onSave={(score) =>
-            apply(
-              score === null
-                ? { op: 'clearScore', id: detail.id }
-                : { op: 'setScore', id: detail.id, score },
-            )
-          }
           onClose={() => setSheet(null)}
         />
       ) : null}
@@ -261,7 +275,7 @@ export default function MediaScreen() {
 
 const styles = StyleSheet.create({
   body: {
-    gap: space.lg,
+    gap: 14,
     paddingTop: space.lg,
   },
 });

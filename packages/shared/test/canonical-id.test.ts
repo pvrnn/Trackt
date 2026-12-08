@@ -39,9 +39,13 @@ describe('canonicalMediaId', () => {
     // These IDs are shared by every Trackt instance in existence — never update them.
     expect(canonicalMediaId('movie', 603)).toBe('2e1c929b-ab13-5b76-9706-c68e438b6a03');
     expect(canonicalMediaId('anime', 1)).toBe('ab89c239-b251-51e5-b339-3c8c3904f52b');
+    expect(canonicalMediaId('game', 55864)).toBe('b63ef2a5-7ab3-5a75-b9ec-a50a58a6831e');
   });
 
   it('uses the identity provider of each kind', () => {
+    expect(canonicalMediaId('game', 55864)).toBe(
+      uuidv5(TRACKT_CATALOG_NAMESPACE, canonicalMediaKey('igdb', 'game', 55864)),
+    );
     expect(canonicalMediaId('series', 1396)).toBe(
       uuidv5(TRACKT_CATALOG_NAMESPACE, canonicalMediaKey('tmdb', 'series', 1396)),
     );
@@ -61,10 +65,13 @@ describe('canonicalMediaId', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('throws for webtoons unless a provider is given explicitly', () => {
-    expect(IDENTITY_PROVIDER_BY_KIND.webtoon).toBeNull();
-    expect(() => canonicalMediaId('webtoon', 1)).toThrow(/identity provider/);
-    expect(canonicalMediaId('webtoon', 1, 'mangaupdates')).toMatch(/^[0-9a-f-]{36}$/);
+  it('keys an AniList webtoon as manga, so correcting the kind keeps the id', () => {
+    expect(IDENTITY_PROVIDER_BY_KIND.webtoon).toBe('anilist');
+    expect(canonicalMediaId('webtoon', 105398)).toBe(canonicalMediaId('manga', 105398));
+    expect(canonicalMediaId('webtoon', 105398)).toBe('61e5ad93-ca50-5b9b-8dde-93a502474a27');
+    expect(canonicalMediaId('webtoon', 1, 'mangaupdates')).not.toBe(
+      canonicalMediaId('manga', 1, 'mangaupdates'),
+    );
   });
 });
 

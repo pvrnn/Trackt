@@ -1,19 +1,24 @@
 import { z } from 'zod';
 import {
   ExternalIdsSchema,
+  GenreListSchema,
+  GenreQuerySchema,
   MediaKindSchema,
   MediaRelationTypeSchema,
   MediaStatusSchema,
   RelationDirectionSchema,
+  StatusFilterSchema,
 } from './media.js';
+import { SHOWCASE_LIMIT, SHOWCASE_MAX_OFFSET } from './api.js';
+import { SEARCH_SORTS } from './search-rank.js';
 
 /** Free-form lowercase genre tags — deliberately not an enum, sources disagree too much. */
 export const GenreSchema = z.string().min(1).max(64);
 
 /**
  * The slim media contract shared by the central catalog service and every instance
- * (ADR-0001): only redistributable facts. `description`/`coverUrl` are enrichment
- * fields and stay nullable in the catalog.
+ * (ADR-0001): only redistributable facts. `description`/`coverUrl`/`bannerUrl`
+ * are enrichment fields and stay nullable in the catalog.
  */
 export const SlimMediaSchema = z.object({
   /** Canonical uuidv5 for provider-identified works; random for user-created ones. */
@@ -26,26 +31,44 @@ export const SlimMediaSchema = z.object({
   status: MediaStatusSchema.nullable(),
   genres: z.array(GenreSchema),
   /**
-   * Episodes (series/anime season) or chapters (manga/webtoon); null for movies.
+   * Episodes (series/anime season) or chapters (manga/webtoon); null for movies and games.
    * The part kind is derived from `kind` (PART_KIND_BY_MEDIA) — one count, not four (ADR-0003).
    */
   partCount: z.number().int().nullable(),
   /** Which season this row is, for series/anime split per season (ADR-0003); null otherwise. */
   seasonNumber: z.number().int().nullable(),
   externalIds: ExternalIdsSchema,
+  /**
+   * Provider facts that are not part of the slim contract's fixed columns, keyed
+   * by the importer: `providerScore` (0–100, AniList's `averageScore`), `format`
+   * (the source's own vocabulary — `tv`, `ova`, `special`…), and from AniList
+   * `startDate`/`endDate` (partial, `YYYY`/`YYYY-MM`/`YYYY-MM-DD`), `duration`,
+   * `volumes`, `studios`, `credits` (`[{role, name}]`, main staff only), `source`
+   * (what the story was adapted from), `country`, `tags` (strongest first) and
+   * `recommendations` (canonical ids, most votes first; a target may not exist).
+   * Carried for analysis — nothing renders it — and copied verbatim into the
+   * instance's own `media.metadata` when a hit is materialized.
+   */
+  metadata: z.record(z.string(), z.unknown()).default({}),
   description: z.string().nullable(),
   coverUrl: z.string().nullable(),
   /**
+   * Wide artwork for a detail-page header (AniList's `bannerImage`). Only some
+   * providers publish one, so it is null far more often than `coverUrl` — a
+   * header must fall back to the cover.
+   */
+  bannerUrl: z.string().nullable().default(null),
+  /**
    * A movie's runtime, or a season's typical episode runtime; null for print
    * and when unknown. Defaulted so a catalog or publisher that predates the
-   * field still parses (ADR-0009).
+   * field still parses (ADR-0012).
    */
   runtimeMinutes: z.number().int().positive().nullable().default(null),
 });
 export type SlimMedia = z.infer<typeof SlimMediaSchema>;
 
 /**
- * One episode or chapter of a work, as the catalog publishes it (ADR-0009).
+ * One episode or chapter of a work, as the catalog publishes it (ADR-0012).
  * Parts stay flat and numbered per ADR-0003; this only adds what the catalog
  * knows about each number.
  */
@@ -77,8 +100,6 @@ export const CatalogPublishPartsResponseSchema = z.object({
 });
 export type CatalogPublishPartsResponse = z.infer<typeof CatalogPublishPartsResponseSchema>;
 
-export const CatalogMediaParamsSchema = z.object({ id: z.uuid() });
-
 /** `GET /v1/catalog/media/:id/parts`, ordered by number. */
 export const CatalogPartsResponseSchema = z.object({
   mediaId: z.uuid(),
@@ -102,11 +123,68 @@ export type CatalogVersion = z.infer<typeof CatalogVersionSchema>;
 export const CatalogSearchQuerySchema = z.object({
   q: z.string().min(1).max(200),
   kind: MediaKindSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(50).default(20),
+  /** Optional release-year filter, mirroring the instance-side query. */
+  year: z.coerce.number().int().min(1800).max(2200).optional(),
+  genres: GenreListSchema.optional(),
+  status: StatusFilterSchema.optional(),
+  sort: z.enum(SEARCH_SORTS).default('relevance'),
+  // Instances may request the ranked prefix needed to page across their local
+  // and central catalogs before merging the two result streams.
+  limit: z.coerce.number().int().min(1).max(1051).default(20),
 });
 export type CatalogSearchQuery = z.infer<typeof CatalogSearchQuerySchema>;
 
+/** `GET /v1/catalog/search/kinds`: per-kind hit counts for the same match. */
+export const CatalogSearchKindsQuerySchema = CatalogSearchQuerySchema.pick({
+  q: true,
+  year: true,
+  sort: true,
+  genres: true,
+  status: true,
+});
+export type CatalogSearchKindsQuery = z.infer<typeof CatalogSearchKindsQuerySchema>;
+
+/** Keyed by plain string: a newer catalog may count a kind this build has never heard of. */
+export const CatalogSearchKindsResponseSchema = z.object({
+  kinds: z.record(z.string(), z.number().int().nonnegative()),
+});
+export type CatalogSearchKindsResponse = z.infer<typeof CatalogSearchKindsResponseSchema>;
+
+/** `GET /v1/catalog/genres`: every genre tag in use, with how many works carry it. */
+export const CatalogGenresQuerySchema = z.object({
+  kind: MediaKindSchema.optional(),
+  q: GenreQuerySchema.optional(),
+});
+export type CatalogGenresQuery = z.infer<typeof CatalogGenresQuerySchema>;
+
+export const CatalogGenresResponseSchema = z.object({
+  genres: z.array(z.object({ genre: GenreSchema, count: z.number().int().nonnegative() })),
+});
+export type CatalogGenresResponse = z.infer<typeof CatalogGenresResponseSchema>;
+
 /** A central-catalog search hit; `rank` lets callers merge-sort against local results. */
+/** A partial date as providers give it: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
+export const PartialDateSchema = z
+  .string()
+  .regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/);
+
+/**
+ * `PATCH /v1/admin/media/:id`: the two facts the newsroom may correct from the
+ * news it reports — a status change and a (new) release date, which lands in
+ * `metadata.startDate` and sets `year`. Everything else stays the importer's.
+ */
+export const CatalogMediaFactsUpdateSchema = z
+  .object({
+    status: MediaStatusSchema.optional(),
+    startDate: PartialDateSchema.optional(),
+  })
+  .refine((value) => value.status !== undefined || value.startDate !== undefined, {
+    message: 'nothing to update',
+  });
+export type CatalogMediaFactsUpdate = z.infer<typeof CatalogMediaFactsUpdateSchema>;
+
+export const CatalogMediaFactsResponseSchema = z.object({ id: z.uuid(), seq: z.number().int() });
+
 export const CatalogSearchHitSchema = SlimMediaSchema.extend({
   rank: z.number(),
 });
@@ -116,6 +194,34 @@ export const CatalogSearchResponseSchema = z.object({
   results: z.array(CatalogSearchHitSchema),
 });
 export type CatalogSearchResponse = z.infer<typeof CatalogSearchResponseSchema>;
+
+/**
+ * `GET /v1/catalog/showcase`: the browse shelf an instance shows before anything
+ * is typed — the catalog's most-followed works, kinds round-robined, paged by
+ * `offset` under the same ceiling as the instance route that relays it.
+ */
+export const CatalogShowcaseQuerySchema = z.object({
+  kind: MediaKindSchema.optional(),
+  year: z.coerce.number().int().min(1800).max(2200).optional(),
+  genres: GenreListSchema.optional(),
+  status: StatusFilterSchema.optional(),
+  offset: z.coerce.number().int().min(0).max(SHOWCASE_MAX_OFFSET).default(0),
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(SHOWCASE_LIMIT + 1)
+    .default(SHOWCASE_LIMIT),
+});
+export type CatalogShowcaseQuery = z.infer<typeof CatalogShowcaseQuerySchema>;
+
+export const CatalogShowcaseResponseSchema = z.object({
+  results: z.array(SlimMediaSchema),
+});
+export type CatalogShowcaseResponse = z.infer<typeof CatalogShowcaseResponseSchema>;
+
+/** Params for `GET /v1/catalog/media/:id` — one work, for a permalink to a work not yet materialized. */
+export const CatalogMediaParamsSchema = z.object({ id: z.uuid() });
 
 /** Query for `GET /v1/catalog/relations` — edges touching one work (ADR-0004). */
 export const CatalogRelationsQuerySchema = z.object({
@@ -142,6 +248,18 @@ export const CatalogRelationsResponseSchema = z.object({
   relations: z.array(CatalogRelationEdgeSchema),
 });
 export type CatalogRelationsResponse = z.infer<typeof CatalogRelationsResponseSchema>;
+
+/** Query for `GET /v1/catalog/recommendations`: provider users' suggestions, not edges. */
+export const CatalogRecommendationsQuerySchema = z.object({
+  id: z.uuid(),
+  limit: z.coerce.number().int().min(1).max(50).default(12),
+});
+export type CatalogRecommendationsQuery = z.infer<typeof CatalogRecommendationsQuerySchema>;
+
+export const CatalogRecommendationsResponseSchema = z.object({
+  results: z.array(SlimMediaSchema),
+});
+export type CatalogRecommendationsResponse = z.infer<typeof CatalogRecommendationsResponseSchema>;
 
 /**
  * Result of `POST /v1/admin/media`. Publishing is an upsert keyed on the

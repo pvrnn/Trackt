@@ -1,0 +1,52 @@
+{
+  "title": "Notifications",
+  "bell_one": "Notifications, {{count}} unread",
+  "bell_other": "Notifications, {{count}} unread",
+  "unreadMark": "Unread:",
+  "markAll": "MARK ALL READ",
+  "empty": "You're all caught up.",
+  "unavailable": "Notifications didn't load. They'll try again in a minute.",
+  "group": {
+    "today": "TODAY",
+    "week": "THIS WEEK",
+    "earlier": "EARLIER"
+  },
+  "type": {
+    "news": "NEWS",
+    "friend": "FRIENDS",
+    "import": "IMPORTS"
+  },
+  "age": {
+    "now": "NOW",
+    "minutes": "{{count}} MIN AGO",
+    "hours": "{{count}} H AGO",
+    "yesterday": "YESTERDAY"
+  },
+  "friendRequest": {
+    "text": " wants to be friends.",
+    "common_one": " {{count}} title in common.",
+    "common_other": " {{count}} titles in common.",
+    "accept": "ACCEPT",
+    "ignore": "IGNORE",
+    "accepted": "✓ FRIENDS NOW",
+    "ignored": "IGNORED"
+  },
+  "friendAccepted": {
+    "text": " accepted your friend request.",
+    "profile": "SEE PROFILE"
+  },
+  "import": {
+    "pre": "Your ",
+    "name": "{{source}} import",
+    "done": " is done: {{matched}} of {{total}} logged.",
+    "waiting_one": " {{count}} title needs you.",
+    "waiting_other": " {{count}} titles need you.",
+    "failed": " didn't finish.",
+    "resolve": "RESOLVE",
+    "history": "OPEN HISTORY",
+    "why": "SEE WHY"
+  },
+  "news": {
+    "read": "READ"
+  }
+}

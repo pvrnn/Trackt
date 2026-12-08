@@ -1,0 +1,57 @@
+{
+  "title": "À suivre",
+  "empty": {
+    "title": "Rien à suivre",
+    "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
+    "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
+  },
+  "pending": {
+    "episodes_one": "{{count}} ÉPISODE",
+    "episodes_other": "{{count}} ÉPISODES",
+    "chapters_one": "{{count}} CHAPITRE",
+    "chapters_other": "{{count}} CHAPITRES"
+  },
+  "progress": {
+    "episodeOf": "Épisode {{next}} sur {{total}}",
+    "episode": "Épisode {{next}}",
+    "chapterOf": "Chapitre {{next}} sur {{total}}",
+    "chapter": "Chapitre {{next}}"
+  },
+  "caughtUp": "Tout est à jour : toute la progression connue est enregistrée.",
+  "activity": {
+    "title": "Activité récente",
+    "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
+    "empty": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici."
+  },
+  "stats": {
+    "title": "Cette année",
+    "episodes": "Épisodes",
+    "chapters": "Chapitres",
+    "dayStreak": "Jours d’affilée",
+    "completed": "Terminés"
+  },
+  "errors": {
+    "save": "Impossible d’enregistrer votre progression. Réessayez.",
+    "load": "Impossible de charger votre tableau de bord. L’API de l’instance est-elle joignable ?"
+  },
+  "undo": "Annuler",
+  "undoFailed": "Impossible d'annuler — c'est toujours coché.",
+  "loadError": "L'instance n'a pas répondu. Tirez pour réessayer.",
+  "nothingQueued": "Rien en attente",
+  "nothingQueuedBody": "Commencez quelque chose dans Découvrir et son prochain épisode apparaîtra ici.",
+  "swipeHint": "Ou glissez la ligne vers la droite",
+  "inProgressCount_one": "{{count}} EN COURS",
+  "inProgressCount_other": "{{count}} EN COURS",
+  "inProgressMore": "{{count}}+ EN COURS",
+  "seeAll": "TOUT VOIR",
+  "news": {
+    "title": "Actualités",
+    "caption": "DE CE QUE VOUS SUIVEZ",
+    "all": "TOUT",
+    "tracking": "SUIVI"
+  },
+  "checkedIn": "Coché — {{title}} {{part}}",
+  "checkedInQueued": "Coché — {{title}} {{part}} · sera synchronisé",
+  "search": "Rechercher",
+  "profile": "Votre profil"
+}

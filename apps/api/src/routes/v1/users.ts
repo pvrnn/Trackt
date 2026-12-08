@@ -4,12 +4,23 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { users } from '@trackt/db';
 import {
   ApiErrorSchema,
+  HistoryPageSchema,
+  HistoryQuerySchema,
+  PROFILE_IN_PROGRESS_LIMIT,
   PublicProfileSchema,
   UserSearchQuerySchema,
   UserSearchResultSchema,
+  decodeHistoryCursor,
 } from '@trackt/shared';
 import { countFriends, friendStateFor, loadFriendshipRow, searchUsers } from '../../lib/friends.js';
-import { loadActivity, loadFavorites, loadProfileStats } from '../../lib/me.js';
+import { loadHistory } from '../../lib/history.js';
+import {
+  loadActivity,
+  loadFavorites,
+  loadInProgress,
+  loadProfileStats,
+  loadTaste,
+} from '../../lib/me.js';
 import { getSessionUser } from '../../lib/session.js';
 
 const PUBLIC_ACTIVITY_LIMIT = 10;
@@ -78,19 +89,22 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(eq(users.username, request.params.username.toLowerCase()));
       if (!account) return reply.status(404).send({ error: 'user not found' });
 
-      const [favorites, stats, activity, friendCount, friendState] = await Promise.all([
-        loadFavorites(db, account.id),
-        loadProfileStats(db, account.id),
-        loadActivity(db, account.id, PUBLIC_ACTIVITY_LIMIT),
-        countFriends(db, account.id),
-        viewer === null
-          ? Promise.resolve('none' as const)
-          : viewer.id === account.id
-            ? Promise.resolve('self' as const)
-            : loadFriendshipRow(db, viewer.id, account.id).then((row) =>
-                friendStateFor(row, viewer.id),
-              ),
-      ]);
+      const [favorites, stats, activity, inProgress, taste, friendCount, friendState] =
+        await Promise.all([
+          loadFavorites(db, account.id),
+          loadProfileStats(db, account.id),
+          loadActivity(db, account.id, PUBLIC_ACTIVITY_LIMIT),
+          loadInProgress(db, account.id, PROFILE_IN_PROGRESS_LIMIT),
+          loadTaste(db, account.id),
+          countFriends(db, account.id),
+          viewer === null
+            ? Promise.resolve('none' as const)
+            : viewer.id === account.id
+              ? Promise.resolve('self' as const)
+              : loadFriendshipRow(db, viewer.id, account.id).then((row) =>
+                  friendStateFor(row, viewer.id),
+                ),
+        ]);
 
       return {
         userId: account.id,
@@ -105,9 +119,51 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
         stats,
         favorites,
         activity,
+        inProgress: inProgress.entries,
+        inProgressCount: inProgress.total,
+        taste,
         friendState,
         friendCount,
       };
+    },
+  );
+
+  /**
+   * Someone else's history. Same posture as the profile beside it: a page that
+   * is reachable by handle is reachable anonymously (ADR-0006 point 3), and
+   * nothing here is gated on friendship. `visibleMediaSql` inside `loadHistory`
+   * still keeps pulled titles out of the answer.
+   */
+  app.get(
+    '/users/:username/history',
+    {
+      schema: {
+        tags: ['friends'],
+        params: z.object({ username: z.string().min(1) }),
+        querystring: HistoryQuerySchema,
+        response: {
+          200: HistoryPageSchema,
+          400: ApiErrorSchema,
+          404: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const [account] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.username, request.params.username.toLowerCase()));
+      if (!account) return reply.status(404).send({ error: 'user not found' });
+
+      const cursor = request.query.cursor ? decodeHistoryCursor(request.query.cursor) : null;
+      if (request.query.cursor && !cursor)
+        return reply.status(400).send({ error: 'invalid cursor' });
+
+      return loadHistory(db, account.id, request.query, cursor);
     },
   );
 };

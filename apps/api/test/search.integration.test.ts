@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { createDb, media, runMigrations, seedMedia, type Db } from '@trackt/db';
 import {
   SearchResultSchema,
@@ -85,6 +85,199 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
     expect(top.seasonNumber).not.toBeNull();
   });
 
+  it('orders equally relevant local results by provider score, then anime format', async () => {
+    const ids = [
+      '9a4a2a5b-6f04-46b4-9a01-000000000011',
+      '9a4a2a5b-6f04-46b4-9a01-000000000012',
+      '9a4a2a5b-6f04-46b4-9a01-000000000013',
+    ];
+    await db.insert(media).values([
+      {
+        id: ids[0]!,
+        kind: 'anime',
+        title: 'Ranking Probe',
+        slug: 'ranking-probe-special-low',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 75, format: 'special' },
+      },
+      {
+        id: ids[1]!,
+        kind: 'anime',
+        title: 'Ranking Probe',
+        slug: 'ranking-probe-special-high',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 90, format: 'special' },
+      },
+      {
+        id: ids[2]!,
+        kind: 'anime',
+        title: 'Ranking Probe',
+        slug: 'ranking-probe-tv-high',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 90, format: 'tv' },
+      },
+    ]);
+
+    try {
+      const { results } = await search('q=Ranking%20Probe');
+      expect(results.slice(0, 3).map((result) => (result as { id: string }).id)).toEqual(
+        ids.toReversed(),
+      );
+    } finally {
+      await db.delete(media).where(eq(media.id, ids[0]!));
+      await db.delete(media).where(eq(media.id, ids[1]!));
+      await db.delete(media).where(eq(media.id, ids[2]!));
+    }
+  });
+
+  it('prefers the main work over its spin-off when the query names the franchise', async () => {
+    // ADR-0010: the spin-off's shorter title trigrams better against the query
+    // (0.28 vs 0.21), which is what put it first before the prefix-tier format
+    // class existed. The main work is the answer to a franchise-name query.
+    const ids = {
+      short: '9a4a2a5b-6f04-46b4-9a01-000000000015',
+      main: '9a4a2a5b-6f04-46b4-9a01-000000000016',
+      season: '9a4a2a5b-6f04-46b4-9a01-000000000017',
+    };
+    await db.insert(media).values([
+      {
+        id: ids.short,
+        kind: 'anime',
+        title: 'Zero Probe ~Break Time~',
+        slug: 'zero-probe-break-time',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 65, format: 'tv short' },
+      },
+      {
+        id: ids.main,
+        kind: 'anime',
+        title: 'Zero Probe -Main Line-',
+        slug: 'zero-probe-main-line',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 81, format: 'tv' },
+      },
+      {
+        id: ids.season,
+        kind: 'anime',
+        title: 'Zero Probe -Main Line- Season 2',
+        slug: 'zero-probe-main-line-season-2',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 83, format: 'tv' },
+      },
+    ]);
+
+    try {
+      const { results } = await search('q=Zero%20Probe');
+      expect(results.slice(0, 3).map((result) => (result as { id: string }).id)).toEqual([
+        ids.main,
+        ids.season,
+        ids.short,
+      ]);
+    } finally {
+      for (const id of Object.values(ids)) await db.delete(media).where(eq(media.id, id));
+    }
+  });
+
+  it('keeps a derived format out of the penalty outside the prefix tier', async () => {
+    // The format class is a franchise-query tie-break, not a global demotion: a
+    // short that describes exactly what was typed still wins on popularity.
+    const ids = {
+      short: '9a4a2a5b-6f04-46b4-9a01-000000000018',
+      main: '9a4a2a5b-6f04-46b4-9a01-000000000019',
+    };
+    await db.insert(media).values([
+      {
+        id: ids.short,
+        kind: 'anime',
+        title: 'Alpha Probe Times',
+        slug: 'alpha-probe-times',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 20, format: 'tv short' },
+      },
+      {
+        id: ids.main,
+        kind: 'anime',
+        title: 'Alpha Probe Times plus',
+        slug: 'alpha-probe-times-plus',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 99, format: 'tv' },
+      },
+    ]);
+
+    try {
+      const { results } = await search('q=Probe%20Times');
+      const top = results[0] as { id: string };
+      expect(top.id).toBe(ids.main);
+    } finally {
+      for (const id of Object.values(ids)) await db.delete(media).where(eq(media.id, id));
+    }
+  });
+
+  it('lets an exact match outrank a more popular prefix match', async () => {
+    // The tier is the integer part of `rank` and the signals below it sum to
+    // less than one, so no amount of popularity or format bonus crosses it.
+    const ids = {
+      exact: '9a4a2a5b-6f04-46b4-9a01-000000000020',
+      prefix: '9a4a2a5b-6f04-46b4-9a01-000000000021',
+    };
+    await db.insert(media).values([
+      {
+        id: ids.exact,
+        kind: 'anime',
+        title: 'Tier Probe',
+        slug: 'tier-probe',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 10, format: 'tv short' },
+      },
+      {
+        id: ids.prefix,
+        kind: 'anime',
+        title: 'Tier Probe Chronicles',
+        slug: 'tier-probe-chronicles',
+        source: 'provider',
+        moderation: 'verified',
+        metadata: { providerScore: 100, format: 'tv' },
+      },
+    ]);
+
+    try {
+      const { results } = await search('q=Tier%20Probe');
+      expect((results[0] as { id: string }).id).toBe(ids.exact);
+    } finally {
+      for (const id of Object.values(ids)) await db.delete(media).where(eq(media.id, id));
+    }
+  });
+
+  it('matches accented titles with or without accents', async () => {
+    const id = '9a4a2a5b-6f04-46b4-9a01-000000000014';
+    await db.insert(media).values({
+      id,
+      kind: 'anime',
+      title: 'Pokémon Horizons',
+      slug: 'pokemon-horizons-accent-test',
+      source: 'provider',
+      moderation: 'verified',
+    });
+
+    try {
+      for (const query of ['pokemon horizons', 'pokémon horizons']) {
+        const { results } = await search(`q=${encodeURIComponent(query)}`);
+        expect(results.map((result) => (result as { id: string }).id)).toContain(id);
+      }
+    } finally {
+      await db.delete(media).where(eq(media.id, id));
+    }
+  });
+
   it('tolerates typos via trigram matching', async () => {
     const { results } = await search('q=cowbay%20bebop');
     expect(results[0]).toMatchObject({
@@ -106,6 +299,77 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
     for (const result of results) expect((result as { kind: string }).kind).toBe('movie');
   });
 
+  it('filters by release year', async () => {
+    const { results } = await search('q=Breaking%20Bad&year=2008');
+    expect(results.length).toBeGreaterThan(0);
+    for (const result of results) expect((result as { year: number }).year).toBe(2008);
+
+    const { results: none } = await search('q=Breaking%20Bad&year=1950');
+    expect(none).toEqual([]);
+  });
+
+  it('narrows by genre (every one listed) and by status', async () => {
+    const titles = async (query: string) =>
+      (await search(`q=Breaking%20Bad&${query}`)).results.map(
+        (r) => (r as { title: string }).title,
+      );
+    expect(await titles('genres=crime')).toContain('Breaking Bad');
+    expect(await titles('genres=Crime,drama')).toContain('Breaking Bad');
+    expect(await titles('genres=crime,comedy')).toEqual([]);
+    expect(await titles('status=ended')).toContain('Breaking Bad');
+    expect(await titles('status=ongoing')).toEqual([]);
+    expect((await search('q=Breaking%20Bad&status=airing')).statusCode).toBe(400);
+  });
+
+  it('applies the genre and status filters to the kind counts', async () => {
+    const counts = async (query: string) =>
+      (
+        await app.inject({ method: 'GET', url: `/api/v1/search/kinds?q=Breaking%20Bad&${query}` })
+      ).json() as { kinds: Record<string, number> };
+    expect((await counts('genres=crime')).kinds.series).toBeGreaterThan(0);
+    expect(await counts('genres=comedy')).toEqual({ kinds: {} });
+  });
+
+  it('narrows the browse shelf by genre and status', async () => {
+    const shelf = async (query: string) =>
+      (await app.inject({ method: 'GET', url: `/api/v1/media/showcase?${query}` })).json() as {
+        id: string;
+      }[];
+    const crime = await shelf('genres=crime');
+    expect(crime.length).toBeGreaterThan(0);
+    const rows = await db
+      .select({ genres: media.genres })
+      .from(media)
+      .where(
+        inArray(
+          media.id,
+          crime.map((row) => row.id),
+        ),
+      );
+    for (const row of rows) expect(row.genres).toContain('crime');
+    expect(await shelf('status=ongoing&genres=crime,comedy')).toEqual([]);
+  });
+
+  it('lists the genres on this instance, commonest first, per kind', async () => {
+    const list = async (query = '') =>
+      (
+        (await app.inject({ method: 'GET', url: `/api/v1/search/genres${query}` })).json() as {
+          genres: string[];
+        }
+      ).genres;
+    const all = await list();
+    expect(all).toEqual(expect.arrayContaining(['crime', 'drama', 'action']));
+    expect(new Set(all).size).toBe(all.length);
+    expect(await list('?kind=anime')).toContain('action');
+    expect(await list('?kind=anime')).not.toContain('crime');
+    // Typed lookups: substring matches only, the ones starting with the text first.
+    const typed = await list('?q=RI');
+    expect(typed.length).toBeGreaterThan(0);
+    for (const genre of typed) expect(genre).toContain('ri');
+    expect(typed[0]!.startsWith('ri') || !typed.some((genre) => genre.startsWith('ri'))).toBe(true);
+    expect(await list('?q=zzzz')).toEqual([]);
+  });
+
   it('respects the limit', async () => {
     const { results } = await search('q=a&limit=2');
     expect(results.length).toBeLessThanOrEqual(2);
@@ -113,7 +377,7 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
 
   it('hides non-verified entries from anonymous viewers, shows them once verified', async () => {
     // The seed's community webtoon is unverified with no creator, so anonymous
-    // searches can't see it (creator+moderator visibility, lib/visibility.ts).
+    // searches can't see it (creator+moderator visibility, packages/db/src/visibility.ts).
     const webtoonId = '7b0c6d3e-2f41-4a9d-9c1c-8f4d2a6b5e10';
     const { results: hidden } = await search('q=Cosmic%20Delivery%20Club');
     expect(hidden).toEqual([]);
@@ -168,9 +432,23 @@ describe.runIf(!available)('search (postgres)', () => {
 /** Minimal central-catalog stub serving the /v1/catalog/search contract (ADR-0002). */
 function catalogStub(
   handler: (query: URLSearchParams) => { results: unknown[] } | 'timeout' | 'error',
+  /** Serves `/v1/catalog/search/kinds` when given; otherwise it 404s like a catalog that predates it. */
+  kinds?: Record<string, number>,
+  /** Serves `/v1/catalog/genres` when given, the same way. */
+  genres?: { genre: string; count: number }[],
 ): Server {
   return createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
+    if (url.pathname === '/v1/catalog/genres' && genres) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ genres }));
+      return;
+    }
+    if (url.pathname === '/v1/catalog/search/kinds' && kinds) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ kinds }));
+      return;
+    }
     if (url.pathname !== '/v1/catalog/search') {
       res.writeHead(404).end();
       return;
@@ -198,6 +476,8 @@ const slugCollisionHitId = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const slugOwnerLocalId = '1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d';
 const existingUnderOtherSlugId = '2f3e4d5c-6b7a-4980-8b1c-2d3e4f5a6b7c';
 const softDeletedId = '6c7f1a2b-3d4e-4f5a-9b8c-1d2e3f4a5b6c';
+const bannerHitId = '3a4b5c6d-7e8f-4a1b-9c2d-3e4f5a6b7c8d';
+const sequelHitId = '4b5c6d7e-8f9a-4b2c-8d3e-4f5a6b7c8d9e';
 
 /** Full central-catalog hit with only the fields under test varying. */
 function slimHit(overrides: {
@@ -206,6 +486,9 @@ function slimHit(overrides: {
   title: string;
   year?: number;
   rank?: number;
+  bannerUrl?: string | null;
+  genres?: string[];
+  status?: string | null;
 }): Record<string, unknown> {
   return {
     kind: 'movie',
@@ -218,6 +501,8 @@ function slimHit(overrides: {
     externalIds: {},
     description: null,
     coverUrl: null,
+    metadata: {},
+    bannerUrl: null,
     rank: 0.9,
     ...overrides,
   };
@@ -246,6 +531,8 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
       slugOwnerLocalId,
       existingUnderOtherSlugId,
       softDeletedId,
+      bannerHitId,
+      sequelHitId,
     ]) {
       await db.delete(media).where(eq(media.id, id));
     }
@@ -288,6 +575,25 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
 
     const [row] = await db.select().from(media).where(eq(media.id, centralOnlyId));
     expect(row).toMatchObject({ source: 'provider', moderation: 'verified' });
+  });
+
+  it('carries the catalog banner through materialization to the detail page', async () => {
+    const bannerUrl =
+      'https://s4.anilist.co/file/anilistcdn/media/anime/banner/9253-JIhmKgBKsWUN.jpg';
+    server = catalogStub(() => ({
+      results: [slimHit({ id: bannerHitId, title: 'Banner Film', bannerUrl })],
+    }));
+    app = await buildAppWithCatalog(await listen(server));
+
+    const search = await app.inject({ method: 'GET', url: '/api/v1/search?q=Banner%20Film' });
+    expect(search.statusCode).toBe(200);
+
+    const [row] = await db.select().from(media).where(eq(media.id, bannerHitId));
+    expect(row?.bannerUrl).toBe(bannerUrl);
+
+    const detail = await app.inject({ method: 'GET', url: `/api/v1/media/${bannerHitId}` });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json()).toMatchObject({ bannerUrl });
   });
 
   it('returns the suffixed slug when the natural slug is already taken by another work', async () => {
@@ -379,6 +685,7 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
           partCount: 7,
           seasonNumber: 1,
           externalIds: { tmdb: 1396 },
+          metadata: { igdbType: 'Expansion', parentTitle: 'The Witcher 3: Wild Hunt' },
           description: null,
           coverUrl: null,
           rank: 1,
@@ -391,8 +698,12 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
       method: 'GET',
       url: '/api/v1/search?q=Breaking%20Bad',
     });
-    const results = response.json() as { id: string }[];
+    const results = response.json() as { id: string; metadata?: Record<string, unknown> }[];
     expect(results.filter((r) => r.id === breakingBadId)).toHaveLength(1);
+    expect(results.find((r) => r.id === breakingBadId)?.metadata).toMatchObject({
+      igdbType: 'Expansion',
+      parentTitle: 'The Witcher 3: Wild Hunt',
+    });
   });
 
   it('never resurrects a soft-deleted local row from a central hit', async () => {
@@ -436,6 +747,119 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
     // The local row stays exactly as it was: soft-deleted, not overwritten.
     const [row] = await db.select().from(media).where(eq(media.id, softDeletedId));
     expect(row?.deletedAt).not.toBeNull();
+  });
+
+  it('forwards the year filter to the central catalog', async () => {
+    let seen: string | null = null;
+    server = catalogStub((params) => {
+      seen = params.get('year');
+      return { results: [] };
+    });
+    app = await buildAppWithCatalog(await listen(server));
+
+    const response = await app.inject({ method: 'GET', url: '/api/v1/search?q=Neon&year=1999' });
+    expect(response.statusCode).toBe(200);
+    expect(seen).toBe('1999');
+  });
+
+  it('merges both sources in the requested sort and forwards it', async () => {
+    let seen: string | null = null;
+    server = catalogStub((params) => {
+      seen = params.get('sort');
+      return {
+        results: [
+          slimHit({ id: sequelHitId, title: 'Breaking Bad Returns', year: 2031, rank: 4.6 }),
+        ],
+      };
+    });
+    app = await buildAppWithCatalog(await listen(server));
+
+    const titles = async (query: string) => {
+      const response = await app.inject({ method: 'GET', url: `/api/v1/search?${query}` });
+      return (response.json() as { title: string }[]).map((r) => r.title);
+    };
+    expect((await titles('q=Breaking%20Bad'))[0]).toBe('Breaking Bad');
+    expect(seen).toBeNull();
+    expect((await titles('q=Breaking%20Bad&sort=newest'))[0]).toBe('Breaking Bad Returns');
+    expect(seen).toBe('newest');
+  });
+
+  it('forwards genre and status, and drops hits an older catalog failed to filter', async () => {
+    let seen: URLSearchParams | null = null;
+    server = catalogStub((params) => {
+      seen = params;
+      // A catalog that predates the filters answers as if none were asked.
+      return {
+        results: [
+          slimHit({ id: centralOnlyId, title: 'Neon Crime', genres: ['crime', 'drama'] }),
+          slimHit({ id: bannerHitId, title: 'Neon Comedy', genres: ['comedy'] }),
+          slimHit({ id: sequelHitId, title: 'Neon Soon', genres: ['crime'], status: 'announced' }),
+        ],
+      };
+    });
+    app = await buildAppWithCatalog(await listen(server));
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/search?q=Neon&genres=crime&status=ended',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(seen!.get('genres')).toBe('crime');
+    expect(seen!.get('status')).toBe('ended');
+    // By id: an earlier test materialized this one under another title.
+    expect((response.json() as { id: string }[]).map((r) => r.id)).toEqual([centralOnlyId]);
+  });
+
+  it("merges the catalog's genres with ones only local entries carry", async () => {
+    const localOnlyId = '8e9f0a1b-2c3d-4e5f-9a0b-1c2d3e4f5a6b';
+    await db.insert(media).values({
+      id: localOnlyId,
+      kind: 'movie',
+      title: 'Genre Probe',
+      slug: 'genre-probe',
+      source: 'user',
+      moderation: 'verified',
+      genres: ['tokusatsu'],
+    });
+    try {
+      server = catalogStub(() => ({ results: [] }), undefined, [
+        { genre: 'drama', count: 90 },
+        { genre: 'comedy', count: 40 },
+      ]);
+      app = await buildAppWithCatalog(await listen(server));
+      const response = await app.inject({ method: 'GET', url: '/api/v1/search/genres' });
+      // Provider rows are catalog copies and not counted twice; the user entry's tag is added.
+      expect(response.json()).toEqual({ genres: ['drama', 'comedy', 'tokusatsu'] });
+      // A catalog older than `?q=` lists every genre; the instance narrows it itself.
+      const typed = await app.inject({ method: 'GET', url: '/api/v1/search/genres?q=com' });
+      expect(typed.json()).toEqual({ genres: ['comedy'] });
+    } finally {
+      await db.delete(media).where(eq(media.id, localOnlyId));
+    }
+  });
+
+  it('adds the catalog kind counts to local user entries only', async () => {
+    server = catalogStub(() => ({ results: [] }), { movie: 7, vinyl: 2 });
+    app = await buildAppWithCatalog(await listen(server));
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/search/kinds?q=Breaking%20Bad',
+    });
+    expect(response.statusCode).toBe(200);
+    // The seeded Breaking Bad rows are provider copies, already in the catalog's
+    // count; a kind this build does not know is dropped.
+    expect(response.json()).toEqual({ kinds: { movie: 7 } });
+  });
+
+  it('counts every local row when the catalog predates kind counts', async () => {
+    server = catalogStub(() => ({ results: [] }));
+    app = await buildAppWithCatalog(await listen(server));
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/search/kinds?q=Breaking%20Bad',
+    });
+    const { kinds } = response.json() as { kinds: Record<string, number> };
+    expect(kinds.series).toBeGreaterThan(0);
   });
 
   it('degrades to local-only results when the central catalog errors', async () => {

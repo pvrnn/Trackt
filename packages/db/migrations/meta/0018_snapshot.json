@@ -1,6 +1,6 @@
 {
-  "id": "2d82f1cf-cdae-49a3-8953-f4f1e005ba62",
-  "prevId": "ad3759fb-1aa1-4509-8a74-9b295a3bcc01",
+  "id": "dfcf6e03-9a48-4334-8624-cdf8c6a7fd6e",
+  "prevId": "65adddf9-04b1-4a46-862c-22d67e56ac5e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -500,6 +500,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "banner_url": {
+          "name": "banner_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "release_date": {
           "name": "release_date",
           "type": "date",
@@ -519,12 +525,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'{}'::jsonb"
-        },
-        "runtime_minutes": {
-          "name": "runtime_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         },
         "metadata": {
           "name": "metadata",
@@ -755,12 +755,6 @@
         "air_date": {
           "name": "air_date",
           "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "runtime_minutes": {
-          "name": "runtime_minutes",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -2179,126 +2173,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.discord_link": {
-      "name": "discord_link",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "discord_user_id": {
-          "name": "discord_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discord_username": {
-          "name": "discord_username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linked_at": {
-          "name": "linked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "discord_link_user_id_user_id_fk": {
-          "name": "discord_link_user_id_user_id_fk",
-          "tableFrom": "discord_link",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "discord_link_discord_user_id_unique": {
-          "name": "discord_link_discord_user_id_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "discord_user_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.discord_link_code": {
-      "name": "discord_link_code",
-      "schema": "",
-      "columns": {
-        "code_hash": {
-          "name": "code_hash",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "discord_user_id": {
-          "name": "discord_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "discord_username": {
-          "name": "discord_username",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "discord_link_code_expires_at_idx": {
-          "name": "discord_link_code_expires_at_idx",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.discord_news_feed": {
       "name": "discord_news_feed",
       "schema": "",
@@ -2394,7 +2268,8 @@
         "series",
         "anime",
         "manga",
-        "webtoon"
+        "webtoon",
+        "game"
       ]
     },
     "public.media_relation_type": {

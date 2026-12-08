@@ -16,6 +16,15 @@ export {
   type PersistedMediaRow,
   type WatchMetadataOptions,
 } from './catalog-media.js';
+export { setAllProgress, setProgressUpTo, type ProgressMediaRow } from './progress.js';
+export {
+  computeTrophies,
+  evaluateAllTrophies,
+  evaluateTrophies,
+  recordTrophies,
+  type TrophyEvidenceRow,
+  type TrophyState,
+} from './trophies.js';
 
 export interface CreateDbOptions {
   /** Max pool connections (default 10). */
@@ -37,10 +46,4 @@ export {
   type DiscordIdentity,
 } from './discord-link.js';
 export { canViewMedia, visibleMediaSql } from './visibility.js';
-export {
-  checkInPart,
-  setAllProgress,
-  setLogStatus,
-  setProgressUpTo,
-  startLog,
-} from './tracking.js';
+export { checkInPart, setLogStatus, startLog } from './tracking.js';

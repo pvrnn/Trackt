@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
+  CatalogGenresResponseSchema,
   CatalogPartsResponseSchema,
   CatalogRelationEdgeSchema,
   CatalogSearchHitSchema,
+  CatalogSearchKindsResponseSchema,
   SlimMediaSchema,
+  type CatalogGenresResponse,
   type CatalogPart,
   type CatalogRelationEdge,
   type CatalogSearchHit,
@@ -57,8 +60,22 @@ function parseItems<T>(
   return { items, skipped };
 }
 
-export interface FetchCatalogSearchOptions {
+/** Discover's narrowing filters, as the catalog's query string spells them. */
+interface CatalogFilterOptions {
+  genres?: readonly string[] | undefined;
+  status?: string | undefined;
+}
+
+function setFilterParams(url: URL, { genres, status }: CatalogFilterOptions): void {
+  if (genres && genres.length > 0) url.searchParams.set('genres', genres.join(','));
+  if (status) url.searchParams.set('status', status);
+}
+
+export interface FetchCatalogSearchOptions extends CatalogFilterOptions {
   kind?: string;
+  year?: number;
+  /** Omitted for relevance, so a catalog that predates `sort` sees the request it always did. */
+  sort?: string;
   limit?: number;
   timeoutMs: number;
   fetchImpl?: typeof fetch;
@@ -75,10 +92,13 @@ export async function fetchCatalogSearch(
   query: string,
   options: FetchCatalogSearchOptions,
 ): Promise<FetchCatalogSearchResult> {
-  const { kind, limit, timeoutMs, fetchImpl = fetch } = options;
+  const { kind, year, sort, limit, timeoutMs, fetchImpl = fetch } = options;
   const url = new URL('/v1/catalog/search', catalogUrl);
   url.searchParams.set('q', query);
   if (kind) url.searchParams.set('kind', kind);
+  if (year) url.searchParams.set('year', String(year));
+  setFilterParams(url, options);
+  if (sort && sort !== 'relevance') url.searchParams.set('sort', sort);
   if (limit) url.searchParams.set('limit', String(limit));
 
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
@@ -88,6 +108,99 @@ export async function fetchCatalogSearch(
 
   const envelope = SearchEnvelopeSchema.parse(await response.json());
   const { items, skipped } = parseItems(envelope.results, CatalogSearchHitSchema, '(hit)');
+  return { results: items, skipped };
+}
+
+export interface FetchCatalogSearchKindsOptions extends CatalogFilterOptions {
+  year?: number | undefined;
+  sort?: string | undefined;
+  timeoutMs: number;
+  fetchImpl?: typeof fetch;
+}
+
+/**
+ * Per-kind hit counts for a query. Returns null when the catalog predates the
+ * route (404), so the caller can tell "no counts to give" from "zero hits".
+ */
+export async function fetchCatalogSearchKinds(
+  catalogUrl: string,
+  query: string,
+  options: FetchCatalogSearchKindsOptions,
+): Promise<Record<string, number> | null> {
+  const { year, sort, timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL('/v1/catalog/search/kinds', catalogUrl);
+  url.searchParams.set('q', query);
+  if (year) url.searchParams.set('year', String(year));
+  if (sort && sort !== 'relevance') url.searchParams.set('sort', sort);
+  setFilterParams(url, options);
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog search kinds failed: ${response.status} ${response.statusText}`);
+  }
+  return CatalogSearchKindsResponseSchema.parse(await response.json()).kinds;
+}
+
+export interface FetchCatalogGenresOptions {
+  kind?: string | undefined;
+  q?: string | undefined;
+  timeoutMs: number;
+  fetchImpl?: typeof fetch;
+}
+
+/** Genre tags in use on the catalog, or null when it predates the route (404). */
+export async function fetchCatalogGenres(
+  catalogUrl: string,
+  options: FetchCatalogGenresOptions,
+): Promise<CatalogGenresResponse['genres'] | null> {
+  const { kind, q, timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL('/v1/catalog/genres', catalogUrl);
+  if (kind) url.searchParams.set('kind', kind);
+  if (q) url.searchParams.set('q', q);
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog genres failed: ${response.status} ${response.statusText}`);
+  }
+  return CatalogGenresResponseSchema.parse(await response.json()).genres;
+}
+
+export interface FetchCatalogShowcaseOptions extends CatalogFilterOptions {
+  kind?: string | undefined;
+  year?: number | undefined;
+  offset?: number;
+  limit?: number;
+  timeoutMs: number;
+  fetchImpl?: typeof fetch;
+}
+
+export interface FetchCatalogShowcaseResult {
+  /** Works that match this build's contract, in shelf order as served. */
+  results: SlimMedia[];
+  skipped: SkippedItem[];
+}
+
+/** One batch of the catalog's browse shelf, or null when the catalog predates the route (404). */
+export async function fetchCatalogShowcase(
+  catalogUrl: string,
+  options: FetchCatalogShowcaseOptions,
+): Promise<FetchCatalogShowcaseResult | null> {
+  const { kind, year, offset, limit, timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL('/v1/catalog/showcase', catalogUrl);
+  if (kind) url.searchParams.set('kind', kind);
+  if (year) url.searchParams.set('year', String(year));
+  setFilterParams(url, options);
+  if (offset) url.searchParams.set('offset', String(offset));
+  if (limit) url.searchParams.set('limit', String(limit));
+
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog showcase failed: ${response.status} ${response.statusText}`);
+  }
+
+  const envelope = SearchEnvelopeSchema.parse(await response.json());
+  const { items, skipped } = parseItems(envelope.results, SlimMediaSchema, '(work)');
   return { results: items, skipped };
 }
 
@@ -128,16 +241,44 @@ export async function fetchCatalogRelations(
   return { relations: items, skipped };
 }
 
-export interface FetchCatalogItemOptions {
+export interface FetchCatalogRecommendationsResult {
+  /** Suggested works that match this build's contract, most recommended first. */
+  results: SlimMedia[];
+  skipped: SkippedItem[];
+}
+
+/** What the provider's users recommend from a work, or null when the catalog predates the route (404). */
+export async function fetchCatalogRecommendations(
+  catalogUrl: string,
+  id: string,
+  options: FetchCatalogRelationsOptions,
+): Promise<FetchCatalogRecommendationsResult | null> {
+  const { limit, timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL('/v1/catalog/recommendations', catalogUrl);
+  url.searchParams.set('id', id);
+  if (limit) url.searchParams.set('limit', String(limit));
+
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog recommendations failed: ${response.status} ${response.statusText}`);
+  }
+
+  const envelope = SearchEnvelopeSchema.parse(await response.json());
+  const { items, skipped } = parseItems(envelope.results, SlimMediaSchema, '(work)');
+  return { results: items, skipped };
+}
+
+export interface FetchCatalogMediaOptions {
   timeoutMs: number;
   fetchImpl?: typeof fetch;
 }
 
-/** One work by canonical id (ADR-0009), or null when the catalog has no such work. */
+/** One work by canonical id, or null when the catalog has no live row for it. */
 export async function fetchCatalogMedia(
   catalogUrl: string,
   id: string,
-  options: FetchCatalogItemOptions,
+  options: FetchCatalogMediaOptions,
 ): Promise<SlimMedia | null> {
   const { timeoutMs, fetchImpl = fetch } = options;
   const url = new URL(`/v1/catalog/media/${encodeURIComponent(id)}`, catalogUrl);
@@ -150,13 +291,13 @@ export async function fetchCatalogMedia(
 }
 
 /**
- * A work's published parts (ADR-0009), or null when the catalog has no such
+ * A work's published parts (ADR-0012), or null when the catalog has no such
  * work. An empty list means the work exists but nothing is published per part.
  */
 export async function fetchCatalogParts(
   catalogUrl: string,
   id: string,
-  options: FetchCatalogItemOptions,
+  options: FetchCatalogMediaOptions,
 ): Promise<CatalogPart[] | null> {
   const { timeoutMs, fetchImpl = fetch } = options;
   const url = new URL(`/v1/catalog/media/${encodeURIComponent(id)}/parts`, catalogUrl);

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -15,6 +16,107 @@
     body { margin: 0; background: #0e0c10; color: #f0edf4; font-family: Archivo, sans-serif; }
     a { color: inherit; text-decoration: none; }
     a:hover { color: #d96bb0; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+    :focus-visible { outline: 2px solid #d96bb0; outline-offset: 2px; }
+    .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .poster .art { transition: transform 160ms ease; }
+    .poster:hover .art { transform: translateY(-3px); }
+    @media (prefers-reduced-motion: reduce) { .poster .art { transition: none; } .poster:hover .art { transform: none; } }
+    /* language: a quiet menu control, not a badge. Globe says what it is, caret says it opens. */
+    .lang { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 9px 0 10px; border-radius: 8px; color: #b8b1c4; cursor: pointer; transition: background 140ms ease; }
+    .lang:hover, .lang:focus-within { background: rgba(255,255,255,0.08); color: #f0edf4; }
+    .lang .globe { width: 17px; height: 17px; flex-shrink: 0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23b8b1c4%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%228.5%22/%3E%3Cpath%20d%3D%22M3.5%2012h17M12%203.5c2.6%202.4%203.9%205.2%203.9%208.500s-1.300%206.100-3.900%208.500c-2.600-2.400-3.900-5.200-3.900-8.500S9.400%205.900%2012%203.500z%22/%3E%3C/svg%3E") center / contain no-repeat; }
+    .lang select { -webkit-appearance: none; appearance: none; background: transparent; border: 0; outline: none; color: inherit; font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; padding: 9px 15px 9px 0; cursor: pointer; color-scheme: dark; }
+    .lang select option { background: #191520; color: #f0edf4; }
+    .lang .caret { position: absolute; right: 9px; top: 50%; width: 6px; height: 6px; margin-top: -5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); pointer-events: none; opacity: 0.8; }
+    /* trophies card: the same crystal prisms as the Trophies page */
+    .p3 { transform-style: preserve-3d; }
+
+    /* ── IDEA 1 · crystal prisms. Each trophy is a hexagonal prism; tier sets height and material.
+       Locked ones are empty glass that fills from the bottom as you progress. ── */
+    .stage { perspective: 560px; perspective-origin: 50% -40%; }
+    .tpw { transform: rotateX(-12deg); }
+    .tp { position: relative; width: 40px; animation: tspin 9s linear infinite; }
+    .tpw:hover .tp, .tpw:active .tp { animation-play-state: paused; }
+    .tface { position: absolute; top: 0; left: 10px; width: 20px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3); }
+    .tcap { position: absolute; left: 0; top: -17.32px; width: 40px; height: 34.64px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); transform: rotateX(90deg); }
+    .tglow { position: absolute; left: -30px; width: 100px; height: 100px; border-radius: 50%; transform: rotateX(90deg); pointer-events: none; }
+    .plank { position: relative; height: 12px; }
+    .plank .pf { position: absolute; inset: 0; transform: translateZ(28px); background: linear-gradient(180deg, #3b3344, #1d1823); box-shadow: inset 0 1px 0 rgba(255,255,255,0.28); border-radius: 0 0 4px 4px; }
+    .plank .pt { position: absolute; left: 0; right: 0; top: -28px; height: 56px; transform: rotateX(90deg); background: linear-gradient(0deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03)); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+    @keyframes tspin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+
+    @media (prefers-reduced-motion: reduce) { .tp { animation: none !important; } }
+    /* ── import pieces ── */
+    .lab { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #948da1; }
+    /* source tile: the brand colour, and a dashed slot where the service's official 24×24 mark goes (marks are never redrawn here) */
+    .stile { position: relative; flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .stile .smark { width: 18px; height: 18px; border-radius: 4px; border: 1.5px dashed rgba(255,255,255,0.72); box-sizing: border-box; }
+    .stile.lg { width: 40px; height: 40px; border-radius: 11px; }
+    .stile.lg .smark { width: 24px; height: 24px; }
+    .stile.sm { width: 22px; height: 22px; border-radius: 6px; }
+    .stile.sm .smark { width: 14px; height: 14px; border-width: 1px; }
+    .pbar { position: relative; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .pbar > span { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); transition: width 160ms linear; }
+    .pbar.thin { height: 3px; }
+    .pbar.indet > span { width: 34%; animation: pindet 1.5s ease-in-out infinite; }
+    @keyframes pindet { from { left: -34%; } to { left: 100%; } }
+    /* the one loud line: titles waiting for an answer */
+    .nudge { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 48px; padding: 8px 16px; border-radius: 12px; background: rgba(217,107,176,0.12); box-shadow: inset 0 0 0 1px rgba(217,107,176,0.55); font-family: 'Space Grotesk', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #f0edf4; text-decoration: none; transition: background 140ms ease; }
+    .nudge:hover { background: rgba(217,107,176,0.2); color: #f0edf4; }
+    .nudge .n { font-family: Anton, sans-serif; font-size: 22px; font-weight: 400; letter-spacing: 0; line-height: 1; }
+    .nudge .go { margin-left: auto; color: #e58cc4; white-space: nowrap; }
+    .pill2 { height: 44px; padding: 0 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); font-family: Archivo, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; color: #f0edf4; white-space: nowrap; cursor: pointer; transition: box-shadow 140ms ease; }
+    .pill2:hover { box-shadow: inset 0 0 0 1px #d96bb0; color: #f0edf4; }
+    .pill1 { height: 48px; padding: 0 26px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); color: #14101a; font-family: Archivo, sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer; transition: filter 140ms ease, background 200ms ease; }
+    .pill1:hover { filter: brightness(1.12); color: #14101a; }
+    .pill1[aria-disabled="true"] { background: rgba(255,255,255,0.08); color: #948da1; cursor: default; filter: none; }
+    .ghost { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4; white-space: nowrap; cursor: pointer; }
+    .ghost:hover { color: #f0edf4; }
+    @media (prefers-reduced-motion: reduce) { .pbar.indet > span { animation: none; left: 0; width: 100%; opacity: 0.5; } .pbar > span { transition: none; } }
+    /* bell: same 36px circle as the avatar beside it; the count is the only pink in the nav */
+    .nbell { position: relative; width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: #cfc9d8; transition: background 140ms ease; }
+    .nbell:hover, .nbell[aria-expanded="true"], .nbell[aria-current="page"] { background: rgba(255,255,255,0.08); }
+    .nbell .ni { width: 22px; height: 22px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfc9d8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4z'/%3E%3Cpath d='M10 21a2.2 2.2 0 0 0 4 0'/%3E%3C/svg%3E") center / contain no-repeat; }
+    .nbell .nbadge { position: absolute; top: 2px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: #d96bb0; color: #14101a; font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; box-shadow: 0 0 0 2px #0e0c10; box-sizing: border-box; }
+    /* a notification row: unread dot, a picture that says what it's about, one sentence, when, and at most one way to act */
+    .nrow { position: relative; display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 14px 22px; border-radius: 14px; cursor: default; transition: background 140ms ease; }
+    .nrow:hover { background: rgba(255,255,255,0.05) !important; }
+    .ndot { position: absolute; left: 8px; top: 30px; width: 7px; height: 7px; border-radius: 999px; background: #d96bb0; box-shadow: 0 0 8px rgba(217,107,176,0.7); }
+    .nic { position: relative; width: 40px; flex-shrink: 0; display: flex; justify-content: center; }
+    .ncov { width: 34px; height: 50px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .nstack { position: relative; width: 40px; height: 52px; }
+    .nstack > span { position: absolute; top: 2px; width: 30px; height: 45px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18), 0 4px 10px -4px rgba(0,0,0,0.8); }
+    .nava { width: 40px; height: 40px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: #14101a; font-weight: 700; font-size: 14px; }
+    .nhex { width: 34px; height: 30px; margin-top: 4px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+    .nglyph { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; }
+    .nglyph > span { width: 22px; height: 22px; }
+    .nsrc { width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+    .nsrc > span { width: 24px; height: 24px; border-radius: 5px; border: 1.5px dashed rgba(255,255,255,0.72); box-sizing: border-box; }
+    .nbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+    .ntext { font-size: 14px; line-height: 1.45; color: #cfc9d8; text-wrap: pretty; }
+    .ntext b { color: #f0edf4; font-weight: 600; }
+    .nmeta { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #948da1; }
+    .nacts { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 5px; }
+    .nbtn1 { height: 32px; padding: 0 14px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; background: #f0edf4; color: #14101a; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; border: 0; transition: filter 140ms ease; }
+    .nbtn1:hover { filter: brightness(0.9); }
+    .nbtn2 { height: 32px; padding: 0 2px; display: inline-flex; align-items: center; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #b8b1c4; background: none; border: 0; cursor: pointer; }
+    .nbtn2:hover { color: #f0edf4; }
+    .nlink { height: 32px; display: inline-flex; align-items: center; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4; text-decoration: none; }
+    .nlink:hover { color: #f0edf4; }
+    .nres { font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; }
+    .nexp { align-self: flex-start; height: 28px; display: inline-flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4; }
+    .nexp i { width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transition: transform 160ms ease; }
+    .nsubs { display: flex; flex-direction: column; margin-top: 4px; border-radius: 12px; background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
+    .nsub { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 8px 6px 10px; }
+    .nsub + .nsub { box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); }
+    .ncheck { width: 34px; height: 34px; flex-shrink: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 0; cursor: pointer; font-size: 14px; font-weight: 700; transition: background 140ms ease, box-shadow 140ms ease; }
+    .ngroup { font-family: 'Space Grotesk', sans-serif; font-size: 10px; font-weight: 700; letter-spacing: 0.12em; color: #948da1; padding: 14px 6px 4px 22px; }
+    .nswitch { position: relative; width: 40px; height: 24px; flex-shrink: 0; border-radius: 999px; border: 0; padding: 0; cursor: pointer; transition: background 140ms ease; }
+    .nswitch > span { position: absolute; top: 3px; width: 18px; height: 18px; border-radius: 999px; transition: left 140ms ease; }
+    @media (prefers-reduced-motion: reduce) { .nrow, .nexp i, .nswitch, .nswitch > span { transition: none; } }
+    .npanel { position: absolute; top: calc(100% + 16px); right: -58px; width: 420px; max-height: min(620px, calc(100vh - 100px)); display: flex; flex-direction: column; background: #17131d; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.13), 0 30px 70px -20px rgba(0,0,0,0.95); z-index: 30; text-align: left; letter-spacing: normal; font-weight: 400; }
   </style>
 </helmet>
 
@@ -23,135 +125,773 @@
 
 <div style="position: relative;">
 <!-- nav -->
-<div style="display: flex; align-items: center; gap: 32px; padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.09); position: sticky; top: 0; background: rgba(14,12,16,0.75); backdrop-filter: blur(16px); z-index: 10;">
+<sc-if value="{{ nPanelOpen }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" onClick="{{ nClose }}" style="position: fixed; inset: 0; z-index: 19;"></div></sc-if>
+<nav aria-label="Main" style="display: flex; align-items: center; gap: 32px; padding: 20px 40px; border-bottom: 1px solid rgba(255,255,255,0.09); position: sticky; top: 0; background: rgba(14,12,16,0.75); backdrop-filter: blur(16px); z-index: 20;">
   <a href="Landing.dc.html" style="font-family: Anton; font-size: 26px; letter-spacing: 0.02em; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">TRACKT</a>
   <div style="display: flex; gap: 24px; font-size: 14px; font-weight: 600; letter-spacing: 0.06em;">
     <a href="Home.dc.html" style="color: #948da1;">HOME</a>
     <a href="Search.dc.html" style="color: #948da1;">DISCOVER</a>
-    <a href="Lists.dc.html" style="color: #948da1;">LISTS</a>
-    <a href="Profile.dc.html" style="color: #f0edf4; border-bottom: 2px solid #d96bb0; padding-bottom: 2px;">ACTIVITY</a>
+    <a href="News.dc.html" style="color: #948da1;">NEWS</a>
+    <a href="History.dc.html" style="color: #948da1;">HISTORY</a>
+    <a href="Trophies.dc.html" style="color: #948da1;">TROPHIES</a>
+    <a href="Profile.dc.html" aria-current="page" style="color: #f0edf4; border-bottom: 2px solid #d96bb0; padding-bottom: 2px;">PROFILE</a>
   </div>
   <div style="flex: 1;"></div>
-  <a href="Search.dc.html" style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 999px; padding: 10px 18px; width: 260px; color: #948da1; font-size: 14px;"><span>⌕</span> Search titles…</a>
-  <a href="Profile.dc.html" style="width: 36px; height: 36px; border-radius: 999px; background: linear-gradient(135deg, #d96bb0, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 14px;">M</a>
-</div>
-
-<!-- header -->
-<div style="border-bottom: 1px solid rgba(255,255,255,0.09);">
-  <div style="max-width: 1360px; margin: 0 auto; padding: 56px 40px 40px; display: flex; gap: 32px; align-items: flex-end;">
-    <div style="width: 120px; height: 120px; border-radius: 999px; background: linear-gradient(135deg, #d9a441, #d96bb0, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #14101a; font-family: Anton; font-size: 48px;">M</div>
-    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
-      <div style="font-family: Anton; font-size: 56px; line-height: 1; text-transform: uppercase;">Mara V.</div>
-      <div style="color: #b8b1c4; font-size: 15px;">@marav · Watches too much neo-noir. Reads webtoons on the tram. TV Time refugee, class of '26.</div>
-      <div style="display: flex; gap: 20px; font-family: 'Space Grotesk'; font-size: 13px; color: #948da1;">
-        <span><span style="color: #f0edf4; font-weight: 600;">214</span> FOLLOWERS</span>
-        <span><span style="color: #f0edf4; font-weight: 600;">180</span> FOLLOWING</span>
-        <span style="color: #d96bb0;">● 23-DAY STREAK</span>
-      </div>
-    </div>
-    <div style="background: rgba(255,255,255,0.05); color: #f0edf4; border: 1px solid rgba(255,255,255,0.15); border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; padding: 11px 24px; cursor: pointer;" style-hover="border-color: #d96bb0; color: #d96bb0;">EDIT PROFILE</div>
-  </div>
-  <div style="max-width: 1360px; margin: 0 auto; padding: 0 40px 40px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;">
-    <sc-for list="{{ stats }}" as="s" hint-placeholder-count="5">
-      <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 20px 24px; backdrop-filter: blur(16px);">
-        <div style="font-family: Anton; font-size: 36px; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">{{ s.v }}</div>
-        <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: #948da1;">{{ s.k }}</div>
-      </div>
-    </sc-for>
-  </div>
-</div>
-
-<div style="max-width: 1360px; margin: 0 auto; padding: 40px 40px 80px; display: flex; flex-direction: column; gap: 40px;">
-  <sc-for list="{{ favBlocks }}" as="blk" hint-placeholder-count="2">
-    <div style="display: flex; flex-direction: column; gap: 16px;">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <div style="font-family: Anton; font-size: 32px; text-transform: uppercase;">{{ blk.title }}</div>
-        <div style="width: 8px; height: 8px; border-radius: 999px; background: {{ blk.dot }};"></div>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px;">
-        <sc-for list="{{ blk.items }}" as="c">
-          <a href="Media Detail.dc.html" style="display: flex; flex-direction: column; gap: 8px;">
-            <div style="aspect-ratio: 2/3; border-radius: 12px; background: {{ c.grad }}; display: flex; align-items: flex-end; padding: 12px; position: relative; overflow: hidden;">
-              <div style="position: absolute; top: 10px; left: 10px; background: rgba(14,12,16,0.8); color: #d96bb0; font-family: Anton; font-size: 14px; padding: 2px 10px; border-radius: 999px;">{{ c.rank }}</div>
-              <span style="font-family: Anton; font-size: 16px; line-height: 1.1; text-transform: uppercase; color: rgba(255,255,255,0.94);">{{ c.title }}</span>
+  <a href="Search.dc.html" style="display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 999px; padding: 10px 14px 10px 18px; width: 260px; color: #948da1; font-size: 14px;"><span aria-hidden="true">⌕</span><span style="flex: 1;">Search titles or people…</span><span aria-hidden="true" style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); border-radius: 5px; padding: 2px 6px;">⌘K</span></a>
+  <label class="lang"><span class="globe" aria-hidden="true"></span><select aria-label="Language"><option value="en">EN</option><option value="fr">FR</option><option value="es">ES</option><option value="de">DE</option><option value="ja">JA</option></select><span class="caret" aria-hidden="true"></span></label>
+  <div style="position: relative; display: flex;" onKeyDown="{{ nKey }}">
+    <button class="nbell" onClick="{{ nToggle }}" aria-expanded="{{ nPanelOpen }}" aria-haspopup="dialog" aria-label="{{ nAria }}"><span class="ni" aria-hidden="true"></span><sc-if value="{{ nHasBadge }}" hint-placeholder-val="{{ true }}"><span class="nbadge">{{ nBadge }}</span></sc-if></button>
+    <!-- the whole notification system: a panel off the bell. Three kinds only: news on what you follow, friends, imports. -->
+    <sc-if value="{{ nPanelOpen }}" hint-placeholder-val="{{ false }}">
+      <div class="npanel" role="dialog" aria-label="Notifications">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 18px 6px 22px;">
+          <span style="font-family: Anton; font-size: 24px; line-height: 1; text-transform: uppercase; color: #f0edf4;">Notifications</span>
+          <sc-if value="{{ nHasBadge }}" hint-placeholder-val="{{ true }}"><button class="nbtn2" onClick="{{ nMarkAll }}" style="color: #e58cc4;">MARK ALL READ</button></sc-if>
+        </div>
+        <div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 10px; display: flex; flex-direction: column; gap: 2px;">
+          <sc-for list="{{ nGroups }}" as="g" hint-placeholder-count="2">
+            <div class="ngroup">{{ g.label }}</div>
+            <sc-for list="{{ g.items }}" as="n" hint-placeholder-count="3">
+            <div class="nrow" onClick="{{ n.read }}" style="background: {{ n.bg }};">
+              <span class="ndot" aria-hidden="true" style="opacity: {{ n.dotOp }};"></span>
+              <span class="nic" aria-hidden="true">
+                <sc-if value="{{ n.icCover }}" hint-placeholder-val="{{ false }}"><span class="ncov" style="background: {{ n.art }};"></span></sc-if>
+                <sc-if value="{{ n.icStack }}" hint-placeholder-val="{{ false }}"><span class="nstack"><sc-for list="{{ n.stack }}" as="a" hint-placeholder-count="3"><span style="left: {{ a.x }}; transform: rotate({{ a.r }}); background: {{ a.bg }};"></span></sc-for></span></sc-if>
+                <sc-if value="{{ n.icAvatar }}" hint-placeholder-val="{{ true }}"><span class="nava" style="background: {{ n.av }};">{{ n.init }}</span></sc-if>
+                <sc-if value="{{ n.icTrophy }}" hint-placeholder-val="{{ false }}"><span class="nhex" style="background: {{ n.tier }};"></span></sc-if>
+                <sc-if value="{{ n.icSource }}" hint-placeholder-val="{{ false }}"><span class="nsrc" style="background: {{ n.srcColor }};"><span></span></span></sc-if>
+                <sc-if value="{{ n.icGlyph }}" hint-placeholder-val="{{ false }}"><span class="nglyph" style="background: {{ n.gBg }};"><span style="background: {{ n.glyph }} center / contain no-repeat;"></span></span></sc-if>
+              </span>
+              <div class="nbody">
+                <div class="ntext">{{ n.pre }}<b>{{ n.strong }}</b>{{ n.post }}</div>
+                <div class="nmeta"><span style="color: {{ n.typeFg }};">{{ n.typeLabel }}</span> · {{ n.when }}</div>
+                <sc-if value="{{ n.hasSubs }}" hint-placeholder-val="{{ false }}">
+                  <button class="nexp" onClick="{{ n.toggle }}" aria-expanded="{{ n.open }}">{{ n.expLabel }}<i style="transform: rotate({{ n.expRot }}); margin-top: {{ n.expMt }};"></i></button>
+                  <sc-if value="{{ n.open }}" hint-placeholder-val="{{ false }}">
+                    <div class="nsubs">
+                      <sc-for list="{{ n.subs }}" as="x" hint-placeholder-count="3">
+                        <div class="nsub">
+                          <span style="width: 26px; height: 39px; flex-shrink: 0; border-radius: 4px; background: {{ x.art }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16);"></span>
+                          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;"><span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ x.title }}</span><span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; color: #948da1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ x.ep }}</span></span>
+                          <button class="ncheck" onClick="{{ x.check }}" aria-pressed="{{ x.done }}" aria-label="{{ x.aria }}" style="background: {{ x.bg }}; color: {{ x.fg }}; box-shadow: {{ x.ring }};">✓</button>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </sc-if>
+                <sc-if value="{{ n.hasActions }}" hint-placeholder-val="{{ false }}">
+                  <div class="nacts">
+                    <sc-if value="{{ n.pending }}" hint-placeholder-val="{{ true }}">
+                      <sc-if value="{{ n.hasPrimary }}" hint-placeholder-val="{{ false }}"><button class="nbtn1" onClick="{{ n.primary }}">{{ n.primaryLabel }}</button></sc-if>
+                      <sc-if value="{{ n.hasSecondary }}" hint-placeholder-val="{{ false }}"><button class="nbtn2" onClick="{{ n.secondary }}">{{ n.secondaryLabel }}</button></sc-if>
+                      <sc-if value="{{ n.hasLink }}" hint-placeholder-val="{{ false }}"><a class="nlink" href="{{ n.href }}">{{ n.linkLabel }}</a></sc-if>
+                    </sc-if>
+                    <sc-if value="{{ n.resolved }}" hint-placeholder-val="{{ false }}"><span class="nres" style="color: {{ n.resFg }};">{{ n.resLabel }}</span></sc-if>
+                  </div>
+                </sc-if>
+              </div>
             </div>
-          </a>
-        </sc-for>
-        <div style="aspect-ratio: 2/3; border: 1px dashed rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #6a6478; font-size: 24px; cursor: pointer;" style-hover="border-color: #d96bb0; color: #d96bb0;">＋</div>
+            </sc-for>
+          </sc-for>
+        </div>
       </div>
-    </div>
-  </sc-for>
-
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 48px;">
-    <div style="display: flex; flex-direction: column; gap: 16px;">
-      <div style="font-family: Anton; font-size: 32px; text-transform: uppercase;">Recent</div>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <sc-for list="{{ recent }}" as="r" hint-placeholder-count="5">
-          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; display: flex; gap: 14px; padding: 14px 18px; align-items: center; backdrop-filter: blur(16px);">
-            <div style="width: 8px; height: 8px; flex-shrink: 0; border-radius: 999px; background: {{ r.dot }};"></div>
-            <div style="font-size: 14px; color: #b8b1c4; flex: 1;">{{ r.verb }} <span style="color: #f0edf4; font-weight: 600;">{{ r.what }}</span> <span style="color: #d96bb0; font-weight: 700;">{{ r.extra }}</span></div>
-            <div style="font-family: 'Space Grotesk'; font-size: 12px; color: #948da1;">{{ r.time }}</div>
-          </div>
-        </sc-for>
-      </div>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 16px;">
-      <div style="font-family: Anton; font-size: 32px; text-transform: uppercase;">Badges</div>
-      <div style="display: flex; flex-direction: column; gap: 8px;">
-        <sc-for list="{{ badges }}" as="b" hint-placeholder-count="3">
-          <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; gap: 14px; backdrop-filter: blur(16px);">
-            <div style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: linear-gradient(135deg, rgba(217,164,65,0.25), rgba(139,92,246,0.25)); border: 1px solid #d96bb0; color: #d96bb0; display: flex; align-items: center; justify-content: center; font-family: Anton; font-size: 15px;">{{ b.glyph }}</div>
-            <div>
-              <div style="font-weight: 700; font-size: 14px;">{{ b.name }}</div>
-              <div style="font-family: 'Space Grotesk'; font-size: 12px; color: #948da1;">{{ b.desc }}</div>
-            </div>
-          </div>
-        </sc-for>
-      </div>
-      <div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(16px);">
-        <div style="font-family: 'Space Grotesk'; font-size: 12px; letter-spacing: 0.08em; color: #948da1;">PROFILE VISIBILITY</div>
-        <div style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; color: #d96bb0;">PUBLIC ▾</div>
-      </div>
-    </div>
+    </sc-if>
   </div>
-</div>
+  <a href="Profile.dc.html" aria-label="Your profile" style="width: 36px; height: 36px; border-radius: 999px; background: linear-gradient(135deg, #d96bb0, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #14101a; font-weight: 700; font-size: 14px;">M</a>
+</nav>
+
+<main style="max-width: 1360px; margin: 0 auto; padding: 44px 40px 80px; display: flex; flex-direction: column; gap: 36px;">
+
+  <!-- IDENTITY — who, in one line of sight -->
+  <header style="display: flex; flex-direction: column; gap: 28px;">
+    <div style="display: flex; gap: 28px; align-items: center; flex-wrap: wrap;">
+      <div aria-hidden="true" style="width: 104px; height: 104px; flex-shrink: 0; border-radius: 999px; background: linear-gradient(135deg, #d9a441, #d96bb0, #8b5cf6); display: flex; align-items: center; justify-content: center; color: #14101a; font-family: Anton; font-size: 44px;">M</div>
+      <div style="flex: 1; min-width: 280px; display: flex; flex-direction: column; gap: 8px;">
+        <h1 style="margin: 0; font-family: Anton; font-weight: 400; font-size: 56px; line-height: 1; text-transform: uppercase;">Mara V.</h1>
+        <div style="color: #b8b1c4; font-size: 16px; line-height: 1.5; max-width: 62ch;">Watches too much neo-noir. Reads webtoons on the tram. TV Time refugee, class of '26.</div>
+        <div style="display: flex; gap: 8px 18px; flex-wrap: wrap; font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">
+          <span>@MARAV</span>
+          <span>JOINED JUL 2026</span>
+          <a href="#friends"><span style="color: #f0edf4;">6</span> FRIENDS</a>
+          <span style="color: #e58cc4;">● 23-DAY STREAK</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; flex-shrink: 0;">
+        <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+          <button style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; padding: 12px 24px;" style-hover="box-shadow: inset 0 0 0 1px #d96bb0; color: #d96bb0;">EDIT PROFILE</button>
+        </sc-if>
+        <sc-if value="{{ isVisitor }}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{ addFriend }}" aria-pressed="{{ requested }}" style="background: {{ addBg }}; box-shadow: {{ addRing }}; color: {{ addFg }}; border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; padding: 12px 24px;" style-hover="filter: brightness(1.12);">{{ addLabel }}</button>
+        </sc-if>
+        <button onClick="{{ share }}" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15); border-radius: 999px; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; padding: 12px 20px; color: {{ shareFg }};" style-hover="box-shadow: inset 0 0 0 1px #d96bb0;">{{ shareLabel }}</button>
+      </div>
+    </div>
+
+    <!-- numbers: one quiet strip, not five cards -->
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 16px; backdrop-filter: blur(16px);">
+      <sc-for list="{{ stats }}" as="s" hint-placeholder-count="5">
+        <div style="padding: 16px 24px; display: flex; align-items: baseline; gap: 12px; box-shadow: {{ s.rule }}; min-width: 0;">
+          <div style="font-family: Anton; font-size: 30px; line-height: 1; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">{{ s.v }}</div>
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: #948da1;">{{ s.k }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </header>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 48px; align-items: start;">
+
+    <!-- LEFT — taste first, then what's happening now, then the trail -->
+    <div style="display: flex; flex-direction: column; gap: 44px; min-width: 0;">
+
+      <!-- FAVOURITES — always one row. Top picks = the #1 of every kind; tabs go deeper. -->
+      <section aria-labelledby="h-fav" style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: baseline; gap: 14px;">
+          <h2 id="h-fav" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 32px; text-transform: uppercase;">Favourites</h2>
+          <div style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">{{ favTotal }}</div>
+          <div style="flex: 1;"></div>
+          <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+            <button style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0; padding: 6px 2px;">✎ EDIT &amp; REORDER</button>
+          </sc-if>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; box-shadow: inset 0 -1px 0 rgba(255,255,255,0.09); margin-bottom: 14px;">
+          <sc-for list="{{ favTabs }}" as="t" hint-placeholder-count="7">
+            <button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="position: relative; display: flex; align-items: center; gap: 8px; padding: 13px 14px; font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: {{ t.fg }};" style-hover="color: #f0edf4;">
+              <span aria-hidden="true" style="width: 7px; height: 7px; border-radius: 999px; background: {{ t.dot }}; display: {{ t.dotDisplay }};"></span>
+              <span>{{ t.label }}</span>
+              <span style="font-weight: 500; color: #948da1;">{{ t.count }}</span>
+              <span aria-hidden="true" style="position: absolute; left: 10px; right: 10px; bottom: 0; height: 2px; border-radius: 2px; background: {{ t.line }};"></span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px;">
+          <sc-for list="{{ favRow }}" as="c" hint-placeholder-count="6">
+            <a href="Media Detail.dc.html" class="poster" style="display: flex; flex-direction: column; gap: 9px; min-width: 0;">
+              <div class="art" style="aspect-ratio: 2/3; border-radius: 9px; background: {{ c.art }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), 0 10px 26px -14px rgba(0,0,0,0.9);"></div>
+              <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: {{ c.dot }};"></span>
+                  <span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #b8b1c4;">{{ c.eyebrow }}</span>
+                </div>
+                <div class="clamp2" style="font-weight: 600; font-size: 13px; line-height: 1.3;">{{ c.title }}</div>
+              </div>
+            </a>
+          </sc-for>
+          <sc-if value="{{ showAddFav }}" hint-placeholder-val="{{ false }}">
+            <button aria-label="Add a favourite" style="aspect-ratio: 2/3; align-self: start; border: 1px dashed rgba(255,255,255,0.22); border-radius: 9px; display: flex; align-items: center; justify-content: center; color: #948da1; font-size: 22px;" style-hover="border-color: #d96bb0; color: #d96bb0;">＋</button>
+          </sc-if>
+        </div>
+        <sc-if value="{{ hasMoreFav }}" hint-placeholder-val="{{ false }}">
+          <a href="Profile.dc.html" style="align-self: flex-start; margin-top: 12px; font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0;">{{ moreFavLabel }}</a>
+        </sc-if>
+      </section>
+
+      <!-- RIGHT NOW -->
+      <section aria-labelledby="h-now" style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: flex; align-items: baseline; gap: 14px;">
+          <h2 id="h-now" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 32px; text-transform: uppercase;">Right now</h2>
+          <div style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">3 OF 12 IN PROGRESS</div>
+          <div style="flex: 1;"></div>
+          <a href="History.dc.html" style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0;">ALL IN PROGRESS →</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;">
+          <sc-for list="{{ now }}" as="n" hint-placeholder-count="3">
+            <a href="Media Detail.dc.html" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 14px; padding: 10px 16px 10px 10px; display: flex; align-items: center; gap: 14px; backdrop-filter: blur(16px); min-width: 0;" style-hover="box-shadow: inset 0 0 0 1px rgba(217,107,176,0.55);">
+              <div aria-hidden="true" style="width: 50px; height: 75px; flex-shrink: 0; border-radius: 7px; background: {{ n.art }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);"></div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 999px; background: {{ n.dot }};"></span>
+                  <span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; color: #948da1;">{{ n.kind }}</span>
+                </div>
+                <div class="one-line" style="font-weight: 700; font-size: 15px;">{{ n.title }}</div>
+                <div class="one-line" style="color: #b8b1c4; font-size: 13px;">{{ n.where }}</div>
+                <div aria-hidden="true" style="height: 3px; border-radius: 999px; background: rgba(255,255,255,0.1); margin-top: 3px; overflow: hidden;">
+                  <div style="height: 100%; width: {{ n.pct }}; border-radius: 999px; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6);"></div>
+                </div>
+              </div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <!-- TIMELINE — the same arrow as History, shrunk: scroll back through what they were into -->
+      <section aria-labelledby="h-tl" style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+        <div style="display: flex; align-items: baseline; gap: 14px;">
+          <h2 id="h-tl" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 32px; text-transform: uppercase;">Timeline</h2>
+          <div style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">SCROLL BACK THROUGH TIME</div>
+          <div style="flex: 1;"></div>
+          <a href="History.dc.html" style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0;">OPEN IN HISTORY →</a>
+        </div>
+        <dc-import name="Timeline" mini="{{ true }}" hint-size="100%,260px"></dc-import>
+      </section>
+
+      <!-- RECENT — rows, not cards -->
+      <section aria-labelledby="h-recent" style="display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; align-items: baseline; gap: 14px;">
+          <h2 id="h-recent" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 32px; text-transform: uppercase;">Recent</h2>
+          <div style="flex: 1;"></div>
+          <a href="History.dc.html" style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0;">FULL HISTORY →</a>
+        </div>
+        <div style="display: flex; flex-direction: column;">
+          <sc-for list="{{ recent }}" as="r" hint-placeholder-count="6">
+            <div style="display: flex; align-items: center; gap: 14px; padding: 13px 0; box-shadow: inset 0 -1px 0 rgba(255,255,255,0.08);">
+              <span aria-hidden="true" style="width: 7px; height: 7px; flex-shrink: 0; border-radius: 999px; background: {{ r.dot }};"></span>
+              <div style="flex: 1; min-width: 0; font-size: 15px; color: #b8b1c4;">{{ r.verb }} <a href="Media Detail.dc.html" style="color: #f0edf4; font-weight: 600;">{{ r.what }}</a> <span style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; letter-spacing: 0.06em;">{{ r.unit }}</span> <span style="color: #d96bb0; font-weight: 700;">{{ r.score }}</span></div>
+              <div style="flex-shrink: 0; font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">{{ r.time }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT — the person in numbers and people -->
+    <aside style="display: flex; flex-direction: column; gap: 16px; min-width: 0;">
+
+      <!-- visitor only: what you two share -->
+      <sc-if value="{{ isVisitor }}" hint-placeholder-val="{{ false }}">
+        <section style="background: rgba(217,107,176,0.1); box-shadow: inset 0 0 0 1px rgba(217,107,176,0.45); border-radius: 16px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; backdrop-filter: blur(16px);">
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #e58cc4;">YOU AND MARA</div>
+          <div style="display: flex; align-items: center; gap: 16px;">
+            <div style="font-family: Anton; font-size: 44px; line-height: 1; background: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">14</div>
+            <div style="font-size: 15px; line-height: 1.4; color: #f0edf4;">titles in common.<br><span style="color: #b8b1c4;">Neon Harbor is in both your favourites.</span></div>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <sc-for list="{{ common }}" as="c" hint-placeholder-count="5">
+              <a href="Media Detail.dc.html" aria-label="{{ c.title }}" style="flex: 1; aspect-ratio: 2/3; border-radius: 6px; background: {{ c.art }}; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14);"></a>
+            </sc-for>
+          </div>
+        </section>
+      </sc-if>
+
+      <!-- TASTE -->
+      <section aria-labelledby="h-taste" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 22px; backdrop-filter: blur(16px);">
+        <h2 id="h-taste" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 24px; text-transform: uppercase;">Taste</h2>
+
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #948da1;">WHERE THE TIME GOES</div>
+          <div aria-hidden="true" style="display: flex; gap: 2px; height: 10px;">
+            <sc-for list="{{ mix }}" as="m" hint-placeholder-count="6">
+              <div style="flex: {{ m.pct }} 1 0; min-width: 4px; background: {{ m.dot }}; border-radius: 3px;"></div>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px;">
+            <sc-for list="{{ mix }}" as="m" hint-placeholder-count="6">
+              <div style="display: flex; align-items: center; gap: 6px; font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: #b8b1c4;">
+                <span aria-hidden="true" style="width: 7px; height: 7px; flex-shrink: 0; border-radius: 999px; background: {{ m.dot }};"></span>
+                <span>{{ m.kind }}</span>
+                <span style="color: #f0edf4;">{{ m.pct }}%</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: #948da1;">KEEPS COMING BACK TO</div>
+          <sc-for list="{{ genres }}" as="g" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 124px minmax(0, 1fr) 28px; align-items: center; gap: 12px;">
+              <span class="one-line" style="font-size: 14px; font-weight: 600;">{{ g.name }}</span>
+              <div aria-hidden="true" style="height: 4px; border-radius: 999px; background: rgba(255,255,255,0.08);">
+                <div style="height: 100%; width: {{ g.w }}; border-radius: 999px; background: #d96bb0;"></div>
+              </div>
+              <span style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; color: #b8b1c4; text-align: right;">{{ g.n }}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div style="display: flex; align-items: baseline; gap: 12px; padding-top: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);">
+          <div style="font-family: Anton; font-size: 30px; line-height: 1;">7.8</div>
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">AVERAGE RATING · 143 RATED · 9 PERFECT TENS</div>
+        </div>
+      </section>
+
+      <!-- FRIENDS -->
+      <section id="friends" aria-labelledby="h-friends" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 16px; backdrop-filter: blur(16px);">
+        <div style="display: flex; align-items: baseline; gap: 10px;">
+          <h2 id="h-friends" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 24px; text-transform: uppercase;">Friends</h2>
+          <div style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 600; color: #948da1;">6</div>
+          <div style="flex: 1;"></div>
+          <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+            <button style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0; padding: 4px 2px;">＋ ADD FRIEND</button>
+          </sc-if>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <sc-for list="{{ friends }}" as="p" hint-placeholder-count="4">
+            <a href="Profile.dc.html" style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+              <div aria-hidden="true" style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: {{ p.av }}; display: flex; align-items: center; justify-content: center; color: #14101a; font-weight: 700; font-size: 13px;">{{ p.initials }}</div>
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                <div class="one-line" style="font-weight: 600; font-size: 14px;">{{ p.name }}</div>
+                <div class="one-line" style="font-size: 12px; color: #948da1;">{{ p.note }}</div>
+              </div>
+            </a>
+          </sc-for>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);">
+          <a href="Profile.dc.html" style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: #d96bb0;">ALL 6 →</a>
+          <div style="flex: 1;"></div>
+          <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+            <a href="Profile.dc.html" style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #d9a441; padding: 5px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(217,164,65,0.5);">3 REQUESTS WAITING</a>
+          </sc-if>
+        </div>
+      </section>
+
+      <!-- IMPORTS — owner only. Empty: an invitation. After: one row per source. When titles wait for an answer, that is the loudest line. -->
+      <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+        <section aria-labelledby="h-import" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 16px; backdrop-filter: blur(16px);">
+          <sc-if value="{{ imp.empty }}" hint-placeholder-val="{{ false }}">
+            <h2 id="h-import" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 24px; line-height: 1.05; text-transform: uppercase;">{{ imp.t.bring }}</h2>
+            <p style="margin: -6px 0 0; color: #b8b1c4; font-size: 14px; line-height: 1.5; text-wrap: pretty;">{{ imp.t.bringCopy }}</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <sc-for list="{{ imp.allTiles }}" as="x" hint-placeholder-count="7"><span class="stile" title="{{ x.name }}" aria-label="{{ x.name }}" style="background: {{ x.color }};"><span class="smark" style="border-color: {{ x.mark }};"></span></span></sc-for>
+            </div>
+            <a href="Import.dc.html" class="pill2" style="align-self: flex-start;">{{ imp.t.import }}</a>
+          </sc-if>
+          <sc-if value="{{ imp.hasRuns }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+              <h2 id="h-import" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 24px; text-transform: uppercase;">{{ imp.t.imports }}</h2>
+              <span class="lab">{{ imp.runsMeta }}</span>
+            </div>
+            <sc-if value="{{ imp.needs }}" hint-placeholder-val="{{ true }}">
+              <a href="Import Matches.dc.html" class="nudge"><span class="n">10</span><span>{{ imp.needLabel }}</span><span class="go">{{ imp.t.resolve }}</span></a>
+            </sc-if>
+            <div style="display: flex; flex-direction: column;">
+              <sc-for list="{{ imp.runs }}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0; box-shadow: {{ r.rule }};">
+                  <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                    <span class="stile" aria-hidden="true" style="background: {{ r.color }};"><span class="smark" style="border-color: {{ r.mark }};"></span></span>
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <span class="one-line" style="font-size: 14px; font-weight: 600;">{{ r.name }}</span>
+                      <span class="one-line" style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 500; color: #948da1;">{{ r.label }}</span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; text-align: right;">
+                      <span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #948da1;">{{ r.when }}</span>
+                      <span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 600; letter-spacing: 0.06em; color: {{ r.resultFg }};">{{ r.result }}</span>
+                    </div>
+                  </div>
+                  <sc-if value="{{ r.running }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding-left: 40px;">
+                      <div class="pbar thin"><span style="width: {{ r.pct }};"></span></div>
+                      <span style="font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #cfc9d8;">{{ r.progress }}</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ r.failed }}" hint-placeholder-val="{{ false }}">
+                    <div style="display: flex; align-items: center; gap: 12px; padding-left: 40px;">
+                      <span style="flex: 1; min-width: 0; font-family: 'Space Grotesk'; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: #d9a441;">{{ r.reason }}</span>
+                      <a href="Import.dc.html" class="ghost">{{ imp.t.retry }}</a>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+            <sc-if value="{{ imp.needs }}" hint-placeholder-val="{{ true }}">
+              <a href="Import.dc.html" class="ghost" style="align-self: flex-start; padding: 4px 0;">{{ imp.t.importMore }}</a>
+            </sc-if>
+            <sc-if value="{{ imp.calm }}" hint-placeholder-val="{{ false }}">
+              <a href="Import.dc.html" class="pill2" style="align-self: flex-start;">{{ imp.t.import }}</a>
+            </sc-if>
+          </sc-if>
+        </section>
+      </sc-if>
+
+      <!-- TROPHIES — three crystals from the cabinet, the points, and the way in -->
+      <section aria-labelledby="h-trophies" style="background: rgba(255,255,255,0.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; backdrop-filter: blur(16px);">
+        <div style="display: flex; align-items: baseline; justify-content: space-between;">
+          <h2 id="h-trophies" style="margin: 0; font-family: Anton; font-weight: 400; font-size: 24px; text-transform: uppercase;">Trophies</h2>
+          <a href="Trophies.dc.html" style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: #e58cc4;">ALL 32 →</a>
+        </div>
+        <a href="Trophies.dc.html" aria-label="Open trophies" style="display: block;">
+          <div class="stage" style="padding-top: 12px;">
+            <div class="p3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; height: 84px;">
+              <sc-for list="{{ trophies }}" as="p" hint-placeholder-count="3">
+                <div class="p3" style="display: flex; justify-content: center; align-items: flex-end; height: 100%;">
+                  <div class="tpw p3"><div class="tp p3" style="height: {{ p.h }}; animation-duration: {{ p.dur }}; animation-delay: {{ p.delay }};">
+                    <div class="tglow" style="top: {{ p.glowTop }}; background: {{ p.glow }};"></div>
+                    <sc-for list="{{ p.faces }}" as="f" hint-placeholder-count="6"><div class="tface" style="height: {{ p.h }}; transform: {{ f.t }}; background: {{ f.bg }};"></div></sc-for>
+                    <div class="tcap" style="background: {{ p.cap }};"></div>
+                  </div></div>
+                </div>
+              </sc-for>
+            </div>
+            <div class="plank p3"><div class="pt"></div><div class="pf"></div></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px;">
+            <sc-for list="{{ trophies }}" as="p" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;">
+                <span style="font-size: 13px; font-weight: 600; line-height: 1.2;">{{ p.name }}</span>
+                <span style="font-family: 'Space Grotesk'; font-size: 9px; font-weight: 700; letter-spacing: 0.08em; color: {{ p.tierFg }};">{{ p.tierLabel }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </a>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 12px; margin-top: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.09); font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.06em;">
+          <span><span style="background-image: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6); -webkit-background-clip: text; background-clip: text; color: transparent;">1,260</span> <span style="color: #948da1; font-weight: 600;">PTS</span></span>
+          <span>#4 <span style="color: #948da1; font-weight: 600;">AMONG FRIENDS</span></span>
+        </div>
+      </section>
+
+      <sc-if value="{{ isOwner }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px;">
+          <div style="font-family: 'Space Grotesk'; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; color: #948da1;">PROFILE VISIBILITY</div>
+          <button style="font-family: 'Space Grotesk'; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; color: #d96bb0; padding: 6px 2px;">PUBLIC ▾</button>
+        </div>
+      </sc-if>
+    </aside>
+  </div>
+</main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script>
-class Component extends DCLogic {
-  renderVals() {
+<script type="text/x-dc" data-dc-script data-props='{"viewer":{"editor":"enum","options":["owner","visitor"],"default":"owner","section":"States"},"imports":{"editor":"enum","options":["none","done","running","failed","needs"],"default":"needs","section":"Imports"},"lang":{"editor":"enum","options":["en","fr"],"default":"en","section":"Imports"}}'>
+// Placeholder artwork. Deliberately includes light, flat and loud covers.
+const ARTS = [
+  'radial-gradient(90% 60% at 70% 18%, #7c6cf0 0%, transparent 62%), linear-gradient(165deg, #35296b 0%, #0e0c1a 100%)',
+  'radial-gradient(80% 50% at 30% 28%, #ffd98a 0%, transparent 66%), linear-gradient(170deg, #c9742a 0%, #3a1a0a 100%)',
+  'repeating-linear-gradient(0deg, rgba(255,255,255,0.10) 0 2px, transparent 2px 7px), linear-gradient(160deg, #3a55b0 0%, #080b17 100%)',
+  'radial-gradient(70% 45% at 60% 30%, #fff3fa 0%, transparent 70%), linear-gradient(180deg, #f7a8d2 0%, #b84a8c 100%)',
+  'linear-gradient(118deg, transparent 0 56%, #c8242b 56% 68%, transparent 68%), linear-gradient(180deg, #f4f0e6 0%, #d8d2c4 100%)',
+  'radial-gradient(60% 40% at 50% 38%, #fff7c2 0%, transparent 70%), linear-gradient(180deg, #f2c81e 0%, #e0a80c 100%)',
+  'linear-gradient(180deg, #d6eefa 0%, #7dbbe0 48%, #1d4f7a 100%)',
+  'radial-gradient(46% 32% at 50% 40%, #e9e4f5 0%, transparent 72%), linear-gradient(180deg, #55309a 0%, #0d0817 100%)',
+  'linear-gradient(64deg, transparent 0 44%, rgba(255,255,255,0.85) 44% 47%, transparent 47%), linear-gradient(200deg, #c2202a 0%, #2a0608 78%)',
+  'radial-gradient(70% 50% at 40% 62%, #ff9bd0 0%, transparent 70%), linear-gradient(180deg, #1b3a2a 0%, #0a1510 100%)',
+  'linear-gradient(180deg, #ece6d6 0%, #b9ae95 58%, #5a5140 100%)',
+  'conic-gradient(from 200deg at 62% 38%, #ff7a59, #ffd23f, #35d6c0, #8b5cf6, #ff7a59)',
+];
+const DOT = { MOVIE: '#8b5cf6', SERIES: '#4a6ee8', ANIME: '#d9a441', MANGA: '#e8874a', WEBTOON: '#d96bb0', GAME: '#3fbf8f' };
+// ranked favourites per kind, [title, art index]
+const FAVS = [
+  { kind: 'SERIES', label: 'SERIES', items: [['Neon Harbor', 0], ['Sable Coast', 6], ['The Ferry Years', 10], ['Harbor Vigil', 2]] },
+  { kind: 'ANIME', label: 'ANIME', items: [['Ashfall Chronicle', 1], ['Glass Orchard', 5], ['Static Bloom', 9], ['Second Sun', 11], ['Kiln', 8], ['Paper Lantern Club', 3]] },
+  { kind: 'MOVIE', label: 'MOVIES', items: [['The Long Static', 2], ['Hollow Signal', 7], ['Salt Road', 10], ['Night Ferry', 0], ['Low Orbit', 6]] },
+  { kind: 'MANGA', label: 'MANGA', items: [['Paper Cities', 4], ['Ninth Tide', 8], ['Inkwell', 10], ['The Quiet Blade', 7], ['Marrow', 5], ['Tin Sparrow', 6], ['Lowlands', 9], ['Cartographer', 1]] },
+  { kind: 'WEBTOON', label: 'WEBTOONS', items: [['Moonlit Courier', 3], ['Copper Veil', 11]] },
+  { kind: 'GAME', label: 'GAMES', items: [['Tidewalker', 11], ['Emberfall', 1], ['Loom', 9]] },
+];
+const AV = [
+  'linear-gradient(135deg, #d9a441, #d96bb0)',
+  'linear-gradient(135deg, #a78bfa, #6d8bf0)',
+  'linear-gradient(135deg, #d96bb0, #a78bfa)',
+  'linear-gradient(135deg, #6d8bf0, #35d6c0)',
+];
+
+const T_PRISM = 'linear-gradient(135deg, #d9a441, #d96bb0, #8b5cf6)';
+const KDOT = { MOVIE: '#8b5cf6', SERIES: '#6d8bf0', ANIME: '#d9a441', MANGA: '#e8874a', WEBTOON: '#d96bb0', GAME: '#3fbf8f' };
+
+// tiers: height of the prism, its material, and what it is worth
+const TIER = {
+  BRONZE: { pts: 15, h: 40, light: '#f3c49a', base: '#8a4f2a', glow: 'rgba(222,150,96,0.5)', fg: '#e8a97a', chip: 'linear-gradient(135deg, #f3c49a, #8a4f2a)', tint: 'rgba(222,150,96,0.55)' },
+  SILVER: { pts: 30, h: 48, light: '#f6f7fb', base: '#7b8196', glow: 'rgba(220,226,242,0.42)', fg: '#d5d9e6', chip: 'linear-gradient(135deg, #f6f7fb, #7b8196)', tint: 'rgba(220,226,242,0.5)' },
+  GOLD: { pts: 90, h: 56, light: '#ffe39a', base: '#a8741c', glow: 'rgba(244,196,84,0.55)', fg: '#f0c766', chip: 'linear-gradient(135deg, #ffe39a, #a8741c)', tint: 'rgba(244,196,84,0.55)' },
+  PRISM: { pts: 180, h: 64, glow: 'rgba(217,107,176,0.6)', fg: '#e58cc4', chip: T_PRISM, tint: 'rgba(217,107,176,0.55)' },
+};
+const SHADE = [0, 0.16, 0.3, 0.38, 0.3, 0.12];
+const PRISM_FACES = ['#d9a441', '#e58a7c', '#d96bb0', '#a866d6', '#8b5cf6', '#b86fc2'];
+
+let seq = 0;
+function trophyPrism(t) {
+  const T = TIER[t.tier], h = T.h, locked = t.pct !== undefined;
+  const faces = [0, 1, 2, 3, 4, 5].map((i) => {
+    let bg;
+    if (locked) bg = 'linear-gradient(0deg, ' + T.tint + ' ' + t.pct + '%, rgba(255,255,255,0.05) ' + t.pct + '%)';
+    else if (t.tier === 'PRISM') bg = 'linear-gradient(180deg, rgba(255,255,255,0.45), transparent 45%), linear-gradient(180deg, ' + PRISM_FACES[i] + ', ' + PRISM_FACES[(i + 2) % 6] + ')';
+    else bg = 'linear-gradient(rgba(0,0,0,' + SHADE[i] + '), rgba(0,0,0,' + SHADE[i] + ')), linear-gradient(180deg, ' + T.light + ', ' + T.base + ')';
+    return { t: 'rotateY(' + i * 60 + 'deg) translateZ(17.32px)', bg };
+  });
+  seq += 1;
+  return {
+    name: t.name, h: h + 'px', faces, glowTop: (h - 50) + 'px',
+    glow: 'radial-gradient(closest-side, ' + (locked ? 'rgba(255,255,255,0.08)' : T.glow) + ', transparent)',
+    cap: locked ? (t.pct >= 100 ? T.tint : 'rgba(255,255,255,0.1)') : (t.tier === 'PRISM' ? 'linear-gradient(135deg, #ffe1a6, #ffc2e4, #cdb8ff)' : T.light),
+    dur: (8 + (seq % 4) * 1.5) + 's', delay: (-seq * 1.7) + 's',
+    tierLabel: t.tier + ' · ' + T.pts, tierFg: T.fg, sub: t.sub,
+  };
+}
+
+
+// ── sources: brand colour for the tile, what each covers, how it's read ──
+const SOURCES = {
+  TVTIME: { name: 'TV Time', color: '#FFD400', dark: true, kinds: ['SERIES', 'MOVIE', 'ANIME'], type: 'file', file: 'tvtime-shows.json · tvtime-movies.json' },
+  NETFLIX: { name: 'Netflix', color: '#E50914', kinds: ['MOVIE', 'SERIES', 'ANIME'], type: 'file', file: 'NetflixViewingHistory.csv' },
+  LETTERBOXD: { name: 'Letterboxd', color: '#202830', kinds: ['MOVIE'], type: 'profile', url: 'letterboxd.com/' },
+  MAL: { name: 'MyAnimeList', color: '#2E51A2', kinds: ['ANIME', 'MANGA'], type: 'profile', url: 'myanimelist.net/profile/' },
+  ANILIST: { name: 'AniList', color: '#02A9FF', kinds: ['ANIME', 'MANGA'], type: 'profile', url: 'anilist.co/user/' },
+  STEAM: { name: 'Steam', color: '#1B2838', kinds: ['GAME'], type: 'profile', url: 'steamcommunity.com/id/', off: 'STEAM_API_KEY' },
+  TRAKT: { name: 'Trakt', color: '#ED1C24', kinds: ['MOVIE', 'SERIES'], type: 'profile', url: 'trakt.tv/users/' },
+};
+const SOURCE_ORDER = ['TVTIME', 'NETFLIX', 'LETTERBOXD', 'MAL', 'ANILIST', 'STEAM', 'TRAKT'];
+const IKDOT = { MOVIE: '#8b5cf6', SERIES: '#6d8bf0', ANIME: '#d9a441', MANGA: '#e8874a', WEBTOON: '#d96bb0', GAME: '#3fbf8f' };
+const tileOf = (id) => ({ id, name: SOURCES[id].name, color: SOURCES[id].color, mark: SOURCES[id].dark ? 'rgba(20,16,26,0.6)' : 'rgba(255,255,255,0.72)' });
+
+// ── copy, English and French. French runs ~20% longer: every container below is sized for it. ──
+const STR = {
+  en: {
+    imports: 'Imports', bring: 'Bring your history', bringCopy: "Pull in what you've already watched, read and played. Nothing is written until you say so.",
+    import: 'IMPORT', importMore: '＋ IMPORT ANOTHER', need: (n) => 'TITLES NEED YOU', resolve: 'RESOLVE →',
+    logged: (a, b) => a + ' OF ' + b + ' LOGGED', writing: (a, b) => 'WRITING ' + a + ' / ' + b, matching: 'MATCHING TITLES…', retry: 'RETRY',
+    sources: (n) => n + ' SOURCES', ago: { d2: '2 DAYS AGO', w3: '3 WEEKS AGO', m1: '1 MONTH AGO', today: 'TODAY', now: 'NOW' },
+    historyTo: 'history to 2026-11-26', privateList: 'YOUR ANILIST LIST IS PRIVATE',
+    step: 'STEP', of: 'OF', stepNames: ['WHERE FROM', 'PREVIEW', 'IMPORT'], close: 'CLOSE', back: 'BACK',
+    t1: 'Where from?', l1: 'Pick a service. Nothing is written before the last step.',
+    username: 'USERNAME', choose: 'CHOOSE FILE', dropHere: (f) => 'Drop ' + f + ' here', orDrop: 'or drag it onto this box', how: 'HOW TO GET THE FILE',
+    preview: 'PREVIEW', offReason: (k) => k + ' is not set on this instance',
+    reading: (s) => 'READING YOUR ' + s.toUpperCase() + ' HISTORY', nothingYet: 'NOTHING HAS BEEN WRITTEN YET.',
+    readingNote: 'Each title is looked up in the catalog, so a large history takes a minute or two.',
+    t2: "Here's what we found", l2: 'Read, not written. Titles that need you are kept aside: nothing is guessed.',
+    stats: ['ENTRIES', 'IN THE CATALOG', 'ALREADY LOGGED', 'WOULD BE WRITTEN', 'NEED YOU'],
+    notInCat: 'Not in the catalog', more: (n) => '… ' + n + ' MORE', importNow: 'IMPORT NOW',
+    t3w: 'Writing your history', closeOk: 'You can close this, the import carries on.', t3d: 'Done',
+    doneStats: ['CREATED', 'MERGED', 'ALREADY LOGGED', 'RATINGS'], openHistory: 'OPEN HISTORY →',
+    howNetflix: [['Open ', 'netflix.com/settings/viewed', ''], ['Click ', '', 'Download all at the bottom of the list'], ['Drop ', '', 'NetflixViewingHistory.csv here']],
+    howTvtime: [['Request your data with ', 'the TV Time Out tool', ''], ['Unzip ', '', 'what it sends you'], ['Drop ', '', 'the two JSON files, or the HTML summary, here']],
+    // matches
+    mTitle: 'Needs you', scope: (n, s) => n + (n === 1 ? ' TITLE FROM ' : ' TITLES FROM ') + s, scopeMany: (n, k) => n + (n === 1 ? ' TITLE' : ' TITLES') + ' FROM ' + k + ' SOURCES',
+    mLede: "An import never guesses. These are the titles it couldn't decide on: pick the right one and it's logged straight away.",
+    wrote: (s) => 'AS ' + s.toUpperCase() + ' WROTE IT', wouldLog: 'WOULD LOG', season: 'SEASON',
+    tie: (n) => 'TIE · ' + n + ' WORKS SHARE THIS NAME', closeR: (p) => 'CLOSE · BEST IS ' + p + '%',
+    none: 'NONE OF THESE', skip: 'SKIP', loggedOne: 'LOGGED', merged: 'MERGED INTO YOUR LOG', skipped: 'SKIPPED', undo: 'UNDO', inLog: 'IN YOUR LOG',
+    searchPh: 'Search the catalog…', cancel: 'CANCEL', noResult: (q) => 'Nothing in the catalog for “' + q + '”.',
+    settled: 'All settled', settledCopy: 'Every title from your imports found its place.',
+    fSource: 'SOURCE', fKind: 'KIND', all: 'All', status: { COMPLETED: 'COMPLETED', PROGRESS: 'IN PROGRESS', EPISODES: 'EPISODES' },
+    page: (a, b, n) => a + '–' + b + ' OF ' + n, prev: '← PREV', next: 'NEXT →',
+  },
+  fr: {
+    imports: 'Imports', bring: 'Apportez votre historique', bringCopy: "Récupérez ce que vous avez déjà vu, lu et joué. Rien n'est écrit sans votre accord.",
+    import: 'IMPORTER', importMore: '＋ IMPORTER UNE AUTRE SOURCE', need: (n) => 'TITRES ONT BESOIN DE VOUS', resolve: 'RÉSOUDRE →',
+    logged: (a, b) => a + ' SUR ' + b + ' ENREGISTRÉS', writing: (a, b) => 'ÉCRITURE ' + a + ' / ' + b, matching: 'RAPPROCHEMENT DES TITRES…', retry: 'RÉESSAYER',
+    sources: (n) => n + ' SOURCES', ago: { d2: 'IL Y A 2 JOURS', w3: 'IL Y A 3 SEMAINES', m1: 'IL Y A 1 MOIS', today: "AUJOURD'HUI", now: 'EN COURS' },
+    historyTo: "historique jusqu'au 2026-11-26", privateList: 'VOTRE LISTE ANILIST EST PRIVÉE',
+    step: 'ÉTAPE', of: 'SUR', stepNames: ['SOURCE', 'APERÇU', 'IMPORT'], close: 'FERMER', back: 'RETOUR',
+    t1: "D'où ?", l1: "Choisissez un service. Rien n'est écrit avant la dernière étape.",
+    username: "NOM D'UTILISATEUR", choose: 'CHOISIR UN FICHIER', dropHere: (f) => 'Déposez ' + f + ' ici', orDrop: 'ou glissez-le sur ce cadre', how: 'COMMENT OBTENIR LE FICHIER',
+    preview: 'APERÇU', offReason: (k) => k + " n'est pas défini sur cette instance",
+    reading: (s) => 'LECTURE DE VOTRE HISTORIQUE ' + s.toUpperCase(), nothingYet: "RIEN N'A ENCORE ÉTÉ ÉCRIT.",
+    readingNote: 'Chaque titre est cherché dans le catalogue : un gros historique prend une à deux minutes.',
+    t2: "Voici ce qu'on a trouvé", l2: "Lu, pas écrit. Les titres à trancher sont mis de côté : rien n'est deviné.",
+    stats: ['ENTRÉES', 'DANS LE CATALOGUE', 'DÉJÀ ENREGISTRÉS', 'SERAIENT ÉCRITS', 'ONT BESOIN DE VOUS'],
+    notInCat: 'Absents du catalogue', more: (n) => '… ' + n + ' DE PLUS', importNow: 'IMPORTER MAINTENANT',
+    t3w: 'Écriture de votre historique', closeOk: "Vous pouvez fermer : l'import continue.", t3d: 'Terminé',
+    doneStats: ['CRÉÉS', 'FUSIONNÉS', 'DÉJÀ ENREGISTRÉS', 'NOTES'], openHistory: "OUVRIR L'HISTORIQUE →",
+    howNetflix: [['Ouvrez ', 'netflix.com/settings/viewed', ''], ['Cliquez sur ', '', 'Tout télécharger, en bas de la liste'], ['Déposez ', '', 'NetflixViewingHistory.csv ici']],
+    howTvtime: [['Demandez vos données avec ', "l'outil TV Time Out", ''], ['Décompressez ', '', 'ce qu’il vous envoie'], ['Déposez ', '', 'les deux fichiers JSON, ou le résumé HTML, ici']],
+    mTitle: 'À trancher', scope: (n, s) => n + (n === 1 ? ' TITRE DE ' : ' TITRES DE ') + s, scopeMany: (n, k) => n + (n === 1 ? ' TITRE' : ' TITRES') + ' DE ' + k + ' SOURCES',
+    mLede: "Un import ne devine jamais. Voici les titres sur lesquels il a hésité : choisissez le bon, il est enregistré aussitôt.",
+    wrote: (s) => 'TEL QUE ' + s.toUpperCase() + " L'A ÉCRIT", wouldLog: 'ENREGISTRERAIT', season: 'SAISON',
+    tie: (n) => 'ÉGALITÉ · ' + n + ' ŒUVRES PORTENT CE NOM', closeR: (p) => 'PROCHE · MEILLEURE PISTE ' + p + ' %',
+    none: 'AUCUN DE CEUX-LÀ', skip: 'IGNORER', loggedOne: 'ENREGISTRÉ', merged: 'FUSIONNÉ DANS VOTRE JOURNAL', skipped: 'IGNORÉ', undo: 'ANNULER', inLog: 'DANS VOTRE JOURNAL',
+    searchPh: 'Chercher dans le catalogue…', cancel: 'ANNULER', noResult: (q) => 'Rien dans le catalogue pour « ' + q + ' ».',
+    settled: 'Tout est réglé', settledCopy: 'Chaque titre de vos imports a trouvé sa place.',
+    fSource: 'SOURCE', fKind: 'TYPE', all: 'Tous', status: { COMPLETED: 'TERMINÉ', PROGRESS: 'EN COURS', EPISODES: 'ÉPISODES' },
+    page: (a, b, n) => a + '–' + b + ' SUR ' + n, prev: '← PRÉC.', next: 'SUIV. →',
+  },
+};
+const MONTHS_FR = { JAN: 'JANV', FEB: 'FÉVR', MAR: 'MARS', APR: 'AVR', MAY: 'MAI', JUN: 'JUIN', JUL: 'JUIL', AUG: 'AOÛT', SEP: 'SEPT', OCT: 'OCT', NOV: 'NOV', DEC: 'DÉC' };
+const frDate = (s, lang) => lang === 'fr' ? s.replace(/[A-Z]{3}/g, (m) => MONTHS_FR[m] || m) : s;
+
+// ── notifications ──
+const N_ART = [
+  'radial-gradient(90% 60% at 70% 18%, #7c6cf0 0%, transparent 62%), linear-gradient(165deg, #35296b 0%, #0e0c1a 100%)',
+  'radial-gradient(80% 50% at 30% 28%, #ffd98a 0%, transparent 66%), linear-gradient(170deg, #c9742a 0%, #3a1a0a 100%)',
+  'radial-gradient(70% 45% at 60% 30%, #fff3fa 0%, transparent 70%), linear-gradient(180deg, #f7a8d2 0%, #b84a8c 100%)',
+  'radial-gradient(60% 40% at 50% 38%, #fff7c2 0%, transparent 70%), linear-gradient(180deg, #f2c81e 0%, #e0a80c 100%)',
+  'radial-gradient(70% 50% at 40% 62%, #ff9bd0 0%, transparent 70%), linear-gradient(180deg, #1b3a2a 0%, #0a1510 100%)',
+  'linear-gradient(180deg, #d6eefa 0%, #7dbbe0 48%, #1d4f7a 100%)',
+];
+const N_ICON = {
+  PARTY: '<rect x="3.5" y="5" width="17" height="12" rx="2.2"/><path d="m10.5 8.6 4.2 2.4-4.2 2.4z"/><path d="M8.5 20.5h7"/>',
+  UP: '<path d="M12 19.5V5.5M6 11.5l6-6 6 6"/>',
+  LIST: '<path d="M9 7h10.5M9 12h10.5M9 17h10.5"/><path d="M4.6 7h.8M4.6 12h.8M4.6 17h.8"/>',
+  GEAR: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.4M12 18.1v2.4M3.5 12h2.4M18.1 12h2.4M6 6l1.7 1.7M16.3 16.3 18 18M6 18l1.7-1.7M16.3 7.7 18 6"/>',
+};
+const nIcon = (name, color) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + N_ICON[name] + '</svg>') + '")';
+const N_TYPES = { NEWS: ['NEWS', '#d9a441'], FRIEND: ['FRIENDS', '#e58cc4'], IMPORT: ['IMPORTS', '#e58cc4'] };
+const N_FILTER = { NEWS: 'NEWS', FRIEND: 'FRIENDS', IMPORT: 'IMPORTS' };
+// only three kinds: news about what you follow, friends, imports
+const N_DATA = [
+  { id: 'req', g: 'TODAY', type: 'FRIEND', when: '3 H AGO', unread: true, icon: 'avatar', init: 'NH', av: 'linear-gradient(135deg, #d96bb0, #a78bfa)',
+    pre: '', strong: 'Noor Haddad', post: ' wants to be friends. 11 titles in common.', primary: 'ACCEPT', secondary: 'IGNORE', done1: '✓ FRIENDS NOW', done2: 'IGNORED' },
+  { id: 'nh3', g: 'TODAY', type: 'NEWS', when: '5 H AGO', unread: true, icon: 'cover', art: 0,
+    pre: '', strong: 'Neon Harbor', post: ' is renewed for Season 3. Production starts this fall.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'netflix', g: 'TODAY', type: 'IMPORT', when: '6 H AGO', unread: true, icon: 'source', srcColor: '#E50914',
+    pre: 'Your ', strong: 'Netflix import', post: ' is done: 185 of 239 logged. 10 titles need you.', link: 'RESOLVE →', href: 'Import Matches.dc.html' },
+  { id: 'iris', g: 'WEEK', type: 'FRIEND', when: 'YESTERDAY', icon: 'avatar', init: 'I', av: 'linear-gradient(135deg, #a78bfa, #6d8bf0)',
+    pre: '', strong: 'Iris', post: ' accepted your friend request.', link: 'SEE PROFILE →', href: 'Profile.dc.html' },
+  { id: 'mca', g: 'WEEK', type: 'NEWS', when: 'THU', icon: 'cover', art: 2,
+    pre: '', strong: 'Moonlit Courier', post: ' gets an anime adaptation. It will link to your webtoon progress.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'ac2', g: 'WEEK', type: 'NEWS', when: 'TUE', icon: 'cover', art: 1,
+    pre: '', strong: 'Ashfall Chronicle', post: ' Season 2 premieres January 9.', link: 'READ →', href: 'News.dc.html' },
+  { id: 'theo', g: 'EARLIER', type: 'FRIEND', when: '24 NOV', icon: 'avatar', init: 'T', av: 'linear-gradient(135deg, #3fbf8f, #d9a441)',
+    pre: '', strong: 'Theo', post: ' added you as a friend. You\'re friends now.' },
+  { id: 'mal', g: 'EARLIER', type: 'IMPORT', when: '09 NOV', icon: 'source', srcColor: '#2E51A2',
+    pre: 'Your ', strong: 'MyAnimeList import', post: ' is done: 212 of 214 logged.', link: 'OPEN HISTORY →', href: 'History.dc.html' },
+];
+const N_GROUPS = [['TODAY', 'TODAY'], ['WEEK', 'THIS WEEK'], ['EARLIER', 'EARLIER']];
+
+// st: the component's state; set: its setState. Returns the bindings every surface uses.
+function nBuild(st, set, opts) {
+  const read = st.nRead || {}, done = st.nDone || {}, open = st.nOpen || { eps: true }, checked = st.nChecked || {};
+  const filter = (opts && opts.filter) || 'ALL', unreadOnly = !!(opts && opts.unreadOnly);
+  const isUnread = (d) => d.unread && !read[d.id];
+  const merge = (k, id, v) => set((s) => ({ [k]: Object.assign({}, s[k] || (k === 'nOpen' ? { eps: true } : {}), { [id]: v }) }));
+  const row = (d) => {
+    const unread = isUnread(d), res = done[d.id], T = N_TYPES[d.type];
+    const markRead = () => { if (unread) merge('nRead', d.id, true); };
+    const subs = (d.subs || []).map((x, i) => {
+      const k = d.id + i, on = !!checked[k];
+      return { title: x[0], ep: x[1], art: N_ART[x[2]], done: on, aria: (on ? 'Checked in: ' : 'Check in: ') + x[0] + ', ' + x[1],
+        bg: on ? '#3fbf8f' : 'rgba(255,255,255,0.06)', fg: on ? '#14101a' : '#cfc9d8', ring: on ? 'none' : 'inset 0 0 0 1px rgba(255,255,255,0.2)',
+        check: () => { merge('nChecked', k, !on); merge('nRead', d.id, true); } };
+    });
+    const nOpen = open[d.id] !== undefined ? open[d.id] : false;
     return {
-      stats: [
-        { v: '186', k: 'EPISODES THIS YEAR' },
-        { v: '412', k: 'CHAPTERS READ' },
-        { v: '318h', k: 'HOURS WATCHED' },
-        { v: '41', k: 'COMPLETED' },
-        { v: '12', k: 'REWATCHES' },
-      ],
-      favBlocks: [
-        { title: 'Favourite series', dot: '#4a6ee8', items: [
-          { rank: '01', title: 'Neon Harbor', grad: 'linear-gradient(160deg, #35296b 0%, #0e0c1a 100%)' },
-          { rank: '02', title: 'Sable Coast', grad: 'linear-gradient(160deg, #2a4a8c 0%, #080d17 100%)' },
-          { rank: '03', title: 'The Ferry Years', grad: 'linear-gradient(160deg, #2a3a8c 0%, #0a0c17 100%)' },
-          { rank: '04', title: 'The Long Static', grad: 'linear-gradient(160deg, #3a55b0 0%, #080b17 100%)' },
-        ]},
-        { title: 'Favourite webtoons', dot: '#d96bb0', items: [
-          { rank: '01', title: 'Moonlit Courier', grad: 'linear-gradient(160deg, #8c2a6b 0%, #170812 100%)' },
-          { rank: '02', title: 'Copper Veil', grad: 'linear-gradient(160deg, #a03a7a 0%, #170812 100%)' },
-        ]},
-      ],
+      read: markRead, bg: unread ? 'rgba(217,107,176,0.07)' : 'transparent', dotOp: unread ? 1 : 0,
+      icCover: d.icon === 'cover', icStack: d.icon === 'stack', icAvatar: d.icon === 'avatar', icTrophy: d.icon === 'trophy', icSource: d.icon === 'source', icGlyph: d.icon === 'glyph',
+      art: N_ART[d.art || 0], init: d.init || '', av: d.av || '', tier: d.tier || '', srcColor: d.srcColor || '',
+      gBg: d.gBg || '', glyph: d.glyph ? nIcon(d.glyph, d.gFg) : 'none',
+      stack: (d.subs || []).slice(0, 3).map((x, i) => ({ bg: N_ART[x[2]], x: (i * 5) + 'px', r: ((i - 1) * 6) + 'deg' })),
+      pre: d.pre, strong: d.strong, post: d.post, typeLabel: T[0], typeFg: T[1], when: d.when,
+      hasSubs: subs.length > 0, subs, open: nOpen, toggle: () => merge('nOpen', d.id, !nOpen),
+      expLabel: nOpen ? 'HIDE' : 'SHOW ' + subs.length + ' · CHECK IN', expRot: nOpen ? '225deg' : '45deg', expMt: nOpen ? '4px' : '-3px',
+      hasActions: !!(d.primary || d.link), pending: !res, resolved: !!res,
+      hasPrimary: !!d.primary, primaryLabel: d.primary || '', primary: () => { merge('nDone', d.id, 1); merge('nRead', d.id, true); },
+      hasSecondary: !!d.secondary, secondaryLabel: d.secondary || '', secondary: () => { merge('nDone', d.id, 2); merge('nRead', d.id, true); },
+      hasLink: !!d.link, linkLabel: d.link || '', href: d.href || '#',
+      resLabel: res === 1 ? d.done1 : res === 2 ? d.done2 : '', resFg: res === 1 ? '#3fbf8f' : '#948da1',
+    };
+  };
+  const visible = N_DATA.filter((d) => (filter === 'ALL' || N_FILTER[d.type] === filter) && (!unreadOnly || isUnread(d)));
+  const unreadN = N_DATA.filter(isUnread).length;
+  return {
+    nUnread: unreadN, nBadge: String(unreadN), nHasBadge: unreadN > 0,
+    nGroups: N_GROUPS.map((g) => ({ label: g[1], items: visible.filter((d) => d.g === g[0]).map(row) })).filter((g) => g.items.length),
+    nEmpty: visible.length === 0,
+    nMarkAll: () => set({ nRead: N_DATA.reduce((m, d) => { m[d.id] = true; return m; }, {}) }),
+    nCount: (f) => N_DATA.filter((d) => f === 'ALL' || N_FILTER[d.type] === f).length,
+  };
+}
+
+class Component extends DCLogic {
+  state = { tab: 'TOP', requested: false, shared: false };
+
+  // notifications: the bell's panel, on every page
+  notifVals() {
+    const st = this.state || {}, N = nBuild(st, (u) => this.setState(u), {});
+    const open = st.nPanel === undefined ? !!(this.props.notifOpen ?? false) : st.nPanel;
+    return Object.assign(N, {
+      nPanelOpen: open,
+      nToggle: () => this.setState({ nPanel: !open }), nClose: () => this.setState({ nPanel: false }),
+      nKey: (e) => { if (e.key === 'Escape') this.setState({ nPanel: false }); },
+      nAria: 'Notifications, ' + N.nUnread + ' unread',
+    });
+  }
+
+  renderVals() { return Object.assign(this.renderValsBase(), this.notifVals()); }
+
+  renderValsBase() {
+    const prism = 'linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6)';
+    const isOwner = (this.props.viewer ?? 'owner') !== 'visitor';
+    const tab = this.state.tab;
+    const total = FAVS.reduce((n, f) => n + f.items.length, 0);
+
+    let favRow, more = 0, showAdd = false;
+    if (tab === 'TOP') {
+      favRow = FAVS.map((f) => ({ title: f.items[0][0], art: ARTS[f.items[0][1]], dot: DOT[f.kind], eyebrow: 'TOP ' + f.kind }));
+    } else {
+      const f = FAVS.find((x) => x.kind === tab);
+      favRow = f.items.slice(0, 6).map((it, i) => ({ title: it[0], art: ARTS[it[1]], dot: DOT[f.kind], eyebrow: 'NO. ' + (i + 1) }));
+      more = f.items.length - favRow.length;
+      showAdd = isOwner && f.items.length < 6;
+    }
+
+    const tabs = [{ key: 'TOP', label: 'TOP PICKS', count: '' }].concat(
+      FAVS.map((f) => ({ key: f.kind, label: f.label, count: f.items.length }))
+    );
+    const stats = [
+      { v: '186', k: 'EPISODES THIS YEAR' },
+      { v: '412', k: 'CHAPTERS READ' },
+      { v: '318h', k: 'WATCHED' },
+      { v: '41', k: 'COMPLETED' },
+      { v: '12', k: 'REWATCHES' },
+    ];
+    const genres = [
+      { name: 'Neo-noir', n: 38 }, { name: 'Psychological', n: 31 }, { name: 'Slow-burn drama', n: 24 },
+      { name: 'Maritime', n: 17 }, { name: 'Slice of life', n: 12 },
+    ];
+
+    return {
+      isOwner, isVisitor: !isOwner,
+      imp: (() => {
+        const mode = this.props.imports ?? 'needs', lang = this.props.lang ?? 'en', t = STR[lang] || STR.en;
+        const run = (id, label, when, result, extra) => Object.assign(tileOf(id), { label, when: t.ago[when], result, resultFg: '#b8b1c4', running: false, failed: false }, extra || {});
+        let runs = [
+          run('NETFLIX', t.historyTo, 'd2', t.logged(185, 239)),
+          run('MAL', 'regelegorila', 'w3', t.logged(212, 214)),
+          run('LETTERBOXD', 'regelegorila', 'm1', t.logged(96, 96)),
+        ];
+        if (mode === 'running') runs[0] = run('NETFLIX', t.historyTo, 'now', '50%', { running: true, pct: '50%', progress: t.writing(120, 239), resultFg: '#e58cc4' });
+        if (mode === 'failed') runs = [run('ANILIST', 'regelegorila', 'today', '', { failed: true, reason: t.privateList })].concat(runs);
+        return {
+          t, empty: mode === 'none', hasRuns: mode !== 'none', needs: mode === 'needs', calm: mode !== 'none' && mode !== 'needs',
+          needLabel: t.need(10), runsMeta: t.sources(runs.length),
+          allTiles: SOURCE_ORDER.map(tileOf),
+          runs: runs.map((r, n) => Object.assign(r, { rule: n ? 'inset 0 1px 0 rgba(255,255,255,0.08)' : 'none' })),
+        };
+      })(),
+      requested: this.state.requested,
+      addFriend: () => this.setState((s) => ({ requested: !s.requested })),
+      addLabel: this.state.requested ? 'REQUESTED ✓' : '＋ ADD FRIEND',
+      addBg: this.state.requested ? 'rgba(255,255,255,0.05)' : prism,
+      addRing: this.state.requested ? 'inset 0 0 0 1px rgba(255,255,255,0.18)' : 'none',
+      addFg: this.state.requested ? '#b8b1c4' : '#14101a',
+      share: () => this.setState({ shared: true }),
+      shareLabel: this.state.shared ? 'LINK COPIED' : '↗ SHARE',
+      shareFg: this.state.shared ? '#e58cc4' : '#f0edf4',
+
+      stats: stats.map((s, i) => Object.assign({}, s, { rule: i === 0 ? 'none' : 'inset 1px 0 0 rgba(255,255,255,0.09)' })),
+
+      favTotal: total + ' ACROSS ' + FAVS.length + ' KINDS',
+      favTabs: tabs.map((t) => ({
+        label: t.label, count: t.count, on: t.key === tab,
+        dot: DOT[t.key] || 'transparent',
+        dotDisplay: t.key === 'TOP' ? 'none' : 'block',
+        fg: t.key === tab ? '#f0edf4' : '#b8b1c4',
+        line: t.key === tab ? prism : 'transparent',
+        pick: () => this.setState({ tab: t.key }),
+      })),
+      favRow,
+      showAddFav: showAdd,
+      hasMoreFav: more > 0,
+      moreFavLabel: 'SEE ALL ' + (favRow.length + more) + ' →',
+
+      now: [
+        { title: 'Neon Harbor', kind: 'SERIES', where: 'S2 · episode 4 of 12', pct: '33%', art: ARTS[0] },
+        { title: 'Ashfall Chronicle', kind: 'ANIME', where: 'Episode 17 of 24', pct: '71%', art: ARTS[1] },
+        { title: 'Paper Cities', kind: 'MANGA', where: 'Vol 4 · chapter 31 of 50', pct: '62%', art: ARTS[4] },
+      ].map((n) => Object.assign({}, n, { dot: DOT[n.kind] })),
+
       recent: [
-        { dot: '#4a6ee8', verb: 'Checked in', what: 'Neon Harbor S2 E4', extra: '', time: 'TODAY' },
-        { dot: '#d9a441', verb: 'Rated', what: 'Ashfall Chronicle E17', extra: '8.5', time: 'YESTERDAY' },
-        { dot: '#d96bb0', verb: 'Read', what: 'Moonlit Courier Ch 111–112', extra: '', time: 'YESTERDAY' },
-        { dot: '#8b5cf6', verb: 'Finished', what: 'The Long Static', extra: '9.0', time: 'JUL 04' },
-        { dot: '#e8874a', verb: 'Started', what: 'Paper Cities Vol 4', extra: '', time: 'JUL 02' },
-      ],
-      badges: [
-        { glyph: '23', name: 'Streak keeper', desc: '23 days of daily check-ins' },
-        { glyph: 'TV', name: 'The migrator', desc: 'Imported 1,000+ episodes from TV Time' },
-        { glyph: '＋', name: 'Cataloguer', desc: 'Created 5 verified entries' },
-      ],
+        { kind: 'SERIES', verb: 'Watched', what: 'Neon Harbor', unit: 'S2 E4', score: '', time: 'TODAY' },
+        { kind: 'ANIME', verb: 'Rated', what: 'Ashfall Chronicle', unit: 'E17', score: '8.5', time: 'YESTERDAY' },
+        { kind: 'WEBTOON', verb: 'Read', what: 'Moonlit Courier', unit: 'CH 111–112', score: '', time: 'YESTERDAY' },
+        { kind: 'MOVIE', verb: 'Finished', what: 'The Long Static', unit: '', score: '9.0', time: '4 JUL' },
+        { kind: 'MANGA', verb: 'Started', what: 'Paper Cities', unit: 'VOL 4', score: '', time: '2 JUL' },
+        { kind: 'MOVIE', verb: 'Dropped', what: 'Hollow Signal', unit: 'AFTER 40 MIN', score: '', time: '28 JUN' },
+      ].map((r) => Object.assign({}, r, { dot: DOT[r.kind] })),
+
+      common: [0, 2, 4, 1, 6].map((i, k) => ({ art: ARTS[i], title: ['Neon Harbor', 'The Long Static', 'Paper Cities', 'Ashfall Chronicle', 'Sable Coast'][k] })),
+
+      mix: [
+        { kind: 'SERIES', pct: 34 }, { kind: 'ANIME', pct: 27 }, { kind: 'MANGA', pct: 21 },
+        { kind: 'WEBTOON', pct: 9 }, { kind: 'MOVIE', pct: 6 }, { kind: 'GAME', pct: 3 },
+      ].map((m) => Object.assign({}, m, { dot: DOT[m.kind] })),
+      genres: genres.map((g) => Object.assign({}, g, { w: Math.round((g.n / genres[0].n) * 100) + '%' })),
+
+      friends: [
+        { name: 'Sam Okonkwo', note: 'Watching Neon Harbor · 14 in common' },
+        { name: 'Iris Delacroix', note: 'Reading Moonlit Courier · 9 in common' },
+        { name: 'Noor Haddad', note: 'Finished The Long Static · 11 in common' },
+        { name: 'Ben Alvarez', note: '31-day streak · 6 in common' },
+      ].map((p, i) => Object.assign({}, p, { av: AV[i % AV.length], initials: p.name.split(' ').map((w) => w[0]).join('') })),
+
+      trophies: [
+        { name: 'Polyglot', tier: 'PRISM', sub: '' }, { name: 'Binge Engine', tier: 'GOLD', sub: '' }, { name: 'Night Shift', tier: 'SILVER', sub: '' },
+      ].map(trophyPrism),
     };
   }
 }

@@ -2,11 +2,12 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { shortDate, todayIso, validateLogDates } from '@trackt/client';
 import { LOG_DATE_FLOOR, type LogDates } from '@trackt/shared';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateToIso, isoToDate } from '../lib/dates';
-import { color, layout, radius, space, stroke, surface, text } from '../theme/tokens';
+import { color, radius, smooth, space, stroke, surface, text } from '../theme/tokens';
 import { type } from '../theme/typography';
-import { Icon } from './Icon';
+import { CloseButton } from './HeaderControls';
 import { PrismButton } from './PrismButton';
 import { Sheet, SheetError, useSheetController } from './Sheet';
 
@@ -16,9 +17,10 @@ import { Sheet, SheetError, useSheetController } from './Sheet';
  *
  * Status changes and check-ins stamp these server-side; this is the correction,
  * and the only way to record when you actually watched something you are
- * logging after the fact. Web asks for two `YYYY-MM-DD` strings; here each date
- * is the platform's own picker, bounded to `[LOG_DATE_FLOOR, today]` so the
- * two errors a typed field invites cannot be expressed at all.
+ * logging after the fact. Web picks the span from one calendar over a
+ * start → stop field; here each date is the platform's own picker, bounded to
+ * `[LOG_DATE_FLOOR, today]` so the two errors a typed field invites cannot be
+ * expressed at all.
  *
  * The third error still can: a finish date before a start date. That check —
  * and the bounds, which iOS honours but Android's dialog only clamps — is
@@ -37,6 +39,7 @@ export function LogDatesSheet({
   onClose: () => void;
 }) {
   const sheet = useSheetController(onClose);
+  const { t } = useTranslation();
   const [draft, setDraft] = useState<LogDates>(dates);
   const [picking, setPicking] = useState<'startedAt' | 'finishedAt' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,44 +57,46 @@ export function LogDatesSheet({
       await onSave(draft);
       sheet.dismiss();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'That didn’t save — try again.');
+      setError(cause instanceof Error ? cause.message : t('media.saveFailed'));
       setSaving(false);
     }
   };
 
   return (
-    <Sheet title="Dates" subtitle={mediaTitle} controller={sheet}>
+    <Sheet title={t('media.dates.title')} subtitle={mediaTitle} controller={sheet}>
       <View style={styles.rows}>
         <DateRow
-          label="Started"
+          label={t('media.dates.started')}
           value={draft.startedAt}
           onPress={() => setPicking('startedAt')}
           onClear={() => setDraft((current) => ({ ...current, startedAt: null }))}
         />
         <DateRow
-          label="Finished"
+          label={t('media.dates.finished')}
           value={draft.finishedAt}
           onPress={() => setPicking('finishedAt')}
           onClear={() => setDraft((current) => ({ ...current, finishedAt: null }))}
         />
       </View>
 
-      <Text style={[type.bodySm, styles.hint]}>
-        A finish date is what files a title under a year on your history; an unfinished one files
-        under its start.
-      </Text>
+      <Text style={styles.hint}>{t('media.dates.hint')}</Text>
 
       {error ? <SheetError message={error} /> : null}
 
       <View style={styles.actions}>
         <PrismButton
-          label="Clear both"
+          label={t('media.dates.clear')}
           variant="secondary"
           disabled={saving || (draft.startedAt === null && draft.finishedAt === null)}
           onPress={() => setDraft({ startedAt: null, finishedAt: null })}
           style={styles.action}
         />
-        <PrismButton label="Save" busy={saving} onPress={() => void save()} style={styles.action} />
+        <PrismButton
+          label={t('common.save')}
+          busy={saving}
+          onPress={() => void save()}
+          style={styles.action}
+        />
       </View>
 
       {picking ? (
@@ -131,29 +136,27 @@ function DateRow({
   onPress: () => void;
   onClear: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${value ? shortDate(value) : 'not set'}`}
+        accessibilityLabel={`${label}: ${value ? shortDate(value) : t('media.log.noDates')}`}
         onPress={onPress}
         android_ripple={{ color: 'rgba(217,107,176,0.12)' }}
         style={({ pressed }) => [styles.rowMain, { opacity: pressed ? 0.7 : 1 }]}
       >
         <Text style={[type.eyebrow, text.dim]}>{label.toUpperCase()}</Text>
-        <Text style={[type.button, value ? text.pink : text.faint]}>
-          {value ? `${shortDate(value)} ${value.slice(0, 4)}` : 'SET DATE'}
+        <Text style={[styles.value, value ? text.pinkInk : text.dim]}>
+          {value ? `${shortDate(value)} ${value.slice(0, 4)}` : t('media.dates.setDate')}
         </Text>
       </Pressable>
       {value ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Clear ${label.toLowerCase()} date`}
+        <CloseButton
+          label={`Clear ${label.toLowerCase()} date`}
           onPress={onClear}
-          style={({ pressed }) => [styles.clear, { opacity: pressed ? 0.6 : 1 }]}
-        >
-          <Icon name="close" color={color.dim} size={16} />
-        </Pressable>
+          style={styles.clear}
+        />
       ) : null}
     </View>
   );
@@ -167,8 +170,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
-    borderColor: surface.glassBorder,
+    borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: surface.glass,
   },
   rowMain: {
@@ -176,17 +180,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    minHeight: layout.touchTarget + 8,
+    minHeight: 56,
     paddingHorizontal: space.lg,
   },
   clear: {
-    minWidth: layout.touchTarget,
-    minHeight: layout.touchTarget,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginRight: space.xs,
   },
   hint: {
-    color: color.dim,
+    fontFamily: type.body.fontFamily,
+    fontSize: 13,
+    lineHeight: 20,
+    color: color.muted,
+  },
+  value: {
+    fontFamily: type.button.fontFamily,
+    fontSize: 14,
+    letterSpacing: 0.84,
   },
   actions: {
     flexDirection: 'row',

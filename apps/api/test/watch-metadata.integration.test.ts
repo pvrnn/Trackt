@@ -20,7 +20,7 @@ import {
 import { buildApp, type App } from '../src/app.js';
 
 /**
- * `ensureWatchMetadata` (ADR-0009) against Postgres, with the catalog faked at
+ * `ensureWatchMetadata` (ADR-0012) against Postgres, with the catalog faked at
  * the fetch layer: a snapshot row gains the runtime and part facts the catalog
  * published after it was materialized, and the detail route serves them.
  */

@@ -53,13 +53,19 @@ const absentTargetId = '5b6e0f1a-2c3d-4e5f-8a9b-0c1d2e3f4a5b';
 const slugCollisionTargetId = '9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a';
 const softDeletedTargetId = '6c7f1a2b-3d4e-4f5a-9b8c-1d2e3f4a5b6c';
 
-/** Minimal central-catalog stub serving the /v1/catalog/relations contract. */
+/** Minimal central-catalog stub serving the relations and recommendations contracts. */
 function catalogStub(
   handler: (query: URLSearchParams) => { relations: unknown[] } | 'error',
   onRequest?: () => void,
+  recommendations?: unknown[],
 ): Server {
   return createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
+    if (recommendations && url.pathname === '/v1/catalog/recommendations') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ results: recommendations }));
+      return;
+    }
     if (url.pathname !== '/v1/catalog/relations') {
       res.writeHead(404).end();
       return;
@@ -215,7 +221,7 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
   it('keeps good edges when one carries an unknown relation type', async () => {
     server = catalogStub(() => ({
       relations: [
-        edge({ id: slugCollisionTargetId, title: 'Unknown Type', type: 'remake' }),
+        edge({ id: slugCollisionTargetId, title: 'Unknown Type', type: 'homage' }),
         edge({ id: absentTargetId, title: 'Known Type' }),
       ],
     }));
@@ -246,6 +252,45 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
       expect(detail.relations).toEqual([]);
       const [row] = await db.select().from(media).where(eq(media.id, softDeletedTargetId)).limit(1);
       expect(row!.deletedAt).not.toBeNull();
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('suggests what the catalog recommends, in order, without repeating a relation', async () => {
+    const frierenId = canonicalMediaId('anime', 154587);
+    server = catalogStub(
+      () => ({ relations: [edge({ id: absentTargetId, title: 'Bebop Continues' })] }),
+      undefined,
+      [
+        edge({ id: absentTargetId, title: 'Bebop Continues' }),
+        edge({ id: slugCollisionTargetId, title: 'Never Seen Here' }),
+        edge({ id: frierenId, title: 'Frieren' }),
+      ],
+    );
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app);
+      expect(detail.relations.map((item) => item.id)).toEqual([absentTargetId]);
+      expect(detail.related.map((item) => item.id)).toEqual([slugCollisionTargetId, frierenId]);
+      // Materialized, so the card links to a page that exists.
+      const [row] = await db
+        .select()
+        .from(media)
+        .where(eq(media.id, slugCollisionTargetId))
+        .limit(1);
+      expect(detail.related[0]!.slug).toBe(row!.slug);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('falls back to genre overlap when nothing is recommended', async () => {
+    server = catalogStub(() => ({ relations: [] }), undefined, []);
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app);
+      expect(detail.related.length).toBeGreaterThan(0);
     } finally {
       await app.close();
     }
@@ -326,6 +371,203 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
     } finally {
       await app.close();
     }
+  });
+});
+
+describe.runIf(available)('media detail by id — catalog fallback (postgres)', () => {
+  let db: Db;
+  let server: Server | undefined;
+
+  beforeAll(async () => {
+    await runMigrations(TEST_DATABASE_URL);
+    db = createDb(TEST_DATABASE_URL, { max: 1 });
+    await seedMedia(db);
+  });
+
+  afterEach(async () => {
+    server?.close();
+    server = undefined;
+    await db.delete(media).where(eq(media.id, absentTargetId));
+  });
+
+  /** Serves one work at /v1/catalog/media/:id and no relations. */
+  function workStub(work: Record<string, unknown> | 'error'): Server {
+    return createServer((req, res) => {
+      const url = new URL(req.url!, 'http://localhost');
+      if (url.pathname === '/v1/catalog/relations') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ relations: [] }));
+      } else if (work === 'error') {
+        res.writeHead(500).end();
+      } else if (url.pathname === `/v1/catalog/media/${work.id as string}`) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(work));
+      } else {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'media not found' }));
+      }
+    });
+  }
+
+  async function get(catalogUrl: string, idOrSlug: string) {
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error', CATALOG_URL: catalogUrl });
+    const app = await buildApp({ env, db, auth: createAuth(db, env) });
+    try {
+      return await app.inject({ method: 'GET', url: `/api/v1/media/${idOrSlug}` });
+    } finally {
+      await app.close();
+    }
+  }
+
+  it('materializes a work this instance has never seen and answers with its slug', async () => {
+    const {
+      type: _type,
+      direction: _direction,
+      ...work
+    } = edge({
+      id: absentTargetId,
+      title: 'The War of the Worlds',
+      kind: 'movie',
+      year: 2025,
+    });
+    server = workStub({ ...work, partCount: null });
+    const response = await get(await listen(server), absentTargetId);
+    expect(response.statusCode).toBe(200);
+    const detail: MediaDetail = response.json();
+    const [row] = await db.select().from(media).where(eq(media.id, absentTargetId)).limit(1);
+    expect(row).toMatchObject({ kind: 'movie', source: 'provider' });
+    expect(detail).toMatchObject({ id: absentTargetId, slug: row!.slug });
+  });
+
+  it('404s an id the catalog does not know, or when the catalog fails', async () => {
+    server = workStub({ id: bebopId });
+    expect((await get(await listen(server), absentTargetId)).statusCode).toBe(404);
+    server.close();
+    server = workStub('error');
+    expect((await get(await listen(server), absentTargetId)).statusCode).toBe(404);
+  });
+
+  it('never asks the catalog for a slug', async () => {
+    let calls = 0;
+    server = createServer((_req, res) => {
+      calls += 1;
+      res.writeHead(500).end();
+    });
+    expect((await get(await listen(server), 'no-such-work-1999')).statusCode).toBe(404);
+    expect(calls).toBe(0);
+  });
+});
+
+describe.runIf(available)('media detail — re-sync from the catalog (postgres)', () => {
+  let db: Db;
+  let server: Server | undefined;
+  const staleId = '3f2a1b0c-9d8e-4f7a-8b6c-5d4e3f2a1b0c';
+  const userId = '4a3b2c1d-0e9f-4a8b-9c7d-6e5f4a3b2c1d';
+
+  beforeAll(async () => {
+    await runMigrations(TEST_DATABASE_URL);
+    db = createDb(TEST_DATABASE_URL, { max: 1 });
+  });
+
+  afterEach(async () => {
+    server?.close();
+    server = undefined;
+    await db.delete(media).where(inArray(media.id, [staleId, userId]));
+  });
+
+  /** Serves every work as the catalog has it today, recording which were read. */
+  function stub(seen: string[]): Server {
+    return createServer((req, res) => {
+      const url = new URL(req.url!, 'http://localhost');
+      if (url.pathname === '/v1/catalog/relations') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ relations: [] }));
+        return;
+      }
+      const id = /^\/v1\/catalog\/media\/(.+)$/.exec(url.pathname)?.[1];
+      if (!id) {
+        res.writeHead(404).end();
+        return;
+      }
+      seen.push(id);
+      const {
+        type: _type,
+        direction: _direction,
+        ...work
+      } = edge({
+        id,
+        title: 'Berserk',
+        kind: 'manga',
+      });
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ...work,
+          status: 'airing',
+          partCount: null,
+          genres: ['action'],
+          description: null,
+          metadata: { tags: ['Seinen'], latestChapter: 386 },
+        }),
+      );
+    });
+  }
+
+  async function get(catalogUrl: string, id: string): Promise<MediaDetail> {
+    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error', CATALOG_URL: catalogUrl });
+    const app = await buildApp({ env, db, auth: createAuth(db, env) });
+    try {
+      const response = await app.inject({ method: 'GET', url: `/api/v1/media/${id}` });
+      expect(response.statusCode).toBe(200);
+      return response.json();
+    } finally {
+      await app.close();
+    }
+  }
+
+  it('brings a stale snapshot up to date, keeping its slug and local-only values', async () => {
+    await db.insert(media).values({
+      id: staleId,
+      kind: 'manga',
+      title: 'Berserk',
+      slug: 'berserk-sync-test',
+      status: 'airing',
+      partCount: null,
+      description: 'Kept: the catalog has none.',
+      metadata: { format: 'manga' },
+      externalIds: { anilist: 30002 },
+    });
+    const seen: string[] = [];
+    server = stub(seen);
+    const detail = await get(await listen(server), staleId);
+
+    expect(detail).toMatchObject({
+      slug: 'berserk-sync-test',
+      genres: ['action'],
+      description: 'Kept: the catalog has none.',
+      metadata: { format: 'manga', tags: ['Seinen'], latestChapter: 386 },
+    });
+    const [row] = await db.select().from(media).where(eq(media.id, staleId)).limit(1);
+    expect(row!.metadata).toEqual({ format: 'manga', tags: ['Seinen'], latestChapter: 386 });
+    expect(seen).toEqual([staleId]);
+  });
+
+  it('never asks about a work a user created', async () => {
+    await db.insert(media).values({
+      id: userId,
+      kind: 'manga',
+      title: 'Homebrew',
+      slug: 'homebrew-sync-test',
+      source: 'user',
+      moderation: 'verified',
+      externalIds: {},
+    });
+    const seen: string[] = [];
+    server = stub(seen);
+    const detail = await get(await listen(server), userId);
+
+    expect(detail.metadata.latestChapter).toBeUndefined();
+    expect(seen).toEqual([]);
   });
 });
 

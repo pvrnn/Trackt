@@ -8,6 +8,7 @@ import {
   type UserSearchResult,
 } from '@trackt/shared';
 import { toError } from './http.js';
+import { notificationsKey } from './notifications.js';
 import { http, useIsAuthed } from './runtime.js';
 
 /**
@@ -106,8 +107,8 @@ export const friendsApi = {
 };
 
 /**
- * Friend mutations touch four surfaces: the friends list, both profile
- * summaries, and the open search results. `user-search` is load-bearing —
+ * Friend mutations touch the friends list, both profile summaries, the open
+ * search results, and the bell. `user-search` is load-bearing —
  * every result row carries its own `friendState`, so without it the row you
  * just acted on keeps rendering the button you already pressed until the
  * query goes stale on its own.
@@ -126,6 +127,8 @@ export function useFriendsInvalidator() {
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
       queryClient.invalidateQueries({ queryKey: ['public-profile'] }),
       queryClient.invalidateQueries({ queryKey: ['user-search'] }),
+      queryClient.invalidateQueries({ queryKey: ['trophies'] }),
+      queryClient.invalidateQueries({ queryKey: notificationsKey }),
     ]);
 }
 

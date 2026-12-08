@@ -1,13 +1,15 @@
 # Trackt for iOS and Android — privacy policy
 
-_Last updated: 19 August 2026. Applies to the Trackt mobile app published by the
+_Last updated: 4 December 2026. Applies to the Trackt mobile app published by the
 Trackt project. It does not apply to any particular Trackt server._
 
 ## The short version
 
 **The Trackt project does not collect, receive, or store any of your data
 through this app.** The app has no backend. It talks to one server — the Trackt
-instance whose address you type into the first screen — and to nothing else.
+instance whose address you type into the first screen — and to nothing else,
+with one exception that server's operator controls: the
+[human check on sign-up](#the-human-check-on-sign-up).
 
 There is no analytics, no crash reporting, no advertising identifier, and no
 third-party SDK that phones home. Nothing in the app sends anything to the
@@ -28,6 +30,16 @@ than described: see [`packages/db/src/schema`](../packages/db/src/schema).
 
 The app never contacts more than one server at a time, and never a server you
 did not name. There is no default instance and no fallback.
+
+## The human check on sign-up
+
+An instance can ask new accounts to pass
+[Cloudflare Turnstile](https://www.cloudflare.com/products/turnstile/), which keeps
+bots out. If yours does, the **Create account** screen shows Cloudflare's widget,
+and Cloudflare receives your IP address and details of the device and browser view
+it runs in, under [its own privacy policy](https://www.cloudflare.com/privacypolicy/).
+It is not given your email, username or password. Nothing else in the app loads it,
+and an instance that does not use it never contacts Cloudflare this way.
 
 ## What stays on your device
 

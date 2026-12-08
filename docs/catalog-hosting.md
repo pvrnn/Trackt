@@ -6,13 +6,15 @@ Decision doc behind the shipped **catalog service deployment** (ROADMAP → Done
 > This doc was written when instances polled `GET /v1/catalog/changes` every 6
 > hours and cold starts were absorbed by a background job's retry/backoff.
 > **ADR-0002 deleted that feed.** The catalog is now on the *interactive request
-> path* of every self-hosted instance, through three live reads:
+> path* of every self-hosted instance, through three live reads (plus the one
+> write feedback intake needs):
 >
 > | Read | Timeout | Degrades to |
 > | --- | --- | --- |
 > | `GET /v1/catalog/search` (ADR-0002) | `CATALOG_SEARCH_TIMEOUT_MS`, 1500 ms | local-only results |
 > | `GET /v1/catalog/relations` (ADR-0004) | `CATALOG_RELATIONS_TIMEOUT_MS`, 1000 ms | locally-known edges |
 > | `GET /v1/news`, `/v1/news/:slug` (ADR-0005) | `CATALOG_NEWS_TIMEOUT_MS`, 2000 ms | an empty feed |
+> | `POST /v1/feedback` | `CATALOG_FEEDBACK_TIMEOUT_MS`, 4000 ms | a 502 the reporter can retry |
 >
 > Traffic is still instance-bounded — browsers never see `CATALOG_URL` — but a
 > cold start now eats a live user's latency budget rather than a cron's. The
@@ -25,10 +27,10 @@ Decision doc behind the shipped **catalog service deployment** (ROADMAP → Done
 `apps/catalog` is deliberately easy to host (see [ADR-0001](adr/0001-central-slim-catalog.md)):
 
 - One tiny Fastify container (Node 22), self-migrates on boot, `/healthz` + `/readyz`.
-- One small dedicated Postgres. Seven tables: `catalog_media`, `catalog_media_relation` (ADR-0004) and the five `news_*` tables (ADR-0005). Populated catalog likely **0.5–2 GB**, essentially all of it `catalog_media` (anime-offline-database + TVmaze + Wikidata movies + manga ≈ a few hundred thousand slim rows); relations and news are rounding errors beside it.
+- One small dedicated Postgres. Nine tables: `catalog_media`, `catalog_media_part` (ADR-0012), `catalog_media_relation` (ADR-0004), the five `news_*` tables (ADR-0005) and `feedback`. Populated catalog likely **0.5–2 GB**, essentially all of it `catalog_media` (anime-offline-database + TVmaze + Wikidata movies + manga ≈ a few hundred thousand slim rows); relations, news and feedback are rounding errors beside it.
 - **Read path is live, not polled** — the three endpoints in the callout above, each timeout-bounded and each degrading rather than failing.
-- Write path is a single-writer admin path (`POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`, `/v1/admin/relations`, `/v1/admin/news`), hit occasionally by the operator or an importer. An importer should send `runtimeMinutes` with each work and publish episode lists through the parts route: Discord watch parties read both (ADR-0009).
-- No PII in the catalog, but EU hosting is a nice-to-have (project operator is in France).
+- Write path is a single-writer admin path (`POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`, `/v1/admin/relations`, `/v1/admin/news`), hit occasionally by the operator or an importer. The one public write is `POST /v1/feedback`, rate-limited per IP: it is the intake every instance forwards its users' reports to. An importer should send `runtimeMinutes` with each work and publish episode lists through the parts route: Discord watch parties read both (ADR-0012).
+- No account data in the catalog. A feedback report carries the message, the page it was filed from, the work it is about when filed from a media page (its canonical id and the title as shown) and the instance's URL — never the reporter's identity — and EU hosting is a nice-to-have (project operator is in France).
 
 ## TL;DR comparison
 
@@ -171,9 +173,10 @@ section), skip this step entirely — Railway builds straight from
    - `NODE_ENV=production`
    - `DATABASE_URL=<Neon pooled connection string>`
    - `CATALOG_ADMIN_TOKEN=<openssl rand -base64 32>` — keep secret; gates every
-     write route: `POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`,
-     `POST /v1/admin/relations` and the `/v1/admin/news` surface, all behind
-     one `requireAdmin` preHandler.
+     admin route: `POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`,
+     `POST /v1/admin/relations`, the
+     `/v1/admin/news` surface and the feedback inbox (`GET /v1/admin/feedback`),
+     all behind one `requireAdmin` preHandler.
    - `LOG_LEVEL=info` (optional)
 5. Health check path: `/healthz`.
 6. Deploy, then confirm:
@@ -204,6 +207,21 @@ gradually and safely. The three timeouts
 `CATALOG_NEWS_TIMEOUT_MS`) are optional overrides — raise them if the container
 runs at min-scale 0 and cold starts are being tolerated deliberately.
 
+### 5. Schedule the latest-chapter refresh
+
+AniList and MAL state no chapter total for a manga or webtoon still publishing,
+so those works carry `partCount: null`. `latest-chapters-cli` stores a running
+count in `metadata.latestChapter` (read from MangaDex and MangaUpdates); the
+clients list chapters up to it. Instances re-sync a work from the catalog when its
+page is viewed (at most every six hours), so the count reaches them without a redeploy.
+Run it daily from the same image, against the same `DATABASE_URL`:
+
+    node apps/catalog/dist/latest-chapters-cli.js
+
+On Railway that is a second service from the same image with this start
+command and a cron schedule such as `0 4 * * *`. A full pass over ~3,600 works
+takes one to two hours; `--limit <n>` caps it, most popular first.
+
 ### Fallback: Railway
 
 1. New Railway project → deploy from the same `ghcr.io/pvrnn/trackt-catalog`
@@ -215,6 +233,26 @@ runs at min-scale 0 and cold starts are being tolerated deliberately.
    same values/generation as above.
 4. Railway auto-detects the listening port; health check path `/healthz`.
 5. Step 4 above (wiring `CATALOG_URL` into self-hosted instances) is identical.
+
+Verified on Railway (2026-10-24), the details the walkthrough leaves out:
+
+- **Build from the repo root, not from `apps/catalog`.** `apps/catalog/Dockerfile`
+  copies `apps` and `packages` from the workspace root, so the service's build
+  context has to be the repo root: point the service at
+  `apps/catalog/Dockerfile` and leave the root directory unset.
+- **The catalog needs no `RAILWAY_RUN_UID=0`.** It has no volume; the monolith
+  does (its uploads), and that one runs as `USER node` against a root-owned
+  mount.
+- **A cache mount's id must start with `s/<service id>-`** (Railway's own
+  format, see `docs.railway.com/builds/dockerfiles`), so the deploying
+  service's id is baked into the Dockerfile.
+- **Railway assigns `PORT` itself**; the catalog already reads `PORT` from the
+  environment, so nothing to configure.
+- Push-to-`main` auto-deploy needs the Railway GitHub App installed on the
+  repo. If other GitHub Apps (Cursor, Claude) leave check suites `queued` on
+  every commit, Railway's "Wait for CI" gate fails the deployment before the
+  build starts — turn the gate off, or stop those Apps creating suites on
+  push.
 
 ## Sources
 

@@ -10,13 +10,14 @@ import Svg, { Circle, Path } from 'react-native-svg';
  * A path is the same mark on both, at the stroke weight the rest of the icon
  * set uses.
  *
- * Same contract as `TabIcon`: stroked at 1.6, no fill, `color` carries state.
+ * Same contract as `TabIcon`: stroked at 1.7, no fill, `color` carries state.
  * The two `-filled` names are the exception the pair demands — a rating star
  * and a favourited heart say *set* by being solid, and an outline beside a
  * solid of the same path is the whole affordance.
  */
 export type IconName =
   | 'check'
+  | 'bell'
   | 'settings'
   | 'plus'
   | 'minus'
@@ -24,14 +25,19 @@ export type IconName =
   | 'list'
   | 'clock'
   | 'search'
+  | 'sliders'
   | 'person'
   | 'share'
   | 'close'
   | 'chevron-left'
   | 'chevron-right'
   | 'caret-down'
+  | 'caret-up'
   | 'arrow-up'
   | 'arrow-down'
+  | 'arrow-left'
+  | 'arrow-right'
+  | 'arrow-up-right'
   | 'star'
   | 'star-filled'
   | 'heart'
@@ -40,16 +46,21 @@ export type IconName =
 /** The 24-grid path of every single-path glyph; the two-part ones are below. */
 const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4zM10 21a2.2 2.2 0 0 0 4 0',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
-  // A pencil at 45°: nib at the bottom left, eraser end top right.
-  pencil: 'M4 20l1-4.2L15.6 5.2a2.1 2.1 0 0 1 3 3L8.2 19z',
+  // §08 `EDIT`: nib bottom left, with the ferrule line across the shaft.
+  pencil:
+    'M4.5 19.5l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.7 18.5zM14.2 6.6l3.2 3.2',
   list: 'M4 7h16M4 12h16M4 17h10',
   // A clock: the face as two arcs, then the hands.
   clock: 'M12 3.2a8.8 8.8 0 1 1 0 17.6 8.8 8.8 0 0 1 0-17.6M12 7.2V12l3.4 2',
-  search: 'M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l4.6 4.6',
+  search: 'M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13M16 16l4.5 4.5',
+  // Discover's "more filters": two rails, each with its knob.
+  sliders: 'M4 8h9M17 8h3M15 5.5v5M4 16h3M11 16h9M9 13.5v5',
   // The tab bar's profile glyph, at row scale: head over shoulders.
-  person: 'M12 5.4a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2M4.8 20a7.2 7.2 0 0 1 14.4 0',
+  person:
+    'M12 4.9a3.6 3.6 0 1 1 0 7.2 3.6 3.6 0 0 1 0-7.2M4.8 20c.9-3.6 3.7-5.4 7.2-5.4s6.3 1.8 7.2 5.4',
   // The platform share mark: something leaving a tray, upward.
   share:
     'M12 15.5V4M8.4 7.6 12 4l3.6 3.6M5.5 12.5v5.6a1.6 1.6 0 0 0 1.6 1.6h9.8a1.6 1.6 0 0 0 1.6-1.6v-5.6',
@@ -57,11 +68,16 @@ const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
   'chevron-left': 'M14.5 5.5L8 12l6.5 6.5',
   'chevron-right': 'M9.5 5.5L16 12l-6.5 6.5',
   // The filter pill's caret: a solid triangle, not a chevron — it is 10px of
-  // mark, and a 1.6 stroke at that size reads as a smudge. Pointing down; the
+  // mark, and a 1.7 stroke at that size reads as a smudge. Pointing down; the
   // open state turns it over rather than swapping in a second glyph.
   'caret-down': 'M6 9.5h12L12 16.5z',
+  'caret-up': 'M6 14.5h12L12 7.5z',
   'arrow-up': 'M12 19.5V5M6 11l6-6 6 6',
   'arrow-down': 'M12 4.5V19M6 13l6 6 6-6',
+  'arrow-left': 'M19.5 12H5M11 6l-6 6 6 6',
+  'arrow-right': 'M4.5 12H19M13 6l6 6-6 6',
+  // An external link: leaves the app, up and to the right.
+  'arrow-up-right': 'M7 17L17 7M8.5 7H17v8.5',
   star: 'M12 3l2.9 5.87 6.48.94-4.69 4.57 1.11 6.45L12 17.77l-5.8 3.06 1.11-6.45L2.62 9.81l6.48-.94z',
   'star-filled':
     'M12 3l2.9 5.87 6.48.94-4.69 4.57 1.11 6.45L12 17.77l-5.8 3.06 1.11-6.45L2.62 9.81l6.48-.94z',
@@ -72,7 +88,7 @@ const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
 };
 
 /** The glyphs drawn solid rather than stroked. */
-const FILLED = new Set<IconName>(['star-filled', 'heart-filled', 'caret-down']);
+const FILLED = new Set<IconName>(['star-filled', 'heart-filled', 'caret-down', 'caret-up']);
 
 export function Icon({ name, color, size = 20 }: { name: IconName; color: string; size?: number }) {
   return (
@@ -83,7 +99,7 @@ export function Icon({ name, color, size = 20 }: { name: IconName; color: string
         <Path
           d={PATHS[name]}
           stroke={color}
-          strokeWidth={1.6}
+          strokeWidth={1.7}
           strokeLinecap="round"
           strokeLinejoin="round"
           fill={FILLED.has(name) ? color : 'none'}
@@ -102,11 +118,11 @@ function settings(color: string): ReactNode {
       <Path
         d="M10.23 2.87 L13.77 2.87 L13.96 5.59 L15.15 6.08 L17.2 4.29 L19.71 6.8 L17.92 8.85 L18.41 10.04 L21.13 10.23 L21.13 13.77 L18.41 13.96 L17.92 15.15 L19.71 17.2 L17.2 19.71 L15.15 17.92 L13.96 18.41 L13.77 21.13 L10.23 21.13 L10.04 18.41 L8.85 17.92 L6.8 19.71 L4.29 17.2 L6.08 15.15 L5.59 13.96 L2.87 13.77 L2.87 10.23 L5.59 10.04 L6.08 8.85 L4.29 6.8 L6.8 4.29 L8.85 6.08 L10.04 5.59 Z"
         stroke={color}
-        strokeWidth={1.6}
+        strokeWidth={1.7}
         strokeLinejoin="round"
         fill="none"
       />
-      <Circle cx={12} cy={12} r={3.1} stroke={color} strokeWidth={1.6} fill="none" />
+      <Circle cx={12} cy={12} r={3.1} stroke={color} strokeWidth={1.7} fill="none" />
     </>
   );
 }

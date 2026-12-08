@@ -61,7 +61,11 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     await runMigrations(TEST_DATABASE_URL);
     db = createDb(TEST_DATABASE_URL, { max: 1 });
     await seedMedia(db);
-    const env = loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error' });
+    const env = loadEnv({
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'error',
+      AUTH_EMAIL_VERIFICATION: 'off',
+    });
     app = await buildApp({ env, db, auth: createAuth(db, env) });
 
     const stamp = Date.now();
@@ -325,6 +329,24 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     const profile = await getProfile();
     expect(profile.stats).toMatchObject({ completed: 1, titlesTracked: 1, meanRating: 8.5 });
     expect(profile.activity.length).toBeGreaterThan(0);
+  });
+
+  it('carries the in-progress row and the taste aggregates', async () => {
+    for (const [method, url, payload] of [
+      ['PUT', `/api/v1/media/${frierenId}/progress/1`, undefined],
+      ['PUT', `/api/v1/media/${bebopId}/rating`, { score: 10 }],
+    ] as const) {
+      const response = await app.inject({ method, url, headers: { cookie }, payload });
+      expect(response.statusCode, url).toBe(200);
+    }
+    const profile = await getProfile();
+    expect(profile.inProgress).toEqual([
+      expect.objectContaining({ id: frierenId, kind: 'anime', watched: 1 }),
+    ]);
+    expect(profile.inProgressCount).toBe(1);
+    expect(profile.taste.kinds).toEqual([{ kind: 'anime', count: 2 }]);
+    expect(profile.taste.genres).toContainEqual({ name: 'action', count: 1 });
+    expect(profile.taste).toMatchObject({ ratedCount: 2, perfectTens: 1 });
   });
 
   describe('account deletion (DELETE /me)', () => {

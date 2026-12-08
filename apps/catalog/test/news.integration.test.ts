@@ -15,6 +15,7 @@ import {
   newsArticleSource,
   newsSource,
   newsSourceItem,
+  newsroomRun,
   runCatalogMigrations,
   type CatalogDb,
 } from '../src/db/index.js';
@@ -128,6 +129,7 @@ describe.runIf(available)('news (postgres)', () => {
     await db.delete(newsSourceItem);
     await db.delete(newsArticle);
     await db.delete(newsSource);
+    await db.delete(newsroomRun);
     await db.delete(catalogMedia);
   });
 
@@ -187,6 +189,12 @@ describe.runIf(available)('news (postgres)', () => {
         ['POST', '/v1/admin/news/sources'],
         ['GET', '/v1/admin/news/items'],
         ['POST', '/v1/admin/news/items'],
+        ['PATCH', '/v1/admin/news/items'],
+        ['GET', '/v1/admin/news/steam-games?fromYear=2026'],
+        ['PATCH', `/v1/admin/media/${seriesId}`],
+        ['GET', '/v1/admin/newsroom/runs'],
+        ['POST', '/v1/admin/newsroom/runs'],
+        ['PATCH', `/v1/admin/newsroom/runs/${seriesId}`],
       ] as const) {
         const response = await app.inject({ method, url, payload: {} });
         // 400 would mean body validation ran and rejected first; these must be
@@ -492,6 +500,27 @@ describe.runIf(available)('news (postgres)', () => {
       expect(result.articles.map((a) => a.title).sort()).toEqual(['Anime story', 'Manga story']);
     });
 
+    it('counts the feed on its first page only', async () => {
+      await publishMany(2, { kinds: ['series'] });
+      await publishMany(1, { title: 'Crossover story', kinds: ['manga', 'anime'] });
+      const first = await feed('limit=1');
+      expect(first.facets).toEqual({
+        total: 3,
+        anyKind: 3,
+        kinds: { series: 2, manga: 1, anime: 1 },
+      });
+      // The kind filter narrows the total but not the per-kind counts, so the
+      // strip still says what every other kind holds.
+      expect((await feed('kinds=anime')).facets).toEqual({
+        total: 1,
+        anyKind: 3,
+        kinds: { series: 2, manga: 1, anime: 1 },
+      });
+      expect(
+        (await feed(`limit=1&cursor=${encodeURIComponent(first.nextCursor ?? '')}`)).facets,
+      ).toBeUndefined();
+    });
+
     it('rejects a kind list this build does not know', async () => {
       const response = await app.inject({ method: 'GET', url: '/v1/news?kinds=anime,vinyl' });
       expect(response.statusCode).toBe(400);
@@ -694,6 +723,118 @@ describe.runIf(available)('news (postgres)', () => {
       expect(replay.json().created.map((item: { guid: string }) => item.guid)).toEqual(['c']);
     });
 
+    async function registerSource(payload: Record<string, unknown> = {}) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/news/sources',
+        headers: auth,
+        payload: { name: 'Example Wire', feedUrl: 'https://example.test/feed.xml', ...payload },
+      });
+      return response.json() as { id: string };
+    }
+
+    it('patches one field without resetting the others', async () => {
+      const source = await registerSource({
+        homepageUrl: 'https://example.test',
+        kinds: ['anime', 'manga'],
+      });
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/sources/${source.id}`,
+        headers: auth,
+        payload: { enabled: false },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        enabled: false,
+        homepageUrl: 'https://example.test',
+        kinds: ['anime', 'manga'],
+      });
+    });
+
+    it('stores the poll state the agent reports', async () => {
+      const source = await registerSource();
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/sources/${source.id}`,
+        headers: auth,
+        payload: {
+          etag: 'W/"abc"',
+          lastModified: 'Mon, 07 Dec 2026 20:00:00 GMT',
+          lastPolledAt: '2026-12-08T00:00:00.000Z',
+        },
+      });
+      expect(response.json()).toMatchObject({
+        etag: 'W/"abc"',
+        lastModified: 'Mon, 07 Dec 2026 20:00:00 GMT',
+        lastPolledAt: '2026-12-08T00:00:00.000Z',
+      });
+    });
+
+    it('keeps an entry’s text and re-files entries, but never a used one', async () => {
+      const source = await registerSource();
+      const items = ['a', 'b'].map((guid) => ({
+        sourceId: source.id,
+        guid,
+        url: `https://example.test/${guid}`,
+        title: guid.toUpperCase(),
+        content: `Text of ${guid}`,
+      }));
+      const created = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/news/items',
+        headers: auth,
+        payload: { items },
+      });
+      expect(created.json().created[0].content).toBe('Text of a');
+
+      await db.update(newsSourceItem).set({ status: 'used' }).where(eq(newsSourceItem.guid, 'b'));
+      const skipped = await app.inject({
+        method: 'PATCH',
+        url: '/v1/admin/news/items',
+        headers: auth,
+        payload: {
+          status: 'skipped',
+          items: items.map(({ sourceId, guid }) => ({ sourceId, guid })),
+        },
+      });
+      expect(skipped.json()).toEqual({ updated: 1 });
+
+      const rows = await db.select().from(newsSourceItem).orderBy(newsSourceItem.guid);
+      expect(rows.map((row) => row.status)).toEqual(['skipped', 'used']);
+    });
+
+    it('lists the Steam games to watch: popular or recent, one per app id', async () => {
+      await db.insert(catalogMedia).values(
+        [
+          ['44444444-4444-5444-8444-444444444441', 'Old Favourite', 2011, 4000, 100],
+          ['44444444-4444-5444-8444-444444444442', 'Old Favourite Remastered', 2026, 10, 100],
+          ['44444444-4444-5444-8444-444444444443', 'New Release', 2026, 3, 200],
+          ['44444444-4444-5444-8444-444444444444', 'Obscure Old Game', 2012, 3, 300],
+        ].map(([id, title, year, ratingCount, steam]) => ({
+          id: id as string,
+          kind: 'game' as const,
+          title: title as string,
+          synonyms: [],
+          year: year as number,
+          status: 'ended' as const,
+          genres: [],
+          externalIds: { steam: steam as number },
+          metadata: { ratingCount },
+        })),
+      );
+      const response = await app.inject({
+        method: 'GET',
+        url: '/v1/admin/news/steam-games?minRatingCount=500&fromYear=2026',
+        headers: auth,
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().games).toEqual([
+        { mediaId: '44444444-4444-5444-8444-444444444441', title: 'Old Favourite', appId: 100 },
+        { mediaId: '44444444-4444-5444-8444-444444444443', title: 'New Release', appId: 200 },
+      ]);
+    });
+
     it('rejects items for a source that is not registered', async () => {
       const response = await app.inject({
         method: 'POST',
@@ -712,6 +853,118 @@ describe.runIf(available)('news (postgres)', () => {
         },
       });
       expect(response.statusCode).toBe(404);
+    });
+  });
+
+  describe('the newsroom agent', () => {
+    it('closes the ledger entries a follow-up was written from', async () => {
+      const [source] = await db
+        .insert(newsSource)
+        .values({ name: 'Wire', feedUrl: 'https://wire.test/feed.xml' })
+        .returning();
+      await db.insert(newsSourceItem).values({
+        sourceId: source!.id,
+        guid: 'follow-up',
+        url: 'https://wire.test/follow-up',
+        title: 'Neon Harbor sets a date',
+      });
+      const { body: article } = await createDraft();
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/news/${article.id}`,
+        headers: auth,
+        payload: {
+          body: 'The renewal now has a premiere date.',
+          sourceItemIds: [{ sourceId: source!.id, guid: 'follow-up' }],
+        },
+      });
+      expect(response.statusCode).toBe(200);
+      const [item] = await db.select().from(newsSourceItem);
+      expect(item).toMatchObject({ status: 'used', articleId: article.id });
+    });
+
+    it('updates a work’s status and release date, and moves its seq', async () => {
+      const [before] = await db.select().from(catalogMedia).where(eq(catalogMedia.id, seriesId));
+      const response = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/media/${seriesId}`,
+        headers: auth,
+        payload: { status: 'ended', startDate: '2027-03-12' },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().seq).toBeGreaterThan(before!.seq);
+      const [after] = await db.select().from(catalogMedia).where(eq(catalogMedia.id, seriesId));
+      expect(after).toMatchObject({
+        status: 'ended',
+        year: 2027,
+        metadata: { startDate: '2027-03-12' },
+        title: 'Neon Harbor',
+      });
+
+      for (const [url, payload, status] of [
+        [`/v1/admin/media/${tombstonedId}`, { status: 'cancelled' }, 404],
+        [`/v1/admin/media/${seriesId}`, {}, 400],
+        [`/v1/admin/media/${seriesId}`, { startDate: 'March 2027' }, 400],
+        [`/v1/admin/media/${seriesId}`, { title: 'Renamed' }, 400],
+      ] as const) {
+        const refused = await app.inject({ method: 'PATCH', url, headers: auth, payload });
+        expect(refused.statusCode).toBe(status);
+      }
+    });
+
+    it('records runs and lists them newest first', async () => {
+      const id = '55555555-5555-4555-8555-555555555555';
+      const started = await app.inject({
+        method: 'POST',
+        url: '/v1/admin/newsroom/runs',
+        headers: auth,
+        payload: { id, model: 'deepseek-v4-1-flash-1017' },
+      });
+      expect(started.statusCode).toBe(200);
+      expect(started.json()).toMatchObject({ id, status: 'running', finishedAt: null });
+
+      const finished = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/newsroom/runs/${id}`,
+        headers: auth,
+        payload: {
+          status: 'succeeded',
+          summary: { filed: 1 },
+          stories: [
+            {
+              outcome: 'filed',
+              importance: 4,
+              topic: 'renewal',
+              headlines: ['Neon Harbor renewed'],
+              articleId: null,
+              slug: null,
+              title: 'Neon Harbor will return',
+              published: true,
+              reason: null,
+              workUpdates: [],
+            },
+          ],
+        },
+      });
+      expect(finished.statusCode).toBe(200);
+      expect(finished.json().finishedAt).not.toBeNull();
+
+      const list = await app.inject({
+        method: 'GET',
+        url: '/v1/admin/newsroom/runs',
+        headers: auth,
+      });
+      expect(list.json().runs).toMatchObject([
+        { id, status: 'succeeded', summary: { filed: 1 }, stories: [{ outcome: 'filed' }] },
+      ]);
+
+      const unknown = await app.inject({
+        method: 'PATCH',
+        url: `/v1/admin/newsroom/runs/${seriesId}`,
+        headers: auth,
+        payload: { status: 'failed' },
+      });
+      expect(unknown.statusCode).toBe(404);
     });
   });
 });

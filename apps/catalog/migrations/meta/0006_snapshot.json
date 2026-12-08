@@ -1,5 +1,5 @@
 {
-  "id": "3ff8267e-ddfd-488a-be30-17ef2b717905",
+  "id": "4c03b3f7-fdee-4fc4-b33f-6bda208d17e7",
   "prevId": "67f99675-b9ea-40e2-b8a5-c9a2e9f6c0b6",
   "version": "7",
   "dialect": "postgresql",
@@ -83,12 +83,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "runtime_minutes": {
-          "name": "runtime_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "seq": {
           "name": "seq",
           "type": "bigint",
@@ -166,71 +160,6 @@
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.catalog_media_part": {
-      "name": "catalog_media_part",
-      "schema": "",
-      "columns": {
-        "media_id": {
-          "name": "media_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "number": {
-          "name": "number",
-          "type": "numeric(8, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "runtime_minutes": {
-          "name": "runtime_minutes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "air_date": {
-          "name": "air_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "catalog_media_part_media_id_catalog_media_id_fk": {
-          "name": "catalog_media_part_media_id_catalog_media_id_fk",
-          "tableFrom": "catalog_media_part",
-          "tableTo": "catalog_media",
-          "columnsFrom": [
-            "media_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "catalog_media_part_media_id_number_pk": {
-          "name": "catalog_media_part_media_id_number_pk",
-          "columns": [
-            "media_id",
-            "number"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -329,6 +258,79 @@
           "value": "\"catalog_media_relation\".\"from_id\" <> \"catalog_media_relation\".\"to_id\""
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.feedback": {
+      "name": "feedback",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "route": {
+          "name": "route",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "instance_url": {
+          "name": "instance_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "app_version": {
+          "name": "app_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "feedback_created_at_idx": {
+          "name": "feedback_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.news_article": {

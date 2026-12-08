@@ -1,5 +1,6 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": [".gitignore"],
   "globalEnv": ["NODE_ENV"],
   "tasks": {
     "build": {
@@ -18,14 +19,30 @@
         "CATALOG_SEARCH_TIMEOUT_MS",
         "CATALOG_RELATIONS_TIMEOUT_MS",
         "CATALOG_NEWS_TIMEOUT_MS",
+        "CATALOG_FEEDBACK_TIMEOUT_MS",
+        "FEATURE_FLAGS",
+        "FLAG_COUNTRY_HEADER",
+        "FLAG_COUNTRY",
         "APP_URL",
         "PORT",
         "LOG_LEVEL",
         "TMDB_API_KEY",
+        "TRAKT_CLIENT_ID",
+        "STEAM_API_KEY",
+        "IMPORT_FETCH_MODE",
+        "PLAYWRIGHT_WS_ENDPOINT",
         "UPLOADS_DIR",
         "DISCORD_BOT_TOKEN",
         "DISCORD_APPLICATION_ID",
-        "DISCORD_GUILD_ID"
+        "DISCORD_GUILD_ID",
+        "RESEND_API_KEY",
+        "RESEND_VERIFY_TEMPLATE_EN",
+        "RESEND_VERIFY_TEMPLATE_FR",
+        "SMTP_URL",
+        "MAIL_FROM",
+        "AUTH_EMAIL_VERIFICATION",
+        "TURNSTILE_SITE_KEY",
+        "TURNSTILE_SECRET_KEY"
       ]
     },
     "typecheck": {

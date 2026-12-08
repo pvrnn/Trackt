@@ -17,6 +17,8 @@ import { APP_VERSION, AVATAR_MAX_BYTES, type Env } from '@trackt/shared';
 import type { Db } from '@trackt/db';
 import type { Auth } from './auth.js';
 import { errorHandler } from './lib/error-handler.js';
+import type { ImportQueue } from './lib/import-queue.js';
+import type { WakeWorker } from './lib/worker-wake.js';
 import { toWebHeaders } from './lib/session.js';
 import { healthRoutes } from './routes/health.js';
 import { v1Routes } from './routes/v1/index.js';
@@ -28,6 +30,10 @@ export interface AppDeps {
   auth?: Auth;
   dbPing?: () => Promise<void>;
   redisPing?: () => Promise<void>;
+  /** Absent in unit tests and when Redis is not wired: the import routes answer 503. */
+  importQueue?: ImportQueue;
+  /** Set when imports run in a separate idle-mode worker (`WORKER_WAKE_URL`). */
+  wakeWorker?: WakeWorker;
 }
 
 declare module 'fastify' {
@@ -58,6 +64,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(cors, {
     origin: env.NODE_ENV === 'production' ? [env.APP_URL] : true,
     credentials: true,
+    // Both paged reads say "there is another batch" in `x-has-more`, and a
+    // cross-origin browser can only read a header this exposes. Our own clients
+    // are same-origin (a native client ignores CORS), so this is for anyone
+    // else pointing a browser at the API — the failure it prevents is silent:
+    // `headers.get()` answers null and the list just stops.
+    exposedHeaders: ['x-has-more'],
   });
 
   // Blunt per-IP abuse guard; health probes stay exempt. Search gets a tighter

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Media types Trackt can track. Webtoons rely on user-created entries (PRD §3.5). */
-export const MEDIA_KINDS = ['movie', 'series', 'anime', 'manga', 'webtoon'] as const;
+export const MEDIA_KINDS = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'] as const;
 export const MediaKindSchema = z.enum(MEDIA_KINDS);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
 
@@ -9,6 +9,38 @@ export type MediaKind = z.infer<typeof MediaKindSchema>;
 export const MEDIA_STATUSES = ['announced', 'airing', 'publishing', 'ended', 'cancelled'] as const;
 export const MediaStatusSchema = z.enum(MEDIA_STATUSES);
 export type MediaStatus = z.infer<typeof MediaStatusSchema>;
+
+/**
+ * Discover's status filter. `ongoing` is airing and publishing together: the
+ * catalog stores running manga as `airing`, so a print-only value would miss them.
+ */
+export const STATUS_FILTERS = ['announced', 'ongoing', 'ended', 'cancelled'] as const;
+export const StatusFilterSchema = z.enum(STATUS_FILTERS);
+export type StatusFilter = z.infer<typeof StatusFilterSchema>;
+
+export function mediaStatusesFor(filter: StatusFilter): MediaStatus[] {
+  return filter === 'ongoing' ? ['airing', 'publishing'] : [filter];
+}
+
+/** Most genre suggestions one `?q=` lookup returns. */
+export const GENRE_SUGGESTION_LIMIT = 12;
+
+/** A genre lookup's text: matched anywhere in the tag, case-insensitively. */
+export const GenreQuerySchema = z.string().trim().toLowerCase().pipe(z.string().min(1).max(64));
+
+/** How many genres one search may require at once; each one narrows further. */
+export const MAX_GENRE_FILTERS = 5;
+
+/** Genres as a CSV (`?genres=action,comedy`). Genre tags are lowercase and comma-free. */
+export const GenreListSchema = z
+  .string()
+  .transform((value) =>
+    value
+      .split(',')
+      .map((part) => part.trim().toLowerCase())
+      .filter(Boolean),
+  )
+  .pipe(z.array(z.string().min(1).max(64)).min(1).max(MAX_GENRE_FILTERS));
 
 /** Where a catalog entry came from: an upstream metadata provider or a user. */
 export const MEDIA_SOURCES = ['provider', 'user'] as const;
@@ -25,25 +57,26 @@ export const LOG_STATUSES = ['planned', 'in_progress', 'completed', 'dropped', '
 export const LogStatusSchema = z.enum(LOG_STATUSES);
 export type LogStatus = z.infer<typeof LogStatusSchema>;
 
-/** Structural parts of a work: seasons/episodes for video, volumes/chapters for print. */
+/** Structural units a user can check in; whole-work kinds such as movies and games have none. */
 export const PART_KINDS = ['season', 'episode', 'volume', 'chapter'] as const;
 export const PartKindSchema = z.enum(PART_KINDS);
 export type PartKind = z.infer<typeof PartKindSchema>;
 
-/** The part kind check-ins create per media kind; null = not checkable (movies). */
+/** The part kind check-ins create per media kind; null = whole-work tracking. */
 export const PART_KIND_BY_MEDIA: Record<
   MediaKind,
   Extract<PartKind, 'episode' | 'chapter'> | null
 > = {
   movie: null,
+  game: null,
   series: 'episode',
   anime: 'episode',
   manga: 'chapter',
   webtoon: 'chapter',
 };
 
-/** Whether a kind is watched or read — the user-facing verb for tracking it. */
-export type TrackingVerb = 'watch' | 'read';
+/** The user-facing verb for tracking a media kind. */
+export type TrackingVerb = 'watch' | 'read' | 'play';
 
 /**
  * The verb each media kind is tracked with. Exhaustive over MediaKind on
@@ -52,6 +85,7 @@ export type TrackingVerb = 'watch' | 'read';
  */
 export const TRACKING_VERB_BY_MEDIA: Record<MediaKind, TrackingVerb> = {
   movie: 'watch',
+  game: 'play',
   series: 'watch',
   anime: 'watch',
   manga: 'read',
@@ -61,11 +95,12 @@ export const TRACKING_VERB_BY_MEDIA: Record<MediaKind, TrackingVerb> = {
 const TRACKING_VERB_FORMS: Record<TrackingVerb, Record<'present' | 'past', string>> = {
   watch: { present: 'Watch', past: 'Watched' },
   read: { present: 'Read', past: 'Read' },
+  play: { present: 'Play', past: 'Played' },
 };
 
 /**
- * The word a check-in reads as for a kind: 'Watch'/'Watched' for video,
- * 'Read' for print (its past tense is spelt the same). Returned capitalised;
+ * The word a check-in reads as for a kind: 'Watch'/'Watched', 'Read', or
+ * 'Play'/'Played'. Returned capitalised;
  * callers case it for their surface — `.toUpperCase()` on buttons,
  * `.toLowerCase()` mid-sentence.
  */
@@ -76,11 +111,18 @@ export function trackingVerbLabel(kind: MediaKind, tense: 'present' | 'past' = '
 /**
  * How one work relates to another (ADR-0004). An edge is always stored in the
  * FORWARD direction: `A →sequel→ B` means B is A's sequel, `A →adaptation→ B`
- * means B adapts A, `A →spinoff→ B` means B spins off A. `related` is symmetric
- * and publishers emit it once. Reading an edge backwards never produces one of
- * these values — it produces a label (see MEDIA_RELATION_LABELS).
+ * means B adapts A, `A →spinoff→ B` means B spins off A, `A →remake→ B`
+ * means B remakes A. `related` is symmetric and publishers emit it once. Reading
+ * an edge backwards never produces one of these values — it produces a label
+ * (see MEDIA_RELATION_LABELS).
  */
-export const MEDIA_RELATION_TYPES = ['sequel', 'adaptation', 'spinoff', 'related'] as const;
+export const MEDIA_RELATION_TYPES = [
+  'sequel',
+  'adaptation',
+  'spinoff',
+  'related',
+  'remake',
+] as const;
 export const MediaRelationTypeSchema = z.enum(MEDIA_RELATION_TYPES);
 export type MediaRelationType = z.infer<typeof MediaRelationTypeSchema>;
 
@@ -90,8 +132,8 @@ export const RelationDirectionSchema = z.enum(RELATION_DIRECTIONS);
 export type RelationDirection = z.infer<typeof RelationDirectionSchema>;
 
 /**
- * The vocabulary a relation *renders* under: the four stored types plus the
- * three reverse readings. Deliberately a separate type from
+ * The vocabulary a relation *renders* under: the stored types plus the
+ * reverse readings. Deliberately a separate type from
  * MEDIA_RELATION_TYPES, which constrains database columns — `prequel` must
  * never reach one. Listed in display order; consumers group sections by it.
  */
@@ -102,6 +144,8 @@ export const MEDIA_RELATION_LABELS = [
   'adaptation',
   'spinoff',
   'parent',
+  'original',
+  'remake',
   'related',
 ] as const;
 export const MediaRelationLabelSchema = z.enum(MEDIA_RELATION_LABELS);
@@ -113,6 +157,7 @@ export const REVERSE_RELATION_LABEL: Record<MediaRelationType, MediaRelationLabe
   adaptation: 'source',
   spinoff: 'parent',
   related: 'related',
+  remake: 'original',
 };
 
 /**

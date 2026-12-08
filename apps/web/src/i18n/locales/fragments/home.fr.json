@@ -1,0 +1,55 @@
+{
+  "title": "À suivre",
+  "empty": {
+    "title": "Rien à suivre",
+    "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
+    "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
+  },
+  "pending": {
+    "episodes_one": "{{count}} ÉPISODE",
+    "episodes_other": "{{count}} ÉPISODES",
+    "chapters_one": "{{count}} CHAPITRE",
+    "chapters_other": "{{count}} CHAPITRES"
+  },
+  "progress": {
+    "episodeOf": "Épisode {{next}} sur {{total}}",
+    "episode": "Épisode {{next}}",
+    "chapterOf": "Chapitre {{next}} sur {{total}}",
+    "chapter": "Chapitre {{next}}"
+  },
+  "upNext": {
+    "checkIn": "Valider {{part}} de {{title}}",
+    "checkedIn": "Validé · {{part}}",
+    "allCaughtUp": "TOUT EST À JOUR",
+    "allInProgress_one": "{{count}} EN COURS",
+    "allInProgress_other": "LES {{count}} EN COURS",
+    "allInProgressMore": "TOUT CE QUI EST EN COURS"
+  },
+  "caughtUp": "Tout est à jour : toute la progression connue est enregistrée.",
+  "news": {
+    "title": "Actus",
+    "caption": "SUR CE QUE VOUS SUIVEZ",
+    "all": "TOUTES LES ACTUS",
+    "tracking": "SUIVI",
+    "empty": "Pas encore d’actus sur ce que vous suivez. Le fil complet est à un clic."
+  },
+  "activity": {
+    "title": "Activité récente",
+    "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
+    "empty": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici.",
+    "all": "TOUT L’HISTORIQUE"
+  },
+  "errors": {
+    "save": "Impossible d’enregistrer votre progression. Réessayez.",
+    "load": "Impossible de charger votre tableau de bord. L’API de l’instance est-elle joignable ?"
+  },
+  "importNudge": {
+    "titles_one": "{{count}} TITRE",
+    "titles_other": "{{count}} TITRES",
+    "source_one": " DE VOTRE IMPORT {{source}} ATTEND VOTRE CHOIX",
+    "source_other": " DE VOTRE IMPORT {{source}} ATTENDENT VOTRE CHOIX",
+    "all_one": " DE VOS IMPORTS ATTEND VOTRE CHOIX",
+    "all_other": " DE VOS IMPORTS ATTENDENT VOTRE CHOIX",
+    "resolve": "RÉSOUDRE"
+  }
+}

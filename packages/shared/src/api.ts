@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { MediaKindSchema, MediaRelationLabelSchema, MediaStatusSchema } from './media.js';
+import {
+  GenreListSchema,
+  GenreQuerySchema,
+  MediaKindSchema,
+  MediaRelationLabelSchema,
+  MediaStatusSchema,
+  StatusFilterSchema,
+} from './media.js';
+import { SEARCH_SORTS } from './search-rank.js';
 
 export const APP_VERSION = '0.1.0';
 
@@ -8,6 +16,12 @@ export const HealthResponseSchema = z.object({
   version: z.string(),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;
+
+/** What a sign-up form must send besides the account: null when the instance asks for no captcha. */
+export const CaptchaConfigSchema = z.object({
+  turnstileSiteKey: z.string().nullable(),
+});
+export type CaptchaConfig = z.infer<typeof CaptchaConfigSchema>;
 
 export const ReadyCheckSchema = z.enum(['ok', 'error', 'skipped']);
 export const ReadyResponseSchema = z.object({
@@ -20,9 +34,43 @@ export const SearchQuerySchema = z.object({
   q: z.string().min(1).max(200),
   /** Optional filter — search is cross-kind by default. */
   kind: MediaKindSchema.optional(),
+  /** Optional release-year filter; a hit with no year never matches one. */
+  year: z.coerce.number().int().min(1800).max(2200).optional(),
+  /** Every listed genre must be on the work. */
+  genres: GenreListSchema.optional(),
+  status: StatusFilterSchema.optional(),
+  sort: z.enum(SEARCH_SORTS).default('relevance'),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  /** Number of ranked results to skip; bounded to keep federated prefix scans finite. */
+  offset: z.coerce.number().int().min(0).max(1000).default(0),
 });
 export type SearchQuery = z.infer<typeof SearchQuerySchema>;
+
+/** `GET /v1/search/kinds`: how many hits each kind holds for a query and year. */
+export const SearchKindsQuerySchema = SearchQuerySchema.pick({
+  q: true,
+  year: true,
+  sort: true,
+  genres: true,
+  status: true,
+});
+export type SearchKindsQuery = z.infer<typeof SearchKindsQuerySchema>;
+
+export const SearchKindCountsSchema = z.object({
+  kinds: z.partialRecord(MediaKindSchema, z.number().int().nonnegative()),
+});
+export type SearchKindCounts = z.infer<typeof SearchKindCountsSchema>;
+
+/** `GET /v1/search/genres`: the genre tags Discover's filter panel offers, commonest first. */
+export const SearchGenresQuerySchema = z.object({
+  kind: MediaKindSchema.optional(),
+  /** Genres containing this text, at most `GENRE_SUGGESTION_LIMIT`; absent lists them all. */
+  q: GenreQuerySchema.optional(),
+});
+export type SearchGenresQuery = z.infer<typeof SearchGenresQuerySchema>;
+
+export const SearchGenresSchema = z.object({ genres: z.array(z.string()) });
+export type SearchGenres = z.infer<typeof SearchGenresSchema>;
 
 /** A search hit from the instance's local catalog (ADR-0001). */
 export const SearchResultSchema = z.object({
@@ -36,19 +84,26 @@ export const SearchResultSchema = z.object({
   seasonNumber: z.number().int().nullable(),
   coverUrl: z.string().nullable(),
   description: z.string().nullable(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 export type SearchResult = z.infer<typeof SearchResultSchema>;
 
 /**
- * How many titles `GET /v1/media/showcase` returns: what this instance has, for
- * the landing page's cover band. Enough to fill a wide viewport twice over (the
- * band duplicates its contents to loop seamlessly) without making an anonymous
- * endpoint worth hammering.
+ * How many titles a `GET /v1/media/showcase` batch carries: this instance's own
+ * catalog, for the landing page's cover band and Discover's browse shelf. Enough
+ * to fill a wide viewport twice over (the band duplicates its contents to loop
+ * seamlessly) without making an anonymous endpoint worth hammering — and small
+ * enough that scrolling the shelf one batch at a time stays cheap.
  */
 export const SHOWCASE_LIMIT = 24;
 
-/** Kinds are round-robined into the band, so this is its per-kind depth. */
-export const SHOWCASE_PER_KIND = 5;
+/**
+ * Farthest `offset` the shelf may page to. Like search, a browse surface is a
+ * suggestion, not an exhaustive listing: past ~40 batches the caller has seen
+ * everything a shelf is for, and the bound keeps an anonymous walk of the whole
+ * catalog off the table. Mirrored by `useShowcase`'s stop condition.
+ */
+export const SHOWCASE_MAX_OFFSET = 1000;
 
 /**
  * A work linked to another by a typed relation (ADR-0004), with the direction

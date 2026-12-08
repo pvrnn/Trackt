@@ -1,16 +1,25 @@
-import { useQuery, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type QueryClient,
+} from '@tanstack/react-query';
 import {
   LOG_DATE_FLOOR,
   LogDatesSchema,
   MediaDetailSchema,
+  SHOWCASE_LIMIT,
+  SHOWCASE_MAX_OFFSET,
   SearchResultSchema,
   type LogDates,
   type LogDatesBody,
   type LogStatus,
   type MediaDetail,
+  type MediaKind,
   type SearchResult,
 } from '@trackt/shared';
 import { toError } from './http.js';
+import { discoverFilterParams, type DiscoverFilters } from './search.js';
 import { http, useIsAuthed } from './runtime.js';
 
 /**
@@ -40,26 +49,127 @@ export function useMediaDetail(slug: string) {
   });
 }
 
+/** One `GET /media/showcase` batch, plus the offset it was asked for. */
+export interface ShowcasePage {
+  offset: number;
+  rows: SearchResult[];
+  hasMore: boolean;
+}
+
+function showcaseKey(kind?: MediaKind, year?: number, filters?: DiscoverFilters): unknown[] {
+  return ['showcase', kind ?? 'all', year ?? 'all', ...discoverFilterParams(filters).key];
+}
+
+export async function fetchShowcasePage(
+  offset: number,
+  {
+    kind,
+    year,
+    filters,
+    signal,
+  }: {
+    kind?: MediaKind;
+    year?: number;
+    filters?: DiscoverFilters;
+    signal?: AbortSignal;
+  } = {},
+): Promise<ShowcasePage> {
+  const searchParams: Record<string, string> = {
+    offset: String(offset),
+    ...discoverFilterParams(filters).params,
+  };
+  if (kind) searchParams.kind = kind;
+  if (year) searchParams.year = String(year);
+  const response = await http().get('media/showcase', { signal, searchParams });
+  const rows = SearchResultSchema.array().parse(await response.json());
+  return { offset, rows, hasMore: response.headers.get('x-has-more') === 'true' };
+}
+
 /**
- * What this instance carries, for the landing page's cover band. Public — the
- * landing page has no session, and the endpoint serves `verified` rows only.
- *
- * A failure is not worth surfacing here: the band is decoration above the fold
- * on a marketing page, and it has a designed fallback. `data ?? []` lets the
- * caller treat "failed" and "this instance has an empty catalog" as one state,
- * which is what the fallback is for.
+ * Puts a server-fetched first batch of the unfiltered shelf in the cache, so the
+ * server render and the hydration render both draw the covers instead of an
+ * empty wall. A no-op once the shelf is cached.
  */
-export function useShowcase() {
-  return useQuery({
-    queryKey: ['showcase'],
-    queryFn: async ({ signal }): Promise<SearchResult[]> => {
-      const json = await http().get('media/showcase', { signal }).json();
-      return SearchResultSchema.array().parse(json);
+export function seedShowcase(queryClient: QueryClient, page: ShowcasePage): void {
+  const key = showcaseKey();
+  if (queryClient.getQueryData(key)) return;
+  queryClient.setQueryData(key, { pages: [page], pageParams: [0] });
+}
+
+export interface ShowcaseState {
+  /** Every batch loaded so far, in shelf order. The band only ever reads the first. */
+  data: SearchResult[];
+  isPending: boolean;
+  /**
+   * The rows on screen belong to a previously selected kind/year while this
+   * one loads (`keepPreviousData`). False for a background refetch of the key
+   * already shown, which is why a shelf that is merely stale keeps its covers.
+   */
+  isPlaceholder: boolean;
+  /** Whether the endpoint holds another batch past the ones loaded. */
+  hasMore: boolean;
+  /** Appends the next batch; a no-op once `hasMore` is false or one is in flight. */
+  loadMore: () => void;
+  /** True only while a `loadMore` is in flight, never during the first batch. */
+  loadingMore: boolean;
+}
+
+/**
+ * What this instance carries: the landing page's cover band, and Discover's
+ * shelf for the state where nothing has been typed yet. Public — the endpoint
+ * serves `verified` rows only and reads no session.
+ *
+ * `kind` narrows the sample to one kind (the shelf follows the filter chips);
+ * the unfiltered call is the same one the band makes. `year` narrows it to one
+ * release year, so Discover's year filter applies to the shelf as well as to
+ * results.
+ *
+ * Batches accumulate so the shelf can be scrolled rather than paged: the endpoint
+ * pages the same round-robin order by `offset` and answers `x-has-more`, and the
+ * ceiling `SHOWCASE_MAX_OFFSET` is where `hasMore` stops exactly as search's does.
+ * `keepPreviousData` holds the shelf a currently selected chip or year is
+ * replacing, so the grid doesn't blank on every filter change.
+ *
+ * A failure is not worth surfacing here: a band is decoration above the fold
+ * on a marketing page, and a browse shelf is a suggestion. `data` is `[]` for
+ * both "failed" and "this instance has an empty catalog", which is the one state
+ * callers have a fallback for.
+ */
+export function useShowcase(
+  kind?: MediaKind,
+  year?: number,
+  filters?: DiscoverFilters,
+): ShowcaseState {
+  const result = useInfiniteQuery({
+    queryKey: showcaseKey(kind, year, filters),
+    placeholderData: keepPreviousData,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      fetchShowcasePage(pageParam, { kind, year, filters, signal }),
+    getNextPageParam: (last): number | undefined => {
+      if (!last.hasMore) return undefined;
+      const next = last.offset + SHOWCASE_LIMIT;
+      return next > SHOWCASE_MAX_OFFSET ? undefined : next;
     },
     // It changes when the catalog is populated, not between page views.
     staleTime: 5 * 60_000,
     retry: false,
   });
+
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = result;
+  const loadMore = () => {
+    if (!hasNextPage || isFetchingNextPage) return;
+    void fetchNextPage();
+  };
+
+  return {
+    data: (result.data?.pages ?? []).flatMap((page) => page.rows),
+    isPending: result.isPending,
+    isPlaceholder: result.isPlaceholderData,
+    hasMore: hasNextPage,
+    loadMore,
+    loadingMore: isFetchingNextPage,
+  };
 }
 
 /**
@@ -90,12 +200,103 @@ export function progressUpTo(watched: ReadonlySet<number>): number {
 }
 
 /**
- * How many parts one block covers (`Mobile Media.dc.html`, "VOLUMES, NOT
- * CHAPTERS"): 312 chapters becomes 8 rows of 40, each with its own count and
- * bar, so where you are in the whole work fits on one screen. Forty is the
- * mockup's number and roughly a manga volume.
+ * How many parts one block covers when the work has no volume count of its
+ * own (`Mobile Media.dc.html`, "VOLUMES, NOT CHAPTERS"): 312 chapters becomes 8
+ * rows of 40, each with its own count and bar, so where you are in the whole
+ * work fits on one screen. A block of forty is not a volume — see
+ * `volumeBlocks` for the print works that have one.
  */
 export const PART_BLOCK_SIZE = 40;
+
+/**
+ * The published volume count a provider stated, or null.
+ *
+ * AniList fills it for print works and nothing else does; the seed carries the
+ * total only, which is why a volume's chapter span is derived below.
+ */
+export function volumeCount(metadata: Record<string, unknown>): number | null {
+  const value = metadata.volumes;
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+/**
+ * How many parts to list: the final count, or for a print work still publishing
+ * the catalog's `metadata.latestChapter` — a running count that can lag, so
+ * never fewer than the highest part checked in. Null when neither is known.
+ */
+export function listedPartCount(
+  detail: Pick<MediaDetail, 'kind' | 'partCount' | 'metadata'>,
+  watched: Iterable<number>,
+): number | null {
+  if (detail.partCount !== null) return detail.partCount;
+  if (detail.kind !== 'manga' && detail.kind !== 'webtoon') return null;
+  const latest = detail.metadata.latestChapter;
+  if (typeof latest !== 'number' || !Number.isInteger(latest) || latest <= 0) return null;
+  let listed = latest;
+  for (const number of watched) if (number > listed) listed = number;
+  return listed;
+}
+
+export type MediaFact =
+  | { key: 'status'; value: string; airing: boolean }
+  | { key: 'released' | 'ended'; value: string }
+  | { key: 'studio' | 'createdBy' | 'platforms' | 'genres' | 'alsoKnownAs'; value: string[] }
+  | { key: 'runtime' | 'volumes'; value: number };
+
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v !== '') : [];
+
+/**
+ * The FACTS strip: what the catalog states about a work, in display order. A
+ * fact the provider did not publish is left out, never filled with a dash.
+ * Dates are returned as given (`2024-02-02`, or partial like `2024`).
+ */
+export function mediaFacts(media: MediaDetail): MediaFact[] {
+  const meta = media.metadata;
+  const facts: MediaFact[] = [];
+  const status =
+    media.status?.toUpperCase() ??
+    (typeof meta.igdbStatus === 'string' ? meta.igdbStatus.toUpperCase() : null);
+  if (status) {
+    facts.push({
+      key: 'status',
+      value: status,
+      airing: media.status === 'airing' || media.status === 'publishing',
+    });
+  }
+  const released =
+    media.releaseDate ??
+    (typeof meta.startDate === 'string' ? meta.startDate : null) ??
+    (media.year !== null ? String(media.year) : null);
+  if (released) facts.push({ key: 'released', value: released });
+  if (media.status === 'ended' && typeof meta.endDate === 'string' && meta.endDate !== '') {
+    facts.push({ key: 'ended', value: meta.endDate });
+  }
+  const studios = strings(meta.studios);
+  if (studios.length > 0) facts.push({ key: 'studio', value: studios.slice(0, 2) });
+  const creators = [
+    ...new Set(
+      (Array.isArray(meta.credits) ? meta.credits : [])
+        .map((credit: unknown) =>
+          credit && typeof credit === 'object' && 'name' in credit ? credit.name : null,
+        )
+        .filter((name): name is string => typeof name === 'string' && name !== ''),
+    ),
+  ];
+  if (creators.length > 0) facts.push({ key: 'createdBy', value: creators.slice(0, 2) });
+  const platforms = strings(meta.platforms);
+  if (platforms.length > 0) facts.push({ key: 'platforms', value: platforms });
+  // Each importer names it differently: AniList `duration`, TMDB movies `runtime`, TMDB series `episodeRuntime`.
+  const runtime = [meta.duration, meta.runtime, meta.episodeRuntime].find(
+    (value): value is number => typeof value === 'number' && value > 0,
+  );
+  if (runtime !== undefined) facts.push({ key: 'runtime', value: runtime });
+  const volumes = volumeCount(meta);
+  if (volumes !== null) facts.push({ key: 'volumes', value: volumes });
+  if (media.genres.length > 0) facts.push({ key: 'genres', value: media.genres });
+  if (media.synonyms.length > 0) facts.push({ key: 'alsoKnownAs', value: media.synonyms });
+  return facts;
+}
 
 /** One block of parts, with the viewer's position folded in. */
 export interface PartBlock {
@@ -111,6 +312,29 @@ export interface PartBlock {
   partial: boolean;
 }
 
+/** A 1-based run of parts: one block's or one volume's chapters. */
+export interface PartSpan {
+  from: number;
+  to: number;
+}
+
+/** Fold the viewer's position into spans: what each block has done, and its state. */
+function foldBlocks(spans: PartSpan[], position: number): PartBlock[] {
+  return spans.map(({ from, to }, offset) => {
+    const span = to - from + 1;
+    const done = Math.min(Math.max(position - from + 1, 0), span);
+    return {
+      index: offset + 1,
+      from,
+      to,
+      size: span,
+      done,
+      complete: done >= span,
+      partial: done > 0 && done < span,
+    };
+  });
+}
+
 /**
  * Chop a work into blocks, or return none when it is short enough to list part
  * by part. The threshold is the block size itself: a 26-episode season is 26
@@ -118,23 +342,67 @@ export interface PartBlock {
  */
 export function partBlocks(total: number, position: number, size = PART_BLOCK_SIZE): PartBlock[] {
   if (total <= size) return [];
-  const blocks: PartBlock[] = [];
-  for (let index = 1; (index - 1) * size < total; index++) {
-    const from = (index - 1) * size + 1;
-    const to = Math.min(total, index * size);
-    const span = to - from + 1;
-    const done = Math.min(Math.max(position - from + 1, 0), span);
-    blocks.push({
-      index,
-      from,
-      to,
-      size: span,
-      done,
-      complete: done >= span,
-      partial: done > 0 && done < span,
-    });
+  const spans: PartSpan[] = [];
+  for (let from = 1; from <= total; from += size) {
+    spans.push({ from, to: Math.min(total, from + size - 1) });
   }
-  return blocks;
+  return foldBlocks(spans, position);
+}
+
+/**
+ * The chapter span of each published volume.
+ *
+ * No provider publishes per-volume chapter counts — AniList carries the two
+ * totals and nothing between them — so a volume's chapters are the total spread
+ * as evenly as it divides: the count and the volume are real, a boundary may be
+ * off by a chapter. Null when the two totals cannot describe volumes at all
+ * (more volumes than chapters, or a single volume, which needs no map).
+ */
+export function volumeBounds(chapters: number, volumes: number): PartSpan[] | null {
+  if (volumes < 2 || chapters < volumes) return null;
+  const base = Math.floor(chapters / volumes);
+  const remainder = chapters % volumes;
+  const spans: PartSpan[] = [];
+  let from = 1;
+  for (let index = 0; index < volumes; index++) {
+    const to = from + base + (index < remainder ? 1 : 0) - 1;
+    spans.push({ from, to });
+    from = to + 1;
+  }
+  return spans;
+}
+
+/** The volumes of a print work as blocks, with the viewer's position folded in. */
+export function volumeBlocks(chapters: number, volumes: number, position: number): PartBlock[] {
+  const bounds = volumeBounds(chapters, volumes);
+  return bounds ? foldBlocks(bounds, position) : [];
+}
+
+/** How the parts of one work are grouped, and what to call the groups. */
+export interface PartLayout {
+  /** The volume count when the section is split by volume; null when it is not. */
+  volumes: number | null;
+  blocks: PartBlock[];
+}
+
+/**
+ * Group a work's parts the way the work is actually published: by volume when
+ * the catalog states a count, otherwise in blocks of forty. `volumes` doubles
+ * as the label switch — a null there means these blocks are not volumes and
+ * must not be named as one.
+ */
+export function partLayout(
+  detail: Pick<MediaDetail, 'kind' | 'metadata'>,
+  total: number | null,
+  position: number,
+): PartLayout {
+  const print = detail.kind === 'manga' || detail.kind === 'webtoon';
+  const volumes = print && total !== null ? volumeCount(detail.metadata) : null;
+  if (volumes !== null && total !== null) {
+    const blocks = volumeBlocks(total, volumes, position);
+    if (blocks.length > 0) return { volumes, blocks };
+  }
+  return { volumes: null, blocks: total !== null ? partBlocks(total, position) : [] };
 }
 
 /**
@@ -208,7 +476,7 @@ export function validateLogDates(dates: LogDates, today: string): string | null 
  *
  * `['media']` is a prefix: it matches every `['media', slug]` entry.
  */
-const TRACKING_KEYS = [['media'], ['home'], ['profile'], ['history']] as const;
+const TRACKING_KEYS = [['media'], ['home'], ['profile'], ['history'], ['trophies']] as const;
 
 export async function invalidateTracking(queryClient: QueryClient): Promise<void> {
   await Promise.all(TRACKING_KEYS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));

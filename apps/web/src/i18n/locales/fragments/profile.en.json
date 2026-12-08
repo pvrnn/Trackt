@@ -1,0 +1,301 @@
+{
+  "action": {
+    "editProfile": "EDIT PROFILE",
+    "feedback": "SEND FEEDBACK"
+  },
+  "loadError": "Couldn’t load your profile. Is the instance API reachable?",
+  "public": {
+    "loadError": "Couldn’t load this profile. Is the instance API reachable?",
+    "notFoundTitle": "No such user",
+    "notFoundBody": "Nobody on this instance goes by @{{username}}.",
+    "backToSearch": "BACK TO SEARCH"
+  },
+  "header": {
+    "joined": "JOINED {{date}}",
+    "streak_one": "{{count}}-DAY STREAK",
+    "streak_other": "{{count}}-DAY STREAK",
+    "share": "SHARE",
+    "shareCopied": "LINK COPIED",
+    "shareFailed": "COPY FAILED"
+  },
+  "stats": {
+    "episodesThisYear": "Episodes this year",
+    "chaptersThisYear": "Chapters this year",
+    "completed": "Completed",
+    "titles": "Titles tracked",
+    "meanRating": "Mean rating"
+  },
+  "favourites": {
+    "title": "Favourites",
+    "emptyOwn": "Nothing favourited yet. Hit FAVOURITE on any title’s page and it shows up here, ranked per shelf.",
+    "emptyOther": "{{name}} hasn’t favourited anything yet.",
+    "findMore": "Find more to favourite",
+    "total_one": "{{count}} FAVOURITE",
+    "total_other": "{{count}} FAVOURITES",
+    "topPicks": "TOP PICKS",
+    "topOf": "TOP {{kind}}",
+    "rank": "NO. {{rank}}",
+    "seeAll": "SEE ALL {{count}}",
+    "showFewer": "SHOW FEWER"
+  },
+  "recent": {
+    "title": "Recent",
+    "fullHistory": "FULL HISTORY",
+    "emptyOwn": "What you watch and read, your ratings, and status changes show up here.",
+    "emptyPublic": "Nothing tracked publicly yet.",
+    "rated": "Rated",
+    "marked": "Marked"
+  },
+  "rightNow": {
+    "title": "Right now",
+    "count_one": "{{shown}} OF {{count}} IN PROGRESS",
+    "count_other": "{{shown}} OF {{count}} IN PROGRESS",
+    "all": "ALL IN PROGRESS",
+    "episode_one": "{{count}} episode watched",
+    "episode_other": "{{count}} episodes watched",
+    "chapter_one": "{{count}} chapter read",
+    "chapter_other": "{{count}} chapters read",
+    "episodeOfTotal_one": "Episode {{count}} of {{total}}",
+    "episodeOfTotal_other": "Episode {{count}} of {{total}}",
+    "chapterOfTotal_one": "Chapter {{count}} of {{total}}",
+    "chapterOfTotal_other": "Chapter {{count}} of {{total}}"
+  },
+  "taste": {
+    "title": "Taste",
+    "kinds": "WHAT GETS TRACKED",
+    "genres": "KEEPS COMING BACK TO",
+    "average": "AVERAGE RATING",
+    "rated_one": "{{count}} RATED",
+    "rated_other": "{{count}} RATED",
+    "perfectTens_one": "{{count}} PERFECT TEN",
+    "perfectTens_other": "{{count}} PERFECT TENS",
+    "emptyOwn": "Track a few titles and the shape of your taste shows up here.",
+    "emptyOther": "{{name}} hasn’t tracked anything yet."
+  },
+  "friends": {
+    "all": "ALL {{count}}",
+    "showFewer": "SHOW FEWER",
+    "requests_one": "{{count}} REQUEST WAITING",
+    "requests_other": "{{count}} REQUESTS WAITING"
+  },
+  "visibility": {
+    "title": "PROFILE VISIBILITY",
+    "tooltip": "Anyone with your profile link can view it; no per-user visibility setting yet (ADR-0006)"
+  },
+  "edit": {
+    "title": "Edit profile",
+    "photoInput": "Profile photo",
+    "changePhoto": "CHANGE PHOTO",
+    "uploadPhoto": "UPLOAD PHOTO",
+    "discardPhoto": "Discard new photo",
+    "removePhoto": "Remove photo",
+    "photoHint": "PNG, JPEG, or WebP: 2MB max. Applies when you save.",
+    "displayName": "Display name",
+    "bio": "Bio",
+    "bioPlaceholder": "Watches too much neo-noir. Reads webtoons on the tram.",
+    "socialLinks": "Social links",
+    "handlePlaceholder": "@handle or URL",
+    "unlinkHint": "Leave a field empty to unlink it.",
+    "errors": {
+      "photoTooBig": "That image is over 2MB. Pick a smaller one.",
+      "nameRequired": "Name can’t be empty.",
+      "socialUrl": "{{platform}} needs a full https:// URL.",
+      "photoFailed": "Your details saved, but the photo didn’t upload. Try again from EDIT PROFILE.",
+      "saveFailed": "Saving failed. Try again."
+    }
+  },
+  "import": {
+    "title": "Import",
+    "intro": "Bring your history over from another service. The import runs in the background; follow it on your Imports card.",
+    "retry": "RETRY",
+    "sources": {
+      "loading": "Checking what this instance can import…",
+      "empty": "This instance offers no imports. Its operator can turn one on in the API’s environment.",
+      "error": "Couldn’t read this instance’s importers.",
+      "unavailable": "Not available on this instance",
+      "unknown": "that service"
+    },
+    "choose": {
+      "pick": "Where from?",
+      "field": "USERNAME",
+      "fieldIdle": "Pick a source first",
+      "fieldHint": "The name from your profile URL, not the URL itself. Only public profiles can be read.",
+      "starting": "STARTING…",
+      "placeholder": {
+        "mal": "myanimelist.net/profile/username",
+        "anilist": "anilist.co/user/username",
+        "letterboxd": "letterboxd.com/username",
+        "trakt": "trakt.tv/users/username",
+        "steam": "steamcommunity.com/id/name or steamID64",
+        "other": "username"
+      },
+      "file": {
+        "field": "EXPORT FILES",
+        "choose": "CHOOSE FILES",
+        "none": "No file chosen",
+        "chosen": "{{names}}",
+        "readError": "Couldn’t read {{name}}.",
+        "how": "HOW TO GET THE FILE",
+        "drop": "Drop {{file}} here",
+        "dropOr": "or drag it onto this box",
+        "remove": "Remove {{name}}",
+        "steps": {
+          "netflix": {
+            "one": "Open <site>netflix.com/settings/viewed</site>",
+            "two": "Click <b>Download all</b> at the bottom of the list",
+            "three": "Drop <b>NetflixViewingHistory.csv</b> here"
+          },
+          "tvtime": {
+            "one": "Export your data with the <b>TV Time Out</b> tool",
+            "two": "Unzip what it sends you",
+            "three": "Drop <b>the two JSON files</b> here (they carry watch dates), or the HTML summary"
+          }
+        },
+        "fileName": {
+          "netflix": "NetflixViewingHistory.csv",
+          "tvtime": "your TV Time export"
+        }
+      },
+      "import": "IMPORT"
+    },
+    "errorKind": {
+      "credential": "This instance is missing the API credential that source needs.",
+      "notFound": "No profile with that username.",
+      "private": "That profile is private. Make it public and try again.",
+      "auth": "The provider refused this instance’s credentials.",
+      "http": "The provider didn’t answer — it may be rate-limiting us. Try again in a minute.",
+      "malformed": "That profile answered in a shape the importer didn’t understand.",
+      "browser": "Reading this source needs a browser, and this instance has none installed.",
+      "other": "Something went wrong talking to the provider."
+    },
+    "errors": {
+      "start": "Couldn’t start the import."
+    },
+    "matches": {
+      "back": "PROFILE",
+      "title": "Needs you",
+      "scope_one": "{{count}} TITLE FROM {{source}}",
+      "scope_other": "{{count}} TITLES FROM {{source}}",
+      "scopeMany": "{{count}} TITLES FROM {{sources}} SOURCES",
+      "lede": "An import never guesses. These are the titles it couldn’t decide on: pick the right one and it’s logged straight away.",
+      "wrote": "AS {{source}} WROTE IT",
+      "season": "SEASON {{n}}",
+      "wouldLog": "WOULD LOG",
+      "episodes_one": "{{count}} EPISODE",
+      "episodes_other": "{{count}} EPISODES",
+      "chapters_one": "{{count}} CHAPTER",
+      "chapters_other": "{{count}} CHAPTERS",
+      "tie": "TIE · {{count}} WORKS SHARE THIS NAME",
+      "close": "CLOSE · BEST IS {{percent}}%",
+      "none": "NONE OF THESE",
+      "skip": "SKIP",
+      "logged": "LOGGED",
+      "merged": "MERGED INTO YOUR LOG",
+      "skipped": "SKIPPED",
+      "undo": "UNDO",
+      "inLog": "IN YOUR LOG",
+      "candidate": "{{title}}, {{year}}, {{percent}}% match",
+      "searchPlaceholder": "Search the catalog…",
+      "cancel": "CANCEL",
+      "noResult": "Nothing in the catalog for “{{query}}”.",
+      "settled": "All settled",
+      "settledCopy": "Every title from your imports found its place.",
+      "openHistory": "OPEN HISTORY",
+      "filterSource": "SOURCE",
+      "filterKind": "KIND",
+      "allSources": "All sources",
+      "allKinds": "All kinds",
+      "loading": "Loading the titles that need you…",
+      "loadError": "Couldn’t load the titles that need you.",
+      "saveError": "Couldn’t save that answer. Try again."
+    },
+    "card": {
+      "bring": "Bring your history",
+      "bringCopy": "Pull in what you’ve already watched, read and played. Nothing is written until you say so.",
+      "title": "Imports",
+      "sources_one": "{{count}} SOURCE",
+      "sources_other": "{{count}} SOURCES",
+      "import": "IMPORT",
+      "importMore": "IMPORT ANOTHER",
+      "needs_one": "TITLE NEEDS YOU",
+      "needs_other": "TITLES NEED YOU",
+      "resolve": "RESOLVE",
+      "logged": "{{matched}} OF {{total}} LOGGED",
+      "queued": "WAITING TO START",
+      "matching": "MATCHING TITLES…",
+      "writing": "WRITING {{done}} / {{total}}",
+      "retry": "RETRY"
+    },
+    "jellyfin": {
+      "tabs": {
+        "connect": "CONNECT TO SERVER",
+        "backup": "UPLOAD A BACKUP"
+      },
+      "privacy": "Your history is read here, in your browser. Only what you watched is sent to Trackt — never a backup, a password or a sign-in.",
+      "yourServer": "your server",
+      "done": "<b>{{movies}}</b> films and <b>{{episodes}}</b> episodes read for <b>{{user}}</b>",
+      "change": "CHANGE",
+      "connect": {
+        "intro": "Your browser reads your history straight from Jellyfin, so a server on your home network works too.",
+        "field": "JELLYFIN ADDRESS",
+        "hint": "The address you open Jellyfin at. Your browser may ask to allow access to devices on your local network: allow it.",
+        "go": "CONNECT",
+        "connecting": "CONNECTING…",
+        "codeTitle": "ENTER THIS CODE IN JELLYFIN",
+        "codeSteps": "In a Jellyfin app you’re signed in to, open your profile, choose <b>Quick Connect</b> and enter this code. Waiting for {{server}}…",
+        "cancel": "CANCEL",
+        "passwordIntro": "Quick Connect is turned off on {{server}}. Sign in with your Jellyfin account instead: your password goes to your server only, and the session is closed once your history is read.",
+        "username": "JELLYFIN USERNAME",
+        "password": "PASSWORD",
+        "signIn": "SIGN IN",
+        "reading": "Reading your history from {{server}}…"
+      },
+      "backup": {
+        "steps": {
+          "one": "In Jellyfin, open <b>Dashboard → Backups</b> and create a backup (the database alone is enough)",
+          "two": "Copy the zip from the <b>backups</b> folder inside Jellyfin’s data folder on the server",
+          "three": "Drop <b>jellyfin-backup-….zip</b> here"
+        },
+        "drop": "Drop your Jellyfin backup here",
+        "opening": "Opening {{name}}…",
+        "who": "WHOSE HISTORY?",
+        "reading": "Reading {{name}}’s history…"
+      },
+      "errors": {
+        "invalidUrl": "That isn’t an address. Try something like http://192.168.1.10:8096.",
+        "blocked": "Your browser blocked the connection to {{server}}. Chrome and Edge allow a server on your home network once you accept their prompt; Safari and Firefox don’t. Open Trackt in Chrome, or upload a backup instead.",
+        "unreachable": "{{server}} didn’t answer. Check the address, and that this device can reach it.",
+        "notJellyfin": "That address doesn’t answer like a Jellyfin server.",
+        "auth": "Jellyfin didn’t accept the sign-in.",
+        "http": "Jellyfin answered with an error. Try again in a moment.",
+        "expired": "The code expired before it was entered. Connect again for a new one.",
+        "notAZip": "That file isn’t a zip archive.",
+        "notABackup": "That zip isn’t a Jellyfin backup.",
+        "tooOld": "That’s a copy of Jellyfin’s data folder, not a backup. Backups need Jellyfin 10.11 or later — update, or connect to the server instead.",
+        "unreadable": "The backup couldn’t be read.",
+        "empty": "Nothing played was found for this Jellyfin user.",
+        "useBackup": "UPLOAD A BACKUP INSTEAD"
+      },
+      "progress": "Reading your history"
+    }
+  },
+  "timeline": {
+    "title": "Timeline",
+    "hint": "SCROLL BACK THROUGH TIME",
+    "open": "OPEN IN HISTORY"
+  },
+  "discord": {
+    "label": "DISCORD",
+    "unlink": "UNLINK",
+    "title": "Link Discord",
+    "linked": "Discord account <name>@{{discord}}</name> is now linked. Try <cmd>/profile</cmd> in Discord.",
+    "back": "BACK TO PROFILE",
+    "unreachable": "Couldn’t check this link. Is the instance API reachable?",
+    "expired": "This link has expired or was already used. Run /link in Discord again for a fresh one.",
+    "confirm": "Link Discord account <name>@{{discord}}</name> to your Trackt account <name>@{{username}}</name>? The bot will show your profile when asked, and mark what you watch together in watch parties.",
+    "failed": "Linking failed. The link may have just expired, so run /link in Discord again.",
+    "link": "LINK ACCOUNTS",
+    "linking": "LINKING…",
+    "cancel": "CANCEL"
+  }
+}

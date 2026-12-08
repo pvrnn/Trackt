@@ -15,6 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  FEEDBACK_CATEGORIES,
   MEDIA_KINDS,
   MEDIA_RELATION_TYPES,
   MEDIA_STATUSES,
@@ -22,7 +23,9 @@ import {
   NEWS_MEDIA_ROLES,
   NEWS_STATUSES,
   NEWS_TOPICS,
+  NEWSROOM_RUN_STATUSES,
   type ExternalIds,
+  type NewsroomStoryOutcome,
 } from '@trackt/shared';
 
 /**
@@ -47,9 +50,17 @@ export const catalogMedia = pgTable(
     /** Which season this row is, for series/anime split per season (ADR-0003); null otherwise. */
     seasonNumber: integer('season_number'),
     externalIds: jsonb('external_ids').$type<ExternalIds>().notNull().default({}),
+    /**
+     * Provider facts outside the slim contract's columns, as published by the
+     * importer (`providerScore`: 0–100; `format`: the source's own vocabulary).
+     * Opaque here on purpose — forwarded to instances, not queried by the catalog.
+     */
+    metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
     description: text('description'),
     coverUrl: text('cover_url'),
-    /** Movie runtime, or a season's typical episode runtime (ADR-0009). */
+    /** Wide header artwork (AniList `bannerImage`); enrichment, usually null. */
+    bannerUrl: text('banner_url'),
+    /** Movie runtime, or a season's typical episode runtime (ADR-0012). */
     runtimeMinutes: integer('runtime_minutes'),
     /**
      * Monotonic change cursor, bumped by trigger on every insert/update (see the
@@ -73,14 +84,15 @@ export const catalogMedia = pgTable(
   (t) => [
     index('catalog_media_seq_idx').on(t.seq),
     index('catalog_media_kind_idx').on(t.kind),
-    // Typo-tolerant title search via pg_trgm (extension created in a hand-written
-    // migration, ADR-0002) — mirrors the instance-side media_title_trgm_idx.
-    index('catalog_media_title_trgm_idx').using('gin', sql`${t.title} gin_trgm_ops`),
+    // Typo-tolerant search indexes sit on the unaccented, lowercased expressions
+    // rather than on the raw columns, in hand-written migrations 0009 and 0011:
+    // drizzle-kit cannot express `immutable_unaccent(lower(...))` in a table
+    // definition.
   ],
 );
 
 /**
- * Per-part facts for a work (ADR-0009): episode titles, runtimes and air dates.
+ * Per-part facts for a work (ADR-0012): episode titles, runtimes and air dates.
  * Replaced wholesale by `PUT /v1/admin/media/:id/parts`; a work with no rows
  * here simply has no published part metadata.
  */
@@ -190,6 +202,12 @@ export const newsSourceItem = pgTable(
     guid: text('guid').notNull(),
     url: text('url').notNull(),
     title: text('title').notNull(),
+    /**
+     * The entry's text as the feed carried it, plain and truncated, so a later run
+     * can still write the story after the entry has scrolled off the feed.
+     * Admin-only: never served publicly, and never shown as our own prose.
+     */
+    content: text('content'),
     publishedAt: timestamp('published_at', { withTimezone: true }),
     seenAt: timestamp('seen_at', { withTimezone: true }).notNull().defaultNow(),
     status: text('status', { enum: NEWS_ITEM_STATUSES }).notNull().default('pending'),
@@ -282,4 +300,59 @@ export const newsArticleMedia = pgTable(
     // Serves /v1/news/by-media — the media detail page's "In the news" block.
     index('news_article_media_media_idx').on(t.mediaId),
   ],
+);
+
+/**
+ * One newsroom agent run: started when it begins, finished with its counts and
+ * one outcome per story it took on. A run that dies stays `running`.
+ */
+export const newsroomRun = pgTable(
+  'newsroom_run',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    status: text('status', { enum: NEWSROOM_RUN_STATUSES }).notNull().default('running'),
+    model: text('model').notNull(),
+    dryRun: boolean('dry_run').notNull().default(false),
+    summary: jsonb('summary').$type<Record<string, unknown>>().notNull().default({}),
+    stories: jsonb('stories').$type<NewsroomStoryOutcome[]>().notNull().default([]),
+    error: text('error'),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => [index('newsroom_run_started_at_idx').on(t.startedAt.desc())],
+);
+
+/* ------------------------------------------------------------------ *
+ * Feedback. One row per report filed from any instance's profile or media page.
+ *
+ * No `seq` and no `deleted_at`, for the same reason the news tables have
+ * none: catalog version is max(catalog_media.seq), and a feedback report
+ * is not catalog content — bumping the cursor for one would make every
+ * instance resync its media because someone typed a bug report.
+ * ------------------------------------------------------------------ */
+
+export const feedback = pgTable(
+  'feedback',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    category: text('category', { enum: FEEDBACK_CATEGORIES }).notNull(),
+    message: text('message').notNull(),
+    /** The page the report was filed from, as the client saw it. */
+    route: text('route'),
+    /**
+     * The work a media-page report is about. Canonical, so it is the catalog's
+     * own id when the work came from here — but deliberately not an FK: an
+     * instance can report on a row this catalog never published, and an inbox
+     * entry must survive the row it points at.
+     */
+    mediaId: uuid('media_id'),
+    /** The title as the reporter saw it: the inbox reads without a lookup. */
+    mediaTitle: text('media_title'),
+    /** Which deployment it came from — added by the instance API, not the browser. */
+    instanceUrl: text('instance_url'),
+    appVersion: text('app_version'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  // The only read this table has: newest first, for the operator's admin list.
+  (t) => [index('feedback_created_at_idx').on(t.createdAt.desc())],
 );

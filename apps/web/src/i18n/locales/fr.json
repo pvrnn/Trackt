@@ -1,0 +1,366 @@
+{
+  "common": {
+    "all": "TOUT",
+    "cancel": "ANNULER",
+    "close": "FERMER",
+    "save": "ENREGISTRER",
+    "saving": "ENREGISTREMENT…",
+    "delete": "SUPPRIMER",
+    "remove": "RETIRER",
+    "loading": "Chargement…",
+    "unknown": "INCONNU",
+    "soon": "BIENTÔT",
+    "comingSoon": "Bientôt disponible"
+  },
+  "filters": {
+    "kind": "filtrer par type",
+    "kindLabel": "TYPE"
+  },
+  "meta": {
+    "description": "Trackt : suivi de films, séries, animés, mangas, webtoons et jeux vidéo, open source et auto-hébergeable.",
+    "home": "Accueil · Trackt",
+    "discover": "Découvrir · Trackt",
+    "news": "Actualités · Trackt",
+    "lists": "Listes · Trackt",
+    "history": "Historique · Trackt",
+    "trophies": "Trophées · Trackt",
+    "linkDiscord": "Lier Discord · Trackt",
+    "profile": "Profil · Trackt",
+    "login": "Connexion · Trackt",
+    "register": "Créer un compte · Trackt",
+    "notFound": "Page introuvable · Trackt",
+    "media": "{{title}} · Trackt",
+    "list": "{{name}} · Trackt",
+    "user": "{{name}} (@{{username}}) · Trackt",
+    "userHistory": "Historique de @{{username}} · Trackt",
+    "newsArticle": "{{title}} · Trackt",
+    "verifyEmail": "Vérifier l’adresse · Trackt",
+    "importMatches": "À trancher · Trackt"
+  },
+  "locale": {
+    "switch": "Langue",
+    "en": "English",
+    "fr": "Français"
+  },
+  "nav": {
+    "home": "ACCUEIL",
+    "discover": "DÉCOUVRIR",
+    "news": "ACTUS",
+    "lists": "LISTES",
+    "history": "HISTO",
+    "trophies": "TROPHÉES",
+    "profile": "PROFIL",
+    "api": "API",
+    "github": "GITHUB",
+    "signIn": "CONNEXION",
+    "menu": "Menu"
+  },
+  "kind": {
+    "plural": {
+      "movie": "FILMS",
+      "game": "JEUX",
+      "series": "SÉRIES",
+      "anime": "ANIMÉS",
+      "manga": "MANGAS",
+      "webtoon": "WEBTOONS"
+    },
+    "singular": {
+      "movie": "FILM",
+      "game": "JEU",
+      "series": "SÉRIE",
+      "anime": "ANIMÉ",
+      "manga": "MANGA",
+      "webtoon": "WEBTOON"
+    }
+  },
+  "status": {
+    "planned": "PRÉVU",
+    "in_progress": "EN COURS",
+    "completed": "TERMINÉ",
+    "dropped": "ABANDONNÉ",
+    "paused": "EN PAUSE"
+  },
+  "newsTopic": {
+    "announcement": "ANNONCÉ",
+    "renewal": "NOUVELLE SAISON",
+    "cancellation": "ANNULÉ",
+    "release_date": "DATE DE SORTIE",
+    "trailer": "BANDE-ANNONCE",
+    "casting": "CASTING",
+    "adaptation": "ADAPTATION",
+    "award": "RÉCOMPENSE",
+    "general": "ACTUS"
+  },
+  "visibility": {
+    "public": "PUBLIC",
+    "followers": "ABONNÉS",
+    "private": "PRIVÉ"
+  },
+  "activity": {
+    "watched": "Vous avez regardé",
+    "read": "Vous avez lu",
+    "played": "Vous avez joué",
+    "rated": "Vous avez noté",
+    "marked": "Vous avez marqué"
+  },
+  "verb": {
+    "watch": "Regarder",
+    "watched": "Vu",
+    "read": "Lire",
+    "readPast": "Lu",
+    "play": "Jouer",
+    "played": "Joué"
+  },
+  "time": {
+    "justNow": "À L’INSTANT",
+    "today": "AUJOURD’HUI",
+    "yesterday": "HIER",
+    "daysAgo": "IL Y A {{days}} J",
+    "weeksAgo": "IL Y A {{weeks}} SEM.",
+    "monthsAgo": "IL Y A {{months}} MOIS"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue. Réessayez.",
+    "invalidCredentials": "E-mail ou mot de passe incorrect.",
+    "emailTaken": "Un compte existe déjà avec cet e-mail.",
+    "usernameTaken": "Ce nom d’utilisateur est déjà pris.",
+    "invalidUsername": "3 à 30 caractères : lettres, chiffres, points, tirets bas.",
+    "weakPassword": "Le mot de passe est trop court.",
+    "signInFailed": "Connexion impossible. Réessayez.",
+    "signUpFailed": "Création du compte impossible. Réessayez.",
+    "captchaFailed": "Confirmez que vous êtes humain, puis réessayez.",
+    "instanceUnreachable": "Impossible de joindre l’API de l’instance. Est-elle démarrée ? Réessayez dans un instant.",
+    "searchFailed": "La recherche a échoué. L’API de l’instance est-elle joignable ? Réessayez dans un instant.",
+    "emailNotVerified": "Confirmez votre adresse e-mail pour vous connecter.",
+    "invalidCode": "Ce code est incorrect. Vérifiez l’e-mail et réessayez.",
+    "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+    "tooManyAttempts": "Trop de tentatives. Demandez un nouveau code.",
+    "verifyFailed": "La vérification a échoué. Réessayez."
+  },
+  "shell": {
+    "accountMenu": "menu du compte",
+    "profile": "Profil",
+    "signOut": "Se déconnecter",
+    "comingSoon": "Bientôt disponible",
+    "searchPlaceholder": "Titres ou personnes…",
+    "searchAria": "rechercher des titres et des personnes",
+    "searchResults": "résultats de recherche",
+    "searchUnavailable": "La recherche est indisponible pour le moment.",
+    "nothingMatches": "Rien ne correspond à « {{query}} ».",
+    "titles": "TITRES",
+    "people": "PERSONNES",
+    "seeAll": "Voir tous les résultats pour « {{query}} »",
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "Cette page n’existe pas, ou n’a jamais existé.",
+    "goHome": "RETOUR À L’ACCUEIL",
+    "errorTitle": "Une erreur est survenue",
+    "errorBody": "La page n’a pas pu s’afficher. Réessayez ou revenez à l’accueil."
+  },
+  "auth": {
+    "captcha": "Vérification anti-robot",
+    "login": {
+      "title": "Bon retour",
+      "pitchTop": "Reprenez là où",
+      "pitchBottom": "vous en étiez."
+    },
+    "register": {
+      "title": "Lancez votre journal",
+      "pitchTop": "Tout ce que vous regardez,",
+      "pitchBottom": "lisez et jouez."
+    },
+    "verify": {
+      "title": "Vérifiez vos e-mails",
+      "sentTo": "Nous avons envoyé un code à 6 chiffres à",
+      "codeLabel": "Code",
+      "codeFormat": "Saisissez les 6 chiffres de l’e-mail.",
+      "submit": "VÉRIFIER L’ADRESSE",
+      "submitting": "VÉRIFICATION…",
+      "noCode": "Pas d’e-mail ?",
+      "resend": "Envoyer un nouveau code",
+      "resendIn": "Nouveau code dans {{seconds}} s",
+      "resent": "Un nouveau code est en route.",
+      "noEmail": "Ouvrez le lien de votre e-mail, ou connectez-vous pour recevoir un nouveau code."
+    },
+    "fields": {
+      "username": "Nom d’utilisateur",
+      "email": "E-mail",
+      "password": "Mot de passe"
+    },
+    "passwordHint": {
+      "login": "Votre mot de passe",
+      "register": "Choisissez un mot de passe"
+    },
+    "showPassword": "AFFICHER",
+    "hidePassword": "MASQUER",
+    "showPasswordAria": "Afficher le mot de passe",
+    "submit": "SE CONNECTER",
+    "submitting": "CONNEXION…",
+    "createAccount": "CRÉER UN COMPTE",
+    "creatingAccount": "CRÉATION DU COMPTE…",
+    "switchToRegister": {
+      "text": "Nouveau ici ?",
+      "action": "Créer un compte"
+    },
+    "switchToLogin": {
+      "text": "Vous suivez déjà ?",
+      "action": "Se connecter"
+    },
+    "backToSite": "RETOUR AU SITE",
+    "homeAria": "Accueil Trackt",
+    "github": "OPEN SOURCE SUR GITHUB",
+    "tvTimeSoon": "IMPORT TV TIME BIENTÔT",
+    "modesAria": "Se connecter ou créer un compte",
+    "validation": {
+      "usernameFormat": "3 à 30 caractères : lettres, chiffres, points, tirets bas",
+      "emailRequired": "L’e-mail est obligatoire",
+      "disposableEmail": "Utilisez une adresse permanente : les e-mails jetables et les alias (Firefox Relay, Masquer mon adresse…) ne sont pas acceptés",
+      "passwordLength": "Au moins {{min}} caractères"
+    }
+  },
+  "marketing": {
+    "hero": {
+      "label": "Suivez chaque film, série, anime, manga, webtoon et jeu",
+      "titleTop": "Suivez chaque",
+      "word": {
+        "movie": "FILM.",
+        "series": "SÉRIE.",
+        "anime": "ANIME.",
+        "manga": "MANGA.",
+        "webtoon": "WEBTOON.",
+        "game": "JEU."
+      },
+      "body": "Un seul journal pour tout ce que vous regardez, lisez et jouez. Validez un épisode ou un chapitre en deux gestes, voyez ce qui plaît à vos amis et recevez des actus uniquement sur ce que vous suivez.",
+      "start": "COMMENCER · GRATUIT",
+      "github": "VOIR SUR GITHUB",
+      "proof": "OPEN SOURCE · EXPORT COMPLET À TOUT MOMENT · <import>IMPORT DEPUIS 6 APPS</import>",
+      "checkedIn": "Validé",
+      "finished": "{{user}} l’a terminé"
+    },
+    "kinds": {
+      "titleTop": "Six types.",
+      "titleBottom": "Un journal.",
+      "body": "Fini une app pour les séries, un tableur pour les mangas et sa mémoire pour les jeux. Chaque type se suit comme il se consomme vraiment.",
+      "how": {
+        "movie": "Vu, noté, revu.",
+        "series": "Saison par saison, épisode par épisode.",
+        "anime": "Chaque saison, chaque épisode.",
+        "manga": "Par chapitre ou par volume.",
+        "webtoon": "Chapitre par chapitre, saison par saison.",
+        "game": "En cours, en pause, terminé ou abandonné."
+      },
+      "sample": {
+        "movie": "{{title}} · VU · 9.0",
+        "series": "{{title}} · ÉPISODE 5",
+        "anime": "{{title}} · ÉPISODE 18",
+        "manga": "{{title}} · CHAPITRE 31",
+        "webtoon": "{{title}} · CHAPITRE 112",
+        "game": "{{title}} · EN COURS"
+      }
+    },
+    "features": {
+      "title": "Plus qu’une checklist",
+      "checkIn": {
+        "title": "Deux gestes. C’est noté.",
+        "body": "Votre prochain épisode ou chapitre vous attend sur l’accueil. Essayez.",
+        "next": "Épisode {{next}} sur {{total}}",
+        "done": "Validé · suivant : épisode {{next}}",
+        "action": "Valider {{title}}"
+      },
+      "friends": {
+        "title": "Les amis, sans les spoilers",
+        "body": "Voyez ce que vos proches regardent, lisent, notent et abandonnent. Tout ce qui dépasse votre progression reste flouté jusqu’à ce que vous rattrapiez.",
+        "rated": "<b>{{user}}</b> a noté <b>{{title}}</b> {{unit}} <score>{{score}}</score>",
+        "spoiler": "<b>{{user}}</b> sur {{unit}} : <spoiler>le twist du gardien de phare</spoiler>",
+        "spoilerTag": "SPOILER"
+      },
+      "news": {
+        "title": "Des actus qui vous concernent",
+        "body": "Renouvellements, dates de sortie et adaptations, filtrés sur les titres de votre bibliothèque.",
+        "renewed": "Neon Harbor renouvelée pour une troisième saison",
+        "premiere": "La deuxième partie d’Ashfall Chronicle arrive le 9 janvier"
+      },
+      "profile": {
+        "title": "Un profil qui vous ressemble",
+        "body": "Votre favori dans chaque type, ce qui vous occupe en ce moment et où passe vraiment votre temps.",
+        "time": "OÙ PASSE LE TEMPS"
+      }
+    },
+    "import": {
+      "titleTop": "Apportez",
+      "titleBottom": "votre historique",
+      "body": "Des années de films, de lectures et de parties vivent déjà quelque part. Importez-les et commencez avec un journal plein plutôt que vide.",
+      "cta": "IMPORTER MON HISTORIQUE",
+      "note": "NOTES ET DATES INCLUSES · PLUSIEURS SOURCES POSSIBLES"
+    },
+    "discord": {
+      "eyebrow": "BOT DISCORD",
+      "titleTop": "Regardez ensemble,",
+      "titleBottom": "notez ensemble",
+      "body": "Ajoutez le bot Trackt à votre serveur et le journal suit votre groupe dans le salon où vous discutez déjà.",
+      "parties": {
+        "k": "WATCH PARTIES",
+        "v": "Programmez un épisode, un film ou un chapitre. Chaque participant est validé à la fin."
+      },
+      "feed": {
+        "k": "FIL D’ACTIVITÉ",
+        "v": "Validations, notes et titres terminés publiés dans le salon de votre choix."
+      },
+      "commands": {
+        "k": "COMMANDES",
+        "v": "Cherchez un titre, voyez la suite ou notez depuis le chat sans ouvrir l’app."
+      },
+      "cta": "AJOUTER À DISCORD",
+      "bot": "BOT",
+      "party": "WATCH PARTY · CE SOIR 21:00",
+      "partyMeta": "S2 E6 · Dead Reckoning · {{count}} participants",
+      "join": "REJOINDRE",
+      "going": "J’Y SERAI",
+      "over": "Soirée terminée. <b>june_k</b>, <b>rex</b>, <b>aki</b> et <b>noor</b> ont été validés sur <b>S2 E6</b>. Note moyenne <score>8.8</score>"
+    },
+    "open": {
+      "title": "Ouvert par défaut",
+      "body": "Des années d’historique ne devraient pas dépendre de la survie d’une entreprise. Le code est public, vos données partent quand vous voulez, et chacun peut héberger sa propre copie.",
+      "github": "VOIR SUR GITHUB",
+      "docs": "DOCS DE L’API",
+      "source": {
+        "k": "OPEN SOURCE",
+        "v": "GPL-3.0, développé ouvertement sur GitHub."
+      },
+      "data": {
+        "k": "VOS DONNÉES",
+        "v": "Export complet à tout moment, dans un format ouvert."
+      },
+      "api": {
+        "k": "API PUBLIQUE",
+        "v": "Tout ce que fait l’app, documenté dès le premier jour."
+      },
+      "selfHost": {
+        "k": "AUTO-HÉBERGEMENT",
+        "v": "Vous préférez votre propre instance ? Une commande :"
+      }
+    },
+    "closer": {
+      "title": "Lancez votre <accent>journal.</accent>",
+      "body": "Ajoutez la première chose que vous avez regardée, lue ou jouée cette semaine. Le reste suit.",
+      "cta": "COMMENCER · GRATUIT"
+    },
+    "footer": {
+      "credit": "GPL-3.0 · Métadonnées de <tmdb>TMDB</tmdb>, <anilist>AniList</anilist> et <tvmaze>TVmaze</tvmaze>. Ce produit utilise l’API TMDB mais n’est ni approuvé ni certifié par TMDB."
+    }
+  },
+  "date": {
+    "from": "DEPUIS {{date}}",
+    "until": "JUSQU’AU {{date}}",
+    "picker": {
+      "pick": "Choisir une date",
+      "start": "Date de début",
+      "end": "Date de fin",
+      "format": "JJ/MM/AAAA",
+      "open": "Ouvrir le calendrier",
+      "today": "AUJOURD’HUI",
+      "clear": "EFFACER",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant"
+    }
+  }
+}

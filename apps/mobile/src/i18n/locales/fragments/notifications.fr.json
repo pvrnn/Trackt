@@ -1,0 +1,58 @@
+{
+  "title": "Notifications",
+  "bell_one": "Notifications, {{count}} non lue",
+  "bell_other": "Notifications, {{count}} non lues",
+  "unreadMark": "Non lu :",
+  "markAll": "TOUT MARQUER LU",
+  "empty": "Vous êtes à jour.",
+  "unavailable": "Les notifications n'ont pas chargé. Nouvel essai dans une minute.",
+  "group": {
+    "today": "AUJOURD'HUI",
+    "week": "CETTE SEMAINE",
+    "earlier": "PLUS TÔT"
+  },
+  "type": {
+    "news": "ACTUS",
+    "friend": "AMIS",
+    "import": "IMPORTS"
+  },
+  "age": {
+    "now": "MAINTENANT",
+    "minutes": "IL Y A {{count}} MIN",
+    "hours": "IL Y A {{count}} H",
+    "yesterday": "HIER"
+  },
+  "friendRequest": {
+    "text": " veut devenir votre ami·e.",
+    "common_one": " {{count}} titre en commun.",
+    "common_other": " {{count}} titres en commun.",
+    "accept": "ACCEPTER",
+    "ignore": "IGNORER",
+    "accepted": "AMIS DÉSORMAIS",
+    "ignored": "IGNORÉE"
+  },
+  "friendAccepted": {
+    "text": " a accepté votre demande d'ami.",
+    "profile": "VOIR LE PROFIL"
+  },
+  "import": {
+    "pre": "Votre ",
+    "name": "import {{source}}",
+    "done": " est terminé : {{matched}} sur {{total}} enregistrés.",
+    "waiting_one": " {{count}} titre attend votre choix.",
+    "waiting_other": " {{count}} titres attendent votre choix.",
+    "failed": " n'a pas abouti.",
+    "resolve": "RÉSOUDRE",
+    "history": "VOIR L'HISTORIQUE",
+    "why": "VOIR POURQUOI"
+  },
+  "news": {
+    "read": "LIRE"
+  },
+  "filterAll": "TOUT",
+  "filterUnread": "NON LUES · {{count}}",
+  "readAll": "TOUT LIRE",
+  "unreadCount": "{{count}} NON LUES",
+  "caughtUp": "À JOUR",
+  "back": "ACCUEIL"
+}
