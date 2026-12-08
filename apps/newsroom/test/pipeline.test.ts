@@ -16,6 +16,7 @@ import type { RunConfig, RunContext } from '../src/context.js';
 import { PROMPT_STEPS, createPromptSet } from '../src/prompts.js';
 import type { StepTrace } from '../src/record.js';
 import { runOnce } from '../src/run.js';
+import { STARTING_SOURCES } from '../src/sources/starting.js';
 import { STEAM_NEWS_URL } from '../src/sources/steam.js';
 import { foldTitle } from '../src/text.js';
 import type { Web, WebResponse } from '../src/web.js';
@@ -437,19 +438,25 @@ const CONFIG: RunConfig = {
 
 const silent = { debug() {}, info() {}, warn() {}, error() {} };
 
-async function setup(options: { config?: Partial<RunConfig>; copyTitle?: boolean } = {}) {
-  const catalog = fakeCatalog();
-  await catalog.admin.registerSource({
+async function registerTestSources(admin: CatalogAdmin) {
+  await admin.registerSource({
     name: 'Wire',
     feedUrl: 'https://wire.test/feed.xml',
     kinds: ['series'],
   });
-  await catalog.admin.registerSource({
+  await admin.registerSource({
     name: 'Daily',
     feedUrl: 'https://daily.test/feed.xml',
     kinds: ['series'],
   });
-  await catalog.admin.registerSource({ name: 'Steam', feedUrl: STEAM_NEWS_URL, kinds: ['game'] });
+  await admin.registerSource({ name: 'Steam', feedUrl: STEAM_NEWS_URL, kinds: ['game'] });
+}
+
+async function setup(
+  options: { config?: Partial<RunConfig>; copyTitle?: boolean; noSources?: boolean } = {},
+) {
+  const catalog = fakeCatalog();
+  if (!options.noSources) await registerTestSources(catalog.admin);
   const requests: string[] = [];
   const responses = { ...RESPONSES };
   const model = fakeLlm({ copyTitle: options.copyTitle });
@@ -529,6 +536,25 @@ describe('runOnce', () => {
     expect(second).toMatchObject({ ingested: 0, pending: 0, filed: 0 });
     expect(catalog.drafts).toHaveLength(2);
     expect(requests.filter((url) => url.startsWith(STEAM_NEWS_URL))).toHaveLength(steamCalls);
+  });
+
+  it('registers the starting sources in a catalog that has none, and only then', async () => {
+    const { ctx, catalog } = await setup({ noSources: true });
+    await runOnce(ctx);
+    expect(catalog.sources.map((source) => source.feedUrl)).toEqual(
+      STARTING_SOURCES.map((source) => source.feedUrl),
+    );
+
+    await catalog.admin.updateSource(catalog.sources[0]!.id, { enabled: false });
+    await runOnce(ctx);
+    expect(catalog.sources).toHaveLength(STARTING_SOURCES.length);
+    expect(catalog.sources[0]!.enabled).toBe(false);
+  });
+
+  it('registers no source in a dry run', async () => {
+    const { ctx, catalog } = await setup({ noSources: true, config: { dryRun: true } });
+    await runOnce(ctx);
+    expect(catalog.sources).toEqual([]);
   });
 
   it('files nothing and changes no entry in a dry run', async () => {

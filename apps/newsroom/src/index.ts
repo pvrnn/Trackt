@@ -3,11 +3,18 @@ import pino from 'pino';
 import { OpenAiCompatibleClient } from '@trackt/llm';
 import { createCatalogAdmin } from './catalog-admin-client.js';
 import type { RunContext } from './context.js';
-import { loadNewsroomEnv, type NewsroomEnv } from './env.js';
+import { loadNewsroomEnv, newsroomEnabled, type NewsroomEnv } from './env.js';
 import { loadPrompts } from './prompts.js';
 import { createRecorder } from './record.js';
 import { runOnce } from './run.js';
 import { createWeb } from './web.js';
+
+if (!newsroomEnabled()) {
+  pino({ base: { service: 'newsroom' } }).warn(
+    'newsroom disabled (NEWSROOM_ENABLED=false); nothing run',
+  );
+  process.exit(0);
+}
 
 const env = loadNewsroomEnv();
 const log = pino({

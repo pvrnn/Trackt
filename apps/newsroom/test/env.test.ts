@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadNewsroomEnv, NewsroomEnvValidationError } from '../src/env.js';
+import { loadNewsroomEnv, newsroomEnabled, NewsroomEnvValidationError } from '../src/env.js';
 
 const TOKEN = 'a-token-of-sixteen-chars';
 
@@ -42,5 +42,14 @@ describe('loadNewsroomEnv', () => {
       NEWSROOM_DRY_RUN: '',
     });
     expect(env).toMatchObject({ autoPublish: false, updateWorks: false, dryRun: false });
+  });
+});
+
+describe('newsroomEnabled', () => {
+  it('is on unless switched off, whatever else is configured', () => {
+    expect(newsroomEnabled({})).toBe(true);
+    expect(newsroomEnabled({ NEWSROOM_ENABLED: '' })).toBe(true);
+    expect(newsroomEnabled({ NEWSROOM_ENABLED: 'false' })).toBe(false);
+    expect(newsroomEnabled({ NEWSROOM_ENABLED: '0' })).toBe(false);
   });
 });
