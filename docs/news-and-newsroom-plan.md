@@ -2,9 +2,12 @@
 
 > **Status:** **Phases 1–3 shipped** (contracts, catalog service, instance API + web) —
 > recorded as [ADR-0005](adr/0005-news-and-newsroom-agent.md), which is authoritative
-> where it and this plan disagree. **Phases 0, 4, 5 and 6 — `packages/llm`, `apps/newsroom`,
-> the MCP server, and the offline prompt optimizer — are not built**; the sections below are
-> still the plan for them.
+> where it and this plan disagree. **Phase 0 (`packages/llm`) and Phase 4 (`apps/newsroom`,
+> without media proposals) shipped** — operating guide in [newsroom.md](newsroom.md). Unlike
+> this plan, the agent now publishes what passes its checks, updates its own articles and
+> corrects works' status and release dates (ADR-0005's 2026-12-08 amendment).
+> **Phases 5 and 6 — the MCP server and the offline prompt optimizer — are not built**; the
+> sections below are still the plan for them.
 > Deltas the implementation settled differently are noted inline as **[shipped: …]**.
 > Deeper context: [PRD](PRD.md), [ROADMAP](ROADMAP.md), [ADR-0001](adr/0001-central-slim-catalog.md),
 > [ADR-0002](adr/0002-federated-catalog-search.md), [ADR-0003](adr/0003-per-season-media.md),
@@ -85,6 +88,12 @@ nothing in the diagram above calls it, and deleting it leaves a working agent.
 ---
 
 ## Phase 0 — Provider-agnostic LLM layer (`packages/llm`, `@trackt/llm`)
+
+> **[shipped: Zod 4's own `z.toJSONSchema` replaces `zod-to-json-schema`; `strict` is sent
+> only for schemas strict mode accepts; `auto` downgrades only on a 400/422, never on auth,
+> timeout or 5xx; a `max_tokens` cut-off fails without a repair round; `<think>` blocks and
+> prose around the JSON are stripped. Config lives in `packages/llm/src/env.ts` until
+> Phase 4 gives it a deployed consumer, then moves to `packages/shared`.]**
 
 The seam that keeps everything else portable. New workspace package alongside
 `shared`/`db`/`providers` (named `llm`, not `providers`, which is already the *metadata*
@@ -334,6 +343,27 @@ unset, the routes return an empty feed so a catalog-less dev instance still rend
 `routeTree.gen.ts` regenerates itself — don't hand-edit.
 
 ## Phase 4 — The agent (`apps/newsroom`)
+
+> **[shipped, with these deltas:**
+> - **Cluster before extract.** Clustering reads headlines and feed teasers only, so pages are
+>   fetched just for the stories that will be written, not for every entry.
+> - **The cluster step also rates importance (1–5)** and only stories at
+>   `NEWSROOM_MIN_IMPORTANCE` (default 4) or above are written: a first live run over seven
+>   days of four sources found 91 stories, more than a person can review.
+> - **Resolve links only to works the catalog already has**, by exact title or synonym through
+>   the public catalog search. No TMDB/AniList lookup, so `packages/providers` stays parked and
+>   **media proposals are not built**: a story about a work the catalog lacks is filed unlinked.
+> - **Steam is a source, not a feed.** A source whose URL is the `ISteamNews` endpoint is read
+>   per watched game (`GET /v1/admin/news/steam-games`: popular or recent games with a Steam
+>   app id), at most every `NEWSROOM_STEAM_INTERVAL_HOURS`. No schema change was needed.
+> - **The ledger keeps each entry's text** (`news_source_item.content`, migration 0012), so a
+>   story can still be written after its entry has left the feed. New admin routes:
+>   `PATCH /v1/admin/news/items` (file entries `skipped`) and the poll-state fields on
+>   `PATCH /v1/admin/news/sources/:id`, whose schema no longer re-applies input defaults.
+> - **Scheduling:** `NEWSROOM_INTERVAL_MINUTES` loops in-process instead of `node-cron`; unset,
+>   the process runs once. Config lives in `apps/newsroom/src/env.ts`, composing
+>   `loadLlmEnv`, rather than in `packages/shared`.
+> - **Not yet built:** the Dockerfile and CI build job.]**
 
 New workspace app, project-operated. Package `@trackt/newsroom`, ESM, `tsx watch` in dev,
 `node dist/index.js` in prod. Depends on `@trackt/shared`, `@trackt/llm`, `@trackt/providers`

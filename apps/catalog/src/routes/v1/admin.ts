@@ -1,7 +1,10 @@
-import { and, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
 import {
   ApiErrorSchema,
+  CatalogMediaFactsResponseSchema,
+  CatalogMediaFactsUpdateSchema,
   CatalogPublishMediaResponseSchema,
   CatalogPublishRelationResponseSchema,
   CatalogPublishRelationSchema,
@@ -111,6 +114,58 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
 
       if (!row) return reply.status(503).send({ error: 'publish failed' });
       return { id: row.id, seq: row.seq, created: row.created };
+    },
+  );
+
+  app.patch(
+    '/admin/media/:id',
+    {
+      schema: {
+        tags: ['admin'],
+        params: z.object({ id: z.uuid() }),
+        body: CatalogMediaFactsUpdateSchema,
+        response: {
+          200: CatalogMediaFactsResponseSchema,
+          400: ApiErrorSchema,
+          401: ApiErrorSchema,
+          404: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+      preHandler: requireAdmin,
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const { status, startDate } = request.body;
+      const row = await db.transaction(async (tx) => {
+        // Same single-writer lock as the publish path: the update bumps `seq`.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended('catalog-publish', 0))`);
+        const [existing] = await tx
+          .select({ metadata: catalogMedia.metadata })
+          .from(catalogMedia)
+          .where(and(eq(catalogMedia.id, request.params.id), isNull(catalogMedia.deletedAt)));
+        if (!existing) return null;
+        const [updated] = await tx
+          .update(catalogMedia)
+          .set({
+            ...(status ? { status } : {}),
+            ...(startDate
+              ? {
+                  metadata: { ...existing.metadata, startDate },
+                  year: Number(startDate.slice(0, 4)),
+                }
+              : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(catalogMedia.id, request.params.id))
+          .returning({ id: catalogMedia.id, seq: catalogMedia.seq });
+        return updated ?? null;
+      });
+
+      if (!row) return reply.status(404).send({ error: 'unknown or deleted media' });
+      return row;
     },
   );
 

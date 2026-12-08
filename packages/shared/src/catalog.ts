@@ -117,6 +117,28 @@ export const CatalogGenresResponseSchema = z.object({
 export type CatalogGenresResponse = z.infer<typeof CatalogGenresResponseSchema>;
 
 /** A central-catalog search hit; `rank` lets callers merge-sort against local results. */
+/** A partial date as providers give it: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
+export const PartialDateSchema = z
+  .string()
+  .regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/);
+
+/**
+ * `PATCH /v1/admin/media/:id`: the two facts the newsroom may correct from the
+ * news it reports — a status change and a (new) release date, which lands in
+ * `metadata.startDate` and sets `year`. Everything else stays the importer's.
+ */
+export const CatalogMediaFactsUpdateSchema = z
+  .object({
+    status: MediaStatusSchema.optional(),
+    startDate: PartialDateSchema.optional(),
+  })
+  .refine((value) => value.status !== undefined || value.startDate !== undefined, {
+    message: 'nothing to update',
+  });
+export type CatalogMediaFactsUpdate = z.infer<typeof CatalogMediaFactsUpdateSchema>;
+
+export const CatalogMediaFactsResponseSchema = z.object({ id: z.uuid(), seq: z.number().int() });
+
 export const CatalogSearchHitSchema = SlimMediaSchema.extend({
   rank: z.number(),
 });
