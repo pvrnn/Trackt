@@ -3,7 +3,7 @@
 # (ADR-0005). Project-operated like the catalog, and not part of the
 # self-hosted image. One run per container: it reads the feeds, writes and
 # publishes through the catalog's admin API, records the run, and exits — the
-# schedule is the platform's (apps/newsroom/railway.json, docs/newsroom.md).
+# schedule is the platform's (a Railway cron, docs/newsroom.md).
 
 FROM node:22-alpine AS base
 ENV PNPM_HOME=/pnpm
@@ -30,20 +30,24 @@ COPY packages/imports/package.json ./packages/imports/
 COPY packages/llm/package.json ./packages/llm/
 COPY packages/providers/package.json ./packages/providers/
 
-# No BuildKit cache mounts, unlike the catalog image: Railway requires a mount
-# id of `s/<service id>-…`, and this service's id is only known once it exists.
+# Railway requires a cache mount's id to start with `s/<service id>-`, so the
+# newsroom service's id is baked in, as in apps/catalog/Dockerfile.
 # CI=true: pnpm refuses to modify node_modules without a TTY otherwise.
 FROM manifests AS deps
-RUN CI=true pnpm install --prod --frozen-lockfile \
+RUN --mount=type=cache,id=s/74b0934e-4fc5-4e4c-982b-74e774722934-/pnpm/store,target=/pnpm/store \
+  CI=true pnpm install --store-dir /pnpm/store --prod --frozen-lockfile \
     --filter=trackt --filter='@trackt/newsroom...'
 
 FROM manifests AS build
-RUN pnpm install --frozen-lockfile --filter=trackt --filter='@trackt/newsroom...'
+RUN --mount=type=cache,id=s/74b0934e-4fc5-4e4c-982b-74e774722934-/pnpm/store,target=/pnpm/store \
+  pnpm install --store-dir /pnpm/store --frozen-lockfile \
+    --filter=trackt --filter='@trackt/newsroom...'
 COPY .gitignore ./
 COPY apps/newsroom ./apps/newsroom
 COPY packages/shared ./packages/shared
 COPY packages/llm ./packages/llm
-RUN pnpm exec turbo run build --filter=@trackt/newsroom...
+RUN --mount=type=cache,id=s/74b0934e-4fc5-4e4c-982b-74e774722934-/app/.turbo,target=/app/.turbo \
+  pnpm exec turbo run build --filter=@trackt/newsroom...
 
 # The prompt bundles ship beside dist/: src/prompts.ts resolves them from the
 # compiled file's own location.

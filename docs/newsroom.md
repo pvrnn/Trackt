@@ -27,11 +27,24 @@ stay `pending` for the next run, most important first.
 ## Deploying it
 
 `apps/newsroom/Dockerfile` builds an image that runs once and exits; CI builds it and runs
-`docker/smoke-test-newsroom.sh` on every PR (`docker-newsroom`). On Railway, create a service
-from this repository, set its config-as-code path to `apps/newsroom/railway.json` — Dockerfile
-build, cron `0 */3 * * *` (every 3 hours, UTC), never restarted — and give it the variables in
-`.env.example` (`CATALOG_URL`, `CATALOG_ADMIN_TOKEN`, `LLM_*`, `NODE_ENV=production`). Leave
-`NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. Steam still polls at most every
+`docker/smoke-test-newsroom.sh` on every PR (`docker-newsroom`). It runs as the `newsroom`
+service of the Railway project, beside `catalog`, configured on the service itself (Railway
+offers new services no config-as-code):
+
+| Setting | Value |
+| --- | --- |
+| Source | `pvrnn/Trackt`, branch `main` |
+| Dockerfile | `apps/newsroom/Dockerfile` (its cache mounts carry this service's id) |
+| Cron | `0 */3 * * *` — every 3 hours, UTC |
+| Restart policy | never |
+| `CATALOG_URL` | `https://${{catalog.RAILWAY_PUBLIC_DOMAIN}}` |
+| `CATALOG_ADMIN_TOKEN` | `${{catalog.CATALOG_ADMIN_TOKEN}}` |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | the model endpoint, as in `.env.example` |
+| `NODE_ENV`, `LOG_LEVEL` | `production`, `info` |
+
+Leave `NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. Before the first run,
+register the sources against the production catalog once:
+`CATALOG_URL=… CATALOG_ADMIN_TOKEN=… pnpm --filter @trackt/newsroom sources:seed`. Steam still polls at most every
 `NEWSROOM_STEAM_INTERVAL_HOURS`, so every other run reads it.
 
 ## What it logs
