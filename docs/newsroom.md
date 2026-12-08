@@ -42,10 +42,16 @@ offers new services no config-as-code):
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | the model endpoint, as in `.env.example` |
 | `NODE_ENV`, `LOG_LEVEL` | `production`, `info` |
 
-Leave `NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. Before the first run,
-register the sources against the production catalog once:
-`CATALOG_URL=… CATALOG_ADMIN_TOKEN=… pnpm --filter @trackt/newsroom sources:seed`. Steam still polls at most every
-`NEWSROOM_STEAM_INTERVAL_HOURS`, so every other run reads it.
+Leave `NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. A run that finds no
+source registered at all registers the starting set (`src/sources/starting.ts`); once any
+exists, sources are managed over the admin API and the agent leaves them alone. Steam still
+polls at most every `NEWSROOM_STEAM_INTERVAL_HOURS`, so every other run reads it.
+
+**The killswitch** is `NEWSROOM_ENABLED=false` on the service: each run then logs
+`newsroom disabled` and exits before reading the rest of its configuration, so it holds even
+when that is broken. Railway redeploys on a variable change, so it applies from the next run;
+to stop a run already going, stop its deployment. To turn off one source instead,
+`PATCH /v1/admin/news/sources/:id {"enabled": false}`.
 
 ## What it logs
 

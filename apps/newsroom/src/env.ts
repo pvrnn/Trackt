@@ -7,6 +7,15 @@ const flag = (fallback: boolean) =>
     .default(fallback ? 'true' : 'false')
     .transform((value) => (value === '' ? fallback : value === 'true' || value === '1'));
 
+/**
+ * The killswitch, `NEWSROOM_ENABLED=false`. Read on its own, before the rest of the
+ * configuration is validated, so it stops the agent even when that is broken.
+ */
+export function newsroomEnabled(source: Record<string, string | undefined> = process.env): boolean {
+  const parsed = flag(true).safeParse(source.NEWSROOM_ENABLED);
+  return parsed.success ? parsed.data : true;
+}
+
 const RawNewsroomEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),

@@ -15,6 +15,7 @@ import { emptyUsage, type Usage } from './pipeline/model.js';
 import { buildDraft, fileArticle, fileFollowUp } from './pipeline/publish.js';
 import { resolveWorks } from './pipeline/resolve.js';
 import { writeStory, type Material } from './pipeline/write.js';
+import { registerStartingSources } from './sources/starting.js';
 import { isSteamSource, steamAppIdOf } from './sources/steam.js';
 
 export interface RunSummary {
@@ -125,9 +126,24 @@ export async function runOnce(ctx: RunContext): Promise<RunReport> {
   return report;
 }
 
+/** A catalog with no sources at all gets the starting set; one with any is left as it is. */
+async function bootstrapSources(ctx: RunContext): Promise<void> {
+  if ((await ctx.admin.listSources()).length > 0) return;
+  if (ctx.config.dryRun) {
+    ctx.log.warn(
+      { dryRun: true },
+      'no sources registered; dry run: starting sources not registered',
+    );
+    return;
+  }
+  const registered = await registerStartingSources(ctx.admin);
+  ctx.log.info({ sources: registered.map((source) => source.name) }, 'starting sources registered');
+}
+
 async function pipeline(ctx: RunContext, report: RunReport): Promise<void> {
   const { summary } = report;
   const usage = summary.usage;
+  await bootstrapSources(ctx);
   summary.ingested = await ingest(ctx);
 
   const sources = await ctx.admin.listSources();
