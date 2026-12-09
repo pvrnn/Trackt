@@ -15,7 +15,7 @@ project-operated, like `apps/catalog`: self-hosted instances never run it.
 | Cluster | `pipeline/cluster.ts` | 1 call per 100 entries | From headlines and the first 500 characters only: groups entries reporting the same event, drops what is not news, rates each story's importance 1–5, and names the works it is about. |
 | Extract | `pipeline/extract.ts` | — | The text to write from. Feed text of 500+ characters is used as is; a teaser means the article page is fetched (only URLs from a registered feed, only where `robots.txt` allows) and reduced to plain text with Readability. |
 | Resolve | `pipeline/resolve.ts` | — | Links the story to catalog works by exact title or synonym match; works that share a title (a remake) need the year, or stay unlinked. Steam posts are linked to the game they were polled for. A work the catalog lacks stays unlinked. |
-| Follow-up | `pipeline/followup.ts` | 1 call, only when a recent article shares a subject work | Decides whether the story is a development of an article from the last `NEWSROOM_FOLLOW_UP_DAYS`. |
+| Follow-up | `pipeline/followup.ts` | 1 call, only when a recent article shares a subject work or names one the catalog lacks | Decides whether the story is a development of an article from the last `NEWSROOM_FOLLOW_UP_DAYS`. |
 | Write | `pipeline/write.ts` | 1–2 calls per story | Writes the title, dek and body (for a follow-up, the whole earlier article revised), then runs `checks.ts`. A draft that fails gets one retry with the failures listed; failing twice, nothing is filed. |
 | File | `pipeline/publish.ts` | — | `POST /v1/admin/news`, then `PATCH {status:'published'}` when auto-publish is on; a follow-up is one `PATCH` that keeps every earlier source and work. Every source is credited and the ledger entries are marked used. The cover is the subject work's own catalog art, never a third-party image. |
 | Update works | `pipeline/facts.ts` | 1 call per story with a linked subject | Proposes a status change or release date per subject work; `vetUpdate` applies it through `PATCH /v1/admin/media/:id` only if the quoted evidence is in the sources word for word, the status move fits the kind, and the date is plausible and no less precise. |
@@ -142,7 +142,9 @@ one model family, add a bundle such as `prompts/write/deepseek.json` with
 Every draft must credit a source, carry a headline that is not a source's, stay within length
 bounds, contain plain markdown with no links, images or HTML, name a media kind, and share no
 run of 12 words with a source — except runs that are mostly names, titles and numbers, which
-an article has to repeat. The catalog independently refuses a draft with no source or a
+an article has to repeat. Outside quotation marks it must hold no note the model wrote to
+itself ("treat the title in the headline as superseded"), no paragraph may run past 120 words,
+and no outlet may be credited more than twice. The catalog independently refuses a draft with no source or a
 copied headline.
 
 ## Not built yet

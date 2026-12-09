@@ -303,7 +303,7 @@ async function fileStory(
     usage,
     story,
     materials,
-    followUpCandidates(works, recent),
+    followUpCandidates(story, works, recent),
   );
   if (followUp) {
     ctx.log.info(

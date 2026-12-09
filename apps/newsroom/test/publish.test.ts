@@ -36,10 +36,39 @@ describe('followUpCandidates', () => {
     const mentioned = article({ media: [ref(SHOW, 'mentioned')] });
     const other = article({ media: [ref(OTHER, 'subject')] });
     const works = [{ id: SHOW, role: 'subject' }] as LinkedWork[];
-    expect(followUpCandidates(works, [subject, mentioned, other])).toEqual([subject]);
+    expect(followUpCandidates({ works: [] }, works, [subject, mentioned, other])).toEqual([
+      subject,
+    ]);
     expect(
-      followUpCandidates([{ id: SHOW, role: 'mentioned' }] as LinkedWork[], [subject]),
+      followUpCandidates({ works: [] }, [{ id: SHOW, role: 'mentioned' }] as LinkedWork[], [
+        subject,
+      ]),
     ).toEqual([]);
+  });
+
+  it('also keeps articles that name a subject work the catalog lacks', () => {
+    const story = {
+      works: [
+        {
+          title: 'The Simpsons Movie 2',
+          kind: 'movie' as const,
+          year: null,
+          seasonNumber: null,
+          role: 'subject' as const,
+        },
+      ],
+    };
+    const earlier = article({
+      title: 'Simpsons Movie 2 gets a new title: The Simpsons vs. The Future',
+    });
+    const unrelated = article({ title: 'Futurama returns for another season' });
+    const linked = article({ media: [ref(SHOW, 'subject')] });
+    const works = [{ id: SHOW, role: 'subject', title: 'Neon Harbor' }] as LinkedWork[];
+    expect(followUpCandidates(story, works, [earlier, unrelated, linked])).toEqual([
+      linked,
+      earlier,
+    ]);
+    expect(followUpCandidates(story, [], [unrelated])).toEqual([]);
   });
 });
 

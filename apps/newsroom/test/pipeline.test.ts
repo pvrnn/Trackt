@@ -332,8 +332,34 @@ function fakeLlm(options: { copyTitle?: boolean } = {}) {
         const neon = entries.filter((entry) => /neon harbor/i.test(entry.headline));
         const quiz = entries.filter((entry) => /quiz/i.test(entry.headline));
         const starfall = entries.filter((entry) => /starfall/i.test(entry.headline));
+        const simpsons = entries.filter((entry) => /simpsons/i.test(entry.headline));
         value = {
           stories: [
+            // The film is not in the catalog, and each entry is its own story.
+            ...simpsons.map((entry) => ({
+              items: [entry.n],
+              newsworthy: true,
+              importance: 4,
+              topic: 'announcement',
+              kinds: ['movie', 'series'],
+              works: [
+                {
+                  title: 'The Simpsons Movie 2',
+                  kind: 'movie',
+                  year: null,
+                  seasonNumber: null,
+                  role: 'subject',
+                },
+                {
+                  title: 'Neon Harbor',
+                  kind: 'series',
+                  year: null,
+                  seasonNumber: null,
+                  role: 'mentioned',
+                },
+              ],
+              reason: 'sequel',
+            })),
             ...(neon.length
               ? [
                   {
@@ -636,6 +662,46 @@ describe('runOnce', () => {
       item.url.endsWith('neon-premiere'),
     )!;
     expect(premiere).toMatchObject({ status: 'used', articleId: first.id });
+  });
+
+  it('folds a second story about an uncatalogued work into the one filed earlier in the run', async () => {
+    const { ctx, catalog, responses } = await setup({ config: { updateWorks: false } });
+    responses['https://wire.test/feed.xml'] = {
+      status: 200,
+      headers: new Headers(),
+      text: rss([]),
+    };
+    responses['https://daily.test/feed.xml'] = {
+      status: 200,
+      headers: new Headers(),
+      text: rss([
+        {
+          title: 'Simpsons Movie Sequel Gets New Title',
+          link: 'https://daily.test/simpsons-title',
+          description: longText('the sequel title'),
+          date: 'Tue, 08 Dec 2026 08:00:00 +0000',
+        },
+        {
+          title: 'The Simpsons vs. The Future Gets a Teaser',
+          link: 'https://daily.test/simpsons-teaser',
+          description: longText('the sequel teaser'),
+          date: 'Tue, 08 Dec 2026 07:00:00 +0000',
+        },
+      ]),
+    };
+    const { summary } = await runOnce(ctx);
+
+    expect(summary).toMatchObject({ filed: 2, updated: 1 });
+    const simpsons = catalog.articles.filter((article) =>
+      article.sources.some((source) => source.url.includes('simpsons')),
+    );
+    expect(simpsons).toHaveLength(1);
+    expect(simpsons[0]!.sources.map((source) => source.url)).toEqual([
+      'https://daily.test/simpsons-title',
+      'https://daily.test/simpsons-teaser',
+    ]);
+    // A movie story that mentions a series is still only a movie story.
+    expect(simpsons[0]!.kinds).toEqual(['movie']);
   });
 
   it('applies only the work updates its sources back up', async () => {

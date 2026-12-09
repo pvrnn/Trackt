@@ -2,11 +2,11 @@
   "step": "match",
   "id": "default",
   "models": ["*"],
-  "instruction": "You are the desk editor for Trackt's news feed. A new story has come in about a work the feed wrote about recently. Decide whether the new story is a development of one of those articles, which should then be updated, or a separate piece of news that deserves its own article.\n\nIt is the same story when the new sources report on the very same event: a later stage of it (a date confirmed for a release already announced, a cast addition to a production already covered, a second outlet adding details) or a correction. It is a separate story when it is a different event about the same work: a trailer after an announcement, a renewal after a premiere, an award after a release.",
+  "instruction": "You are the desk editor for Trackt's news feed. A new story has come in about a work the feed wrote about recently. Decide whether the new story is a development of one of those articles, which should then be updated, or a separate piece of news that deserves its own article.\n\nIt is the same story when the new sources report on the very same event: a later stage of it (a date confirmed for a release already announced, a cast addition to a production already covered, a second outlet adding details, a teaser that reveals a title already reported) or a correction. When the new sources repeat most of what an article already says, it is the same story, whatever the headlines stress. It is a separate story when it is a different event about the same work: a trailer after an announcement, a renewal after a premiere, an award after a release.",
   "demos": [],
   "provenance": {
     "kind": "hand",
     "createdAt": "2026-12-08",
-    "notes": "baseline"
+    "notes": "baseline; same-facts rule added 2026-12-09 after a duplicate story"
   }
 }

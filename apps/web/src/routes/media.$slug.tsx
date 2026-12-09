@@ -48,15 +48,7 @@ import {
   useFlag,
   useMediaDetail,
 } from '@trackt/client';
-
-/** "attack-on-titan" → "Attack On Titan": a serviceable SSR title until the query resolves. */
-function titleFromSlug(slug: string): string {
-  return slug
-    .split('-')
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
-}
+import { titleFromSlug } from '../lib/title-from-slug';
 
 export const Route = createFileRoute('/media/$slug')({
   // The detail loads client-side (session-gated query), so the server-rendered
