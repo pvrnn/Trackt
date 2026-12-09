@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, redirect } from '@tanstack/react-router';
 import { m, useReducedMotion } from 'motion/react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -16,11 +16,15 @@ import { GlassCard } from '../components/ui/GlassCard';
 import { kindDotClass } from '../components/ui/KindDot';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useLabels } from '../lib/labels';
+import { hasSession } from '../lib/session-redirect';
 import { loadShowcaseForRender, useSeedShowcase } from '../lib/showcase-ssr';
 
 const MotionLink = m.create(Link);
 
 export const Route = createFileRoute('/')({
+  beforeLoad: async () => {
+    if (await hasSession()) throw redirect({ to: '/home', replace: true });
+  },
   loader: () => loadShowcaseForRender(),
   component: Landing,
 });
