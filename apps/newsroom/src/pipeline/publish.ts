@@ -10,13 +10,12 @@ export function buildDraft(
 ): NewsDraft {
   const subject = works.find((work) => work.role === 'subject') ?? works[0];
   const art = subject?.bannerUrl ?? subject?.coverUrl ?? null;
-  const kinds = [...new Set([...article.kinds, ...works.map((work) => work.kind)])];
   return {
     title: article.title.trim(),
     dek: article.dek.trim() || null,
     body: article.body.trim(),
     topic: article.topic,
-    kinds,
+    kinds: article.kinds,
     // Only the work's own catalog art: no hotlinking of third-party images.
     coverUrl: art && /^https:\/\//.test(art) ? art : null,
     sources: materials.map(({ candidate }) => ({

@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { HTTPError } from 'ky';
@@ -12,6 +13,7 @@ import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useOptionalSession } from '../lib/auth-client';
 import { useFormat } from '../lib/format';
 import { useLabels } from '../lib/labels';
+import { titleFromSlug } from '../lib/title-from-slug';
 import { coverGradient, useNewsArticle } from '@trackt/client';
 import { InlineIcon } from '../components/ui/InlineIcon';
 
@@ -21,7 +23,15 @@ import { InlineIcon } from '../components/ui/InlineIcon';
  * rendered: the URL changed and the feed stayed on screen.
  */
 export const Route = createFileRoute('/news_/$slug')({
-  head: ({ match }) => ({ meta: [{ title: match.context.i18n.t('meta.news') }] }),
+  head: ({ params, match }) => ({
+    meta: [
+      {
+        title: match.context.i18n.t('meta.newsArticle', {
+          title: titleFromSlug(params.slug),
+        }),
+      },
+    ],
+  }),
   component: ArticlePage,
 });
 
@@ -32,6 +42,10 @@ function ArticlePage() {
   const format = useFormat();
   const { isPending, navUser } = useOptionalSession();
   const { data: article, isPending: articlePending, error } = useNewsArticle(slug);
+
+  useEffect(() => {
+    if (article) document.title = t('meta.newsArticle', { title: article.title });
+  }, [article, t]);
 
   if (isPending) return <div className="min-h-screen bg-ink" />;
 

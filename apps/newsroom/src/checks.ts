@@ -11,7 +11,7 @@ export interface CheckInput {
   dek: string;
   body: string;
   kinds: string[];
-  sources: { title: string; text: string }[];
+  sources: { outlet: string; title: string; text: string }[];
 }
 
 export interface CheckResult {
@@ -24,6 +24,29 @@ type Check = (input: CheckInput) => CheckResult;
 
 /** A run of this many words shared with a source is copying, not synthesis. */
 export const VERBATIM_RUN_WORDS = 12;
+
+/** Longer than this, a paragraph is a wall of text. */
+export const MAX_PARAGRAPH_WORDS = 120;
+
+/** How often one outlet may be credited before the credit is a tic. */
+export const MAX_CREDITS_PER_OUTLET = 2;
+
+/**
+ * Phrases that address the writer, not the reader: the model reasoning about
+ * its input ("treat the title in the headline as superseded by this one").
+ * Matched outside quotation marks, so a quoted interview stays legal.
+ */
+const NOTE_TO_SELF: RegExp[] = [
+  /\btreat (?:the|this|that|these|those|it|them)\b/i,
+  /\bsuperseded by\b/i,
+  /\bnote that\b/i,
+  /\b(?:the )?(?:outlet|source)['’]s (?:headline|title)\b/i,
+  /\b(?:the|this|that|a) (?:source )?headline (?:says|said|reads|calls|claims|is)\b/i,
+  /\b(?:the|this) (?:input|prompt|instructions?)\b/i,
+  /\b(?:previous|earlier) (?:article|draft)\b/i,
+  /\bas instructed\b/i,
+  /\b(?:let me|I will|I'll|I should|I need to)\b/,
+];
 
 const fail = (name: string, message: string): CheckResult => ({ name, ok: false, message });
 const pass = (name: string): CheckResult => ({ name, ok: true });
@@ -62,6 +85,42 @@ export const CHECKS: Check[] = [
     if (/^#\s/m.test(body)) return fail('plainMarkdown', 'the body has a top-level heading');
     return pass('plainMarkdown');
   },
+  function noNotesToSelf({ title, dek, body }) {
+    const prose = unquoted(`${title}\n${dek}\n${body}`);
+    for (const pattern of NOTE_TO_SELF) {
+      const match = pattern.exec(prose);
+      if (match) {
+        return fail(
+          'noNotesToSelf',
+          `"${excerpt(prose, match.index)}" is a note to yourself, not reporting; remove it`,
+        );
+      }
+    }
+    return pass('noNotesToSelf');
+  },
+  function shortParagraphs({ body }) {
+    const longest = Math.max(
+      ...body.split(/\n\s*\n/).map((paragraph) => paragraph.split(/\s+/).filter(Boolean).length),
+    );
+    return longest <= MAX_PARAGRAPH_WORDS
+      ? pass('shortParagraphs')
+      : fail(
+          'shortParagraphs',
+          `a paragraph is ${longest} words; split the body into paragraphs of at most ${MAX_PARAGRAPH_WORDS}`,
+        );
+  },
+  function creditOnce({ body, sources }) {
+    for (const outlet of new Set(sources.map((source) => source.outlet))) {
+      const credits = countCredits(body, outlet);
+      if (credits > MAX_CREDITS_PER_OUTLET) {
+        return fail(
+          'creditOnce',
+          `${outlet} is credited ${credits} times; credit it once, early, not in every sentence`,
+        );
+      }
+    }
+    return pass('creditOnce');
+  },
   function hasKinds({ kinds }) {
     return kinds.length > 0 ? pass('hasKinds') : fail('hasKinds', 'no media kind given');
   },
@@ -99,4 +158,28 @@ function wordRuns(text: string): string[] {
     runs.push(run.map((word) => word.folded).join(' '));
   }
   return runs;
+}
+
+/** Text with every quoted passage blanked out, offsets kept. */
+function unquoted(text: string): string {
+  return text.replace(/"[^"\n]*"|“[^”\n]*”/g, (quote) => ' '.repeat(quote.length));
+}
+
+function excerpt(text: string, index: number): string {
+  const start = Math.max(0, text.lastIndexOf(' ', Math.max(0, index - 30)));
+  return text
+    .slice(start, index + 60)
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/** "according to X", "per X", "X reports": the ways an article credits an outlet. */
+function countCredits(body: string, outlet: string): number {
+  const name = outlet.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!name) return 0;
+  const credit = new RegExp(
+    `\\b(?:according to|per|via|told|reported by|reports? from)\\s+(?:the\\s+)?${name}\\b|\\b${name}(?:['’]s)?\\s+(?:reports?|reported|says|said|notes?|noted|writes|wrote|adds|added|confirms|confirmed|learned|understands)\\b`,
+    'gi',
+  );
+  return body.match(credit)?.length ?? 0;
 }
