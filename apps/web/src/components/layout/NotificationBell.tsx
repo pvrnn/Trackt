@@ -62,7 +62,7 @@ export function NotificationBell({ username }: { username: string }) {
           sideOffset={16}
           collisionPadding={16}
           aria-label={t('notifications.title')}
-          className="z-30 flex max-h-[min(620px,calc(100vh-100px))] w-[420px] max-w-[calc(100vw-32px)] flex-col rounded-[18px] bg-[#17131d] text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.13),0_30px_70px_-20px_rgb(0_0_0/0.95)]"
+          className="pop z-30 flex max-h-[min(620px,calc(100vh-100px))] w-[420px] max-w-[calc(100vw-32px)] flex-col rounded-[18px] bg-[#17131d] text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.13),0_30px_70px_-20px_rgb(0_0_0/0.95)]"
         >
           <NotificationPanel username={username} onNavigate={() => setOpen(false)} />
         </Popover.Content>

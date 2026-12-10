@@ -55,7 +55,7 @@ export function LocaleMenu({ className }: { className?: string }) {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-30 w-40 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 py-1 shadow-xl backdrop-blur-[16px]"
+          className="pop z-30 w-40 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 py-1 shadow-xl backdrop-blur-[16px]"
         >
           {SUPPORTED_LOCALES.map((value) => (
             <DropdownMenu.Item
