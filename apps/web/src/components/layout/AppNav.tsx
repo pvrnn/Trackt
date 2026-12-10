@@ -140,7 +140,7 @@ function AccountMenu({ user }: { user: AppNavUser }) {
         <DropdownMenu.Content
           align="end"
           sideOffset={12}
-          className="z-20 w-56 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 shadow-xl backdrop-blur-[16px]"
+          className="pop z-20 w-56 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 shadow-xl backdrop-blur-[16px]"
         >
           <DropdownMenu.Label className="border-b border-divider px-4.5 py-3.5">
             <p className="text-sm font-bold">{user.name}</p>

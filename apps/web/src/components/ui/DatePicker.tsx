@@ -229,7 +229,7 @@ export function DatePicker({
             // as an outside click and close the panel the click just opened.
             if (wellRef.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="z-50 w-[268px] rounded-card-sm border border-glass-border bg-ink/95 p-3.5 shadow-2xl shadow-ink/70 backdrop-blur-[16px]"
+          className="pop z-50 w-[268px] min-w-[var(--radix-popover-trigger-width)] rounded-card-sm border border-glass-border bg-ink/95 p-3.5 shadow-2xl shadow-ink/70 backdrop-blur-[16px]"
         >
           <DateCalendar
             view={view}

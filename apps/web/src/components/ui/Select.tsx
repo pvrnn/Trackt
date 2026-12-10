@@ -1,7 +1,7 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
 import clsx from 'clsx';
 import { Check, ChevronDown, ChevronUp } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { RollingLabel } from './RollingLabel';
 
 /**
@@ -32,9 +32,9 @@ export interface SelectProps {
   /** `pill` only: paints the trigger pink to signal an active choice. */
   selected?: boolean;
   /**
-   * `pill` only: a dim caption inside the trigger, before the value: "STATUS
-   * Completed" rather than a bare "Completed". What names a pill in a row of
-   * them, per `docs/design/History.dc.html`.
+   * `pill` and `cell`: a dim caption inside the trigger, before the value:
+   * "STATUS Completed" rather than a bare "Completed". What names a pill in a
+   * row of them, per `docs/design/History.dc.html`. A `cell` is labelled by it.
    */
   caption?: string;
   /** Renders inert and dimmed: the choice exists but doesn't apply right now. */
@@ -69,6 +69,10 @@ export function Select({
   ...props
 }: SelectProps) {
   const pill = variant === 'pill' || variant === 'bare';
+  const captionId = useId();
+  const valueId = useId();
+  // A combobox takes no name from its content, so the cell names itself caption + value.
+  const cellLabelledBy = variant === 'cell' && caption ? `${captionId} ${valueId}` : undefined;
   return (
     <SelectPrimitive.Root
       value={toRadix(value)}
@@ -78,15 +82,16 @@ export function Select({
       <SelectPrimitive.Trigger
         id={id}
         aria-label={props['aria-label']}
-        aria-labelledby={props['aria-labelledby']}
+        aria-labelledby={props['aria-labelledby'] ?? cellLabelledBy}
         className={clsx(
           // `*:flex` on pills: Radix's value span is inline and takes no className, so an icon in the label sat on the baseline.
           'cursor-pointer transition duration-300 outline-none',
           disabled && 'pointer-events-none opacity-40',
           variant === 'cell'
             ? [
-                'fcell-select min-w-0 flex-1 self-stretch truncate py-[19px] pr-[22px] text-left',
-                'font-label text-xs font-bold tracking-[0.06em] text-fg uppercase',
+                // Spans the whole cell, so the menu is anchored to, and as wide as, all of it.
+                'fcell-select flex min-w-0 flex-1 items-center gap-2.5 self-stretch py-[19px] pr-[42px] pl-5 text-left',
+                'font-label text-xs font-bold tracking-[0.06em] text-fg uppercase *:min-w-0 *:truncate',
               ]
             : variant === 'bare'
               ? [
@@ -115,7 +120,12 @@ export function Select({
             {caption}
           </span>
         )}
-        <SelectPrimitive.Value>
+        {variant === 'cell' && caption && (
+          <span id={captionId} className="fcell-label">
+            {caption}
+          </span>
+        )}
+        <SelectPrimitive.Value id={valueId}>
           {pill ? (
             <RollingLabel value={value}>
               {items.find((item) => item.value === value)?.label}
@@ -140,7 +150,7 @@ export function Select({
           sideOffset={6}
           // Above Modal's z-30, so the form dialog's own selects still open over it.
           className={clsx(
-            'z-50 overflow-hidden rounded-card-sm border border-glass-border bg-ink squircle',
+            'pop z-50 overflow-hidden rounded-card-sm border border-glass-border bg-ink squircle',
             // No backdrop blur: opened under the filter bar's own, Chrome flashes a light box.
             'shadow-2xl shadow-ink/70',
             'max-h-[var(--radix-select-content-available-height)]',

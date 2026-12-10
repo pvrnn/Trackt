@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type MediaKind } from '@trackt/shared';
 import { useLabels } from '../../lib/labels';
@@ -25,21 +25,9 @@ export interface FilterCellProps {
 
 /** A label, the current value, and a chevron; the whole cell opens the menu. */
 export function FilterCell({ label, value, onChange, items, className }: FilterCellProps) {
-  const labelId = useId();
-  const triggerId = useId();
   return (
-    <div className={clsx('fcell', className)}>
-      <span id={labelId} className="fcell-label">
-        {label}
-      </span>
-      <Select
-        id={triggerId}
-        variant="cell"
-        aria-labelledby={`${labelId} ${triggerId}`}
-        items={items}
-        value={value}
-        onChange={onChange}
-      />
+    <div className={clsx('fcell px-0', className)}>
+      <Select variant="cell" caption={label} items={items} value={value} onChange={onChange} />
       <span aria-hidden className="fcell-chev" />
     </div>
   );

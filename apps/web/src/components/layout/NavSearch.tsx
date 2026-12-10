@@ -251,7 +251,7 @@ export function NavSearch() {
           onInteractOutside={(event) => {
             if (formRef.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px] squircle"
+          className="pop z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px] squircle"
         >
           {/* Status copy sits *outside* the listbox: only `option` and `group`
               are valid children of `role="listbox"`, and a paragraph in there

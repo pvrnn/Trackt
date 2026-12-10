@@ -9,7 +9,7 @@ import {
   users,
   type Db,
 } from '@trackt/db';
-import { FlagsSnapshotSchema, loadEnv } from '@trackt/shared';
+import { FLAG_DEFINITIONS, FlagsSnapshotSchema, loadEnv } from '@trackt/shared';
 import { createAuth, type Auth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 import { clearFlagCache } from '../src/lib/flags.js';
@@ -26,6 +26,7 @@ const TEST_DATABASE_URL =
   'postgres://trackt:trackt@localhost:5432/trackt_flags_test';
 
 const KEY = 'lists.custom';
+const DEFAULT = FLAG_DEFINITIONS[KEY].default;
 
 async function ensureTestDatabase(): Promise<boolean> {
   const adminUrl = new URL(TEST_DATABASE_URL);
@@ -107,7 +108,7 @@ describe.runIf(available)('feature flags (postgres)', () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/flags' });
     expect(response.statusCode).toBe(200);
     const body = FlagsSnapshotSchema.parse(response.json());
-    expect(body.flags).toEqual({ [KEY]: true });
+    expect(body.flags).toEqual({ [KEY]: DEFAULT });
     expect(response.headers['cache-control']).toBe('private, max-age=0, must-revalidate');
 
     const etag = response.headers.etag as string;
@@ -203,7 +204,7 @@ describe.runIf(available)('feature flags (postgres)', () => {
     await app.inject({
       method: 'PUT',
       url: `/api/v1/admin/flags/${KEY}/overrides/${memberId}`,
-      payload: { enabled: false },
+      payload: { enabled: !DEFAULT },
       headers: { cookie: adminCookie },
     });
 
@@ -212,8 +213,8 @@ describe.runIf(available)('feature flags (postgres)', () => {
         (await app.inject({ method: 'GET', url: '/api/v1/flags', headers: { cookie } })).json(),
       ).flags[KEY];
 
-    expect(await read(memberCookie)).toBe(false);
-    expect(await read(adminCookie)).toBe(true);
+    expect(await read(memberCookie)).toBe(!DEFAULT);
+    expect(await read(adminCookie)).toBe(DEFAULT);
 
     await app.inject({
       method: 'PATCH',
@@ -245,7 +246,7 @@ describe.runIf(available)('feature flags (postgres)', () => {
     await app.inject({
       method: 'PUT',
       url: `/api/v1/admin/flags/${KEY}/overrides/${memberId}`,
-      payload: { enabled: false },
+      payload: { enabled: !DEFAULT },
       headers: { cookie: adminCookie },
     });
     const removed = await app.inject({
@@ -264,7 +265,7 @@ describe.runIf(available)('feature flags (postgres)', () => {
         })
       ).json(),
     );
-    expect(body.flags[KEY]).toBe(true);
+    expect(body.flags[KEY]).toBe(DEFAULT);
   });
 
   it('locks a key owned by FEATURE_FLAGS and reports the source', async () => {
