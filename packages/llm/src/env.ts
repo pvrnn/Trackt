@@ -16,6 +16,10 @@ const RawLlmEnvSchema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
   LLM_JSON_MODE: z.enum(['auto', 'json_schema', 'json_object', 'prompt']).default('auto'),
   LLM_EXTRA_BODY: z.string().default('{}'),
+  LLM_TRACE_CONTENT: z
+    .enum(['true', 'false', '1', '0', ''])
+    .default('true')
+    .transform((value) => value !== 'false' && value !== '0'),
 });
 
 export interface LlmEnv {
@@ -26,6 +30,8 @@ export interface LlmEnv {
   timeoutMs: number;
   jsonMode: 'auto' | 'json_schema' | 'json_object' | 'prompt';
   extraBody: Record<string, unknown>;
+  /** Record prompts and completions on trace spans; token counts are recorded either way. */
+  traceContent: boolean;
 }
 
 export class LlmEnvValidationError extends Error {
@@ -63,5 +69,6 @@ export function loadLlmEnv(source: Record<string, string | undefined> = process.
     timeoutMs: parsed.data.LLM_TIMEOUT_MS,
     jsonMode: parsed.data.LLM_JSON_MODE,
     extraBody: extraBody as Record<string, unknown>,
+    traceContent: parsed.data.LLM_TRACE_CONTENT,
   };
 }

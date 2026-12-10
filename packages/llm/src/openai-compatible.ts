@@ -1,3 +1,4 @@
+import { SpanKind, SpanStatusCode, trace, type Span } from '@opentelemetry/api';
 import { z } from 'zod';
 import { isStrictCompatible, toJsonSchema } from './json-schema.js';
 import { LlmError } from './types.js';
@@ -15,6 +16,8 @@ export interface OpenAiCompatibleClientOptions {
   maxRetries?: number;
   /** Base backoff delay for 429/5xx retries; overridable so tests don't sleep for real. */
   retryBaseDelayMs?: number;
+  /** Put prompts and completions on the call's span, as OpenLLMetry does by default. */
+  traceContent?: boolean;
 }
 
 interface ChatResult {
@@ -22,6 +25,7 @@ interface ChatResult {
   usage: { inputTokens: number; outputTokens: number };
   model: string;
   truncated: boolean;
+  finishReason: string | null | undefined;
 }
 
 interface JsonModeExtras {
@@ -73,6 +77,14 @@ const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 8000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_RETRY_BASE_DELAY_MS = 250;
+const tracer = trace.getTracer('@trackt/llm');
+/** `gen_ai.provider.name` values for the endpoints we know; any other is named by its host. */
+const PROVIDER_BY_HOST: Record<string, string> = {
+  'api.mistral.ai': 'mistral_ai',
+  'api.openai.com': 'openai',
+  'api.deepseek.com': 'deepseek',
+  'api.anthropic.com': 'anthropic',
+};
 
 /**
  * The one adapter that reaches every OpenAI-compatible endpoint — Qwen, Kimi,
@@ -90,6 +102,8 @@ export class OpenAiCompatibleClient implements LlmClient {
   private readonly fetchImpl: typeof fetch;
   private readonly maxRetries: number;
   private readonly retryBaseDelayMs: number;
+  private readonly traceContent: boolean;
+  private readonly host: string;
   /** Cached once `jsonMode: 'auto'` finds a mode the provider accepts. */
   private resolvedJsonMode?: ResolvedJsonMode;
 
@@ -104,6 +118,8 @@ export class OpenAiCompatibleClient implements LlmClient {
     this.fetchImpl = options.fetchImpl ?? fetch;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
     this.retryBaseDelayMs = options.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_DELAY_MS;
+    this.traceContent = options.traceContent ?? true;
+    this.host = hostOf(this.baseUrl);
   }
 
   async complete(req: LlmRequest): Promise<LlmResult<string>> {
@@ -218,7 +234,61 @@ export class OpenAiCompatibleClient implements LlmClient {
     );
   }
 
-  private async chat(req: LlmRequest, jsonExtras: JsonModeExtras): Promise<ChatResult> {
+  /** One `chat <model>` span per request, in OpenLLMetry's `gen_ai.*` shape. */
+  private chat(req: LlmRequest, jsonExtras: JsonModeExtras): Promise<ChatResult> {
+    return tracer.startActiveSpan(
+      `chat ${this.model}`,
+      {
+        kind: SpanKind.CLIENT,
+        attributes: {
+          'gen_ai.operation.name': 'chat',
+          'gen_ai.provider.name': PROVIDER_BY_HOST[this.host] ?? this.host,
+          'gen_ai.request.model': this.model,
+          'gen_ai.request.max_tokens': req.maxOutputTokens ?? this.maxOutputTokens,
+          'server.address': this.host,
+        },
+      },
+      async (span) => {
+        try {
+          const result = await this.chatUntraced(req, jsonExtras, span);
+          span.setAttributes({
+            'gen_ai.response.model': result.model,
+            'gen_ai.usage.input_tokens': result.usage.inputTokens,
+            'gen_ai.usage.output_tokens': result.usage.outputTokens,
+            'gen_ai.usage.total_tokens': result.usage.inputTokens + result.usage.outputTokens,
+            ...(result.finishReason
+              ? { 'gen_ai.response.finish_reasons': [result.finishReason] }
+              : {}),
+          });
+          if (this.traceContent) {
+            span.setAttribute(
+              'gen_ai.output_messages',
+              JSON.stringify([
+                {
+                  role: 'assistant',
+                  finish_reason: result.finishReason ?? undefined,
+                  parts: [{ type: 'text', content: result.content ?? '' }],
+                },
+              ]),
+            );
+          }
+          return result;
+        } catch (error) {
+          span.recordException(error as Error);
+          span.setStatus({ code: SpanStatusCode.ERROR, message: (error as Error).message });
+          throw error;
+        } finally {
+          span.end();
+        }
+      },
+    );
+  }
+
+  private async chatUntraced(
+    req: LlmRequest,
+    jsonExtras: JsonModeExtras,
+    span: Span,
+  ): Promise<ChatResult> {
     const body: Record<string, unknown> = {
       model: this.model,
       messages: [
@@ -231,6 +301,17 @@ export class OpenAiCompatibleClient implements LlmClient {
       ...(req.extraBody ?? {}),
       ...(jsonExtras.responseFormat ? { response_format: jsonExtras.responseFormat } : {}),
     };
+    if (this.traceContent) {
+      span.setAttribute(
+        'gen_ai.input_messages',
+        JSON.stringify(
+          (body.messages as { role: string; content: string }[]).map((message) => ({
+            role: message.role,
+            parts: [{ type: 'text', content: message.content }],
+          })),
+        ),
+      );
+    }
 
     const json = await this.postWithRetry(body);
     const parsed = ChatCompletionResponseSchema.safeParse(json);
@@ -249,6 +330,7 @@ export class OpenAiCompatibleClient implements LlmClient {
       },
       model: parsed.data.model ?? this.model,
       truncated: choice?.finish_reason === 'length',
+      finishReason: choice?.finish_reason,
     };
   }
 
@@ -321,6 +403,14 @@ function parseJsonLenient(text: string): unknown {
     } catch {
       throw error;
     }
+  }
+}
+
+function hostOf(baseUrl: string): string {
+  try {
+    return new URL(baseUrl).hostname;
+  } catch {
+    return 'unknown';
   }
 }
 

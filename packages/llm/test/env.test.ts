@@ -11,6 +11,7 @@ describe('loadLlmEnv', () => {
     expect(env.timeoutMs).toBe(120_000);
     expect(env.jsonMode).toBe('auto');
     expect(env.extraBody).toEqual({});
+    expect(env.traceContent).toBe(true);
   });
 
   it('reads every variable when set', () => {
@@ -22,6 +23,7 @@ describe('loadLlmEnv', () => {
       LLM_TIMEOUT_MS: '30000',
       LLM_JSON_MODE: 'json_object',
       LLM_EXTRA_BODY: '{"enable_thinking":false}',
+      LLM_TRACE_CONTENT: 'false',
     });
     expect(env).toEqual({
       baseUrl: 'https://api.deepseek.com/v1',
@@ -31,6 +33,7 @@ describe('loadLlmEnv', () => {
       timeoutMs: 30_000,
       jsonMode: 'json_object',
       extraBody: { enable_thinking: false },
+      traceContent: false,
     });
   });
 

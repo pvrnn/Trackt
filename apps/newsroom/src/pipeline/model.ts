@@ -1,7 +1,9 @@
+import { SpanStatusCode, trace } from '@opentelemetry/api';
 import type { z } from 'zod';
 import type { CheckResult } from '../checks.js';
 import type { RunContext } from '../context.js';
 import type { PromptStep } from '../prompts.js';
+import { WORKFLOW_NAME } from '../telemetry.js';
 
 export interface Usage {
   inputTokens: number;
@@ -31,12 +33,46 @@ export interface StepCall<T> {
  * system prompt, the input as JSON, the result parsed by `schema`, and a trace
  * recorded either way.
  */
-export async function callStep<T>(
+export function callStep<T>(
+  ctx: RunContext,
+  usage: Usage,
+  call: StepCall<T>,
+): Promise<{ value: T; checks: CheckResult[] }> {
+  return trace.getTracer('@trackt/newsroom').startActiveSpan(
+    `${call.step}.task`,
+    {
+      attributes: {
+        'traceloop.span.kind': 'task',
+        'traceloop.workflow.name': WORKFLOW_NAME,
+        'traceloop.entity.name': call.step,
+        'traceloop.association.properties.run_id': ctx.runId,
+        'newsroom.retry': call.feedback !== undefined,
+      },
+    },
+    async (span) => {
+      try {
+        const result = await callStepUntraced(ctx, usage, call);
+        const failed = result.checks.filter((check) => !check.ok).map((check) => check.name);
+        if (failed.length > 0) span.setAttribute('newsroom.failed_checks', failed);
+        return result;
+      } catch (error) {
+        span.recordException(error as Error);
+        span.setStatus({ code: SpanStatusCode.ERROR, message: String(error) });
+        throw error;
+      } finally {
+        span.end();
+      }
+    },
+  );
+}
+
+async function callStepUntraced<T>(
   ctx: RunContext,
   usage: Usage,
   call: StepCall<T>,
 ): Promise<{ value: T; checks: CheckResult[] }> {
   const bundle = ctx.prompts.resolve(call.step, ctx.model);
+  trace.getActiveSpan()?.setAttribute('traceloop.entity.version', bundle.id);
   const started = Date.now();
   const system = `${bundle.instruction.trim()}\n\n${call.frame.trim()}`;
   const user = `${JSON.stringify(call.input, null, 2)}${call.feedback ? `\n\n${call.feedback}` : ''}`;

@@ -20,9 +20,12 @@
     "smoke": "tsx src/smoke.ts"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.10.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/sdk-trace": "^3.1.2",
     "@types/node": "^26.1.1",
     "tsx": "^4.23.0",
     "typescript": "^5.9.3",

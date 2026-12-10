@@ -71,6 +71,21 @@ curl -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" "$CATALOG_URL/v1/admin/news
 
 A run that died stays `running` there; one that threw is `failed` with its error.
 
+## Traces
+
+Set `OTEL_EXPORTER_OTLP_ENDPOINT` (and `OTEL_EXPORTER_OTLP_HEADERS` if the backend wants a key)
+and each run is also exported as an OpenTelemetry trace in [OpenLLMetry](https://github.com/traceloop/openllmetry-js)'s
+shape, so any backend that reads it (Langfuse, Arize Phoenix, Traceloop, SigNoz…) shows it as
+an LLM trace: one `newsroom.workflow` span per run, a `<step>.task` span per model step (its
+prompt bundle as `traceloop.entity.version`, failed checks as `newsroom.failed_checks`), and a
+`chat <model>` span per request with the `gen_ai.*` model, token, finish-reason, prompt and
+completion attributes. A JSON repair or a check retry is a second `chat` span. Every span
+carries the run's id as `traceloop.association.properties.run_id`. `LLM_TRACE_CONTENT=false`
+keeps prompts and completions off the spans; unset, nothing is exported.
+
+The spans are written by `packages/llm` and `apps/newsroom` themselves, not by the Traceloop
+SDK: its instrumentation patches the official provider SDKs, which `packages/llm` does not use.
+
 ## Running it locally
 
 ```sh
