@@ -27,6 +27,9 @@ const ZOOMS = [
 const FULL = { lane: 72, bar: 14, gap: 8, band: 38, shaft: 8, headL: 24, headH: 15, dot: 18 };
 const MINI = { lane: 36, bar: 10, gap: 4, band: 28, shaft: 5, headL: 16, headH: 10, dot: 13 };
 const MINI_PX_PER_DAY = 3.4;
+const COVER = 30;
+/** The text a label keeps when squeezed to save a lane; the rest truncates. */
+const MIN_TEXT = 72;
 const PAD_START = 48;
 const PAD_END = 110;
 
@@ -108,10 +111,14 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
         ? format.score(entry.score)
         : null;
 
-  const metaOf = (item: Pick<TimelineItem, 'single' | 'start' | 'end' | 'ongoing' | 'days'>) =>
+  const metaOf = (
+    item: Pick<TimelineItem, 'single' | 'start' | 'end' | 'ongoing' | 'stale' | 'days'>,
+  ) =>
     item.single
       ? short(item.start)
-      : `${short(item.start)} → ${item.ongoing ? t('history.timeline.todayMark') : short(item.end)} · ${t('history.timeline.days', { count: item.days })}`;
+      : item.stale
+        ? `${item.start === item.end ? short(item.start) : `${short(item.start)} → ${short(item.end)}`} · ${t('history.timeline.stalled')}`
+        : `${short(item.start)} → ${item.ongoing ? t('history.timeline.todayMark') : short(item.end)} · ${t('history.timeline.days', { count: item.days })}`;
 
   const layout = layoutTimeline(entries, {
     today,
@@ -125,8 +132,11 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
       const titleChars = entry.title.length + (tag ? tag.length + 1 : 0);
       if (mini) return titleChars * 7 + 14;
       const metaChars = single ? 9 : 30;
-      return 30 + 9 + Math.max(titleChars * 7.3, metaChars * 6.4) + 12;
+      return COVER + 9 + Math.max(titleChars * 7.3, metaChars * 6.4) + 12;
     },
+    // Lanes are packed on the cover and a short truncated title, so a crowd of
+    // one-offs shares a lane instead of stacking one per full label.
+    compactWidth: () => (mini ? MIN_TEXT : COVER + 9 + MIN_TEXT + 8),
   });
 
   const above = mini ? layout.lanes : Math.ceil(layout.lanes / 2);
@@ -358,7 +368,12 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                   flexDirection: up ? 'column' : 'column-reverse',
                 }}
               >
-                <span className="sticky left-3 flex max-w-full items-center gap-[9px] self-start pr-2">
+                <span
+                  className={clsx(
+                    'sticky left-3 flex max-w-full items-center gap-[9px] self-start',
+                    !item.compact && 'pr-2',
+                  )}
+                >
                   {!mini && (
                     <span
                       aria-hidden
@@ -375,6 +390,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                       className={clsx(
                         mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
                         'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+                        item.compact && 'truncate',
                       )}
                     >
                       {entry.title}{' '}
@@ -394,7 +410,12 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                       )}
                     </span>
                     {!mini && (
-                      <span className="font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted">
+                      <span
+                        className={clsx(
+                          'font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted',
+                          item.compact && 'truncate',
+                        )}
+                      >
                         {meta}
                       </span>
                     )}
@@ -428,6 +449,17 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                         height: BAR - 1,
                         marginTop: -(BAR - 1) / 2,
                         background: color,
+                      }}
+                    />
+                  )}
+                  {item.tail > 0 && (
+                    <span
+                      className="absolute top-1/2 -mt-px h-0.5"
+                      style={{
+                        left: item.barWidth,
+                        width: item.tail,
+                        background: `repeating-linear-gradient(90deg, ${color} 0 5px, transparent 5px 10px)`,
+                        maskImage: 'linear-gradient(90deg, black, transparent)',
                       }}
                     />
                   )}
@@ -480,6 +512,13 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
           <span className="flex items-center gap-2">
             <span aria-hidden className="size-3 rounded-full shadow-[inset_0_0_0_3px_#b8b1c4]" />
             {t('history.timeline.key.ongoing')}
+          </span>
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="h-0.5 w-[26px] bg-[repeating-linear-gradient(90deg,#b8b1c4_0_5px,transparent_5px_10px)] [mask-image:linear-gradient(90deg,black,transparent)]"
+            />
+            {t('history.timeline.key.stalled')}
           </span>
           <span className="ml-auto text-dim">{t('history.timeline.hint')}</span>
         </div>

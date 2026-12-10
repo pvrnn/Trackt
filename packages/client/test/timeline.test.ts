@@ -139,6 +139,72 @@ describe('layoutTimeline', () => {
     expect(filled!.segments).toEqual([{ x: 0, width: 10 }]);
   });
 
+  it('stops a title idle past the stale limit at its last check-in, with a tail', () => {
+    const layout = layoutTimeline(
+      [
+        entry({
+          id: 'idle',
+          status: 'in_progress',
+          startedAt: '2026-01-01',
+          sessions: [{ from: '2026-01-01', to: '2026-01-03' }],
+        }),
+        entry({
+          id: 'live',
+          status: 'in_progress',
+          startedAt: '2026-01-01',
+          sessions: [{ from: '2026-03-20', to: '2026-03-20' }],
+        }),
+      ],
+      { ...options, staleAfterDays: 30, staleTail: 12 },
+    );
+    const idle = layout.items.find((item) => item.entry.id === 'idle')!;
+    expect(idle).toMatchObject({
+      ongoing: false,
+      stale: true,
+      single: false,
+      end: '2026-01-03',
+      days: 3,
+      barWidth: 6,
+      tail: 12,
+    });
+    const live = layout.items.find((item) => item.entry.id === 'live')!;
+    expect(live).toMatchObject({ ongoing: true, stale: false, end: '2026-03-31', tail: 0 });
+  });
+
+  it('packs on the compact width, then widens each label into the room left', () => {
+    const layout = layoutTimeline(
+      [
+        // x 10, 18, 28 and 128 at 2px a day.
+        entry({ id: 'a', kind: 'movie', startedAt: '2026-01-01', finishedAt: '2026-01-01' }),
+        entry({ id: 'b', kind: 'movie', startedAt: '2026-01-05', finishedAt: '2026-01-05' }),
+        entry({ id: 'c', kind: 'movie', startedAt: '2026-01-10', finishedAt: '2026-01-10' }),
+        entry({ id: 'd', kind: 'movie', startedAt: '2026-03-01', finishedAt: '2026-03-01' }),
+      ],
+      { ...options, labelWidth: () => 100, laneGap: 2, compactWidth: () => 4 },
+    );
+    const byId = Object.fromEntries(layout.items.map((item) => [item.entry.id, item]));
+    expect(layout.lanes).toBe(2);
+    // a's diamond (14px) is its narrow footprint and still reaches b, so b opens
+    // lane 1; a then widens only up to c.
+    expect(byId.a).toMatchObject({ lane: 0, width: 28 - 2 - 10, compact: true });
+    expect(byId.b).toMatchObject({ lane: 1, width: 100, compact: false });
+    // c fits after a in lane 0 and widens up to d.
+    expect(byId.c).toMatchObject({ lane: 0, width: 128 - 2 - 28, compact: true });
+    expect(byId.d).toMatchObject({ lane: 0, width: 100, compact: false });
+  });
+
+  it('keeps every label whole without a compact width', () => {
+    const layout = layoutTimeline(
+      [
+        entry({ id: 'a', kind: 'movie', startedAt: '2026-01-01', finishedAt: '2026-01-01' }),
+        entry({ id: 'b', kind: 'movie', startedAt: '2026-01-05', finishedAt: '2026-01-05' }),
+      ],
+      { ...options, labelWidth: () => 100 },
+    );
+    expect(layout.lanes).toBe(2);
+    expect(layout.items.every((item) => !item.compact && item.width === 100)).toBe(true);
+  });
+
   it('places a year jump on 1 January', () => {
     const layout = layoutTimeline(
       [entry({ id: 'a', startedAt: '2025-11-01', finishedAt: '2025-11-02' })],
