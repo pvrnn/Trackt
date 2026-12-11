@@ -9,6 +9,7 @@ import { MarketingNav } from '../components/layout/MarketingNav';
 import { Favourites } from '../components/profile/Favourites';
 import { NoSuchUser } from '../components/profile/NoSuchUser';
 import { OwnProfile } from '../components/profile/OwnProfile';
+import { ProfileNebula } from '../components/profile/ProfileNebula';
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { ProfileSkeleton } from '../components/profile/ProfileSkeleton';
 import {
@@ -116,6 +117,7 @@ function PublicProfile({ username, signedIn }: { username: string; signedIn: boo
           />
         </aside>
       </div>
+      <ProfileNebula username={profile.user.username} />
     </main>
   );
 }

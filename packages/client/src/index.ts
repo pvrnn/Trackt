@@ -35,6 +35,7 @@ export * from './media.js';
 export * from './news.js';
 export * from './notifications.js';
 export * from './profile.js';
+export * from './profile-graph.js';
 export * from './query-client.js';
 export * from './runtime.js';
 export * from './search.js';

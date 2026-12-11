@@ -284,6 +284,16 @@
     "hint": "REMONTEZ LE TEMPS",
     "open": "OUVRIR DANS L’HISTORIQUE"
   },
+  "nebula": {
+    "title": "Nébuleuse",
+    "hint": "TITRES RELIÉS PAR GENRES COMMUNS",
+    "capped": "{{shown}} TITRES SUR {{total}}, RELIÉS PAR GENRE",
+    "help": "GLISSER POUR DÉPLACER · MOLETTE POUR ZOOMER · CLIQUER UN TITRE POUR L’OUVRIR",
+    "canvasLabel": "Graphe de {{titles}} titres reliés par {{genres}} genres",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "fit": "Recadrer le graphe"
+  },
   "discord": {
     "label": "DISCORD",
     "unlink": "DÉLIER",

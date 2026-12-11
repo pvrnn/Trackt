@@ -7,12 +7,14 @@ import {
   HistoryPageSchema,
   HistoryQuerySchema,
   PROFILE_IN_PROGRESS_LIMIT,
+  ProfileGraphSchema,
   PublicProfileSchema,
   UserSearchQuerySchema,
   UserSearchResultSchema,
   decodeHistoryCursor,
 } from '@trackt/shared';
 import { countFriends, friendStateFor, loadFriendshipRow, searchUsers } from '../../lib/friends.js';
+import { requireFlag } from '../../lib/flags.js';
 import { loadHistory } from '../../lib/history.js';
 import {
   loadActivity,
@@ -21,6 +23,7 @@ import {
   loadProfileStats,
   loadTaste,
 } from '../../lib/me.js';
+import { loadProfileGraph } from '../../lib/profile-graph.js';
 import { getSessionUser } from '../../lib/session.js';
 
 const PUBLIC_ACTIVITY_LIMIT = 10;
@@ -164,6 +167,35 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
         return reply.status(400).send({ error: 'invalid cursor' });
 
       return loadHistory(db, account.id, request.query, cursor);
+    },
+  );
+
+  /** The profile nebula: public like the profile and history beside it. */
+  app.get(
+    '/users/:username/graph',
+    {
+      preHandler: requireFlag('profile.graph'),
+      schema: {
+        tags: ['friends'],
+        params: z.object({ username: z.string().min(1) }),
+        response: {
+          200: ProfileGraphSchema,
+          404: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const [account] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.username, request.params.username.toLowerCase()));
+      if (!account) return reply.status(404).send({ error: 'user not found' });
+
+      return loadProfileGraph(db, account.id);
     },
   );
 };

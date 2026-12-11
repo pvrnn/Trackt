@@ -284,6 +284,16 @@
     "hint": "SCROLL BACK THROUGH TIME",
     "open": "OPEN IN HISTORY"
   },
+  "nebula": {
+    "title": "Nebula",
+    "hint": "TITLES LINKED BY SHARED GENRES",
+    "capped": "{{shown}} OF {{total}} TITLES, LINKED BY GENRE",
+    "help": "DRAG TO PAN · SCROLL TO ZOOM · CLICK A TITLE TO OPEN IT",
+    "canvasLabel": "Graph of {{titles}} titles linked through {{genres}} genres",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fit": "Fit the graph"
+  },
   "discord": {
     "label": "DISCORD",
     "unlink": "UNLINK",

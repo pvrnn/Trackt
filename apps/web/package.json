@@ -28,6 +28,7 @@
     "@trackt/shared": "workspace:*",
     "better-auth": "^1.6.23",
     "clsx": "^2.1.1",
+    "d3-force": "^3.0.1",
     "i18next": "^26.5.5",
     "ky": "^2.0.2",
     "lucide-react": "^1.64.0",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.2",
+    "@types/d3-force": "^3.0.10",
     "@types/react": "~19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.0.3",
