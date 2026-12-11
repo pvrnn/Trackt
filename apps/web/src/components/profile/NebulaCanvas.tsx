@@ -6,9 +6,8 @@ import {
   forceSimulation,
   forceX,
   forceY,
-  type SimulationLinkDatum,
-  type SimulationNodeDatum,
-} from 'd3-force';
+  forceZ,
+} from 'd3-force-3d';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -34,8 +33,12 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import type { MediaKind } from '@trackt/shared';
 import type { GraphLink, GraphModel, GraphNode } from '@trackt/client';
 
-type LayoutNode = GraphNode & SimulationNodeDatum;
-type LayoutLink = SimulationLinkDatum<LayoutNode> & { type: GraphLink['type'] };
+type LayoutNode = GraphNode & { x?: number; y?: number; z?: number };
+type LayoutLink = {
+  source: string | LayoutNode;
+  target: string | LayoutNode;
+  type: GraphLink['type'];
+};
 
 /** A laid-out star: `at` is its replay day (days after the first), NEVER for the watchlist. */
 interface Star {
@@ -65,6 +68,9 @@ const STAR_VERTEX = /* glsl */ `
   uniform float uPop;
   uniform float uReplay;
   uniform float uScale;
+  uniform float uNear;
+  uniform float uFar;
+  uniform float uMinSize;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vRing;
@@ -77,9 +83,13 @@ const STAR_VERTEX = /* glsl */ `
     vFlare = uReplay > 0.5 ? (1.0 - clamp(age, 0.0, 1.0)) * shown : 0.0;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = aSize * (aLit > 1.5 ? 2.0 : 1.0) * max(grow, 0.0) * (1.0 + vFlare * 2.5) * uScale / -mv.z * shown;
+    float depth = -mv.z;
+    // Depth cue: the far side of the galaxy is dimmer, like haze.
+    float far = clamp((depth - uNear) / max(uFar - uNear, 1.0), 0.0, 1.0);
+    float size = aSize * (aLit > 1.5 ? 2.0 : 1.0) * max(grow, 0.0) * (1.0 + vFlare * 2.5) * uScale / depth;
+    gl_PointSize = max(size, uMinSize * min(grow * 4.0, 1.0)) * shown;
     vColor = aColor;
-    vAlpha = mix(0.1, 1.0, min(aLit, 1.0)) * shown;
+    vAlpha = mix(0.1, 1.0, min(aLit, 1.0)) * mix(1.0, 0.3, far) * shown;
     vRing = aRing;
   }
 `;
@@ -92,11 +102,23 @@ const STAR_FRAGMENT = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
-    float core = smoothstep(0.42, 0.0, d);
-    float halo = exp(-d * d * 9.0) * 0.32;
-    float ring = smoothstep(0.09, 0.0, abs(d - 0.34));
-    float shape = vRing > 0.5 ? ring + halo * 0.35 : core + halo;
-    vec3 color = mix(vColor, vec3(1.0), core * 0.3 + vFlare * 0.6);
+    float halo = exp(-d * d * 8.0) * 0.3;
+    float shape;
+    float white;
+    if (vRing > 1.5) {
+      // A genre: a soft, dim sun, so the titles around it stay legible.
+      float core = smoothstep(0.32, 0.0, d);
+      shape = core * 0.85 + exp(-d * d * 5.0) * 0.22;
+      white = core * 0.35;
+    } else if (vRing > 0.5) {
+      shape = smoothstep(0.1, 0.0, abs(d - 0.36)) + halo * 0.3;
+      white = 0.0;
+    } else {
+      float disc = smoothstep(0.5, 0.36, d);
+      shape = disc + halo;
+      white = disc * 0.12;
+    }
+    vec3 color = mix(vColor, vec3(1.0), white + vFlare * 0.6);
     gl_FragColor = vec4(color, shape * vAlpha);
   }
 `;
@@ -108,7 +130,7 @@ const GAS_FRAGMENT = /* glsl */ `
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
-    gl_FragColor = vec4(vColor, exp(-d * d * 4.5) * 0.075 * uGas * vAlpha);
+    gl_FragColor = vec4(vColor, exp(-d * d * 4.5) * 0.045 * uGas * vAlpha);
   }
 `;
 
@@ -118,13 +140,17 @@ const LINK_VERTEX = /* glsl */ `
   attribute float aLit;
   uniform float uClock;
   uniform float uReplay;
+  uniform float uNear;
+  uniform float uFar;
   varying vec3 vColor;
   varying float vAlpha;
   void main() {
     float shown = uReplay > 0.5 ? step(aAt, uClock) : 1.0;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    float far = clamp((-mv.z - uNear) / max(uFar - uNear, 1.0), 0.0, 1.0);
     vColor = aColor;
-    vAlpha = mix(0.03, 1.0, aLit) * shown;
+    vAlpha = mix(0.03, 1.0, aLit) * mix(1.0, 0.25, far) * shown;
   }
 `;
 
@@ -142,20 +168,13 @@ function readPalette() {
   const read = (name: string, fallback: string) =>
     new Color(style.getPropertyValue(name).trim() || fallback);
   return {
-    hub: read('--color-fg', '#f0edf4').lerp(new Color('#d96bb0'), 0.18),
+    hub: read('--color-fg', '#f0edf4').lerp(new Color('#d96bb0'), 0.3).multiplyScalar(0.95),
     gold: read('--color-gold', '#d9a441'),
     ink: read('--color-ink', '#0e0c10'),
     kind: Object.fromEntries(
       KINDS.map((kind) => [kind, read(`--color-kind-${kind}`, '#8b5cf6')]),
     ) as Record<MediaKind, Color>,
   };
-}
-
-/** Deterministic noise in [-1, 1], so a galaxy keeps its shape across renders. */
-function noise(seed: string, salt: number): number {
-  let h = 2166136261 ^ salt;
-  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
-  return ((h >>> 0) / 4294967295) * 2 - 1;
 }
 
 function mulberry32(seed: number): () => number {
@@ -169,55 +188,57 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * The 2D force layout, settled up front and lifted into a galactic disc: the
- * genre graph spreads the plane, and each star gets a height that is thick
- * near the core and thin at the rim.
+ * A true 3D force layout, squashed a little on the vertical axis so the
+ * library reads as a thick galaxy rather than a ball or a flat sheet.
  */
 function layoutGalaxy(model: GraphModel): { stars: Star[]; radius: number } {
+  const count = model.nodes.length;
+  // Fibonacci-sphere seeding: deterministic, and already spread in all three axes.
   const nodes: LayoutNode[] = model.nodes.map((node, index) => {
+    const y = 1 - ((index + 0.5) / count) * 2;
+    const ring = Math.sqrt(1 - y * y);
     const angle = index * 2.39996;
-    const spread = 14 * Math.sqrt(index + 1);
-    return { ...node, x: Math.cos(angle) * spread, y: Math.sin(angle) * spread };
+    const spread = 18 * Math.cbrt(count);
+    return {
+      ...node,
+      x: Math.cos(angle) * ring * spread,
+      y: y * spread,
+      z: Math.sin(angle) * ring * spread,
+    };
   });
   const links: LayoutLink[] = model.links.map((link) => ({ ...link }));
-  forceSimulation(nodes)
+  forceSimulation(nodes, 3)
     .force(
       'link',
       forceLink<LayoutNode, LayoutLink>(links)
         .id((node) => node.id)
-        .distance((link) => (link.type === 'relation' ? 26 : 70)),
+        .distance((link) => (link.type === 'relation' ? 24 : 60)),
     )
     .force(
       'charge',
       forceManyBody<LayoutNode>()
-        .strength((node) => (node.type === 'genre' ? -320 : -34))
-        .distanceMax(520)
+        .strength((node) => (node.type === 'genre' ? -260 : -30))
+        .distanceMax(480)
         .theta(0.95),
     )
     .force(
       'collide',
-      forceCollide<LayoutNode>((node) => (node.type === 'genre' ? 16 : 6)),
+      forceCollide<LayoutNode>((node) => (node.type === 'genre' ? 14 : 5)),
     )
-    .force('x', forceX<LayoutNode>(0).strength(0.045))
-    .force('y', forceY<LayoutNode>(0).strength(0.045))
+    .force('x', forceX<LayoutNode>(0).strength(0.03))
+    .force('y', forceY<LayoutNode>(0).strength(0.09))
+    .force('z', forceZ<LayoutNode>(0).strength(0.03))
     .stop()
-    .tick(220);
+    .tick(260);
 
   let radius = 1;
-  for (const node of nodes) radius = Math.max(radius, Math.hypot(node.x!, node.y!));
-  const stars = nodes.map((node) => {
-    const r = Math.hypot(node.x!, node.y!) / radius;
-    const thickness = node.type === 'genre' ? 8 : 10 + 70 * Math.exp(-r * 2.6);
-    return {
-      node,
-      position: new Vector3(node.x!, noise(node.id, 7) * thickness, node.y!),
-      size:
-        node.type === 'genre'
-          ? 22 + Math.sqrt(node.weight) * 5
-          : 9 + Math.min(node.weight, 6) * 0.8,
-      at: NEVER,
-    };
-  });
+  for (const node of nodes) radius = Math.max(radius, Math.hypot(node.x!, node.y!, node.z!));
+  const stars = nodes.map((node) => ({
+    node,
+    position: new Vector3(node.x!, node.y!, node.z!),
+    size: node.type === 'genre' ? 22 + Math.sqrt(node.weight) * 4 : 12 + Math.min(node.weight, 6),
+    at: NEVER,
+  }));
   return { stars, radius };
 }
 
@@ -308,7 +329,7 @@ export default function NebulaCanvas({
     orbit.enablePan = false;
     orbit.minDistance = radius * 0.15;
     orbit.maxDistance = radius * 6;
-    orbit.autoRotateSpeed = 0.35;
+    orbit.autoRotateSpeed = 0.7;
 
     // Background stars: far, fixed-size, and faint enough to stay out of the bloom.
     const dust = new BufferGeometry();
@@ -345,6 +366,9 @@ export default function NebulaCanvas({
       uScale: { value: 1 },
       uOpacity: { value: 0.1 },
       uGas: { value: 1 },
+      uNear: { value: 0 },
+      uFar: { value: 1 },
+      uMinSize: { value: 3 },
     };
 
     const starGeometry = new BufferGeometry();
@@ -360,7 +384,7 @@ export default function NebulaCanvas({
       colors.set([color.r, color.g, color.b], i * 3);
       sizes[i] = star.size;
       ats[i] = star.at;
-      rings[i] = star.node.type === 'title' && star.node.planned ? 1 : 0;
+      rings[i] = star.node.type === 'genre' ? 2 : star.node.planned ? 1 : 0;
     });
     starGeometry.setAttribute('position', new BufferAttribute(positions, 3));
     starGeometry.setAttribute('aColor', new BufferAttribute(colors, 3));
@@ -470,7 +494,7 @@ export default function NebulaCanvas({
 
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.7, 0.4, 0.22);
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.5, 0.3, 0.4);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
@@ -509,9 +533,9 @@ export default function NebulaCanvas({
     const scratch = new Vector3();
 
     const home = () => {
-      const distance = (radius * 0.8) / Math.tan(((FOV / 2) * Math.PI) / 180);
+      const distance = (radius * 0.95) / Math.tan(((FOV / 2) * Math.PI) / 180);
       const tall = width && height ? Math.max(1, height / width) : 1;
-      camera.position.set(0, distance * 0.62 * tall, distance * 0.82 * tall);
+      camera.position.set(0, distance * 0.4 * tall, distance * 0.92 * tall);
       orbit.target.set(0, 0, 0);
       orbit.update();
     };
@@ -570,6 +594,11 @@ export default function NebulaCanvas({
         const off =
           point.behind || (replay !== null && stars[i]!.at > uniforms.uClock.value) || lit[i] === 0;
         element.style.display = off ? 'none' : '';
+        if (!off) {
+          const depth = scratch.copy(stars[i]!.position).distanceTo(camera.position);
+          const far = (depth - uniforms.uNear.value) / (uniforms.uFar.value - uniforms.uNear.value);
+          element.style.opacity = String(1 - Math.min(Math.max(far, 0), 1) * 0.65);
+        }
         if (!off)
           element.style.transform = `translate(${point.x}px, ${point.y + 12}px) translateX(-50%)`;
       }
@@ -597,6 +626,9 @@ export default function NebulaCanvas({
       frame = 0;
       tickReplay(now);
       orbit.update();
+      const distance = camera.position.distanceTo(orbit.target);
+      uniforms.uNear.value = distance - radius;
+      uniforms.uFar.value = distance + radius;
       composer.render();
       placeLabels();
       if (visible && (orbit.autoRotate || orbit.enableDamping || replay)) schedule();
@@ -640,6 +672,7 @@ export default function NebulaCanvas({
       renderer.setSize(width, height, false);
       composer.setSize(width, height);
       bloom.resolution.set(width, height);
+      uniforms.uMinSize.value = 3 * renderer.getPixelRatio();
       uniforms.uScale.value =
         (height * renderer.getPixelRatio()) / (2 * Math.tan(((FOV / 2) * Math.PI) / 180));
       if (first) home();
