@@ -1,4 +1,4 @@
-import { Maximize2, Minus, Play, Plus, Square } from 'lucide-react';
+import { Maximize2, Minus, Play, Plus, Search, Square } from 'lucide-react';
 import {
   forceCollide,
   forceLink,
@@ -7,8 +7,10 @@ import {
   forceX,
   forceY,
   forceZ,
+  type LinkForce,
+  type Simulation,
 } from 'd3-force-3d';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AdditiveBlending,
@@ -25,15 +27,23 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { MapControls } from 'three/examples/jsm/controls/MapControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { MediaKind } from '@trackt/shared';
 import type { GraphLink, GraphModel, GraphNode } from '@trackt/client';
+import { kindDotClass } from '../ui/KindDot';
 
-type LayoutNode = GraphNode & { x?: number; y?: number; z?: number };
+type LayoutNode = GraphNode & {
+  x?: number;
+  y?: number;
+  z?: number;
+  vx?: number;
+  vy?: number;
+  vz?: number;
+};
 type LayoutLink = {
   source: string | LayoutNode;
   target: string | LayoutNode;
@@ -87,7 +97,7 @@ const STAR_VERTEX = /* glsl */ `
     // Depth cue: the far side of the galaxy is dimmer, like haze.
     float far = clamp((depth - uNear) / max(uFar - uNear, 1.0), 0.0, 1.0);
     float size = aSize * (aLit > 1.5 ? 2.0 : 1.0) * max(grow, 0.0) * (1.0 + vFlare * 2.5) * uScale / depth;
-    gl_PointSize = max(size, uMinSize * min(grow * 4.0, 1.0)) * shown;
+    gl_PointSize = clamp(size, uMinSize * min(grow * 4.0, 1.0), uMinSize * (aRing > 1.5 ? 24.0 : 9.0)) * shown;
     vColor = aColor;
     vAlpha = mix(0.1, 1.0, min(aLit, 1.0)) * mix(1.0, 0.3, far) * shown;
     vRing = aRing;
@@ -188,10 +198,43 @@ function mulberry32(seed: number): () => number {
 }
 
 /**
- * A true 3D force layout, squashed a little on the vertical axis so the
- * library reads as a thick galaxy rather than a ball or a flat sheet.
+ * The forces, shared by the up-front layout and the live replay. Genres push
+ * hard and pull their titles close, so each genre reads as its own small
+ * galaxy; a strong vertical pull keeps the whole thing a thin, navigable disc.
  */
-function layoutGalaxy(model: GraphModel): { stars: Star[]; radius: number } {
+function applyForces(
+  simulation: Simulation,
+  links: LayoutLink[],
+): LinkForce<LayoutNode, LayoutLink> {
+  const link = forceLink<LayoutNode, LayoutLink>(links)
+    .id((node) => node.id)
+    .distance((edge) => (edge.type === 'relation' ? 22 : 38));
+  simulation
+    .force('link', link)
+    .force(
+      'charge',
+      forceManyBody<LayoutNode>()
+        .strength((node) => (node.type === 'genre' ? -1500 : -18))
+        .distanceMax(1400)
+        .theta(0.95),
+    )
+    .force(
+      'collide',
+      forceCollide<LayoutNode>((node) => (node.type === 'genre' ? 16 : 5)),
+    )
+    .force('x', forceX<LayoutNode>(0).strength(0.025))
+    .force('y', forceY<LayoutNode>(0).strength(0.35))
+    .force('z', forceZ<LayoutNode>(0).strength(0.025));
+  return link;
+}
+
+/** The settled layout: a flattened 3D galaxy of genre clusters. */
+function layoutGalaxy(model: GraphModel): {
+  stars: Star[];
+  radius: number;
+  nodes: LayoutNode[];
+  links: LayoutLink[];
+} {
   const count = model.nodes.length;
   // Fibonacci-sphere seeding: deterministic, and already spread in all three axes.
   const nodes: LayoutNode[] = model.nodes.map((node, index) => {
@@ -202,34 +245,14 @@ function layoutGalaxy(model: GraphModel): { stars: Star[]; radius: number } {
     return {
       ...node,
       x: Math.cos(angle) * ring * spread,
-      y: y * spread,
+      y: y * spread * 0.3,
       z: Math.sin(angle) * ring * spread,
     };
   });
   const links: LayoutLink[] = model.links.map((link) => ({ ...link }));
-  forceSimulation(nodes, 3)
-    .force(
-      'link',
-      forceLink<LayoutNode, LayoutLink>(links)
-        .id((node) => node.id)
-        .distance((link) => (link.type === 'relation' ? 24 : 60)),
-    )
-    .force(
-      'charge',
-      forceManyBody<LayoutNode>()
-        .strength((node) => (node.type === 'genre' ? -260 : -30))
-        .distanceMax(480)
-        .theta(0.95),
-    )
-    .force(
-      'collide',
-      forceCollide<LayoutNode>((node) => (node.type === 'genre' ? 14 : 5)),
-    )
-    .force('x', forceX<LayoutNode>(0).strength(0.03))
-    .force('y', forceY<LayoutNode>(0).strength(0.09))
-    .force('z', forceZ<LayoutNode>(0).strength(0.03))
-    .stop()
-    .tick(260);
+  const simulation = forceSimulation(nodes, 3).stop();
+  applyForces(simulation, links);
+  simulation.tick(300);
 
   let radius = 1;
   for (const node of nodes) radius = Math.max(radius, Math.hypot(node.x!, node.y!, node.z!));
@@ -239,7 +262,7 @@ function layoutGalaxy(model: GraphModel): { stars: Star[]; radius: number } {
     size: node.type === 'genre' ? 22 + Math.sqrt(node.weight) * 4 : 12 + Math.min(node.weight, 6),
     at: NEVER,
   }));
-  return { stars, radius };
+  return { stars, radius, nodes, links };
 }
 
 /**
@@ -265,11 +288,31 @@ export default function NebulaCanvas({
     fit: () => void;
     replay: () => void;
     stop: () => void;
+    focus: (id: string) => void;
   } | null>(null);
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
   const copy = useRef({ locale: i18n.language, titles: '' });
   copy.current = { locale: i18n.language, titles: t('profile.nebula.replayTitles') };
+
+  const [query, setQuery] = useState('');
+  const matches = useMemo(() => {
+    const needle = query.trim().toLocaleLowerCase();
+    if (!needle) return [];
+    return model.nodes
+      .filter((node) => node.label.toLocaleLowerCase().includes(needle))
+      .sort(
+        (a, b) =>
+          Number(b.label.toLocaleLowerCase().startsWith(needle)) -
+            Number(a.label.toLocaleLowerCase().startsWith(needle)) ||
+          a.label.localeCompare(b.label),
+      )
+      .slice(0, 8);
+  }, [model, query]);
+  const pick = (id: string) => {
+    controlsRef.current?.focus(id);
+    setQuery('');
+  };
 
   const canReplay = model.nodes.some((node) => node.type === 'title' && node.since !== null);
   const genres = model.nodes.filter((node) => node.type === 'genre').length;
@@ -293,7 +336,7 @@ export default function NebulaCanvas({
     }
     const palette = readPalette();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const { stars, radius } = layoutGalaxy(model);
+    const { stars, radius, nodes: layoutNodes, links: layoutLinks } = layoutGalaxy(model);
     const index = new Map(stars.map((star, i) => [star.node.id, i]));
 
     // Replay days, counted from just before the first dated title.
@@ -323,13 +366,18 @@ export default function NebulaCanvas({
     const scene = new Scene();
     scene.background = palette.ink;
     const camera = new PerspectiveCamera(FOV, 1, 1, radius * 40);
-    const orbit = new OrbitControls(camera, canvas);
+    // Map-style: drag pans across the disc, right-drag or two fingers tilt and
+    // turn, the wheel zooms toward the pointer, and the tilt is bounded so the
+    // disc never goes edge-on.
+    const orbit = new MapControls(camera, canvas);
     orbit.enableDamping = !reduced;
-    orbit.dampingFactor = 0.08;
-    orbit.enablePan = false;
-    orbit.minDistance = radius * 0.15;
-    orbit.maxDistance = radius * 6;
-    orbit.autoRotateSpeed = 0.7;
+    orbit.dampingFactor = 0.1;
+    orbit.screenSpacePanning = false;
+    orbit.zoomToCursor = true;
+    orbit.minDistance = radius * 0.08;
+    orbit.maxDistance = radius * 5;
+    orbit.minPolarAngle = 0.12;
+    orbit.maxPolarAngle = 1.15;
 
     // Background stars: far, fixed-size, and faint enough to stay out of the bloom.
     const dust = new BufferGeometry();
@@ -529,13 +577,31 @@ export default function NebulaCanvas({
     let replay: { startedAt: number; span: number } | null = null;
     let visible = true;
     let frame = 0;
-    let inside = false;
+    let flight: {
+      from: Vector3;
+      to: Vector3;
+      eyeFrom: Vector3;
+      eyeTo: Vector3;
+      start: number;
+    } | null = null;
+    let live: {
+      simulation: Simulation;
+      link: LinkForce<LayoutNode, LayoutLink>;
+      born: number;
+      bornLinks: number;
+      settled: { x: number; y: number; z: number }[];
+    } | null = null;
+    // Birth order, for the live replay: stars and links sorted by the day they appear.
+    const starOrder = stars.map((_, i) => i).sort((a, b) => stars[a]!.at - stars[b]!.at);
+    const linkOrder = layoutLinks
+      .map((_, i) => i)
+      .sort((a, b) => linkAts[a * 2]! - linkAts[b * 2]!);
     const scratch = new Vector3();
 
     const home = () => {
       const distance = (radius * 0.95) / Math.tan(((FOV / 2) * Math.PI) / 180);
       const tall = width && height ? Math.max(1, height / width) : 1;
-      camera.position.set(0, distance * 0.4 * tall, distance * 0.92 * tall);
+      camera.position.set(0, distance * 0.8 * tall, distance * 0.62 * tall);
       orbit.target.set(0, 0, 0);
       orbit.update();
     };
@@ -555,8 +621,6 @@ export default function NebulaCanvas({
       uniforms.uGas.value = center === null ? 1 : 0.35;
       litAttribute.needsUpdate = true;
       linkLitAttribute.needsUpdate = true;
-      // The galaxy turns on its own unless the pointer is reading it.
-      orbit.autoRotate = !reduced && center === null && !inside;
     };
     setLit();
 
@@ -578,7 +642,7 @@ export default function NebulaCanvas({
         if (point.behind) return;
         const depth = scratch.copy(star.position).sub(camera.position).length();
         const diameter = (star.size * uniforms.uScale.value) / depth / renderer.getPixelRatio();
-        const hit = Math.max(9, diameter * 0.3);
+        const hit = Math.max(14, diameter * 0.45);
         const d = Math.hypot(point.x - sx, point.y - sy);
         if (d < hit && d < bestDistance) {
           best = i;
@@ -602,9 +666,10 @@ export default function NebulaCanvas({
         if (!off)
           element.style.transform = `translate(${point.x}px, ${point.y + 12}px) translateX(-50%)`;
       }
-      if (hovered !== null && stars[hovered]!.node.type === 'title') {
-        const point = project(hovered);
-        titleLabel.textContent = stars[hovered]!.node.label;
+      const named = hovered ?? focused;
+      if (named !== null && stars[named]!.node.type === 'title') {
+        const point = project(named);
+        titleLabel.textContent = stars[named]!.node.label;
         titleLabel.classList.remove('hidden');
         titleLabel.style.transform = `translate(${point.x}px, ${point.y - 34}px) translateX(-50%)`;
       } else titleLabel.classList.add('hidden');
@@ -619,19 +684,97 @@ export default function NebulaCanvas({
       replayDate.textContent = dateFormat.format(origin + clock * DAY_MS).toUpperCase();
       replayCount.textContent = `${count} ${copy.current.titles}`;
       replayBar.style.width = `${(clock / replay.span) * 100}%`;
-      if (elapsed >= REPLAY_MS + REPLAY_HOLD_MS) stopReplay();
+      if (live) growLive(clock);
+      if (elapsed >= REPLAY_MS + REPLAY_HOLD_MS) stopReplay(false);
     }
+
+    /** Stars born by `clock` join the live simulation at the centre and find their place. */
+    function growLive(clock: number) {
+      if (!live) return;
+      let changed = false;
+      while (live.born < starOrder.length && stars[starOrder[live.born]!]!.at <= clock) {
+        const node = layoutNodes[starOrder[live.born]!]!;
+        const jitter = radius * 0.02;
+        node.x = (Math.random() - 0.5) * jitter;
+        node.y = (Math.random() - 0.5) * jitter * 0.3;
+        node.z = (Math.random() - 0.5) * jitter;
+        node.vx = node.vy = node.vz = 0;
+        live.born += 1;
+        changed = true;
+      }
+      while (
+        live.bornLinks < linkOrder.length &&
+        linkAts[linkOrder[live.bornLinks]! * 2]! <= clock
+      ) {
+        live.bornLinks += 1;
+        changed = true;
+      }
+      if (changed) {
+        live.simulation.nodes(starOrder.slice(0, live.born).map((i) => layoutNodes[i]!));
+        live.link.links(linkOrder.slice(0, live.bornLinks).map((i) => layoutLinks[i]!));
+        live.simulation.alpha(Math.max(live.simulation.alpha(), 0.6));
+      }
+      live.simulation.tick();
+      syncPositions();
+    }
+
+    /** Copies the simulation's positions into every buffer that draws them. */
+    function syncPositions() {
+      layoutNodes.forEach((node, i) => {
+        stars[i]!.position.set(node.x!, node.y!, node.z!);
+        positions.set([node.x!, node.y!, node.z!], i * 3);
+      });
+      linkEnds.forEach(([a, b], i) => {
+        const from = stars[a]!.position;
+        const to = stars[b]!.position;
+        linkPositions.set([from.x, from.y, from.z, to.x, to.y, to.z], i * 6);
+      });
+      hubs.forEach((hub, j) => {
+        const at = stars[hub]!.position;
+        gasPositions.set([at.x, at.y, at.z], j * 3);
+      });
+      starGeometry.getAttribute('position').needsUpdate = true;
+      linkGeometry.getAttribute('position').needsUpdate = true;
+      gasGeometry.getAttribute('position').needsUpdate = true;
+    }
+
+    function tickFlight(now: number) {
+      if (!flight) return;
+      const t = Math.min(1, (now - flight.start) / 700);
+      const ease = 1 - (1 - t) ** 3;
+      orbit.target.lerpVectors(flight.from, flight.to, ease);
+      camera.position.lerpVectors(flight.eyeFrom, flight.eyeTo, ease);
+      if (t >= 1) flight = null;
+    }
+
+    /** Glides the camera to a star and holds its highlight. */
+    const focusOn = (i: number) => {
+      focused = i;
+      setLit();
+      const to = stars[i]!.position.clone();
+      const offset = camera.position.clone().sub(orbit.target);
+      offset.setLength(Math.min(offset.length(), radius * 0.6));
+      flight = {
+        from: orbit.target.clone(),
+        to,
+        eyeFrom: camera.position.clone(),
+        eyeTo: to.clone().add(offset),
+        start: performance.now(),
+      };
+      schedule();
+    };
 
     function render(now: number) {
       frame = 0;
       tickReplay(now);
+      tickFlight(now);
       orbit.update();
       const distance = camera.position.distanceTo(orbit.target);
       uniforms.uNear.value = distance - radius;
       uniforms.uFar.value = distance + radius;
       composer.render();
       placeLabels();
-      if (visible && (orbit.autoRotate || orbit.enableDamping || replay)) schedule();
+      if (visible && (orbit.enableDamping || replay || flight)) schedule();
     }
 
     function schedule() {
@@ -645,6 +788,14 @@ export default function NebulaCanvas({
       uniforms.uReplay.value = 1;
       uniforms.uClock.value = 0;
       uniforms.uPop.value = span * 0.03;
+      const simulation = forceSimulation([], 3).stop().alphaDecay(0.012);
+      live = {
+        simulation,
+        link: applyForces(simulation, []),
+        born: 0,
+        bornLinks: 0,
+        settled: layoutNodes.map((node) => ({ x: node.x!, y: node.y!, z: node.z! })),
+      };
       hovered = null;
       focused = null;
       setLit();
@@ -653,7 +804,19 @@ export default function NebulaCanvas({
       schedule();
     };
 
-    const stopReplay = () => {
+    /** `restore` snaps back to the settled layout; a finished replay keeps where it grew to. */
+    const stopReplay = (restore = true) => {
+      if (live && restore) {
+        live.settled.forEach((at, i) => Object.assign(layoutNodes[i]!, at));
+        syncPositions();
+      } else if (live) {
+        // Let the last arrivals settle before the layout freezes.
+        live.simulation.nodes(layoutNodes).alpha(0.3);
+        live.link.links(layoutLinks);
+        live.simulation.tick(120);
+        syncPositions();
+      }
+      live = null;
       replay = null;
       uniforms.uReplay.value = 0;
       replayLayer.classList.add('hidden');
@@ -704,10 +867,6 @@ export default function NebulaCanvas({
     };
     const onPointerMove = (event: PointerEvent) => {
       const { sx, sy } = local(event);
-      if (!inside) {
-        inside = true;
-        setLit();
-      }
       if (press) {
         if (Math.hypot(sx - press.x, sy - press.y) >= CLICK_SLOP) press.moved = true;
         return;
@@ -729,15 +888,15 @@ export default function NebulaCanvas({
       const hit = starAt(sx, sy);
       const node = hit === null ? null : stars[hit]!.node;
       if (node?.type === 'title') onOpenRef.current(node.slug);
+      else if (hit !== null && hit !== focused) focusOn(hit);
       else {
-        focused = hit !== null && hit !== focused ? hit : null;
+        focused = null;
         setLit();
         schedule();
       }
     };
     const onPointerLeave = () => {
       press = null;
-      inside = false;
       hovered = null;
       setLit();
       schedule();
@@ -761,7 +920,11 @@ export default function NebulaCanvas({
         schedule();
       },
       replay: startReplay,
-      stop: stopReplay,
+      stop: () => stopReplay(),
+      focus: (id) => {
+        const i = index.get(id);
+        if (i !== undefined) focusOn(i);
+      },
     };
 
     return () => {
@@ -802,6 +965,54 @@ export default function NebulaCanvas({
   return (
     <div ref={wrapRef} className="relative size-full overflow-hidden">
       <div ref={labelsRef} aria-hidden className="pointer-events-none absolute inset-0" />
+      <div className="absolute top-3 right-3 w-64 max-w-[calc(100%-1.5rem)]">
+        <label className="flex h-9 items-center gap-2 rounded-full border border-glass-border-strong bg-ink/70 px-3.5 backdrop-blur focus-within:border-pink">
+          <Search aria-hidden className="size-3.5 shrink-0 text-dim" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && matches[0]) pick(matches[0].id);
+              if (event.key === 'Escape') setQuery('');
+            }}
+            placeholder={t('profile.nebula.search')}
+            aria-label={t('profile.nebula.search')}
+            className="w-full bg-transparent font-sans text-[13px] text-fg outline-none placeholder:text-faint"
+          />
+        </label>
+        {matches.length > 0 && (
+          <ul className="mt-1.5 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 py-1 backdrop-blur">
+            {matches.map((node) => (
+              <li key={node.id}>
+                <button
+                  type="button"
+                  onClick={() => pick(node.id)}
+                  className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-left text-[13px] text-muted hover:bg-pink-row hover:text-fg"
+                >
+                  <span
+                    aria-hidden
+                    className={
+                      node.type === 'genre'
+                        ? 'size-2 shrink-0 rounded-full bg-fg'
+                        : `size-2 shrink-0 rounded-full ${kindDotClass[node.kind]}`
+                    }
+                  />
+                  <span
+                    className={
+                      node.type === 'genre'
+                        ? 'truncate font-label text-[11px] font-semibold tracking-[0.08em] uppercase'
+                        : 'truncate'
+                    }
+                  >
+                    {node.label}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div ref={replayRef} aria-hidden className="pointer-events-none absolute inset-0 hidden">
         <p
           data-date
