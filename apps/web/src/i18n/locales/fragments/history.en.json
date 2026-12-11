@@ -70,6 +70,8 @@
     "days_one": "{{count}} DAY",
     "days_other": "{{count}} DAYS",
     "stalled": "STALLED",
+    "group_one": "{{count}} TITLE",
+    "group_other": "{{count}} TITLES",
     "key": {
       "logged": "DAYS YOU LOGGED",
       "gap": "GAP BETWEEN SESSIONS",

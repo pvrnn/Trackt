@@ -1,7 +1,8 @@
 import { ArrowRight, Minus, Plus } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type HistoryEntry, type MediaKind } from '@trackt/shared';
 import { coverGradient, layoutTimeline, todayIso, type TimelineItem } from '@trackt/client';
@@ -30,6 +31,8 @@ const MINI_PX_PER_DAY = 3.4;
 const COVER = 30;
 /** The text a label keeps when squeezed to save a lane; the rest truncates. */
 const MIN_TEXT = 72;
+/** One-day titles on one day that fold into a single stack. */
+const GROUP_MIN = 3;
 const PAD_START = 48;
 const PAD_END = 110;
 
@@ -137,6 +140,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
     // Lanes are packed on the cover and a short truncated title, so a crowd of
     // one-offs shares a lane instead of stacking one per full label.
     compactWidth: () => (mini ? MIN_TEXT : COVER + 9 + MIN_TEXT + 8),
+    group: { min: GROUP_MIN, width: mini ? 96 : COVER + 16 + 9 + 96 },
   });
 
   const above = mini ? layout.lanes : Math.ceil(layout.lanes / 2);
@@ -352,6 +356,21 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
             const tag = tagOf(entry);
             const meta = metaOf(item);
             const color = kindColor(entry.kind);
+            const top = up ? axisY - 10 - (level + 1) * LANE + 8 : axisY + BAND + level * LANE;
+            if (item.group) {
+              return (
+                <TimelineGroup
+                  key={`group-${item.start}`}
+                  group={item.group}
+                  mini={mini}
+                  up={up}
+                  style={{ left: item.x, width: item.width, height: LANE - 8, gap: GAP, top }}
+                  bar={BAR}
+                  date={short(item.start)}
+                  tagOf={tagOf}
+                />
+              );
+            }
             return (
               <Link
                 key={entry.id}
@@ -364,7 +383,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                   width: item.width,
                   height: LANE - 8,
                   gap: GAP,
-                  top: up ? axisY - 10 - (level + 1) * LANE + 8 : axisY + BAND + level * LANE,
+                  top,
                   flexDirection: up ? 'column' : 'column-reverse',
                 }}
               >
@@ -524,5 +543,126 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
         </div>
       )}
     </div>
+  );
+}
+
+/** Titles started the same day, as one stack that opens into a list of them. */
+function TimelineGroup({
+  group,
+  mini,
+  up,
+  style,
+  bar,
+  date,
+  tagOf,
+}: {
+  group: HistoryEntry[];
+  mini: boolean;
+  up: boolean;
+  style: CSSProperties;
+  bar: number;
+  date: string;
+  tagOf: (entry: HistoryEntry) => string | null;
+}) {
+  const { t } = useTranslation();
+  const count = t('history.timeline.group', { count: group.length });
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        title={`${count} · ${date}`}
+        className="group absolute flex cursor-pointer justify-end text-left text-fg transition-[filter] hover:z-[2] hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink data-[state=open]:z-[2] motion-reduce:transition-none"
+        style={{ ...style, flexDirection: up ? 'column' : 'column-reverse' }}
+      >
+        <span className="sticky left-3 flex max-w-full items-center gap-[9px] self-start">
+          {!mini && (
+            <span aria-hidden className="relative h-11 w-[46px] shrink-0">
+              {group.slice(0, 3).map((entry, i) => (
+                <span
+                  key={entry.id}
+                  className="absolute top-0 h-11 w-[30px] rounded-[5px] bg-cover bg-center shadow-[2px_0_6px_rgba(0,0,0,0.5)] ring-1 ring-white/16 ring-inset"
+                  style={{
+                    left: i * 8,
+                    zIndex: 3 - i,
+                    ...(entry.coverUrl
+                      ? { backgroundImage: `url(${entry.coverUrl})` }
+                      : { background: coverGradient(entry.kind, entry.title) }),
+                  }}
+                />
+              ))}
+            </span>
+          )}
+          <span className="flex min-w-0 flex-col gap-[3px]">
+            <span
+              className={clsx(
+                mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
+                'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+              )}
+            >
+              {count}
+            </span>
+            {!mini && (
+              <span className="font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted">
+                {date}
+              </span>
+            )}
+          </span>
+        </span>
+        <span aria-hidden className="relative w-full shrink-0" style={{ height: bar }}>
+          <span
+            className="absolute top-1/2 left-px rotate-45 rounded-[2px] bg-fg shadow-[3px_-3px_0_-1px_var(--color-muted)]"
+            style={{ width: bar - 1, height: bar - 1, marginTop: -(bar - 1) / 2 }}
+          />
+        </span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side={up ? 'top' : 'bottom'}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="pop z-50 flex max-h-[min(360px,var(--radix-popover-content-available-height))] w-[300px] flex-col overflow-hidden rounded-card-sm border border-glass-border bg-ink/95 shadow-2xl shadow-ink/70 backdrop-blur-[16px]"
+        >
+          <p className="px-3.5 pt-3 pb-2 font-label text-[10px] font-bold tracking-[0.1em] text-muted">
+            {count} · {date}
+          </p>
+          <ul className="overflow-y-auto px-1.5 pb-1.5">
+            {group.map((entry) => {
+              const tag = tagOf(entry);
+              return (
+                <li key={entry.id}>
+                  <Link
+                    to="/media/$slug"
+                    params={{ slug: entry.slug }}
+                    className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-fg transition hover:bg-white/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-pink"
+                  >
+                    <span
+                      aria-hidden
+                      className="h-9 w-6 shrink-0 rounded-[4px] bg-cover bg-center ring-1 ring-white/16 ring-inset"
+                      style={
+                        entry.coverUrl
+                          ? { backgroundImage: `url(${entry.coverUrl})` }
+                          : { background: coverGradient(entry.kind, entry.title) }
+                      }
+                    />
+                    <span
+                      aria-hidden
+                      className={clsx('size-2 shrink-0 rounded-full', kindDotClass[entry.kind])}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                      {entry.title}
+                    </span>
+                    {tag && (
+                      <span className="shrink-0 font-label text-[10px] font-bold tracking-[0.06em] text-muted">
+                        {tag}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

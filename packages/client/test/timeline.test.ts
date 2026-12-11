@@ -57,7 +57,12 @@ describe('layoutTimeline', () => {
   it('gives titles still going the lanes nearest the arrow, latest start first', () => {
     const layout = layoutTimeline(
       [
-        entry({ id: 'early', status: 'in_progress', startedAt: '2026-02-01' }),
+        entry({
+          id: 'early',
+          status: 'in_progress',
+          startedAt: '2026-02-01',
+          sessions: [{ from: '2026-03-01', to: '2026-03-30' }],
+        }),
         entry({ id: 'late', status: 'in_progress', startedAt: '2026-03-01' }),
         entry({ id: 'done', startedAt: '2026-01-01', finishedAt: '2026-01-05' }),
       ],
@@ -152,7 +157,10 @@ describe('layoutTimeline', () => {
           id: 'live',
           status: 'in_progress',
           startedAt: '2026-01-01',
-          sessions: [{ from: '2026-03-20', to: '2026-03-20' }],
+          sessions: [
+            { from: '2026-01-20', to: '2026-02-03' },
+            { from: '2026-02-25', to: '2026-03-20' },
+          ],
         }),
       ],
       { ...options, staleAfterDays: 30, staleTail: 12 },
@@ -203,6 +211,52 @@ describe('layoutTimeline', () => {
     );
     expect(layout.lanes).toBe(2);
     expect(layout.items.every((item) => !item.compact && item.width === 100)).toBe(true);
+  });
+
+  it('ignores a check-in far from the rest, as an import stamps them all on its day', () => {
+    const [paused, open] = layoutTimeline(
+      [
+        entry({
+          id: 'paused',
+          status: 'paused',
+          startedAt: '2025-01-01',
+          sessions: [
+            { from: '2025-01-01', to: '2025-01-05' },
+            { from: '2026-03-30', to: '2026-03-30' },
+          ],
+        }),
+        entry({
+          id: 'open',
+          status: 'in_progress',
+          startedAt: '2025-06-01',
+          sessions: [{ from: '2026-03-30', to: '2026-03-30' }],
+        }),
+      ],
+      options,
+    ).items;
+    expect(paused).toMatchObject({ end: '2025-01-05', days: 5, stale: false });
+    expect(open).toMatchObject({ end: '2025-06-01', single: true, stale: true, ongoing: false });
+  });
+
+  it('folds one-day titles sharing a day into one item', () => {
+    const day = (id: string) => entry({ id, startedAt: '2026-02-01' });
+    const layout = layoutTimeline(
+      [
+        day('a'),
+        day('b'),
+        day('c'),
+        entry({ id: 'x', startedAt: '2026-02-02', finishedAt: '2026-02-02' }),
+        entry({ id: 'span', startedAt: '2026-02-01', finishedAt: '2026-02-10' }),
+      ],
+      { ...options, group: { min: 3, width: 40 } },
+    );
+    const ids = layout.items.map((item) => [item.entry.id, item.group?.map((e) => e.id) ?? null]);
+    expect(ids).toEqual([
+      ['a', ['a', 'b', 'c']],
+      ['span', null],
+      ['x', null],
+    ]);
+    expect(layout.items[0]).toMatchObject({ single: true, width: 40 });
   });
 
   it('places a year jump on 1 January', () => {

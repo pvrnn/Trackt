@@ -35,6 +35,11 @@ export interface TimelineOptions {
    * show on hover.
    */
   compactWidth?: (entry: HistoryEntry, single: boolean) => number;
+  /**
+   * When given, `min` or more one-day titles on the same day become a single
+   * item of `width` pixels carrying them all in `group`.
+   */
+  group?: { min: number; width: number };
 }
 
 export interface TimelineItem {
@@ -54,6 +59,8 @@ export interface TimelineItem {
   tail: number;
   /** Narrower than its full label, to save a lane: `width` is the room it has. */
   compact: boolean;
+  /** Every title folded into this point (`entry` is the first), or null for one title. */
+  group: HistoryEntry[] | null;
   /** Inclusive span in days, start to end. */
   days: number;
   start: string;
@@ -94,9 +101,19 @@ function isoOf(day: number): string {
   return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
-function lastActivity(entry: HistoryEntry, start: string): string {
-  const last = entry.sessions.at(-1)?.to;
-  return last && last > start ? last : start;
+/**
+ * The last check-in day reached from `start` without a break longer than
+ * `bridge` days. An import stamps every part on the day it ran, so a lone
+ * check-in years after the start is no evidence the title ran that long.
+ */
+function reachFrom(entry: HistoryEntry, start: string, bridge: number): string {
+  let end = start;
+  for (const session of entry.sessions) {
+    if (session.to <= end) continue;
+    if (dayNumber(session.from) - dayNumber(end) > bridge) break;
+    end = session.to;
+  }
+  return end;
 }
 
 export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions): TimelineLayout {
@@ -110,6 +127,7 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
     staleAfterDays = 45,
     staleTail = 36,
     compactWidth,
+    group,
   } = options;
   const tToday = dayNumber(today);
   const earliest = entries.reduce((min, entry) => {
@@ -122,7 +140,7 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
   const rows = entries
     .map((entry) => {
       const start = entry.startedAt ?? entry.loggedOn;
-      const last = lastActivity(entry, start);
+      const last = reachFrom(entry, start, staleAfterDays);
       const open = entry.finishedAt === null && entry.status === 'in_progress';
       const stale = open && tToday - dayNumber(last) > staleAfterDays;
       const end = entry.finishedAt ?? (open && !stale ? today : last);
@@ -130,16 +148,30 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
     })
     .sort((a, b) => a.start.localeCompare(b.start) || a.entry.id.localeCompare(b.entry.id));
 
+  // Points sharing a day (a whole library imported with one start date) fold into one.
+  const groups = new Map<string, HistoryEntry[]>();
+  if (group) {
+    const byDay = new Map<string, HistoryEntry[]>();
+    for (const row of rows) {
+      if (row.start !== row.end || (row.open && !row.stale)) continue;
+      byDay.set(row.start, [...(byDay.get(row.start) ?? []), row.entry]);
+    }
+    for (const [day, members] of byDay) if (members.length >= group.min) groups.set(day, members);
+  }
+  const folded = new Set([...groups.values()].flatMap((members) => members.slice(1)));
+  const visible = rows.filter((row) => !folded.has(row.entry));
+
   const compactOf = new Map<TimelineItem, number>();
-  const items = rows.map(({ entry, start, end, open, stale }): TimelineItem => {
+  const items = visible.map(({ entry, start, end, open, stale }): TimelineItem => {
+    const members = groups.get(start)?.[0] === entry ? groups.get(start) : undefined;
     const s = dayNumber(start);
     const e = dayNumber(end) + 1;
     const ongoing = open && !stale;
-    const single = start === end && !open;
+    const single = start === end && !ongoing;
     const barWidth = single ? 14 : Math.max((e - s) * pxPerDay, 4);
-    const tail = stale ? staleTail : 0;
+    const tail = stale && !single ? staleTail : 0;
     const footprint = barWidth + (ongoing ? 8 : 0) + tail;
-    const width = Math.max(footprint, labelWidth(entry, single));
+    const width = members && group ? group.width : Math.max(footprint, labelWidth(entry, single));
     const x = xOf(s);
 
     // Check-ins outside the dated span (an import stamps every part on the day it
@@ -170,12 +202,13 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
       stale,
       tail,
       compact: false,
+      group: members ?? null,
       days: Math.round(e - s),
       start,
       end,
       segments,
     };
-    if (compactWidth) {
+    if (compactWidth && !members) {
       const narrow = Math.max(footprint, compactWidth(entry, single));
       if (narrow < width) compactOf.set(item, narrow);
     }
