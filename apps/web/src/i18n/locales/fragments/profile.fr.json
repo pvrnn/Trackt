@@ -292,7 +292,10 @@
     "canvasLabel": "Graphe de {{titles}} titres reliés par {{genres}} genres",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
-    "fit": "Recadrer le graphe"
+    "fit": "Recadrer le graphe",
+    "replay": "REJOUER",
+    "stop": "ARRÊTER",
+    "replayTitles": "TITRES"
   },
   "discord": {
     "label": "DISCORD",

@@ -98,13 +98,21 @@ describe.runIf(available)('users/:username/graph (postgres)', () => {
     expect(signUp.statusCode).toBe(200);
     userId = signUp.json().user.id;
 
-    const log = (mediaId: string, status: 'planned' | 'completed', at: string) =>
+    const log = (
+      mediaId: string,
+      status: 'planned' | 'completed',
+      at: string,
+      dates: { startedAt?: string; finishedAt?: string } = {},
+    ) =>
       db
         .insert(userMedia)
-        .values({ userId, mediaId, status, updatedAt: new Date(at) })
+        .values({ userId, mediaId, status, updatedAt: new Date(at), ...dates })
         .onConflictDoNothing();
-    await log(matrixId, 'completed', '2026-01-01');
-    await log(bebopId, 'completed', '2026-02-01');
+    await log(matrixId, 'completed', '2026-01-01', {
+      startedAt: '2021-03-04',
+      finishedAt: '2021-03-05',
+    });
+    await log(bebopId, 'completed', '2026-02-01', { finishedAt: '2022-08-09' });
     await log(fmaAnimeId, 'completed', '2026-03-01');
     await log(fmaMangaId, 'completed', '2026-04-01');
     await log(berserkId, 'completed', '2026-05-01');
@@ -138,6 +146,10 @@ describe.runIf(available)('users/:username/graph (postgres)', () => {
     ]);
     const index = (id: string) => body.titles.findIndex((title) => title.id === id);
     expect(body.titles[index(berserkId)]!.genres).toEqual([0]);
+    // Started, else finished; never on the watchlist.
+    expect(body.titles[index(matrixId)]!.since).toBe('2021-03-04');
+    expect(body.titles[index(bebopId)]!.since).toBe('2022-08-09');
+    expect(body.titles[index(frierenId)]!.since).toBeNull();
     expect(body.relations).toEqual([
       [index(fmaMangaId), index(fmaAnimeId)].sort((a, b) => a - b) as [number, number],
     ]);

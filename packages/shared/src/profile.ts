@@ -187,6 +187,11 @@ export const ProfileGraphSchema = z.object({
       kind: MediaKindSchema,
       title: z.string(),
       status: LogStatusSchema,
+      /**
+       * When the subject started it (else finished it, else logged it), for the
+       * nebula's replay. Null on the watchlist: nothing was watched yet.
+       */
+      since: z.iso.date().nullable(),
       /** Indexes into `genres`. */
       genres: z.array(z.number().int().nonnegative()),
     }),

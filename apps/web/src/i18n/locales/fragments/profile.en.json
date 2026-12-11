@@ -292,7 +292,10 @@
     "canvasLabel": "Graph of {{titles}} titles linked through {{genres}} genres",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "fit": "Fit the graph"
+    "fit": "Fit the graph",
+    "replay": "REPLAY",
+    "stop": "STOP",
+    "replayTitles": "TITLES"
   },
   "discord": {
     "label": "DISCORD",

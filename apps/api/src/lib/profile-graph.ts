@@ -21,6 +21,9 @@ export async function loadProfileGraph(
   const [library, edges] = await Promise.all([
     db.execute(sql`
       SELECT m.id, m.slug, m.kind, m.title, m.genres, um.status,
+             CASE WHEN um.status = 'planned' THEN NULL
+                  ELSE COALESCE(um.started_at, um.finished_at, um.created_at::date)::text
+             END AS since,
              count(*) OVER ()::int AS total
       FROM user_media um
       JOIN media m ON m.id = um.media_id
@@ -61,6 +64,7 @@ export async function loadProfileGraph(
       kind: row.kind as MediaKind,
       title: row.title as string,
       status: row.status as LogStatus,
+      since: (row.since as string | null) ?? null,
       genres: [...new Set(row.genres as string[])]
         .map((genre) => genreIndex.get(genre))
         .filter((index) => index !== undefined),

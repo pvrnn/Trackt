@@ -1,4 +1,4 @@
-import { Maximize2, Minus, Plus } from 'lucide-react';
+import { Maximize2, Minus, Play, Plus, Square } from 'lucide-react';
 import {
   forceCollide,
   forceLink,
@@ -10,12 +10,13 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from 'd3-force';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MediaKind } from '@trackt/shared';
 import type { GraphLink, GraphModel, GraphNode } from '@trackt/client';
 
-type SimNode = GraphNode & SimulationNodeDatum & { r: number };
+/** `at`: epoch ms the node enters the replay; Infinity waits for its end. */
+type SimNode = GraphNode & SimulationNodeDatum & { r: number; at: number };
 type SimLink = SimulationLinkDatum<SimNode> & { type: GraphLink['type'] };
 
 interface Camera {
@@ -30,6 +31,9 @@ const MAX_ZOOM = 4;
 const TITLE_LABEL_ZOOM = 2;
 /** Pointer travel, in CSS px, past which a press is a drag rather than a click. */
 const CLICK_SLOP = 4;
+/** The replay's length: long enough to read the dates, short enough to sit through. */
+const REPLAY_MS = 14_000;
+const REPLAY_HOLD_MS = 1_200;
 const KINDS: MediaKind[] = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'];
 
 const radius = (node: GraphNode) =>
@@ -62,11 +66,19 @@ export default function NebulaCanvas({
   model: GraphModel;
   onOpen: (slug: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [playing, setPlaying] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const positions = useRef(new Map<string, { x: number; y: number }>());
-  const controls = useRef<{ zoom: (factor: number) => void; fit: () => void } | null>(null);
+  const controls = useRef<{
+    zoom: (factor: number) => void;
+    fit: () => void;
+    replay: () => void;
+    stop: () => void;
+  } | null>(null);
+  const labelsRef = useRef({ locale: i18n.language, titles: '' });
+  labelsRef.current = { locale: i18n.language, titles: t('profile.nebula.replayTitles') };
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
 
@@ -87,11 +99,20 @@ export default function NebulaCanvas({
       return {
         ...node,
         r: radius(node),
+        at: node.type === 'title' && node.since ? Date.parse(node.since) : Infinity,
         x: known?.x ?? Math.cos(angle) * spread,
         y: known?.y ?? Math.sin(angle) * spread,
       };
     });
     const links: SimLink[] = model.links.map((link) => ({ ...link }));
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    // A genre is born with the first title that carries it.
+    for (const link of links) {
+      if (link.type !== 'genre') continue;
+      const title = byId.get(link.source as string)!;
+      const genre = byId.get(link.target as string)!;
+      genre.at = Math.min(genre.at, title.at);
+    }
 
     const simulation: Simulation<SimNode, SimLink> = forceSimulation(nodes)
       .force(
@@ -126,6 +147,22 @@ export default function NebulaCanvas({
     let hovered: SimNode | null = null;
     let focused: SimNode | null = null;
     let frame = 0;
+    // Replay: `clock` is the date being shown, null when the whole library is.
+    let clock: number | null = null;
+    let replay = { from: 0, to: 0, startedAt: 0, pop: 1 };
+    const dateFormat = new Intl.DateTimeFormat(labelsRef.current.locale, {
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    const shown = (node: SimNode) => clock === null || node.at <= clock;
+    /** 0→1 with a little overshoot as a node is born; 1 outside the replay. */
+    const grow = (node: SimNode) => {
+      if (clock === null) return 1;
+      const p = Math.min(1, (clock - node.at) / replay.pop);
+      const c = 1.70158;
+      return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2;
+    };
 
     const fit = () => {
       if (!width || !height || nodes.length === 0) return;
@@ -158,6 +195,7 @@ export default function NebulaCanvas({
       let best: SimNode | null = null;
       let bestDistance = Infinity;
       for (const node of nodes) {
+        if (!shown(node)) continue;
         const hit = node.r + 5 / camera.k;
         const d = (node.x! - x) ** 2 + (node.y! - y) ** 2;
         if (d < hit * hit && d < bestDistance) {
@@ -168,8 +206,17 @@ export default function NebulaCanvas({
       return best;
     };
 
-    function draw() {
+    function draw(now: number) {
       frame = 0;
+      if (clock !== null) {
+        const elapsed = now - replay.startedAt;
+        clock =
+          replay.from + (Math.min(elapsed, REPLAY_MS) / REPLAY_MS) * (replay.to - replay.from);
+        if (elapsed >= REPLAY_MS + REPLAY_HOLD_MS) {
+          clock = null;
+          setPlaying(false);
+        } else schedule();
+      }
       const ratio = window.devicePixelRatio || 1;
       context!.setTransform(ratio, 0, 0, ratio, 0, 0);
       context!.clearRect(0, 0, width, height);
@@ -190,6 +237,7 @@ export default function NebulaCanvas({
       for (const link of links) {
         const source = link.source as SimNode;
         const target = link.target as SimNode;
+        if (!shown(source) || !shown(target)) continue;
         const path =
           lit && (source === lit || target === lit)
             ? bright
@@ -213,9 +261,18 @@ export default function NebulaCanvas({
       context!.globalAlpha = 1;
 
       for (const node of nodes) {
+        if (!shown(node)) continue;
+        const scale = grow(node);
         context!.globalAlpha = isLit(node) ? 1 : 0.14;
+        if (scale < 1) {
+          // A newborn title flares as it lands.
+          context!.beginPath();
+          context!.arc(node.x!, node.y!, node.r * (1 + 3 * (1 - scale)), 0, Math.PI * 2);
+          context!.fillStyle = 'rgba(217,107,176,0.25)';
+          context!.fill();
+        }
         context!.beginPath();
-        context!.arc(node.x!, node.y!, node.r, 0, Math.PI * 2);
+        context!.arc(node.x!, node.y!, node.r * Math.max(scale, 0), 0, Math.PI * 2);
         if (node.type === 'genre') {
           const glow = context!.createRadialGradient(
             node.x!,
@@ -256,6 +313,7 @@ export default function NebulaCanvas({
       context!.textAlign = 'center';
       context!.textBaseline = 'top';
       for (const node of nodes) {
+        if (!shown(node)) continue;
         const showTitle =
           node.type === 'title' &&
           (camera.k >= TITLE_LABEL_ZOOM
@@ -276,7 +334,48 @@ export default function NebulaCanvas({
       }
       context!.globalAlpha = 1;
       context!.restore();
+      if (clock !== null) drawReplayOverlay();
     }
+
+    function drawReplayOverlay() {
+      const titles = nodes.filter((node) => node.type === 'title' && node.at <= clock!).length;
+      const progress = (clock! - replay.from) / Math.max(1, replay.to - replay.from);
+      context!.textAlign = 'left';
+      context!.textBaseline = 'alphabetic';
+      context!.fillStyle = palette.fg;
+      context!.font = `44px Anton, 'Archivo Variable', sans-serif`;
+      context!.fillText(dateFormat.format(clock!).toUpperCase(), 20, height - 44);
+      context!.fillStyle = palette.muted;
+      context!.font = `600 11px 'Space Grotesk Variable', sans-serif`;
+      context!.fillText(`${titles} ${labelsRef.current.titles}`, 22, height - 24);
+      const bar = context!.createLinearGradient(0, 0, width, 0);
+      bar.addColorStop(0, palette.gold);
+      bar.addColorStop(0.5, palette.pink);
+      bar.addColorStop(1, palette.kind.movie);
+      context!.fillStyle = 'rgba(255,255,255,0.08)';
+      context!.fillRect(0, height - 3, width, 3);
+      context!.fillStyle = bar;
+      context!.fillRect(0, height - 3, width * progress, 3);
+    }
+
+    const first = nodes.reduce((min, node) => Math.min(min, node.at), Infinity);
+    const startReplay = () => {
+      if (!Number.isFinite(first)) return;
+      const to = Date.now();
+      // Open a few days early so the very first title is seen landing.
+      const from = Math.min(first, to) - 3 * 86_400_000;
+      replay = { from, to, startedAt: performance.now(), pop: (to - from) * 0.03 };
+      clock = from;
+      hovered = null;
+      focused = null;
+      setPlaying(true);
+      fit();
+    };
+    const stopReplay = () => {
+      clock = null;
+      setPlaying(false);
+      schedule();
+    };
 
     function schedule() {
       if (!frame) frame = requestAnimationFrame(draw);
@@ -402,6 +501,8 @@ export default function NebulaCanvas({
     controls.current = {
       zoom: (factor) => zoomAt(factor, width / 2, height / 2),
       fit,
+      replay: startReplay,
+      stop: stopReplay,
     };
 
     return () => {
@@ -416,11 +517,16 @@ export default function NebulaCanvas({
       canvas.removeEventListener('pointerleave', onPointerLeave);
       canvas.removeEventListener('wheel', onWheel);
       controls.current = null;
+      setPlaying(false);
     };
   }, [model]);
 
+  const canReplay = model.nodes.some((node) => node.type === 'title' && node.since !== null);
   const genres = model.nodes.filter((node) => node.type === 'genre').length;
   const titles = model.nodes.length - genres;
+  const surface =
+    'cursor-pointer rounded-full border border-glass-border-strong bg-ink/70 text-muted backdrop-blur transition hover:border-pink hover:text-pink';
+  const pill = `${surface} flex h-8 items-center gap-1.5 px-3.5 font-label text-[11px] font-bold tracking-[0.08em]`;
   const control =
     'grid size-8 cursor-pointer place-items-center rounded-full border border-glass-border-strong bg-ink/70 text-muted backdrop-blur transition hover:border-pink hover:text-pink';
 
@@ -433,6 +539,17 @@ export default function NebulaCanvas({
         className="absolute inset-0 size-full cursor-grab"
       />
       <div className="absolute right-3 bottom-3 flex gap-1.5">
+        {canReplay && (
+          <button
+            type="button"
+            className={pill}
+            aria-pressed={playing}
+            onClick={() => (playing ? controls.current?.stop() : controls.current?.replay())}
+          >
+            {playing ? <Square className="size-3" /> : <Play className="size-3.5" />}
+            {t(playing ? 'profile.nebula.stop' : 'profile.nebula.replay')}
+          </button>
+        )}
         <button
           type="button"
           className={control}

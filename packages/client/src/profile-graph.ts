@@ -31,6 +31,8 @@ export type GraphNode =
       kind: MediaKind;
       slug: string;
       planned: boolean;
+      /** ISO date the title enters the replay; null never enters before its end. */
+      since: string | null;
     };
 
 export interface GraphLink {
@@ -83,6 +85,7 @@ export function profileGraphModel(
       kind: title.kind,
       slug: title.slug,
       planned: title.status === 'planned',
+      since: title.since,
     });
     for (const genre of genres)
       links.push({ source: `t${index}`, target: `g${genre}`, type: 'genre' });

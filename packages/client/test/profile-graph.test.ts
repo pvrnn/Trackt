@@ -10,10 +10,42 @@ const graph: ProfileGraph = {
     { name: 'drama', count: 2 },
   ],
   titles: [
-    { id: id(1), slug: 'a', kind: 'anime', title: 'A', status: 'completed', genres: [0, 1] },
-    { id: id(2), slug: 'b', kind: 'anime', title: 'B', status: 'planned', genres: [0] },
-    { id: id(3), slug: 'c', kind: 'movie', title: 'C', status: 'completed', genres: [0, 1] },
-    { id: id(4), slug: 'd', kind: 'manga', title: 'D', status: 'in_progress', genres: [] },
+    {
+      id: id(1),
+      slug: 'a',
+      kind: 'anime',
+      title: 'A',
+      status: 'completed',
+      since: '2024-01-02',
+      genres: [0, 1],
+    },
+    {
+      id: id(2),
+      slug: 'b',
+      kind: 'anime',
+      title: 'B',
+      status: 'planned',
+      since: null,
+      genres: [0],
+    },
+    {
+      id: id(3),
+      slug: 'c',
+      kind: 'movie',
+      title: 'C',
+      status: 'completed',
+      since: null,
+      genres: [0, 1],
+    },
+    {
+      id: id(4),
+      slug: 'd',
+      kind: 'manga',
+      title: 'D',
+      status: 'in_progress',
+      since: null,
+      genres: [],
+    },
   ],
   relations: [[0, 3]],
   total: 4,
@@ -27,6 +59,7 @@ describe('profileGraphModel', () => {
     expect(model.links.filter((link) => link.type === 'genre')).toHaveLength(5);
     expect(model.neighbours.get('g0')).toEqual(new Set(['t0', 't1', 't2']));
     expect(model.nodes.find((node) => node.id === 't1')).toMatchObject({ planned: true });
+    expect(model.nodes.find((node) => node.id === 't0')).toMatchObject({ since: '2024-01-02' });
   });
 
   it('drops a hidden kind, then any genre it leaves with a single title', () => {
