@@ -19,8 +19,10 @@ import {
   Color,
   LineSegments,
   PerspectiveCamera,
+  Plane,
   Points,
   PointsMaterial,
+  Raycaster,
   Scene,
   ShaderMaterial,
   Vector2,
@@ -43,6 +45,9 @@ type LayoutNode = GraphNode & {
   vx?: number;
   vy?: number;
   vz?: number;
+  fx?: number | null;
+  fy?: number | null;
+  fz?: number | null;
 };
 type LayoutLink = {
   source: string | LayoutNode;
@@ -768,13 +773,14 @@ export default function NebulaCanvas({
       frame = 0;
       tickReplay(now);
       tickFlight(now);
+      tickDrag();
       orbit.update();
       const distance = camera.position.distanceTo(orbit.target);
       uniforms.uNear.value = distance - radius;
       uniforms.uFar.value = distance + radius;
       composer.render();
       placeLabels();
-      if (visible && (orbit.enableDamping || replay || flight)) schedule();
+      if (visible && (orbit.enableDamping || replay || flight || shaping)) schedule();
     }
 
     function schedule() {
@@ -783,6 +789,7 @@ export default function NebulaCanvas({
 
     const startReplay = () => {
       if (!dated.length) return;
+      shaping = null;
       const span = (Date.now() - origin) / DAY_MS;
       replay = { startedAt: performance.now(), span };
       uniforms.uReplay.value = 1;
@@ -856,19 +863,63 @@ export default function NebulaCanvas({
     document.addEventListener('visibilitychange', onVisibility);
     orbit.addEventListener('change', schedule);
 
-    let press: { x: number; y: number; moved: boolean } | null = null;
+    // Grabbing a star runs the whole layout live around it; where it is dropped, it stays.
+    let shaping: Simulation | null = null;
+    let dragged: number | null = null;
+    const grabPlane = new Plane();
+    const ray = new Raycaster();
+    const pointer = new Vector2();
+    function tickDrag() {
+      if (!shaping) return;
+      shaping.tick();
+      syncPositions();
+      if (dragged === null && shaping.alpha() < 0.02) shaping = null;
+    }
+    const dragTo = (sx: number, sy: number) => {
+      const node = layoutNodes[dragged!]!;
+      pointer.set((sx / width) * 2 - 1, -(sy / height) * 2 + 1);
+      ray.setFromCamera(pointer, camera);
+      if (!ray.ray.intersectPlane(grabPlane, scratch)) return;
+      node.fx = scratch.x;
+      node.fy = scratch.y;
+      node.fz = scratch.z;
+      schedule();
+    };
+
+    let press: { x: number; y: number; moved: boolean; star: number | null } | null = null;
     const local = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       return { sx: event.clientX - rect.left, sy: event.clientY - rect.top };
     };
     const onPointerDown = (event: PointerEvent) => {
       const { sx, sy } = local(event);
-      press = { x: sx, y: sy, moved: false };
+      const star = event.button === 0 && !replay ? starAt(sx, sy) : null;
+      press = { x: sx, y: sy, moved: false, star };
+      if (star === null) return;
+      // Captured before MapControls sees it, so grabbing a star never pans the map.
+      event.stopImmediatePropagation();
+      canvas.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
       const { sx, sy } = local(event);
       if (press) {
-        if (Math.hypot(sx - press.x, sy - press.y) >= CLICK_SLOP) press.moved = true;
+        if (!press.moved && Math.hypot(sx - press.x, sy - press.y) >= CLICK_SLOP) {
+          press.moved = true;
+          if (press.star !== null) {
+            dragged = press.star;
+            hovered = dragged;
+            setLit();
+            const at = stars[dragged]!.position;
+            grabPlane.setFromNormalAndCoplanarPoint(new Vector3(0, 1, 0), at);
+            if (!shaping) {
+              shaping = forceSimulation(layoutNodes, 3).stop().alphaDecay(0.03);
+              applyForces(shaping, layoutLinks);
+            }
+            shaping.alphaTarget(0.3).alpha(Math.max(shaping.alpha(), 0.3));
+            canvas.style.cursor = 'grabbing';
+          }
+        }
+        if (dragged !== null && press.moved) dragTo(sx, sy);
         return;
       }
       const next = starAt(sx, sy);
@@ -883,6 +934,12 @@ export default function NebulaCanvas({
       if (!press) return;
       const moved = press.moved;
       press = null;
+      if (dragged !== null) {
+        dragged = null;
+        shaping?.alphaTarget(0);
+        canvas.style.cursor = 'pointer';
+        schedule();
+      }
       if (moved) return;
       const { sx, sy } = local(event);
       const hit = starAt(sx, sy);
@@ -896,12 +953,13 @@ export default function NebulaCanvas({
       }
     };
     const onPointerLeave = () => {
+      if (dragged !== null) return;
       press = null;
       hovered = null;
       setLit();
       schedule();
     };
-    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointerleave', onPointerLeave);
@@ -932,7 +990,7 @@ export default function NebulaCanvas({
       resize.disconnect();
       seen.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointerdown', onPointerDown, { capture: true });
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointerleave', onPointerLeave);
