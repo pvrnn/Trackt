@@ -33,6 +33,12 @@ export const FLAG_DEFINITIONS = {
     default: false,
     removeBy: '2027-06-30',
   },
+  'profile.graph': {
+    summary: 'Profile nebula: a force-directed graph of the library, linked by genre.',
+    owner: 'paul',
+    default: false,
+    removeBy: '2027-06-30',
+  },
 } satisfies Record<string, FlagDefinition>;
 
 export type FlagKey = keyof typeof FLAG_DEFINITIONS;

@@ -54,7 +54,15 @@ function HistoryLink({
   );
 }
 
-function SectionHeading({ id, title, aside }: { id: string; title: string; aside?: ReactNode }) {
+export function SectionHeading({
+  id,
+  title,
+  aside,
+}: {
+  id: string;
+  title: string;
+  aside?: ReactNode;
+}) {
   return (
     <div className="flex flex-wrap items-baseline gap-3.5">
       <h2 id={id} className="font-heading text-[32px] uppercase">

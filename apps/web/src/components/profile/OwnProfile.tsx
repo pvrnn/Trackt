@@ -29,6 +29,7 @@ import { useLabels } from '../../lib/labels';
 import { Favourites } from './Favourites';
 import { ImportDialog } from './ImportDialog';
 import { ImportsCard } from './ImportsCard';
+import { ProfileNebula } from './ProfileNebula';
 import { ProfileHeader } from './ProfileHeader';
 import { FriendRowsSkeleton, ProfileSkeleton } from './ProfileSkeleton';
 import {
@@ -167,6 +168,8 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
             </div>
           </aside>
         </div>
+
+        <ProfileNebula username={summary.user.username} />
       </main>
       {editing && (
         <EditProfileDialog

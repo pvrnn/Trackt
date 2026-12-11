@@ -9,7 +9,7 @@ import {
   users,
   type Db,
 } from '@trackt/db';
-import { FLAG_DEFINITIONS, FlagsSnapshotSchema, loadEnv } from '@trackt/shared';
+import { FLAG_DEFINITIONS, FLAG_KEYS, FlagsSnapshotSchema, loadEnv } from '@trackt/shared';
 import { createAuth, type Auth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 import { clearFlagCache } from '../src/lib/flags.js';
@@ -108,7 +108,8 @@ describe.runIf(available)('feature flags (postgres)', () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/flags' });
     expect(response.statusCode).toBe(200);
     const body = FlagsSnapshotSchema.parse(response.json());
-    expect(body.flags).toEqual({ [KEY]: DEFAULT });
+    expect(Object.keys(body.flags)).toEqual(FLAG_KEYS);
+    expect(body.flags[KEY]).toBe(DEFAULT);
     expect(response.headers['cache-control']).toBe('private, max-age=0, must-revalidate');
 
     const etag = response.headers.etag as string;
