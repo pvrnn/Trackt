@@ -8,6 +8,9 @@ declare module 'd3-force-3d' {
     vx?: number;
     vy?: number;
     vz?: number;
+    fx?: number | null;
+    fy?: number | null;
+    fz?: number | null;
   }
   export interface Link3D<N> {
     source: string | N;
