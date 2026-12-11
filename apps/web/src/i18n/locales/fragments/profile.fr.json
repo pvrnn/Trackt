@@ -288,7 +288,7 @@
     "title": "Nébuleuse",
     "hint": "TITRES RELIÉS PAR GENRES COMMUNS",
     "capped": "{{shown}} TITRES SUR {{total}}, RELIÉS PAR GENRE",
-    "help": "GLISSER POUR TOURNER · MOLETTE POUR ZOOMER · CLIQUER UN TITRE POUR L’OUVRIR",
+    "help": "GLISSER POUR SE DÉPLACER · CLIC DROIT POUR INCLINER · MOLETTE POUR ZOOMER · CLIQUER UN TITRE POUR L’OUVRIR",
     "canvasLabel": "Graphe de {{titles}} titres reliés par {{genres}} genres",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
@@ -296,7 +296,8 @@
     "replay": "REJOUER",
     "stop": "ARRÊTER",
     "replayTitles": "TITRES",
-    "noWebgl": "La nébuleuse a besoin de WebGL, désactivé dans ce navigateur."
+    "noWebgl": "La nébuleuse a besoin de WebGL, désactivé dans ce navigateur.",
+    "search": "Chercher un titre ou un genre"
   },
   "discord": {
     "label": "DISCORD",

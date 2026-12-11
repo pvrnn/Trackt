@@ -5,6 +5,9 @@ declare module 'd3-force-3d' {
     x?: number;
     y?: number;
     z?: number;
+    vx?: number;
+    vy?: number;
+    vz?: number;
   }
   export interface Link3D<N> {
     source: string | N;
@@ -15,11 +18,18 @@ declare module 'd3-force-3d' {
   }
   export interface Simulation {
     force(name: string, force: Force | null): this;
+    nodes(nodes: Node3D[]): this;
+    alpha(): number;
+    alpha(alpha: number): this;
+    alphaTarget(target: number): this;
+    alphaDecay(decay: number): this;
+    velocityDecay(decay: number): this;
     stop(): this;
     tick(iterations?: number): this;
   }
   export function forceSimulation<N extends Node3D>(nodes: N[], dimensions?: 1 | 2 | 3): Simulation;
   export interface LinkForce<N, L> extends Force {
+    links(links: L[]): this;
     id(accessor: (node: N) => string): this;
     distance(distance: number | ((link: L) => number)): this;
     strength(strength: number | ((link: L) => number)): this;
