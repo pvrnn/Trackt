@@ -70,6 +70,8 @@
     "days_one": "{{count}} JOUR",
     "days_other": "{{count}} JOURS",
     "stalled": "EN SUSPENS",
+    "group_one": "{{count}} TITRE",
+    "group_other": "{{count}} TITRES",
     "key": {
       "logged": "JOURS SUIVIS",
       "gap": "PAUSE ENTRE LES SESSIONS",
