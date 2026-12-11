@@ -6,58 +6,225 @@ import {
   forceSimulation,
   forceX,
   forceY,
-  type Simulation,
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from 'd3-force';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  LineSegments,
+  PerspectiveCamera,
+  Points,
+  PointsMaterial,
+  Scene,
+  ShaderMaterial,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { MediaKind } from '@trackt/shared';
 import type { GraphLink, GraphModel, GraphNode } from '@trackt/client';
 
-/** `at`: epoch ms the node enters the replay; Infinity waits for its end. */
-type SimNode = GraphNode & SimulationNodeDatum & { r: number; at: number };
-type SimLink = SimulationLinkDatum<SimNode> & { type: GraphLink['type'] };
+type LayoutNode = GraphNode & SimulationNodeDatum;
+type LayoutLink = SimulationLinkDatum<LayoutNode> & { type: GraphLink['type'] };
 
-interface Camera {
-  x: number;
-  y: number;
-  k: number;
+/** A laid-out star: `at` is its replay day (days after the first), NEVER for the watchlist. */
+interface Star {
+  node: GraphNode;
+  position: Vector3;
+  size: number;
+  at: number;
 }
 
-const MIN_ZOOM = 0.15;
-const MAX_ZOOM = 4;
-/** Below this zoom only hub labels are drawn; above it every title is named. */
-const TITLE_LABEL_ZOOM = 2;
-/** Pointer travel, in CSS px, past which a press is a drag rather than a click. */
-const CLICK_SLOP = 4;
+const DAY_MS = 86_400_000;
 /** The replay's length: long enough to read the dates, short enough to sit through. */
 const REPLAY_MS = 14_000;
 const REPLAY_HOLD_MS = 1_200;
+/** Pointer travel, in CSS px, past which a press is an orbit rather than a click. */
+const CLICK_SLOP = 4;
+const FOV = 50;
+const NEVER = 1e9;
 const KINDS: MediaKind[] = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'];
 
-const radius = (node: GraphNode) =>
-  node.type === 'genre' ? 4 + Math.sqrt(node.weight) * 1.5 : 3.2 + Math.min(node.weight, 6) * 0.5;
+const STAR_VERTEX = /* glsl */ `
+  attribute float aSize;
+  attribute vec3 aColor;
+  attribute float aAt;
+  attribute float aLit;
+  attribute float aRing;
+  uniform float uClock;
+  uniform float uPop;
+  uniform float uReplay;
+  uniform float uScale;
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vRing;
+  varying float vFlare;
+  void main() {
+    float age = uReplay > 0.5 ? (uClock - aAt) / uPop : 1e3;
+    float shown = step(0.0, age);
+    float q = clamp(age, 0.0, 1.0) - 1.0;
+    float grow = 1.0 + 2.70158 * q * q * q + 1.70158 * q * q;
+    vFlare = uReplay > 0.5 ? (1.0 - clamp(age, 0.0, 1.0)) * shown : 0.0;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * mv;
+    gl_PointSize = aSize * (aLit > 1.5 ? 2.0 : 1.0) * max(grow, 0.0) * (1.0 + vFlare * 2.5) * uScale / -mv.z * shown;
+    vColor = aColor;
+    vAlpha = mix(0.1, 1.0, min(aLit, 1.0)) * shown;
+    vRing = aRing;
+  }
+`;
+
+const STAR_FRAGMENT = /* glsl */ `
+  varying vec3 vColor;
+  varying float vAlpha;
+  varying float vRing;
+  varying float vFlare;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    float core = smoothstep(0.42, 0.0, d);
+    float halo = exp(-d * d * 9.0) * 0.32;
+    float ring = smoothstep(0.09, 0.0, abs(d - 0.34));
+    float shape = vRing > 0.5 ? ring + halo * 0.35 : core + halo;
+    vec3 color = mix(vColor, vec3(1.0), core * 0.3 + vFlare * 0.6);
+    gl_FragColor = vec4(color, shape * vAlpha);
+  }
+`;
+
+const GAS_FRAGMENT = /* glsl */ `
+  uniform float uGas;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    if (d > 1.0) discard;
+    gl_FragColor = vec4(vColor, exp(-d * d * 4.5) * 0.075 * uGas * vAlpha);
+  }
+`;
+
+const LINK_VERTEX = /* glsl */ `
+  attribute vec3 aColor;
+  attribute float aAt;
+  attribute float aLit;
+  uniform float uClock;
+  uniform float uReplay;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    float shown = uReplay > 0.5 ? step(aAt, uClock) : 1.0;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vColor = aColor;
+    vAlpha = mix(0.03, 1.0, aLit) * shown;
+  }
+`;
+
+const LINK_FRAGMENT = /* glsl */ `
+  uniform float uOpacity;
+  varying vec3 vColor;
+  varying float vAlpha;
+  void main() {
+    gl_FragColor = vec4(vColor, uOpacity * vAlpha);
+  }
+`;
 
 function readPalette() {
   const style = getComputedStyle(document.documentElement);
-  const read = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
+  const read = (name: string, fallback: string) =>
+    new Color(style.getPropertyValue(name).trim() || fallback);
   return {
-    fg: read('--color-fg', '#f0edf4'),
-    muted: read('--color-muted', '#b8b1c4'),
-    pink: read('--color-pink', '#d96bb0'),
+    hub: read('--color-fg', '#f0edf4').lerp(new Color('#d96bb0'), 0.18),
     gold: read('--color-gold', '#d9a441'),
     ink: read('--color-ink', '#0e0c10'),
     kind: Object.fromEntries(
       KINDS.map((kind) => [kind, read(`--color-kind-${kind}`, '#8b5cf6')]),
-    ) as Record<MediaKind, string>,
+    ) as Record<MediaKind, Color>,
+  };
+}
+
+/** Deterministic noise in [-1, 1], so a galaxy keeps its shape across renders. */
+function noise(seed: string, salt: number): number {
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return ((h >>> 0) / 4294967295) * 2 - 1;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
 /**
- * The nebula itself: a d3-force simulation drawn on one canvas, since an SVG
- * node per title and per link stalls past a few hundred titles. Drawing is on
- * demand, so a settled graph costs nothing until the pointer moves.
+ * The 2D force layout, settled up front and lifted into a galactic disc: the
+ * genre graph spreads the plane, and each star gets a height that is thick
+ * near the core and thin at the rim.
+ */
+function layoutGalaxy(model: GraphModel): { stars: Star[]; radius: number } {
+  const nodes: LayoutNode[] = model.nodes.map((node, index) => {
+    const angle = index * 2.39996;
+    const spread = 14 * Math.sqrt(index + 1);
+    return { ...node, x: Math.cos(angle) * spread, y: Math.sin(angle) * spread };
+  });
+  const links: LayoutLink[] = model.links.map((link) => ({ ...link }));
+  forceSimulation(nodes)
+    .force(
+      'link',
+      forceLink<LayoutNode, LayoutLink>(links)
+        .id((node) => node.id)
+        .distance((link) => (link.type === 'relation' ? 26 : 70)),
+    )
+    .force(
+      'charge',
+      forceManyBody<LayoutNode>()
+        .strength((node) => (node.type === 'genre' ? -320 : -34))
+        .distanceMax(520)
+        .theta(0.95),
+    )
+    .force(
+      'collide',
+      forceCollide<LayoutNode>((node) => (node.type === 'genre' ? 16 : 6)),
+    )
+    .force('x', forceX<LayoutNode>(0).strength(0.045))
+    .force('y', forceY<LayoutNode>(0).strength(0.045))
+    .stop()
+    .tick(220);
+
+  let radius = 1;
+  for (const node of nodes) radius = Math.max(radius, Math.hypot(node.x!, node.y!));
+  const stars = nodes.map((node) => {
+    const r = Math.hypot(node.x!, node.y!) / radius;
+    const thickness = node.type === 'genre' ? 8 : 10 + 70 * Math.exp(-r * 2.6);
+    return {
+      node,
+      position: new Vector3(node.x!, noise(node.id, 7) * thickness, node.y!),
+      size:
+        node.type === 'genre'
+          ? 22 + Math.sqrt(node.weight) * 5
+          : 9 + Math.min(node.weight, 6) * 0.8,
+      at: NEVER,
+    };
+  });
+  return { stars, radius };
+}
+
+/**
+ * The nebula as a 3D galaxy: one `Points` draw for every star, one
+ * `LineSegments` for every link, bloom on top. Replay and hover are shader
+ * uniforms and per-star attributes, so neither rebuilds geometry per frame.
  */
 export default function NebulaCanvas({
   model,
@@ -68,483 +235,563 @@ export default function NebulaCanvas({
 }) {
   const { t, i18n } = useTranslation();
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const positions = useRef(new Map<string, { x: number; y: number }>());
-  const controls = useRef<{
+  const labelsRef = useRef<HTMLDivElement>(null);
+  const replayRef = useRef<HTMLDivElement>(null);
+  const controlsRef = useRef<{
     zoom: (factor: number) => void;
     fit: () => void;
     replay: () => void;
     stop: () => void;
   } | null>(null);
-  const labelsRef = useRef({ locale: i18n.language, titles: '' });
-  labelsRef.current = { locale: i18n.language, titles: t('profile.nebula.replayTitles') };
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
+  const copy = useRef({ locale: i18n.language, titles: '' });
+  copy.current = { locale: i18n.language, titles: t('profile.nebula.replayTitles') };
+
+  const canReplay = model.nodes.some((node) => node.type === 'title' && node.since !== null);
+  const genres = model.nodes.filter((node) => node.type === 'genre').length;
+  const ariaLabel = t('profile.nebula.canvasLabel', {
+    titles: model.nodes.length - genres,
+    genres,
+  });
 
   useEffect(() => {
     const wrap = wrapRef.current;
-    const canvas = canvasRef.current;
-    const context = canvas?.getContext('2d');
-    if (!wrap || !canvas || !context) return;
+    const labelLayer = labelsRef.current;
+    const replayLayer = replayRef.current;
+    if (!wrap || !labelLayer || !replayLayer) return;
+
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    } catch {
+      setFailed(true);
+      return;
+    }
     const palette = readPalette();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const { stars, radius } = layoutGalaxy(model);
+    const index = new Map(stars.map((star, i) => [star.node.id, i]));
 
-    const nodes: SimNode[] = model.nodes.map((node, index) => {
-      const known = positions.current.get(node.id);
-      // Phyllotaxis seeding: deterministic, and already spread out enough that
-      // the warm-up below settles instead of exploding from a single point.
-      const angle = index * 2.39996;
-      const spread = 14 * Math.sqrt(index + 1);
-      return {
-        ...node,
-        r: radius(node),
-        at: node.type === 'title' && node.since ? Date.parse(node.since) : Infinity,
-        x: known?.x ?? Math.cos(angle) * spread,
-        y: known?.y ?? Math.sin(angle) * spread,
-      };
-    });
-    const links: SimLink[] = model.links.map((link) => ({ ...link }));
-    const byId = new Map(nodes.map((node) => [node.id, node]));
-    // A genre is born with the first title that carries it.
-    for (const link of links) {
+    // Replay days, counted from just before the first dated title.
+    const dated = stars.flatMap((star) =>
+      star.node.type === 'title' && star.node.since ? [Date.parse(star.node.since)] : [],
+    );
+    const origin = dated.length ? Math.min(...dated) - 3 * DAY_MS : Date.now();
+    for (const star of stars) {
+      if (star.node.type === 'title' && star.node.since)
+        star.at = (Date.parse(star.node.since) - origin) / DAY_MS;
+    }
+    for (const link of model.links) {
       if (link.type !== 'genre') continue;
-      const title = byId.get(link.source as string)!;
-      const genre = byId.get(link.target as string)!;
-      genre.at = Math.min(genre.at, title.at);
+      const genre = stars[index.get(link.target)!]!;
+      genre.at = Math.min(genre.at, stars[index.get(link.source)!]!.at);
     }
 
-    const simulation: Simulation<SimNode, SimLink> = forceSimulation(nodes)
-      .force(
-        'link',
-        forceLink<SimNode, SimLink>(links)
-          .id((node) => node.id)
-          .distance((link) => (link.type === 'relation' ? 26 : 70)),
-      )
-      .force(
-        'charge',
-        forceManyBody<SimNode>()
-          .strength((node) => (node.type === 'genre' ? -320 : -34))
-          .distanceMax(520)
-          .theta(0.95),
-      )
-      .force(
-        'collide',
-        forceCollide<SimNode>((node) => node.r + 2),
-      )
-      .force('x', forceX<SimNode>(0).strength(0.02))
-      .force('y', forceY<SimNode>(0).strength(0.07))
-      .stop();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const canvas = renderer.domElement;
+    canvas.className = 'absolute inset-0 size-full';
+    canvas.style.touchAction = 'none';
+    canvas.style.cursor = 'grab';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', ariaLabel);
+    wrap.prepend(canvas);
 
-    // Most of the settling happens before the first frame, so the graph opens
-    // as a shape rather than a burst.
-    const warmTicks = reduced ? 300 : positions.current.size > 0 ? 20 : 140;
-    for (let i = 0; i < warmTicks; i++) simulation.tick();
+    const scene = new Scene();
+    scene.background = palette.ink;
+    const camera = new PerspectiveCamera(FOV, 1, 1, radius * 40);
+    const orbit = new OrbitControls(camera, canvas);
+    orbit.enableDamping = !reduced;
+    orbit.dampingFactor = 0.08;
+    orbit.enablePan = false;
+    orbit.minDistance = radius * 0.15;
+    orbit.maxDistance = radius * 6;
+    orbit.autoRotateSpeed = 0.35;
 
-    let width = 0;
-    let height = 0;
-    let camera: Camera = { x: 0, y: 0, k: 1 };
-    let hovered: SimNode | null = null;
-    let focused: SimNode | null = null;
-    let frame = 0;
-    // Replay: `clock` is the date being shown, null when the whole library is.
-    let clock: number | null = null;
-    let replay = { from: 0, to: 0, startedAt: 0, pop: 1 };
-    const dateFormat = new Intl.DateTimeFormat(labelsRef.current.locale, {
+    // Background stars: far, fixed-size, and faint enough to stay out of the bloom.
+    const dust = new BufferGeometry();
+    const dustPositions = new Float32Array(1400 * 3);
+    const random = mulberry32(42);
+    for (let i = 0; i < 1400; i++) {
+      const theta = Math.PI * 2 * random();
+      const phi = Math.acos(random() * 2 - 1);
+      const r = radius * (6 + 6 * random());
+      dustPositions.set(
+        [
+          r * Math.sin(phi) * Math.cos(theta),
+          r * Math.cos(phi),
+          r * Math.sin(phi) * Math.sin(theta),
+        ],
+        i * 3,
+      );
+    }
+    dust.setAttribute('position', new BufferAttribute(dustPositions, 3));
+    const dustMaterial = new PointsMaterial({
+      color: 0x8a82a0,
+      size: 1.3,
+      sizeAttenuation: false,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+    });
+    scene.add(new Points(dust, dustMaterial));
+
+    const uniforms = {
+      uClock: { value: 0 },
+      uPop: { value: 1 },
+      uReplay: { value: 0 },
+      uScale: { value: 1 },
+      uOpacity: { value: 0.1 },
+      uGas: { value: 1 },
+    };
+
+    const starGeometry = new BufferGeometry();
+    const positions = new Float32Array(stars.length * 3);
+    const colors = new Float32Array(stars.length * 3);
+    const sizes = new Float32Array(stars.length);
+    const ats = new Float32Array(stars.length);
+    const lit = new Float32Array(stars.length).fill(1);
+    const rings = new Float32Array(stars.length);
+    stars.forEach((star, i) => {
+      positions.set([star.position.x, star.position.y, star.position.z], i * 3);
+      const color = star.node.type === 'genre' ? palette.hub : palette.kind[star.node.kind];
+      colors.set([color.r, color.g, color.b], i * 3);
+      sizes[i] = star.size;
+      ats[i] = star.at;
+      rings[i] = star.node.type === 'title' && star.node.planned ? 1 : 0;
+    });
+    starGeometry.setAttribute('position', new BufferAttribute(positions, 3));
+    starGeometry.setAttribute('aColor', new BufferAttribute(colors, 3));
+    starGeometry.setAttribute('aSize', new BufferAttribute(sizes, 1));
+    starGeometry.setAttribute('aAt', new BufferAttribute(ats, 1));
+    const litAttribute = new BufferAttribute(lit, 1);
+    starGeometry.setAttribute('aLit', litAttribute);
+    starGeometry.setAttribute('aRing', new BufferAttribute(rings, 1));
+    const starMaterial = new ShaderMaterial({
+      uniforms,
+      vertexShader: STAR_VERTEX,
+      fragmentShader: STAR_FRAGMENT,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+    scene.add(new Points(starGeometry, starMaterial));
+
+    // Gas: a wide, faint cloud on every hub, tinted by the kinds around it.
+    const hubs = stars.flatMap((star, i) => (star.node.type === 'genre' ? [i] : []));
+    const gasGeometry = new BufferGeometry();
+    const gasColors = new Float32Array(hubs.length * 3);
+    const gasPositions = new Float32Array(hubs.length * 3);
+    const gasSizes = new Float32Array(hubs.length);
+    const gasAts = new Float32Array(hubs.length);
+    hubs.forEach((hub, j) => {
+      const star = stars[hub]!;
+      const tint = new Color(0, 0, 0);
+      let n = 0;
+      for (const id of model.neighbours.get(star.node.id) ?? []) {
+        const other = stars[index.get(id)!]!.node;
+        if (other.type !== 'title') continue;
+        tint.add(palette.kind[other.kind]);
+        n += 1;
+      }
+      if (n) tint.multiplyScalar(1 / n);
+      gasColors.set([tint.r, tint.g, tint.b], j * 3);
+      gasPositions.set([star.position.x, star.position.y, star.position.z], j * 3);
+      gasSizes[j] = 160 + Math.sqrt(star.node.weight) * 45;
+      gasAts[j] = star.at;
+    });
+    gasGeometry.setAttribute('position', new BufferAttribute(gasPositions, 3));
+    gasGeometry.setAttribute('aColor', new BufferAttribute(gasColors, 3));
+    gasGeometry.setAttribute('aSize', new BufferAttribute(gasSizes, 1));
+    gasGeometry.setAttribute('aAt', new BufferAttribute(gasAts, 1));
+    gasGeometry.setAttribute('aLit', new BufferAttribute(new Float32Array(hubs.length).fill(1), 1));
+    gasGeometry.setAttribute('aRing', new BufferAttribute(new Float32Array(hubs.length), 1));
+    const gasMaterial = new ShaderMaterial({
+      uniforms,
+      vertexShader: STAR_VERTEX,
+      fragmentShader: GAS_FRAGMENT,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+    scene.add(new Points(gasGeometry, gasMaterial));
+
+    // Genre links take a tint of their title's kind; relations are gold.
+    const linkGeometry = new BufferGeometry();
+    const linkPositions = new Float32Array(model.links.length * 6);
+    const linkColors = new Float32Array(model.links.length * 6);
+    const linkAts = new Float32Array(model.links.length * 2);
+    const linkLit = new Float32Array(model.links.length * 2).fill(1);
+    const linkEnds: [number, number][] = [];
+    model.links.forEach((link, i) => {
+      const a = index.get(link.source)!;
+      const b = index.get(link.target)!;
+      linkEnds.push([a, b]);
+      const from = stars[a]!;
+      const to = stars[b]!;
+      linkPositions.set(
+        [
+          from.position.x,
+          from.position.y,
+          from.position.z,
+          to.position.x,
+          to.position.y,
+          to.position.z,
+        ],
+        i * 6,
+      );
+      const tint =
+        link.type === 'relation'
+          ? palette.gold.clone().multiplyScalar(2.2)
+          : from.node.type === 'title'
+            ? palette.kind[from.node.kind].clone().lerp(palette.hub, 0.5)
+            : palette.hub;
+      linkColors.set([tint.r, tint.g, tint.b, tint.r, tint.g, tint.b], i * 6);
+      const at = Math.max(from.at, to.at);
+      linkAts[i * 2] = at;
+      linkAts[i * 2 + 1] = at;
+    });
+    linkGeometry.setAttribute('position', new BufferAttribute(linkPositions, 3));
+    linkGeometry.setAttribute('aColor', new BufferAttribute(linkColors, 3));
+    linkGeometry.setAttribute('aAt', new BufferAttribute(linkAts, 1));
+    const linkLitAttribute = new BufferAttribute(linkLit, 1);
+    linkGeometry.setAttribute('aLit', linkLitAttribute);
+    const linkMaterial = new ShaderMaterial({
+      uniforms,
+      vertexShader: LINK_VERTEX,
+      fragmentShader: LINK_FRAGMENT,
+      blending: AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    });
+    scene.add(new LineSegments(linkGeometry, linkMaterial));
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new Vector2(1, 1), 0.7, 0.4, 0.22);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    // Hub labels and the hovered title's name: DOM, projected each frame.
+    const hubLabels = stars.flatMap((star, i) => {
+      if (star.node.type !== 'genre') return [];
+      const element = document.createElement('span');
+      element.className =
+        'absolute top-0 left-0 font-label text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-fg uppercase [text-shadow:0_0_6px_rgb(14_12_16)]';
+      element.textContent = star.node.label;
+      labelLayer.append(element);
+      return [{ element, i }];
+    });
+    const titleLabel = document.createElement('span');
+    titleLabel.className =
+      'absolute top-0 left-0 hidden rounded-full border border-glass-border-strong bg-ink/80 px-2.5 py-1 font-label text-[11px] font-semibold whitespace-nowrap text-fg';
+    labelLayer.append(titleLabel);
+
+    const replayDate = replayLayer.querySelector<HTMLElement>('[data-date]')!;
+    const replayCount = replayLayer.querySelector<HTMLElement>('[data-count]')!;
+    const replayBar = replayLayer.querySelector<HTMLElement>('[data-bar]')!;
+    const dateFormat = new Intl.DateTimeFormat(copy.current.locale, {
       month: 'short',
       year: 'numeric',
       timeZone: 'UTC',
     });
-    const shown = (node: SimNode) => clock === null || node.at <= clock;
-    /** 0→1 with a little overshoot as a node is born; 1 outside the replay. */
-    const grow = (node: SimNode) => {
-      if (clock === null) return 1;
-      const p = Math.min(1, (clock - node.at) / replay.pop);
-      const c = 1.70158;
-      return 1 + (c + 1) * (p - 1) ** 3 + c * (p - 1) ** 2;
+
+    let width = 0;
+    let height = 0;
+    let hovered: number | null = null;
+    let focused: number | null = null;
+    let replay: { startedAt: number; span: number } | null = null;
+    let visible = true;
+    let frame = 0;
+    let inside = false;
+    const scratch = new Vector3();
+
+    const home = () => {
+      const distance = (radius * 0.8) / Math.tan(((FOV / 2) * Math.PI) / 180);
+      const tall = width && height ? Math.max(1, height / width) : 1;
+      camera.position.set(0, distance * 0.62 * tall, distance * 0.82 * tall);
+      orbit.target.set(0, 0, 0);
+      orbit.update();
     };
 
-    const fit = () => {
-      if (!width || !height || nodes.length === 0) return;
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      for (const node of nodes) {
-        minX = Math.min(minX, node.x! - node.r);
-        minY = Math.min(minY, node.y! - node.r);
-        maxX = Math.max(maxX, node.x! + node.r);
-        maxY = Math.max(maxY, node.y! + node.r);
-      }
-      const k = Math.min(width / (maxX - minX + 80), height / (maxY - minY + 80));
-      camera = {
-        k: Math.max(MIN_ZOOM, Math.min(1.6, k)),
-        x: (minX + maxX) / 2,
-        y: (minY + maxY) / 2,
+    const setLit = () => {
+      const center = hovered ?? focused;
+      const near = center === null ? null : model.neighbours.get(stars[center]!.node.id)!;
+      stars.forEach((star, i) => {
+        lit[i] = i === center ? 2 : !near || near.has(star.node.id) ? 1 : 0;
+      });
+      linkEnds.forEach(([a, b], i) => {
+        const on = center === null ? 0.5 : a === center || b === center ? 1 : 0;
+        linkLit[i * 2] = on;
+        linkLit[i * 2 + 1] = on;
+      });
+      uniforms.uOpacity.value = center === null ? 0.1 : 0.55;
+      uniforms.uGas.value = center === null ? 1 : 0.35;
+      litAttribute.needsUpdate = true;
+      linkLitAttribute.needsUpdate = true;
+      // The galaxy turns on its own unless the pointer is reading it.
+      orbit.autoRotate = !reduced && center === null && !inside;
+    };
+    setLit();
+
+    const project = (i: number) => {
+      scratch.copy(stars[i]!.position).project(camera);
+      return {
+        x: (scratch.x * 0.5 + 0.5) * width,
+        y: (-scratch.y * 0.5 + 0.5) * height,
+        behind: scratch.z > 1,
       };
-      schedule();
     };
 
-    const toWorld = (sx: number, sy: number) => ({
-      x: (sx - width / 2) / camera.k + camera.x,
-      y: (sy - height / 2) / camera.k + camera.y,
-    });
-
-    const nodeAt = (sx: number, sy: number): SimNode | null => {
-      const { x, y } = toWorld(sx, sy);
-      let best: SimNode | null = null;
+    const starAt = (sx: number, sy: number): number | null => {
+      let best: number | null = null;
       let bestDistance = Infinity;
-      for (const node of nodes) {
-        if (!shown(node)) continue;
-        const hit = node.r + 5 / camera.k;
-        const d = (node.x! - x) ** 2 + (node.y! - y) ** 2;
-        if (d < hit * hit && d < bestDistance) {
-          best = node;
+      stars.forEach((star, i) => {
+        if (replay && star.at > uniforms.uClock.value) return;
+        const point = project(i);
+        if (point.behind) return;
+        const depth = scratch.copy(star.position).sub(camera.position).length();
+        const diameter = (star.size * uniforms.uScale.value) / depth / renderer.getPixelRatio();
+        const hit = Math.max(9, diameter * 0.3);
+        const d = Math.hypot(point.x - sx, point.y - sy);
+        if (d < hit && d < bestDistance) {
+          best = i;
           bestDistance = d;
         }
-      }
+      });
       return best;
     };
 
-    function draw(now: number) {
+    function placeLabels() {
+      for (const { element, i } of hubLabels) {
+        const point = project(i);
+        const off =
+          point.behind || (replay !== null && stars[i]!.at > uniforms.uClock.value) || lit[i] === 0;
+        element.style.display = off ? 'none' : '';
+        if (!off)
+          element.style.transform = `translate(${point.x}px, ${point.y + 12}px) translateX(-50%)`;
+      }
+      if (hovered !== null && stars[hovered]!.node.type === 'title') {
+        const point = project(hovered);
+        titleLabel.textContent = stars[hovered]!.node.label;
+        titleLabel.classList.remove('hidden');
+        titleLabel.style.transform = `translate(${point.x}px, ${point.y - 34}px) translateX(-50%)`;
+      } else titleLabel.classList.add('hidden');
+    }
+
+    function tickReplay(now: number) {
+      if (!replay) return;
+      const elapsed = now - replay.startedAt;
+      const clock = (Math.min(elapsed, REPLAY_MS) / REPLAY_MS) * replay.span;
+      uniforms.uClock.value = clock;
+      const count = stars.filter((star) => star.node.type === 'title' && star.at <= clock).length;
+      replayDate.textContent = dateFormat.format(origin + clock * DAY_MS).toUpperCase();
+      replayCount.textContent = `${count} ${copy.current.titles}`;
+      replayBar.style.width = `${(clock / replay.span) * 100}%`;
+      if (elapsed >= REPLAY_MS + REPLAY_HOLD_MS) stopReplay();
+    }
+
+    function render(now: number) {
       frame = 0;
-      if (clock !== null) {
-        const elapsed = now - replay.startedAt;
-        clock =
-          replay.from + (Math.min(elapsed, REPLAY_MS) / REPLAY_MS) * (replay.to - replay.from);
-        if (elapsed >= REPLAY_MS + REPLAY_HOLD_MS) {
-          clock = null;
-          setPlaying(false);
-        } else schedule();
-      }
-      const ratio = window.devicePixelRatio || 1;
-      context!.setTransform(ratio, 0, 0, ratio, 0, 0);
-      context!.clearRect(0, 0, width, height);
-      context!.save();
-      context!.translate(width / 2, height / 2);
-      context!.scale(camera.k, camera.k);
-      context!.translate(-camera.x, -camera.y);
-
-      const lit = hovered ?? focused;
-      const near = lit ? model.neighbours.get(lit.id) : null;
-      const isLit = (node: SimNode) => !lit || node === lit || near!.has(node.id);
-      const px = 1 / camera.k;
-
-      // Links in three batched strokes: dim, relation, highlighted.
-      const dim = new Path2D();
-      const relation = new Path2D();
-      const bright = new Path2D();
-      for (const link of links) {
-        const source = link.source as SimNode;
-        const target = link.target as SimNode;
-        if (!shown(source) || !shown(target)) continue;
-        const path =
-          lit && (source === lit || target === lit)
-            ? bright
-            : link.type === 'relation'
-              ? relation
-              : dim;
-        path.moveTo(source.x!, source.y!);
-        path.lineTo(target.x!, target.y!);
-      }
-      context!.lineWidth = px;
-      context!.strokeStyle = lit ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.09)';
-      context!.stroke(dim);
-      context!.setLineDash([3 * px, 3 * px]);
-      context!.strokeStyle = lit ? 'rgba(217,164,65,0.12)' : 'rgba(217,164,65,0.45)';
-      context!.stroke(relation);
-      context!.setLineDash([]);
-      context!.lineWidth = 1.4 * px;
-      context!.strokeStyle = palette.pink;
-      context!.globalAlpha = 0.75;
-      context!.stroke(bright);
-      context!.globalAlpha = 1;
-
-      for (const node of nodes) {
-        if (!shown(node)) continue;
-        const scale = grow(node);
-        context!.globalAlpha = isLit(node) ? 1 : 0.14;
-        if (scale < 1) {
-          // A newborn title flares as it lands.
-          context!.beginPath();
-          context!.arc(node.x!, node.y!, node.r * (1 + 3 * (1 - scale)), 0, Math.PI * 2);
-          context!.fillStyle = 'rgba(217,107,176,0.25)';
-          context!.fill();
-        }
-        context!.beginPath();
-        context!.arc(node.x!, node.y!, node.r * Math.max(scale, 0), 0, Math.PI * 2);
-        if (node.type === 'genre') {
-          const glow = context!.createRadialGradient(
-            node.x!,
-            node.y!,
-            0,
-            node.x!,
-            node.y!,
-            node.r * 2.4,
-          );
-          glow.addColorStop(0, 'rgba(217,107,176,0.35)');
-          glow.addColorStop(1, 'rgba(217,107,176,0)');
-          context!.fillStyle = glow;
-          context!.fillRect(
-            node.x! - node.r * 2.4,
-            node.y! - node.r * 2.4,
-            node.r * 4.8,
-            node.r * 4.8,
-          );
-          context!.fillStyle = node === lit ? palette.pink : palette.fg;
-          context!.fill();
-        } else if (node.planned) {
-          context!.lineWidth = 1.4 * px;
-          context!.strokeStyle = palette.kind[node.kind];
-          context!.fillStyle = palette.ink;
-          context!.fill();
-          context!.stroke();
-        } else {
-          context!.fillStyle = palette.kind[node.kind];
-          context!.fill();
-        }
-        if (node === lit) {
-          context!.lineWidth = 2 * px;
-          context!.strokeStyle = palette.fg;
-          context!.stroke();
-        }
-      }
-
-      context!.textAlign = 'center';
-      context!.textBaseline = 'top';
-      for (const node of nodes) {
-        if (!shown(node)) continue;
-        const showTitle =
-          node.type === 'title' &&
-          (camera.k >= TITLE_LABEL_ZOOM
-            ? isLit(node)
-            : lit?.type === 'title' && near!.has(node.id));
-        if (node.type === 'title' && !showTitle && node !== lit) continue;
-        const genre = node.type === 'genre';
-        context!.globalAlpha = isLit(node) ? 1 : 0.2;
-        context!.font = `${genre ? 600 : 500} ${(genre ? 11 : 10.5) * px}px 'Space Grotesk Variable', sans-serif`;
-        const label = genre ? node.label.toUpperCase() : truncate(node.label);
-        const y = node.y! + node.r + 4 * px;
-        context!.lineWidth = 3 * px;
-        context!.lineJoin = 'round';
-        context!.strokeStyle = palette.ink;
-        context!.strokeText(label, node.x!, y);
-        context!.fillStyle = genre || node === lit ? palette.fg : palette.muted;
-        context!.fillText(label, node.x!, y);
-      }
-      context!.globalAlpha = 1;
-      context!.restore();
-      if (clock !== null) drawReplayOverlay();
+      tickReplay(now);
+      orbit.update();
+      composer.render();
+      placeLabels();
+      if (visible && (orbit.autoRotate || orbit.enableDamping || replay)) schedule();
     }
 
-    function drawReplayOverlay() {
-      const titles = nodes.filter((node) => node.type === 'title' && node.at <= clock!).length;
-      const progress = (clock! - replay.from) / Math.max(1, replay.to - replay.from);
-      context!.textAlign = 'left';
-      context!.textBaseline = 'alphabetic';
-      context!.fillStyle = palette.fg;
-      context!.font = `44px Anton, 'Archivo Variable', sans-serif`;
-      context!.fillText(dateFormat.format(clock!).toUpperCase(), 20, height - 44);
-      context!.fillStyle = palette.muted;
-      context!.font = `600 11px 'Space Grotesk Variable', sans-serif`;
-      context!.fillText(`${titles} ${labelsRef.current.titles}`, 22, height - 24);
-      const bar = context!.createLinearGradient(0, 0, width, 0);
-      bar.addColorStop(0, palette.gold);
-      bar.addColorStop(0.5, palette.pink);
-      bar.addColorStop(1, palette.kind.movie);
-      context!.fillStyle = 'rgba(255,255,255,0.08)';
-      context!.fillRect(0, height - 3, width, 3);
-      context!.fillStyle = bar;
-      context!.fillRect(0, height - 3, width * progress, 3);
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(render);
     }
 
-    const first = nodes.reduce((min, node) => Math.min(min, node.at), Infinity);
     const startReplay = () => {
-      if (!Number.isFinite(first)) return;
-      const to = Date.now();
-      // Open a few days early so the very first title is seen landing.
-      const from = Math.min(first, to) - 3 * 86_400_000;
-      replay = { from, to, startedAt: performance.now(), pop: (to - from) * 0.03 };
-      clock = from;
+      if (!dated.length) return;
+      const span = (Date.now() - origin) / DAY_MS;
+      replay = { startedAt: performance.now(), span };
+      uniforms.uReplay.value = 1;
+      uniforms.uClock.value = 0;
+      uniforms.uPop.value = span * 0.03;
       hovered = null;
       focused = null;
+      setLit();
+      replayLayer.classList.remove('hidden');
       setPlaying(true);
-      fit();
-    };
-    const stopReplay = () => {
-      clock = null;
-      setPlaying(false);
       schedule();
     };
 
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(draw);
-    }
+    const stopReplay = () => {
+      replay = null;
+      uniforms.uReplay.value = 0;
+      replayLayer.classList.add('hidden');
+      setLit();
+      setPlaying(false);
+      schedule();
+    };
 
     const resize = new ResizeObserver(([entry]) => {
       const first = width === 0;
       width = entry!.contentRect.width;
       height = entry!.contentRect.height;
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      if (first) fit();
-      else schedule();
+      if (!width || !height) return;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+      composer.setSize(width, height);
+      bloom.resolution.set(width, height);
+      uniforms.uScale.value =
+        (height * renderer.getPixelRatio()) / (2 * Math.tan(((FOV / 2) * Math.PI) / 180));
+      if (first) home();
+      schedule();
     });
     resize.observe(wrap);
 
-    simulation.on('tick', schedule);
-    if (!reduced) simulation.alpha(positions.current.size > 0 ? 0.4 : 0.25).restart();
-    // The camera stays where the first fit left it; nodes drift into place under it.
+    // The loop sleeps while the section is scrolled away or the tab is hidden.
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = !!entry?.isIntersecting && document.visibilityState === 'visible';
+      if (visible) schedule();
+    });
+    seen.observe(wrap);
+    const onVisibility = () => {
+      visible = document.visibilityState === 'visible';
+      if (visible) schedule();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    orbit.addEventListener('change', schedule);
 
-    // Pointer: drag a node to move it, drag the background to pan, click a
-    // title to open it, click a genre to hold its highlight.
-    let press: {
-      x: number;
-      y: number;
-      node: SimNode | null;
-      camera: Camera;
-      moved: boolean;
-    } | null = null;
-
-    const local = (event: PointerEvent | WheelEvent) => {
+    let press: { x: number; y: number; moved: boolean } | null = null;
+    const local = (event: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       return { sx: event.clientX - rect.left, sy: event.clientY - rect.top };
     };
-
     const onPointerDown = (event: PointerEvent) => {
       const { sx, sy } = local(event);
-      canvas.setPointerCapture(event.pointerId);
-      press = { x: sx, y: sy, node: nodeAt(sx, sy), camera: { ...camera }, moved: false };
+      press = { x: sx, y: sy, moved: false };
     };
-
     const onPointerMove = (event: PointerEvent) => {
       const { sx, sy } = local(event);
+      if (!inside) {
+        inside = true;
+        setLit();
+      }
       if (press) {
-        if (!press.moved && Math.hypot(sx - press.x, sy - press.y) < CLICK_SLOP) return;
-        press.moved = true;
-        if (press.node) {
-          const { x, y } = toWorld(sx, sy);
-          press.node.fx = x;
-          press.node.fy = y;
-          if (!reduced) simulation.alphaTarget(0.25).restart();
-          else {
-            press.node.x = x;
-            press.node.y = y;
-          }
-        } else {
-          camera = {
-            ...camera,
-            x: press.camera.x - (sx - press.x) / camera.k,
-            y: press.camera.y - (sy - press.y) / camera.k,
-          };
-        }
-        schedule();
+        if (Math.hypot(sx - press.x, sy - press.y) >= CLICK_SLOP) press.moved = true;
         return;
       }
-      const next = nodeAt(sx, sy);
+      const next = starAt(sx, sy);
       if (next !== hovered) {
         hovered = next;
-        canvas.style.cursor = next ? 'pointer' : 'grab';
+        canvas.style.cursor = next !== null ? 'pointer' : 'grab';
+        setLit();
         schedule();
       }
     };
-
     const onPointerUp = (event: PointerEvent) => {
       if (!press) return;
-      const { node, moved } = press;
+      const moved = press.moved;
       press = null;
-      canvas.releasePointerCapture(event.pointerId);
-      if (node && moved) {
-        node.fx = null;
-        node.fy = null;
-        simulation.alphaTarget(0);
-        return;
-      }
       if (moved) return;
+      const { sx, sy } = local(event);
+      const hit = starAt(sx, sy);
+      const node = hit === null ? null : stars[hit]!.node;
       if (node?.type === 'title') onOpenRef.current(node.slug);
       else {
-        focused = node && node !== focused ? node : null;
+        focused = hit !== null && hit !== focused ? hit : null;
+        setLit();
         schedule();
       }
     };
-
     const onPointerLeave = () => {
-      if (press || !hovered) return;
+      press = null;
+      inside = false;
       hovered = null;
+      setLit();
       schedule();
     };
-
-    const zoomAt = (factor: number, sx: number, sy: number) => {
-      const before = toWorld(sx, sy);
-      const k = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camera.k * factor));
-      camera = {
-        k,
-        x: before.x - (sx - width / 2) / k,
-        y: before.y - (sy - height / 2) / k,
-      };
-      schedule();
-    };
-
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const { sx, sy } = local(event);
-      zoomAt(Math.exp(-event.deltaY * 0.0015), sx, sy);
-    };
-
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
-    canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointerleave', onPointerLeave);
-    canvas.addEventListener('wheel', onWheel, { passive: false });
-    controls.current = {
-      zoom: (factor) => zoomAt(factor, width / 2, height / 2),
-      fit,
+
+    controlsRef.current = {
+      zoom: (factor) => {
+        camera.position
+          .sub(orbit.target)
+          .multiplyScalar(1 / factor)
+          .add(orbit.target);
+        orbit.update();
+        schedule();
+      },
+      fit: () => {
+        home();
+        schedule();
+      },
       replay: startReplay,
       stop: stopReplay,
     };
 
     return () => {
-      for (const node of nodes) positions.current.set(node.id, { x: node.x!, y: node.y! });
-      simulation.stop();
-      resize.disconnect();
       cancelAnimationFrame(frame);
+      resize.disconnect();
+      seen.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
-      canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('pointerleave', onPointerLeave);
-      canvas.removeEventListener('wheel', onWheel);
-      controls.current = null;
+      orbit.dispose();
+      for (const geometry of [dust, starGeometry, gasGeometry, linkGeometry]) geometry.dispose();
+      for (const material of [dustMaterial, starMaterial, gasMaterial, linkMaterial])
+        material.dispose();
+      composer.dispose();
+      renderer.dispose();
+      canvas.remove();
+      labelLayer.replaceChildren();
+      replayLayer.classList.add('hidden');
+      controlsRef.current = null;
       setPlaying(false);
     };
-  }, [model]);
+  }, [model, ariaLabel]);
 
-  const canReplay = model.nodes.some((node) => node.type === 'title' && node.since !== null);
-  const genres = model.nodes.filter((node) => node.type === 'genre').length;
-  const titles = model.nodes.length - genres;
   const surface =
     'cursor-pointer rounded-full border border-glass-border-strong bg-ink/70 text-muted backdrop-blur transition hover:border-pink hover:text-pink';
   const pill = `${surface} flex h-8 items-center gap-1.5 px-3.5 font-label text-[11px] font-bold tracking-[0.08em]`;
-  const control =
-    'grid size-8 cursor-pointer place-items-center rounded-full border border-glass-border-strong bg-ink/70 text-muted backdrop-blur transition hover:border-pink hover:text-pink';
+  const control = `${surface} grid size-8 place-items-center`;
+
+  if (failed)
+    return (
+      <p className="grid size-full place-items-center px-6 text-center text-sm text-muted">
+        {t('profile.nebula.noWebgl')}
+      </p>
+    );
 
   return (
-    <div ref={wrapRef} className="relative size-full touch-none">
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={t('profile.nebula.canvasLabel', { titles, genres })}
-        className="absolute inset-0 size-full cursor-grab"
-      />
+    <div ref={wrapRef} className="relative size-full overflow-hidden">
+      <div ref={labelsRef} aria-hidden className="pointer-events-none absolute inset-0" />
+      <div ref={replayRef} aria-hidden className="pointer-events-none absolute inset-0 hidden">
+        <p
+          data-date
+          className="absolute bottom-11 left-5 font-heading text-[44px] leading-none text-fg"
+        />
+        <p
+          data-count
+          className="absolute bottom-5 left-5.5 font-label text-[11px] font-semibold tracking-[0.08em] text-muted"
+        />
+        <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/8" />
+        <span
+          data-bar
+          className="absolute bottom-0 left-0 h-[3px] w-0"
+          style={{ backgroundImage: 'var(--gradient-prism)' }}
+        />
+      </div>
       <div className="absolute right-3 bottom-3 flex gap-1.5">
         {canReplay && (
           <button
             type="button"
             className={pill}
             aria-pressed={playing}
-            onClick={() => (playing ? controls.current?.stop() : controls.current?.replay())}
+            onClick={() => (playing ? controlsRef.current?.stop() : controlsRef.current?.replay())}
           >
             {playing ? <Square className="size-3" /> : <Play className="size-3.5" />}
             {t(playing ? 'profile.nebula.stop' : 'profile.nebula.replay')}
@@ -554,7 +801,7 @@ export default function NebulaCanvas({
           type="button"
           className={control}
           aria-label={t('profile.nebula.zoomIn')}
-          onClick={() => controls.current?.zoom(1.35)}
+          onClick={() => controlsRef.current?.zoom(1.35)}
         >
           <Plus className="size-4" />
         </button>
@@ -562,7 +809,7 @@ export default function NebulaCanvas({
           type="button"
           className={control}
           aria-label={t('profile.nebula.zoomOut')}
-          onClick={() => controls.current?.zoom(1 / 1.35)}
+          onClick={() => controlsRef.current?.zoom(1 / 1.35)}
         >
           <Minus className="size-4" />
         </button>
@@ -570,15 +817,11 @@ export default function NebulaCanvas({
           type="button"
           className={control}
           aria-label={t('profile.nebula.fit')}
-          onClick={() => controls.current?.fit()}
+          onClick={() => controlsRef.current?.fit()}
         >
           <Maximize2 className="size-3.5" />
         </button>
       </div>
     </div>
   );
-}
-
-function truncate(label: string): string {
-  return label.length > 28 ? `${label.slice(0, 27)}…` : label;
 }
