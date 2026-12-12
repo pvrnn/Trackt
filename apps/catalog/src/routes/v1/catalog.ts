@@ -1,12 +1,13 @@
-import { and, count, eq, isNull, max } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, max } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   ApiErrorSchema,
   CatalogMediaParamsSchema,
+  CatalogPartsResponseSchema,
   CatalogVersionSchema,
   SlimMediaSchema,
 } from '@trackt/shared';
-import { catalogMedia } from '../../db/index.js';
+import { catalogMedia, catalogMediaPart } from '../../db/index.js';
 
 /**
  * Stats/introspection endpoint — independent of the sync mechanism it used to
@@ -73,7 +74,44 @@ export const catalogRoutes: FastifyPluginAsyncZod = async (app) => {
         description: row.description,
         coverUrl: row.coverUrl,
         bannerUrl: row.bannerUrl ?? null,
+        runtimeMinutes: row.runtimeMinutes,
       };
+    },
+  );
+
+  /** Per-part titles, runtimes and air dates (ADR-0012), which instances backfill on demand. */
+  app.get(
+    '/catalog/media/:id/parts',
+    {
+      schema: {
+        tags: ['catalog'],
+        params: CatalogMediaParamsSchema,
+        response: { 200: CatalogPartsResponseSchema, 404: ApiErrorSchema, 503: ApiErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+
+      const { id } = request.params;
+      const [work] = await db
+        .select({ id: catalogMedia.id })
+        .from(catalogMedia)
+        .where(and(eq(catalogMedia.id, id), isNull(catalogMedia.deletedAt)))
+        .limit(1);
+      if (!work) return reply.status(404).send({ error: 'media not found' });
+
+      const parts = await db
+        .select({
+          number: catalogMediaPart.number,
+          title: catalogMediaPart.title,
+          runtimeMinutes: catalogMediaPart.runtimeMinutes,
+          airDate: catalogMediaPart.airDate,
+        })
+        .from(catalogMediaPart)
+        .where(eq(catalogMediaPart.mediaId, id))
+        .orderBy(asc(catalogMediaPart.number));
+      return { mediaId: id, parts };
     },
   );
 };

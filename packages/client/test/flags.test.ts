@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { FLAG_DEFINITIONS } from '@trackt/shared';
 import { flagValue, flagsKey } from '../src/flags.js';
+
+const DEFAULT = FLAG_DEFINITIONS['lists.custom'].default;
 
 describe('flagValue', () => {
   it('falls back to the compiled default before the snapshot resolves', () => {
-    expect(flagValue(undefined, 'lists.custom')).toBe(true);
+    expect(flagValue(undefined, 'lists.custom')).toBe(DEFAULT);
   });
 
   it('uses the snapshot when it has the key', () => {
@@ -14,8 +17,8 @@ describe('flagValue', () => {
   it('falls back to the default for a key the snapshot omits', () => {
     // An old binary asking a newer instance, or the reverse: absence means
     // "this build and this server do not agree on the key", never "off".
-    expect(flagValue({ flags: {} }, 'lists.custom')).toBe(true);
-    expect(flagValue({ flags: { 'other.feature': false } }, 'lists.custom')).toBe(true);
+    expect(flagValue({ flags: {} }, 'lists.custom')).toBe(DEFAULT);
+    expect(flagValue({ flags: { 'other.feature': !DEFAULT } }, 'lists.custom')).toBe(DEFAULT);
   });
 });
 

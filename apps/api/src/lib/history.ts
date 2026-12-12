@@ -1,5 +1,5 @@
 import { sql, type SQL } from 'drizzle-orm';
-import type { Db } from '@trackt/db';
+import { visibleMediaSql, type Db } from '@trackt/db';
 import {
   HISTORY_SESSION_GAP_DAYS,
   PART_KIND_BY_MEDIA,
@@ -11,7 +11,6 @@ import {
   type MediaKind,
 } from '@trackt/shared';
 import { loadYearCheckinCounts } from './me.js';
-import { visibleMediaSql } from './visibility.js';
 
 /**
  * The year view (ADR-0007), addressed by a user id: the viewer's own

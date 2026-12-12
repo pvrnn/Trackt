@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   invalidateTracking,
+  listedPartCount,
   partLayout,
   progressUpTo,
   todayIso,
@@ -92,7 +93,7 @@ export default function MediaScreen() {
    */
   const hasParts = PART_KIND_BY_MEDIA[detail.kind] !== null;
   /** Null while a season is airing or a count is unknown — not zero. */
-  const total = hasParts ? detail.partCount : null;
+  const total = hasParts ? listedPartCount(detail, watched) : null;
   const noun = partNoun(detail);
   /** Where the viewer is: the unbroken run from part 1 (`progressUpTo`). */
   const position = progressUpTo(watched);

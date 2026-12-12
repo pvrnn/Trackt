@@ -69,11 +69,15 @@
     "region": "Timeline. Scroll sideways to move through time.",
     "days_one": "{{count}} DAY",
     "days_other": "{{count}} DAYS",
+    "stalled": "STALLED",
+    "group_one": "{{count}} TITLE",
+    "group_other": "{{count}} TITLES",
     "key": {
       "logged": "DAYS YOU LOGGED",
       "gap": "GAP BETWEEN SESSIONS",
       "single": "ONE SITTING",
-      "ongoing": "STILL GOING"
+      "ongoing": "STILL GOING",
+      "stalled": "NO CHECK-IN LATELY"
     },
     "hint": "SCROLL SIDEWAYS OR USE ‹ › TO MOVE THROUGH TIME"
   }

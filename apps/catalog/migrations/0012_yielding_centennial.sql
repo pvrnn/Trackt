@@ -1,0 +1,1 @@
+ALTER TABLE "news_source_item" ADD COLUMN "content" text;

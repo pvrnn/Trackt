@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import {
   CatalogGenresResponseSchema,
+  CatalogPartsResponseSchema,
   CatalogRelationEdgeSchema,
   CatalogSearchHitSchema,
   CatalogSearchKindsResponseSchema,
   SlimMediaSchema,
   type CatalogGenresResponse,
+  type CatalogPart,
   type CatalogRelationEdge,
   type CatalogSearchHit,
   type SlimMedia,
@@ -286,4 +288,23 @@ export async function fetchCatalogMedia(
     throw new Error(`catalog media failed: ${response.status} ${response.statusText}`);
   }
   return SlimMediaSchema.parse(await response.json());
+}
+
+/**
+ * A work's published parts (ADR-0012), or null when the catalog has no such
+ * work. An empty list means the work exists but nothing is published per part.
+ */
+export async function fetchCatalogParts(
+  catalogUrl: string,
+  id: string,
+  options: FetchCatalogMediaOptions,
+): Promise<CatalogPart[] | null> {
+  const { timeoutMs, fetchImpl = fetch } = options;
+  const url = new URL(`/v1/catalog/media/${encodeURIComponent(id)}/parts`, catalogUrl);
+  const response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`catalog parts failed: ${response.status} ${response.statusText}`);
+  }
+  return CatalogPartsResponseSchema.parse(await response.json()).parts;
 }

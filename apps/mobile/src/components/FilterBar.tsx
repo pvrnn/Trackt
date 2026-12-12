@@ -29,6 +29,7 @@ import {
   layout,
   nativeSurface,
   radius,
+  smooth,
   space,
   stroke,
   surface,
@@ -382,9 +383,8 @@ function FilterMenu({
 
   // Re-keyed on every open so the fresh ScrollView can scroll the current choice
   // into view: a menu that stays mounted fires `onContentSizeChange` once and
-  // never again, and the year pill carries a century of rows whose selection is
-  // rarely near the top. Closing does not re-key, so the exit animation keeps
-  // its scroll position.
+  // never again, and a long menu's selection is rarely near the top. Closing
+  // does not re-key, so the exit animation keeps its scroll position.
   const [generation, setGeneration] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -454,6 +454,9 @@ function FilterMenu({
   );
 }
 
+/** The menu's padding, which its rows' corners are concentric with. */
+const MENU_INSET = 6;
+
 const styles = StyleSheet.create({
   filter: {
     paddingHorizontal: layout.gutter,
@@ -510,6 +513,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm,
     paddingHorizontal: space.md,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
@@ -558,8 +562,9 @@ const styles = StyleSheet.create({
   },
   filterPanel: {
     gap: 2,
-    padding: 6,
+    padding: MENU_INSET,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
@@ -570,7 +575,8 @@ const styles = StyleSheet.create({
     gap: space.sm,
     minHeight: layout.touchTarget,
     paddingHorizontal: space.md,
-    borderRadius: space.sm,
+    borderRadius: radius.cover - stroke - MENU_INSET,
+    ...smooth,
   },
   filterOptionSelected: {
     backgroundColor: surface.pinkRow,

@@ -38,7 +38,7 @@ export const relationsRoutes: FastifyPluginAsyncZod = async (app) => {
       const rows = await db.execute(sql`
         SELECT t.id, t.kind, t.title, t.synonyms, t.year, t.status, t.genres,
                t.part_count, t.season_number,
-               t.external_ids, t.metadata, t.description, t.cover_url, t.banner_url,
+               t.external_ids, t.metadata, t.description, t.cover_url, t.banner_url, t.runtime_minutes,
                r.type, r.direction
         FROM (
           SELECT to_id AS target_id, type, 'forward' AS direction
@@ -67,6 +67,7 @@ export const relationsRoutes: FastifyPluginAsyncZod = async (app) => {
         description: row.description as string | null,
         coverUrl: row.cover_url as string | null,
         bannerUrl: (row.banner_url as string | null) ?? null,
+        runtimeMinutes: (row.runtime_minutes as number | null) ?? null,
         type: row.type as CatalogRelationEdge['type'],
         direction: row.direction as CatalogRelationEdge['direction'],
       }));

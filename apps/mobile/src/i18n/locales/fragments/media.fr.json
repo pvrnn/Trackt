@@ -117,6 +117,8 @@
     "adaptation": "ADAPTATIONS",
     "spinoff": "HORS-SÉRIES",
     "parent": "ŒUVRE PARENTE",
+    "original": "ORIGINAL",
+    "remake": "REMAKE",
     "related": "ASSOCIÉS"
   },
   "addToList": {

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateToIso, isoToDate } from '../lib/dates';
-import { color, radius, space, stroke, surface, text } from '../theme/tokens';
+import { color, radius, smooth, space, stroke, surface, text } from '../theme/tokens';
 import { type } from '../theme/typography';
 import { CloseButton } from './HeaderControls';
 import { PrismButton } from './PrismButton';
@@ -169,7 +169,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.cardSm,
+    borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: 'rgba(255,255,255,0.12)',
     backgroundColor: surface.glass,

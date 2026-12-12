@@ -2,7 +2,17 @@ import { partWindow, type PartBlock } from '@trackt/client';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { PRISM, color, layout, radius, space, stroke, surface, text } from '../theme/tokens';
+import {
+  PRISM,
+  color,
+  layout,
+  radius,
+  smooth,
+  space,
+  stroke,
+  surface,
+  text,
+} from '../theme/tokens';
 import { font, type } from '../theme/typography';
 import { Icon } from './Icon';
 import { AnimatedPressable, ripple, usePressMotion } from './Press';
@@ -171,6 +181,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     paddingHorizontal: 14,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
@@ -208,7 +219,8 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget,
     paddingVertical: space.md,
     paddingHorizontal: 14,
-    borderRadius: 10,
+    borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,

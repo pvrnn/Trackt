@@ -5,7 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { resolveInstanceUrl } from '../lib/instance';
-import { PRISM, color, radius, space } from '../theme/tokens';
+import { PRISM, color, radius, smooth, space } from '../theme/tokens';
 import { font } from '../theme/typography';
 
 /**
@@ -85,6 +85,7 @@ export function Cover({
 const styles = StyleSheet.create({
   frame: {
     borderRadius: radius.cover,
+    ...smooth,
     overflow: 'hidden',
     backgroundColor: color.ink,
   },

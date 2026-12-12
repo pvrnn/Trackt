@@ -24,7 +24,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { StepHeader } from './HeaderControls';
 import { duration, springBack } from '../lib/motion';
-import { color, nativeSurface, space } from '../theme/tokens';
+import { color, nativeSurface, radius, smooth, space } from '../theme/tokens';
 import { type } from '../theme/typography';
 
 /**
@@ -295,8 +295,10 @@ const styles = StyleSheet.create({
   },
   sheet: {
     backgroundColor: nativeSurface.sheet,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    // Concentric with the radius.cover rows and fields it holds at its inset.
+    borderTopLeftRadius: radius.cover + space.xl,
+    borderTopRightRadius: radius.cover + space.xl,
+    ...smooth,
     paddingHorizontal: space.xl,
     paddingTop: 10,
   },

@@ -87,6 +87,7 @@ describe.runIf(available)('lists (postgres)', () => {
       LOG_LEVEL: 'error',
       AUTH_EMAIL_VERIFICATION: 'off',
       CATALOG_URL: '',
+      FEATURE_FLAGS: 'lists.custom=on',
     });
     app = await buildApp({ env, db, auth: createAuth(db, env) });
     owner = await signUp('owner');

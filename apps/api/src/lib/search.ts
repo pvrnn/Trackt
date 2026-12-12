@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import type { Db } from '@trackt/db';
+import { visibleMediaSql, type Db } from '@trackt/db';
 import {
   DERIVATIVE_FORMATS,
   MEDIA_KINDS,
@@ -14,7 +14,6 @@ import {
   type SearchSort,
   type StatusFilter,
 } from '@trackt/shared';
-import { visibleMediaSql } from './visibility.js';
 
 /** A local search hit, with `rank` exposed so callers can merge-sort against central hits. */
 export type LocalSearchResult = SearchResult & { rank: number };

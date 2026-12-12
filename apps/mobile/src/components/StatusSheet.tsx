@@ -2,7 +2,7 @@ import { useLabels } from '../lib/labels';
 import { useTranslation } from 'react-i18next';
 import { LOG_STATUSES, type LogStatus } from '@trackt/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { color, layout, radius, space, stroke, surface } from '../theme/tokens';
+import { color, layout, radius, smooth, space, stroke, surface } from '../theme/tokens';
 import { type } from '../theme/typography';
 import { Icon } from './Icon';
 import { Sheet, useSheetController } from './Sheet';
@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
     minHeight: layout.touchTarget + 8,
     paddingHorizontal: space.lg,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,

@@ -58,8 +58,54 @@ export const SlimMediaSchema = z.object({
    * header must fall back to the cover.
    */
   bannerUrl: z.string().nullable().default(null),
+  /**
+   * A movie's runtime, or a season's typical episode runtime; null for print
+   * and when unknown. Defaulted so a catalog or publisher that predates the
+   * field still parses (ADR-0012).
+   */
+  runtimeMinutes: z.number().int().positive().nullable().default(null),
 });
 export type SlimMedia = z.infer<typeof SlimMediaSchema>;
+
+/**
+ * One episode or chapter of a work, as the catalog publishes it (ADR-0012).
+ * Parts stay flat and numbered per ADR-0003; this only adds what the catalog
+ * knows about each number.
+ */
+export const CatalogPartSchema = z.object({
+  /** Numeric to support chapter 10.5. */
+  number: z.number().positive(),
+  title: z.string().min(1).max(300).nullable(),
+  runtimeMinutes: z.number().int().positive().nullable(),
+  airDate: z.iso.date().nullable(),
+});
+export type CatalogPart = z.infer<typeof CatalogPartSchema>;
+
+/** Most parts one work may publish — long-running manga reach the low thousands. */
+export const CATALOG_PARTS_MAX = 5000;
+
+/** Body for `PUT /v1/admin/media/:id/parts`: the complete list, replacing what was there. */
+export const CatalogPublishPartsSchema = z.object({
+  parts: z
+    .array(CatalogPartSchema)
+    .max(CATALOG_PARTS_MAX)
+    .refine((parts) => new Set(parts.map((part) => part.number)).size === parts.length, {
+      message: 'part numbers must be unique',
+    }),
+});
+export type CatalogPublishParts = z.infer<typeof CatalogPublishPartsSchema>;
+
+export const CatalogPublishPartsResponseSchema = z.object({
+  count: z.number().int().nonnegative(),
+});
+export type CatalogPublishPartsResponse = z.infer<typeof CatalogPublishPartsResponseSchema>;
+
+/** `GET /v1/catalog/media/:id/parts`, ordered by number. */
+export const CatalogPartsResponseSchema = z.object({
+  mediaId: z.uuid(),
+  parts: z.array(CatalogPartSchema),
+});
+export type CatalogPartsResponse = z.infer<typeof CatalogPartsResponseSchema>;
 
 export const CatalogVersionSchema = z.object({
   /** Monotonic change cursor (max seq); 0 for an empty catalog. */
@@ -117,6 +163,28 @@ export const CatalogGenresResponseSchema = z.object({
 export type CatalogGenresResponse = z.infer<typeof CatalogGenresResponseSchema>;
 
 /** A central-catalog search hit; `rank` lets callers merge-sort against local results. */
+/** A partial date as providers give it: `YYYY`, `YYYY-MM` or `YYYY-MM-DD`. */
+export const PartialDateSchema = z
+  .string()
+  .regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/);
+
+/**
+ * `PATCH /v1/admin/media/:id`: the two facts the newsroom may correct from the
+ * news it reports — a status change and a (new) release date, which lands in
+ * `metadata.startDate` and sets `year`. Everything else stays the importer's.
+ */
+export const CatalogMediaFactsUpdateSchema = z
+  .object({
+    status: MediaStatusSchema.optional(),
+    startDate: PartialDateSchema.optional(),
+  })
+  .refine((value) => value.status !== undefined || value.startDate !== undefined, {
+    message: 'nothing to update',
+  });
+export type CatalogMediaFactsUpdate = z.infer<typeof CatalogMediaFactsUpdateSchema>;
+
+export const CatalogMediaFactsResponseSchema = z.object({ id: z.uuid(), seq: z.number().int() });
+
 export const CatalogSearchHitSchema = SlimMediaSchema.extend({
   rank: z.number(),
 });

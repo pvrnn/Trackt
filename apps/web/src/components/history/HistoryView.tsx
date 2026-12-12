@@ -209,7 +209,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
         <div
           role="group"
           aria-label={t('history.view.aria')}
-          className="flex rounded-full bg-glass p-1 ring-1 ring-white/12 ring-inset"
+          className="flex rounded-full bg-glass p-1 ring-1 ring-white/12 ring-inset squircle"
         >
           {VIEWS.map(({ value, icon }) => (
             <button
@@ -218,7 +218,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
               aria-pressed={view === value}
               onClick={() => setSearch({ view: value === 'timeline' ? undefined : value })}
               className={clsx(
-                'flex h-[38px] cursor-pointer items-center gap-2 rounded-full px-[18px] font-label text-xs font-bold tracking-label transition',
+                'flex h-[38px] cursor-pointer items-center gap-2 rounded-full px-[18px] font-label text-xs font-bold tracking-label transition squircle',
                 view === value ? 'bg-fg text-on-prism' : 'text-muted hover:text-fg',
               )}
             >

@@ -29,7 +29,14 @@ export const FLAG_DEFINITIONS = {
   'lists.custom': {
     summary: 'Custom lists: reading, creating and editing them, on both clients (PRD §3.4).',
     owner: 'paul',
-    default: true,
+    // Off until lists get their design pass; turn on per instance with db:flag.
+    default: false,
+    removeBy: '2027-06-30',
+  },
+  'profile.graph': {
+    summary: 'Profile nebula: a force-directed graph of the library, linked by genre.',
+    owner: 'paul',
+    default: false,
     removeBy: '2027-06-30',
   },
 } satisfies Record<string, FlagDefinition>;

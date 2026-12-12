@@ -109,6 +109,14 @@ export const radius = {
   thumb: 6,
 } as const;
 
+/**
+ * iOS continuous corners, web's `corner-shape: superellipse(1.3)` here; Android
+ * ignores it. Spread into every rounded surface except a `radius.pill`: iOS
+ * squashes a capsule's ends, and flares them where it clips a gradient. A
+ * corner inside another stays concentric: inner radius = outer − border − inset.
+ */
+export const smooth = { borderCurve: 'continuous' } as const;
+
 /** The 4px scale the web layout falls on, named rather than inlined. */
 export const space = {
   xs: 4,

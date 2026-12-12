@@ -1,0 +1,2 @@
+# Skills imported from Claude Code (kept in .claude/skills, shared by both CLIs)
+skill_paths = ["/Users/paul/src/Trackt/.claude/skills"]

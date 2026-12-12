@@ -52,6 +52,8 @@ export const MediaDetailSchema = z.object({
   coverUrl: z.string().nullable(),
   /** Wide artwork for the page header; null when the provider has none. */
   bannerUrl: z.string().nullable(),
+  /** Movie runtime, or a season's typical episode runtime; null when unknown. */
+  runtimeMinutes: z.number().int().nullable(),
   releaseDate: z.string().nullable(),
   status: MediaStatusSchema.nullable(),
   externalIds: ExternalIdsSchema,

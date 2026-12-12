@@ -31,7 +31,7 @@ const SEEDS = [
   'top-series-tmdb.json',
 ];
 const CARRIER = 'top-series-tmdb.json';
-const STRONG = new Set(['sequel', 'adaptation', 'spinoff']);
+const STRONG = new Set(['sequel', 'adaptation', 'spinoff', 'remake']);
 const pairKey = (a, b) => [a, b].sort().join('|');
 
 const getPath = (row, path) =>

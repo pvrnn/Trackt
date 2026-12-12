@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { layout, nativeSurface, radius, space, stroke, surface } from '../theme/tokens';
+import { layout, nativeSurface, radius, smooth, space, stroke, surface } from '../theme/tokens';
 
 /**
  * The loading shape a query shows before its first paint, in place of the
@@ -81,6 +81,7 @@ export function SearchSkeleton({ columns = 3, count = 9 }: { columns?: number; c
               width: size,
               height: Math.round((size * 3) / 2),
               borderRadius: radius.cover,
+              ...smooth,
             }}
           />
           <Skeleton style={styles.gridLine} />
@@ -95,6 +96,7 @@ const styles = StyleSheet.create({
   block: {
     backgroundColor: surface.glassWell,
     borderRadius: radius.cardSm,
+    ...smooth,
   },
   rows: {
     gap: space.sm,
@@ -120,6 +122,7 @@ const styles = StyleSheet.create({
   row: {
     height: 72,
     borderRadius: radius.cover,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: nativeSurface.row,

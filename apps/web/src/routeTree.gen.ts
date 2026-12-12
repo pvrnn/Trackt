@@ -22,6 +22,7 @@ import { Route as UsersUsernameRouteImport } from './routes/users.$username'
 import { Route as NewsSlugRouteImport } from './routes/news_.$slug'
 import { Route as MediaSlugRouteImport } from './routes/media.$slug'
 import { Route as ListsIdRouteImport } from './routes/lists_.$id'
+import { Route as LinkDiscordRouteImport } from './routes/link.discord'
 import { Route as ImportMatchesRouteImport } from './routes/import.matches'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth.verify-email'
 import { Route as AuthRegisterRouteImport } from './routes/_auth.register'
@@ -93,6 +94,11 @@ const ListsIdRoute = ListsIdRouteImport.update({
   path: '/lists/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LinkDiscordRoute = LinkDiscordRouteImport.update({
+  id: '/link/discord',
+  path: '/link/discord',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ImportMatchesRoute = ImportMatchesRouteImport.update({
   id: '/import/matches',
   path: '/import/matches',
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
+  '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -157,6 +164,7 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
+  '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
@@ -179,6 +187,7 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
+  '/link/discord': typeof LinkDiscordRoute
   '/lists_/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news_/$slug': typeof NewsSlugRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/verify-email'
     | '/import/matches'
+    | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
@@ -221,6 +231,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/verify-email'
     | '/import/matches'
+    | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
@@ -242,6 +253,7 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/verify-email'
     | '/import/matches'
+    | '/link/discord'
     | '/lists_/$id'
     | '/media/$slug'
     | '/news_/$slug'
@@ -261,6 +273,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   TrophiesRoute: typeof TrophiesRoute
   ImportMatchesRoute: typeof ImportMatchesRoute
+  LinkDiscordRoute: typeof LinkDiscordRoute
   ListsIdRoute: typeof ListsIdRoute
   MediaSlugRoute: typeof MediaSlugRoute
   NewsSlugRoute: typeof NewsSlugRoute
@@ -362,6 +375,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ListsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/link/discord': {
+      id: '/link/discord'
+      path: '/link/discord'
+      fullPath: '/link/discord'
+      preLoaderRoute: typeof LinkDiscordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/import/matches': {
       id: '/import/matches'
       path: '/import/matches'
@@ -432,6 +452,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   TrophiesRoute: TrophiesRoute,
   ImportMatchesRoute: ImportMatchesRoute,
+  LinkDiscordRoute: LinkDiscordRoute,
   ListsIdRoute: ListsIdRoute,
   MediaSlugRoute: MediaSlugRoute,
   NewsSlugRoute: NewsSlugRoute,

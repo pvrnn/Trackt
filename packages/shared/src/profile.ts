@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FriendStateSchema } from './friends.js';
 import { ActivityEntrySchema, InProgressEntrySchema } from './home.js';
-import { MediaKindSchema } from './media.js';
+import { LogStatusSchema, MediaKindSchema } from './media.js';
 
 /**
  * Own-profile summary (`GET /api/v1/me/profile`) and public profile
@@ -167,3 +167,38 @@ export const AVATAR_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as co
 
 export const AvatarResponseSchema = z.object({ image: z.string().nullable() });
 export type AvatarResponse = z.infer<typeof AvatarResponseSchema>;
+
+/**
+ * The profile nebula (`GET /api/v1/users/:username/graph`): the subject's
+ * library as titles linked through shared genres. Genres are hubs rather than
+ * title-to-title edges, so the payload grows with titles × genres instead of
+ * titles², which is what keeps an imported library of hundreds drawable.
+ */
+export const PROFILE_GRAPH_TITLE_LIMIT = 600;
+export const PROFILE_GRAPH_GENRE_LIMIT = 40;
+
+export const ProfileGraphSchema = z.object({
+  /** Genres shared by at least two titles, largest first. */
+  genres: z.array(z.object({ name: z.string(), count: z.number().int().positive() })),
+  titles: z.array(
+    z.object({
+      id: z.uuid(),
+      slug: z.string(),
+      kind: MediaKindSchema,
+      title: z.string(),
+      status: LogStatusSchema,
+      /**
+       * When the subject started it (else finished it, else logged it), for the
+       * nebula's replay. Null on the watchlist: nothing was watched yet.
+       */
+      since: z.iso.date().nullable(),
+      /** Indexes into `genres`. */
+      genres: z.array(z.number().int().nonnegative()),
+    }),
+  ),
+  /** Catalog relations (sequel, adaptation…) between two titles of the library, as `titles` indexes. */
+  relations: z.array(z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])),
+  /** Titles in the library before the `PROFILE_GRAPH_TITLE_LIMIT` cap. */
+  total: z.number().int().nonnegative(),
+});
+export type ProfileGraph = z.infer<typeof ProfileGraphSchema>;

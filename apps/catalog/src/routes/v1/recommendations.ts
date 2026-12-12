@@ -68,6 +68,7 @@ export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
               description: row.description,
               coverUrl: row.coverUrl,
               bannerUrl: row.bannerUrl,
+              runtimeMinutes: row.runtimeMinutes,
             },
           ];
         })

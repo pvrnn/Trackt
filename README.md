@@ -40,7 +40,7 @@ Optional: [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) o
 
 ## Development
 
-Requirements: Node 22+, pnpm 11 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.
+Requirements: Node 22+, pnpm 12 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.
 
 ```sh
 pnpm install
@@ -69,8 +69,9 @@ apps/
   web/        TanStack Start PWA (SSR for public pages, installable on mobile)
   api/        Fastify public REST API — OpenAPI generated from Zod schemas at /docs
   worker/     BullMQ background jobs: importers, notifications (none built yet)
-  discord/    Optional Discord bot (discord.js): news feeds per channel; starts only with DISCORD_BOT_TOKEN
+  discord/    Optional Discord bot (discord.js): news feeds, linked profiles, watch parties; starts only with DISCORD_BOT_TOKEN
   catalog/    Central slim catalog service, and the News surface (project-operated, not self-hosted)
+  newsroom/   News agent: reads registered feeds and Steam, files article drafts for review (project-operated)
 packages/
   shared/     Zod schemas, shared types, env validation — single source of truth
   client/     The API data layer every client shares: fetch + Zod + React Query, no UI

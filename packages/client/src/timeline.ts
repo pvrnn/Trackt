@@ -4,8 +4,9 @@ import type { HistoryEntry } from '@trackt/shared';
  * Layout for the History timeline (`docs/design/Timeline.dc.html`): one
  * horizontal axis of days, every title a bar from start to finish, packed into
  * the first lane where it overlaps nothing. Titles still going are packed first,
- * latest start first, so they hold the lanes nearest the arrow at today. Pure and unit-agnostic — the caller picks the
- * scale and measures labels; the result is plain pixel offsets.
+ * latest start first, so they hold the lanes nearest the arrow at today. Pure and
+ * unit-agnostic — the caller picks the scale and measures labels; the result is
+ * plain pixel offsets.
  */
 
 export interface TimelineOptions {
@@ -20,6 +21,25 @@ export interface TimelineOptions {
   labelWidth: (entry: HistoryEntry, single: boolean) => number;
   /** Minimum horizontal space between two items sharing a lane. */
   laneGap?: number;
+  /**
+   * A title still in progress with no check-in for longer than this stops at its
+   * last one instead of running to today, so a forgotten show holds no lane.
+   */
+  staleAfterDays?: number;
+  /** Length of the fading thread drawn after a stalled title's last check-in. */
+  staleTail?: number;
+  /**
+   * When given, lanes are packed on this narrower footprint (the bar still wins
+   * if wider) and each label then widens into the room left in its lane; one
+   * that cannot widen all the way is `compact`, for the caller to truncate or
+   * show on hover.
+   */
+  compactWidth?: (entry: HistoryEntry, single: boolean) => number;
+  /**
+   * When given, `min` or more one-day titles on the same day become a single
+   * item of `width` pixels carrying them all in `group`.
+   */
+  group?: { min: number; width: number };
 }
 
 export interface TimelineItem {
@@ -33,6 +53,14 @@ export interface TimelineItem {
   single: boolean;
   /** In progress with no finish: the bar runs to today and ends in a ring. */
   ongoing: boolean;
+  /** In progress but idle past `staleAfterDays`: the bar ends at the last check-in. */
+  stale: boolean;
+  /** Pixels of fading thread after the bar, for a stale title. */
+  tail: number;
+  /** Narrower than its full label, to save a lane: `width` is the room it has. */
+  compact: boolean;
+  /** Every title folded into this point (`entry` is the first), or null for one title. */
+  group: HistoryEntry[] | null;
   /** Inclusive span in days, start to end. */
   days: number;
   start: string;
@@ -73,16 +101,34 @@ function isoOf(day: number): string {
   return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Where an entry's bar ends: its finish, today while it is still going, else its last check-in. */
-function endOf(entry: HistoryEntry, start: string, today: string): string {
-  if (entry.finishedAt) return entry.finishedAt;
-  if (entry.status === 'in_progress') return today;
-  const last = entry.sessions.at(-1)?.to;
-  return last && last > start ? last : start;
+/**
+ * The last check-in day reached from `start` without a break longer than
+ * `bridge` days. An import stamps every part on the day it ran, so a lone
+ * check-in years after the start is no evidence the title ran that long.
+ */
+function reachFrom(entry: HistoryEntry, start: string, bridge: number): string {
+  let end = start;
+  for (const session of entry.sessions) {
+    if (session.to <= end) continue;
+    if (dayNumber(session.from) - dayNumber(end) > bridge) break;
+    end = session.to;
+  }
+  return end;
 }
 
 export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions): TimelineLayout {
-  const { today, pxPerDay, padStart, padEnd, labelWidth, laneGap = 18 } = options;
+  const {
+    today,
+    pxPerDay,
+    padStart,
+    padEnd,
+    labelWidth,
+    laneGap = 18,
+    staleAfterDays = 45,
+    staleTail = 36,
+    compactWidth,
+    group,
+  } = options;
   const tToday = dayNumber(today);
   const earliest = entries.reduce((min, entry) => {
     const start = entry.startedAt ?? entry.loggedOn;
@@ -94,18 +140,38 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
   const rows = entries
     .map((entry) => {
       const start = entry.startedAt ?? entry.loggedOn;
-      const end = endOf(entry, start, today);
-      return { entry, start, end: end < start ? start : end };
+      const last = reachFrom(entry, start, staleAfterDays);
+      const open = entry.finishedAt === null && entry.status === 'in_progress';
+      const stale = open && tToday - dayNumber(last) > staleAfterDays;
+      const end = entry.finishedAt ?? (open && !stale ? today : last);
+      return { entry, start, end: end < start ? start : end, open, stale };
     })
     .sort((a, b) => a.start.localeCompare(b.start) || a.entry.id.localeCompare(b.entry.id));
 
-  const items = rows.map(({ entry, start, end }): TimelineItem => {
+  // Points sharing a day (a whole library imported with one start date) fold into one.
+  const groups = new Map<string, HistoryEntry[]>();
+  if (group) {
+    const byDay = new Map<string, HistoryEntry[]>();
+    for (const row of rows) {
+      if (row.start !== row.end || (row.open && !row.stale)) continue;
+      byDay.set(row.start, [...(byDay.get(row.start) ?? []), row.entry]);
+    }
+    for (const [day, members] of byDay) if (members.length >= group.min) groups.set(day, members);
+  }
+  const folded = new Set([...groups.values()].flatMap((members) => members.slice(1)));
+  const visible = rows.filter((row) => !folded.has(row.entry));
+
+  const compactOf = new Map<TimelineItem, number>();
+  const items = visible.map(({ entry, start, end, open, stale }): TimelineItem => {
+    const members = groups.get(start)?.[0] === entry ? groups.get(start) : undefined;
     const s = dayNumber(start);
     const e = dayNumber(end) + 1;
-    const ongoing = entry.finishedAt === null && entry.status === 'in_progress';
+    const ongoing = open && !stale;
     const single = start === end && !ongoing;
     const barWidth = single ? 14 : Math.max((e - s) * pxPerDay, 4);
-    const width = Math.max(barWidth + (ongoing ? 8 : 0), labelWidth(entry, single));
+    const tail = stale && !single ? staleTail : 0;
+    const footprint = barWidth + (ongoing ? 8 : 0) + tail;
+    const width = members && group ? group.width : Math.max(footprint, labelWidth(entry, single));
     const x = xOf(s);
 
     // Check-ins outside the dated span (an import stamps every part on the day it
@@ -125,7 +191,7 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
           width: (dayNumber(span.to) + 1 - dayNumber(span.from)) * pxPerDay,
         }));
 
-    return {
+    const item: TimelineItem = {
       entry,
       x,
       width,
@@ -133,21 +199,36 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
       lane: 0,
       single,
       ongoing,
+      stale,
+      tail,
+      compact: false,
+      group: members ?? null,
       days: Math.round(e - s),
       start,
       end,
       segments,
     };
+    if (compactWidth && !members) {
+      const narrow = Math.max(footprint, compactWidth(entry, single));
+      if (narrow < width) compactOf.set(item, narrow);
+    }
+    return item;
   });
 
-  const lanes: [number, number][][] = [];
+  // Lanes are packed on each item's narrow footprint when there is one, then every
+  // label widens into whatever room its lane leaves before the next item.
+  const full = new Map(items.map((item) => [item, item.width]));
+  for (const [item, narrow] of compactOf) item.width = narrow;
+  const lanes: TimelineItem[][] = [];
   const place = (item: TimelineItem) => {
     const right = item.x + item.width;
-    let lane = lanes.findIndex((spans) =>
-      spans.every(([a, b]) => right + laneGap <= a || b + laneGap <= item.x),
+    let lane = lanes.findIndex((placed) =>
+      placed.every(
+        (other) => right + laneGap <= other.x || other.x + other.width + laneGap <= item.x,
+      ),
     );
     if (lane < 0) lane = lanes.push([]) - 1;
-    lanes[lane]!.push([item.x, right]);
+    lanes[lane]!.push(item);
     item.lane = lane;
   };
   items
@@ -155,6 +236,16 @@ export function layoutTimeline(entries: HistoryEntry[], options: TimelineOptions
     .sort((a, b) => b.x - a.x)
     .forEach(place);
   items.filter((item) => !item.ongoing).forEach(place);
+  for (const placed of lanes) {
+    placed.sort((a, b) => a.x - b.x);
+    placed.forEach((item, i) => {
+      if (!compactOf.has(item)) return;
+      const next = placed[i + 1];
+      const room = next ? next.x - laneGap - item.x : Infinity;
+      item.width = Math.max(item.width, Math.min(full.get(item)!, room));
+      item.compact = item.width < full.get(item)!;
+    });
+  }
 
   const ticks: TimelineTick[] = [];
   const firstYear = Number(isoOf(t0).slice(0, 4));

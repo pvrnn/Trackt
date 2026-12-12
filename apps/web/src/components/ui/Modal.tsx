@@ -40,9 +40,10 @@ export function Modal({
         <Dialog.Overlay className="dialog-overlay fixed inset-0 z-30 bg-ink/70 backdrop-blur-sm" />
         {/* Body copy differs per dialog, so the title alone carries the name. */}
         <Dialog.Content aria-describedby={undefined} asChild>
+          {/* Concentric with the fields inside: their radius + 1px border + p-6. */}
           <GlassCard
             as="section"
-            className="dialog-content fixed top-1/2 left-1/2 z-30 max-h-[88vh] w-[calc(100%-3rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto bg-ink/90 p-7 outline-none"
+            className="dialog-content fixed top-1/2 left-1/2 z-30 max-h-[88vh] w-[calc(100%-3rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[calc(var(--radius-cover)+1px+--spacing(6))] bg-ink/90 p-6 outline-none squircle"
           >
             {children}
           </GlassCard>

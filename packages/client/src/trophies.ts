@@ -201,6 +201,26 @@ export function prismSpin(index: number): { durationMs: number; phase: number } 
   return { durationMs: (8 + (n % 4) * 1.5) * 1000, phase: ((n * 1.7) % 9) / 9 };
 }
 
+/**
+ * Width of a shelf's track inside a scroller `viewport` px wide. A shelf that fits fills the
+ * viewport. One that does not is sized so that, snapped to an item on the left, the right edge
+ * shows exactly half an item rather than wherever the screen happens to cut.
+ */
+export function shelfTrackWidth(
+  viewport: number,
+  columns: number,
+  { min = 96, gap = 0 }: { min?: number; gap?: number } = {},
+): number {
+  if (columns * min + (columns - 1) * gap <= viewport) return viewport;
+  let whole = Math.max(1, Math.floor(viewport / min));
+  let cell = (viewport - whole * gap) / (whole + 0.5);
+  while (whole > 1 && cell < min) {
+    whole -= 1;
+    cell = (viewport - whole * gap) / (whole + 0.5);
+  }
+  return columns * cell + (columns - 1) * gap;
+}
+
 // ── the medal ──────────────────────────────────────────────────────────────
 
 type Rgb = readonly [number, number, number];

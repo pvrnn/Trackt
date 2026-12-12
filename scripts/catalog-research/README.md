@@ -57,3 +57,21 @@ applied. Replaying twice is a no-op, and replaying onto the pre-pass backups
 reproduces the current seeds exactly (2 539 edges, 109 fields, 0 differences).
 
 The agent brief is `BRIEF.md`; it is the contract the validator enforces.
+
+## Game relations
+
+A second pass, driven by the games rather than by title matches: one agent per
+100 games of `top-games-igdb.json` reads each game, searches the catalog API and
+links what it is sure of (cross-kind relations, and `remake` between games).
+`GAME-RELATIONS.md` is the agent brief and `game-relations.mjs` the only tool the
+agents write through. Links go live through `POST /v1/admin/relations`; links,
+doubts and closed games are logged in `apps/catalog/seed/research/game-relations/`
+(`links.jsonl`, `unsure.jsonl`, `done.jsonl`).
+
+`game-relations.mjs export` turns the log into `game-relations-patch.json`, the
+copy that survives a rebuilt seed:
+
+```sh
+node scripts/catalog-research/apply-patch.mjs --patch scripts/catalog-research/game-relations-patch.json          # dry run
+node scripts/catalog-research/apply-patch.mjs --patch scripts/catalog-research/game-relations-patch.json --apply
+```

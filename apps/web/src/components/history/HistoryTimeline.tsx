@@ -1,7 +1,8 @@
 import { ArrowRight, Minus, Plus } from 'lucide-react';
+import * as Popover from '@radix-ui/react-popover';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type HistoryEntry, type MediaKind } from '@trackt/shared';
 import { coverGradient, layoutTimeline, todayIso, type TimelineItem } from '@trackt/client';
@@ -27,6 +28,11 @@ const ZOOMS = [
 const FULL = { lane: 72, bar: 14, gap: 8, band: 38, shaft: 8, headL: 24, headH: 15, dot: 18 };
 const MINI = { lane: 36, bar: 10, gap: 4, band: 28, shaft: 5, headL: 16, headH: 10, dot: 13 };
 const MINI_PX_PER_DAY = 3.4;
+const COVER = 30;
+/** The text a label keeps when squeezed to save a lane; the rest truncates. */
+const MIN_TEXT = 72;
+/** One-day titles on one day that fold into a single stack. */
+const GROUP_MIN = 3;
 const PAD_START = 48;
 const PAD_END = 110;
 
@@ -108,10 +114,14 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
         ? format.score(entry.score)
         : null;
 
-  const metaOf = (item: Pick<TimelineItem, 'single' | 'start' | 'end' | 'ongoing' | 'days'>) =>
+  const metaOf = (
+    item: Pick<TimelineItem, 'single' | 'start' | 'end' | 'ongoing' | 'stale' | 'days'>,
+  ) =>
     item.single
       ? short(item.start)
-      : `${short(item.start)} → ${item.ongoing ? t('history.timeline.todayMark') : short(item.end)} · ${t('history.timeline.days', { count: item.days })}`;
+      : item.stale
+        ? `${item.start === item.end ? short(item.start) : `${short(item.start)} → ${short(item.end)}`} · ${t('history.timeline.stalled')}`
+        : `${short(item.start)} → ${item.ongoing ? t('history.timeline.todayMark') : short(item.end)} · ${t('history.timeline.days', { count: item.days })}`;
 
   const layout = layoutTimeline(entries, {
     today,
@@ -125,8 +135,12 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
       const titleChars = entry.title.length + (tag ? tag.length + 1 : 0);
       if (mini) return titleChars * 7 + 14;
       const metaChars = single ? 9 : 30;
-      return 30 + 9 + Math.max(titleChars * 7.3, metaChars * 6.4) + 12;
+      return COVER + 9 + Math.max(titleChars * 7.3, metaChars * 6.4) + 12;
     },
+    // Lanes are packed on the cover and a short truncated title, so a crowd of
+    // one-offs shares a lane instead of stacking one per full label.
+    compactWidth: () => (mini ? MIN_TEXT : COVER + 9 + MIN_TEXT + 8),
+    group: { min: GROUP_MIN, width: mini ? 96 : COVER + 16 + 9 + 96 },
   });
 
   const above = mini ? layout.lanes : Math.ceil(layout.lanes / 2);
@@ -173,8 +187,11 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
   return (
     <div
       className={clsx(
-        'relative flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset',
-        mini ? 'rounded-card-sm' : 'rounded-[18px]',
+        'relative flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset squircle',
+        // Mini: concentric with its corner arrows, half their size + 1px ring + their top-2 inset.
+        mini
+          ? 'rounded-[calc(--spacing(11)/2+1px+--spacing(2))] sm:rounded-[calc(--spacing(7)/2+1px+--spacing(2))]'
+          : 'rounded-[18px]',
       )}
     >
       {!mini && (
@@ -339,6 +356,21 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
             const tag = tagOf(entry);
             const meta = metaOf(item);
             const color = kindColor(entry.kind);
+            const top = up ? axisY - 10 - (level + 1) * LANE + 8 : axisY + BAND + level * LANE;
+            if (item.group) {
+              return (
+                <TimelineGroup
+                  key={`group-${item.start}`}
+                  group={item.group}
+                  mini={mini}
+                  up={up}
+                  style={{ left: item.x, width: item.width, height: LANE - 8, gap: GAP, top }}
+                  bar={BAR}
+                  date={short(item.start)}
+                  tagOf={tagOf}
+                />
+              );
+            }
             return (
               <Link
                 key={entry.id}
@@ -351,11 +383,16 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                   width: item.width,
                   height: LANE - 8,
                   gap: GAP,
-                  top: up ? axisY - 10 - (level + 1) * LANE + 8 : axisY + BAND + level * LANE,
+                  top,
                   flexDirection: up ? 'column' : 'column-reverse',
                 }}
               >
-                <span className="sticky left-3 flex max-w-full items-center gap-[9px] self-start pr-2">
+                <span
+                  className={clsx(
+                    'sticky left-3 flex max-w-full items-center gap-[9px] self-start',
+                    !item.compact && 'pr-2',
+                  )}
+                >
                   {!mini && (
                     <span
                       aria-hidden
@@ -372,6 +409,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                       className={clsx(
                         mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
                         'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+                        item.compact && 'truncate',
                       )}
                     >
                       {entry.title}{' '}
@@ -391,7 +429,12 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                       )}
                     </span>
                     {!mini && (
-                      <span className="font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted">
+                      <span
+                        className={clsx(
+                          'font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted',
+                          item.compact && 'truncate',
+                        )}
+                      >
                         {meta}
                       </span>
                     )}
@@ -428,6 +471,17 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
                       }}
                     />
                   )}
+                  {item.tail > 0 && (
+                    <span
+                      className="absolute top-1/2 -mt-px h-0.5"
+                      style={{
+                        left: item.barWidth,
+                        width: item.tail,
+                        background: `repeating-linear-gradient(90deg, ${color} 0 5px, transparent 5px 10px)`,
+                        maskImage: 'linear-gradient(90deg, black, transparent)',
+                      }}
+                    />
+                  )}
                   {item.ongoing && (
                     <span
                       className="absolute top-1/2 -mt-1.5 -ml-1.5 size-3 rounded-full bg-[#17131d]"
@@ -449,7 +503,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
               type="button"
               aria-label={t(direction < 0 ? 'history.timeline.earlier' : 'history.timeline.later')}
               onClick={() => step(direction)}
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#191520] text-base ring-1 ring-white/20 transition ring-inset hover:ring-pink sm:size-7 sm:text-sm"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#191520] text-base ring-1 ring-white/20 transition ring-inset squircle hover:ring-pink sm:size-7 sm:text-sm"
             >
               {direction < 0 ? '‹' : '›'}
             </button>
@@ -478,9 +532,137 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
             <span aria-hidden className="size-3 rounded-full shadow-[inset_0_0_0_3px_#b8b1c4]" />
             {t('history.timeline.key.ongoing')}
           </span>
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden
+              className="h-0.5 w-[26px] bg-[repeating-linear-gradient(90deg,#b8b1c4_0_5px,transparent_5px_10px)] [mask-image:linear-gradient(90deg,black,transparent)]"
+            />
+            {t('history.timeline.key.stalled')}
+          </span>
           <span className="ml-auto text-dim">{t('history.timeline.hint')}</span>
         </div>
       )}
     </div>
+  );
+}
+
+/** Titles started the same day, as one stack that opens into a list of them. */
+function TimelineGroup({
+  group,
+  mini,
+  up,
+  style,
+  bar,
+  date,
+  tagOf,
+}: {
+  group: HistoryEntry[];
+  mini: boolean;
+  up: boolean;
+  style: CSSProperties;
+  bar: number;
+  date: string;
+  tagOf: (entry: HistoryEntry) => string | null;
+}) {
+  const { t } = useTranslation();
+  const count = t('history.timeline.group', { count: group.length });
+  return (
+    <Popover.Root>
+      <Popover.Trigger
+        title={`${count} · ${date}`}
+        className="group absolute flex cursor-pointer justify-end text-left text-fg transition-[filter] hover:z-[2] hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink data-[state=open]:z-[2] motion-reduce:transition-none"
+        style={{ ...style, flexDirection: up ? 'column' : 'column-reverse' }}
+      >
+        <span className="sticky left-3 flex max-w-full items-center gap-[9px] self-start">
+          {!mini && (
+            <span aria-hidden className="relative h-11 w-[46px] shrink-0">
+              {group.slice(0, 3).map((entry, i) => (
+                <span
+                  key={entry.id}
+                  className="absolute top-0 h-11 w-[30px] rounded-[5px] bg-cover bg-center shadow-[2px_0_6px_rgba(0,0,0,0.5)] ring-1 ring-white/16 ring-inset"
+                  style={{
+                    left: i * 8,
+                    zIndex: 3 - i,
+                    ...(entry.coverUrl
+                      ? { backgroundImage: `url(${entry.coverUrl})` }
+                      : { background: coverGradient(entry.kind, entry.title) }),
+                  }}
+                />
+              ))}
+            </span>
+          )}
+          <span className="flex min-w-0 flex-col gap-[3px]">
+            <span
+              className={clsx(
+                mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
+                'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+              )}
+            >
+              {count}
+            </span>
+            {!mini && (
+              <span className="font-label text-[10px] font-medium tracking-[0.06em] whitespace-nowrap text-muted">
+                {date}
+              </span>
+            )}
+          </span>
+        </span>
+        <span aria-hidden className="relative w-full shrink-0" style={{ height: bar }}>
+          <span
+            className="absolute top-1/2 left-px rotate-45 rounded-[2px] bg-fg shadow-[3px_-3px_0_-1px_var(--color-muted)]"
+            style={{ width: bar - 1, height: bar - 1, marginTop: -(bar - 1) / 2 }}
+          />
+        </span>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side={up ? 'top' : 'bottom'}
+          align="start"
+          sideOffset={6}
+          collisionPadding={12}
+          className="pop z-50 flex max-h-[min(360px,var(--radix-popover-content-available-height))] w-[300px] flex-col overflow-hidden rounded-card-sm border border-glass-border bg-ink/95 shadow-2xl shadow-ink/70 backdrop-blur-[16px]"
+        >
+          <p className="px-3.5 pt-3 pb-2 font-label text-[10px] font-bold tracking-[0.1em] text-muted">
+            {count} · {date}
+          </p>
+          <ul className="overflow-y-auto px-1.5 pb-1.5">
+            {group.map((entry) => {
+              const tag = tagOf(entry);
+              return (
+                <li key={entry.id}>
+                  <Link
+                    to="/media/$slug"
+                    params={{ slug: entry.slug }}
+                    className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-fg transition hover:bg-white/6 hover:text-fg focus-visible:outline-2 focus-visible:outline-pink"
+                  >
+                    <span
+                      aria-hidden
+                      className="h-9 w-6 shrink-0 rounded-[4px] bg-cover bg-center ring-1 ring-white/16 ring-inset"
+                      style={
+                        entry.coverUrl
+                          ? { backgroundImage: `url(${entry.coverUrl})` }
+                          : { background: coverGradient(entry.kind, entry.title) }
+                      }
+                    />
+                    <span
+                      aria-hidden
+                      className={clsx('size-2 shrink-0 rounded-full', kindDotClass[entry.kind])}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                      {entry.title}
+                    </span>
+                    {tag && (
+                      <span className="shrink-0 font-label text-[10px] font-bold tracking-[0.06em] text-muted">
+                        {tag}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

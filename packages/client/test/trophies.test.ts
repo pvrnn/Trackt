@@ -8,6 +8,7 @@ import {
   nextUpTrophies,
   prismLook,
   recentTrophies,
+  shelfTrackWidth,
   topPercent,
   trophyPercent,
 } from '../src/trophies.js';
@@ -107,5 +108,32 @@ describe('leaderboard formatting', () => {
   it('prints rarity with a decimal only under ten percent', () => {
     expect(formatRarity(2.1)).toBe('2.1%');
     expect(formatRarity(14)).toBe('14%');
+  });
+});
+
+describe('shelfTrackWidth', () => {
+  it('fills the viewport when every column fits', () => {
+    expect(shelfTrackWidth(800, 6, { gap: 10 })).toBe(800);
+  });
+
+  it('leaves half an item past the right edge when the shelf scrolls', () => {
+    for (const [viewport, columns] of [
+      [358, 6],
+      [328, 6],
+      [358, 4],
+      [288, 4],
+    ] as const) {
+      const gap = 10;
+      const track = shelfTrackWidth(viewport, columns, { gap });
+      const cell = (track - (columns - 1) * gap) / columns;
+      expect(cell).toBeGreaterThanOrEqual(96);
+      const whole = Math.floor(viewport / (cell + gap));
+      expect((viewport - whole * (cell + gap)) / cell).toBeCloseTo(0.5);
+    }
+  });
+
+  it('shows at least one whole item on a very narrow viewport', () => {
+    const track = shelfTrackWidth(120, 6);
+    expect(track / 6).toBeCloseTo(80);
   });
 });

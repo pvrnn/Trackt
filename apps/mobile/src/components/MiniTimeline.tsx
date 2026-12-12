@@ -355,6 +355,23 @@ function TimelineBar({
             ]}
           />
         ))}
+        {item.tail > 0 ? (
+          <Svg
+            width={item.tail}
+            height={2}
+            style={[styles.thread, { left: item.barWidth, opacity: 0.4 }]}
+          >
+            <Line
+              x1={0}
+              y1={1}
+              x2={item.tail}
+              y2={1}
+              stroke={tint}
+              strokeWidth={2}
+              strokeDasharray="5 5"
+            />
+          </Svg>
+        ) : null}
         {item.single ? <View style={[styles.diamond, { backgroundColor: tint }]} /> : null}
         {item.ongoing ? (
           <View style={[styles.ring, { left: item.barWidth - 6, borderColor: tint }]} />

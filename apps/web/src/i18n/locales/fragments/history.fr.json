@@ -69,11 +69,15 @@
     "region": "Frise. Faites défiler latéralement pour vous déplacer dans le temps.",
     "days_one": "{{count}} JOUR",
     "days_other": "{{count}} JOURS",
+    "stalled": "EN SUSPENS",
+    "group_one": "{{count}} TITRE",
+    "group_other": "{{count}} TITRES",
     "key": {
       "logged": "JOURS SUIVIS",
       "gap": "PAUSE ENTRE LES SESSIONS",
       "single": "D’UNE TRAITE",
-      "ongoing": "EN COURS"
+      "ongoing": "EN COURS",
+      "stalled": "RIEN DEPUIS LONGTEMPS"
     },
     "hint": "FAITES DÉFILER OU UTILISEZ ‹ › POUR VOUS DÉPLACER DANS LE TEMPS"
   }

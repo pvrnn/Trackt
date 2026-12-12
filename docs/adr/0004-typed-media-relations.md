@@ -3,6 +3,7 @@
 **Status:** Accepted — 2026-07-25
 **Amends:** ADR-0003 (adds the navigation layer its flat seasons need), ADR-0002 (point 2's materialization gains a second trigger)
 **Since accepted:** point 5's fallback is now its own section: the client shows "You might also like" *below* typed relations instead of only in their absence, the list prefers what AniList's users recommend (`GET /v1/catalog/recommendations`) over genre overlap, and it never repeats a work already in `relations`. Suggestions are still not edges. Also, the publish path this ADR left owing has shipped — `POST /v1/admin/relations` (`apps/catalog/src/routes/v1/admin.ts`) writes forward-direction edges, and `POST /v1/admin/media` is no longer a 501 stub. The Context and final Consequence below still describe the world before that; nothing else changed.
+**Since accepted:** a fifth stored type, `remake` (`A →remake→ B` means B remakes A, read backwards as `original`), used between games. Remasters and ports are not remakes and have no type.
 
 ## Context
 

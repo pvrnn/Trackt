@@ -1,11 +1,12 @@
 import clsx from 'clsx';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatRarity,
   nextUpTrophies,
   recentTrophies,
+  shelfTrackWidth,
   TIER_MATERIAL,
   TIERS_RAREST_FIRST,
   trophyPercent,
@@ -30,6 +31,9 @@ export const Route = createFileRoute('/trophies')({
 
 const RECENT = 6;
 const NEXT = 4;
+const SHELF_MIN = 96;
+/** `TrophyShelf`'s label gap (`gap-2.5`): the snap points sit on the labels. */
+const SHELF_GAP = 10;
 
 function Summary({ cabinet }: { cabinet: TrophyCabinet }) {
   const { t } = useTranslation();
@@ -226,6 +230,17 @@ function Shelf({
   onSelect: (trophy: TrophyEntry) => void;
   offset: number;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState<number | null>(null);
+
+  useEffect(() => {
+    const node = scroller.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setViewport(node.clientWidth));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [trophies.length]);
+
   return (
     <section aria-labelledby={id} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -239,8 +254,14 @@ function Shelf({
       {trophies.length === 0 ? (
         <p className="text-sm text-muted">{empty}</p>
       ) : (
-        <div className="snap-x snap-mandatory overflow-x-auto pb-1">
-          <div style={{ minWidth: columns * 96 }}>
+        <div ref={scroller} className="snap-x snap-mandatory overflow-x-auto pb-1">
+          <div
+            style={
+              viewport === null
+                ? { minWidth: columns * SHELF_MIN }
+                : { width: shelfTrackWidth(viewport, columns, { min: SHELF_MIN, gap: SHELF_GAP }) }
+            }
+          >
             <TrophyShelf
               trophies={trophies}
               columns={columns}

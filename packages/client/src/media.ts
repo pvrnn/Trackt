@@ -219,6 +219,24 @@ export function volumeCount(metadata: Record<string, unknown>): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null;
 }
 
+/**
+ * How many parts to list: the final count, or for a print work still publishing
+ * the catalog's `metadata.latestChapter` — a running count that can lag, so
+ * never fewer than the highest part checked in. Null when neither is known.
+ */
+export function listedPartCount(
+  detail: Pick<MediaDetail, 'kind' | 'partCount' | 'metadata'>,
+  watched: Iterable<number>,
+): number | null {
+  if (detail.partCount !== null) return detail.partCount;
+  if (detail.kind !== 'manga' && detail.kind !== 'webtoon') return null;
+  const latest = detail.metadata.latestChapter;
+  if (typeof latest !== 'number' || !Number.isInteger(latest) || latest <= 0) return null;
+  let listed = latest;
+  for (const number of watched) if (number > listed) listed = number;
+  return listed;
+}
+
 export type MediaFact =
   | { key: 'status'; value: string; airing: boolean }
   | { key: 'released' | 'ended'; value: string }

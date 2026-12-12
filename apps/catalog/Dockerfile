@@ -24,9 +24,11 @@ COPY apps/worker/package.json ./apps/worker/
 COPY apps/discord/package.json ./apps/discord/
 COPY apps/mobile/package.json ./apps/mobile/
 COPY apps/catalog/package.json ./apps/catalog/
+COPY apps/newsroom/package.json ./apps/newsroom/
 COPY packages/shared/package.json ./packages/shared/
 COPY packages/db/package.json ./packages/db/
 COPY packages/client/package.json ./packages/client/
+COPY packages/imports/package.json ./packages/imports/
 COPY packages/llm/package.json ./packages/llm/
 COPY packages/providers/package.json ./packages/providers/
 

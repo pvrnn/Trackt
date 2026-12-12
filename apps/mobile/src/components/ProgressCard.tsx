@@ -6,7 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS, useSharedValue } from 'react-native-reanimated';
 import type { LayoutChangeEvent } from 'react-native';
 import { commitHaptic } from '../lib/haptics';
-import { PRISM, color, radius, space, stroke, surface, text } from '../theme/tokens';
+import { PRISM, color, radius, smooth, space, stroke, surface, text } from '../theme/tokens';
 import { displayLine, type } from '../theme/typography';
 import { Icon } from './Icon';
 
@@ -274,6 +274,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 18,
     borderRadius: radius.card,
+    ...smooth,
     borderWidth: stroke,
     borderColor: surface.pinkBorder,
     backgroundColor: surface.glass,

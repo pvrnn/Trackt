@@ -33,7 +33,13 @@ export type MediaKind = (typeof MEDIA_KINDS)[number];
 export const MEDIA_STATUSES = ['announced', 'airing', 'publishing', 'ended', 'cancelled'] as const;
 export type MediaStatus = (typeof MEDIA_STATUSES)[number];
 
-export const MEDIA_RELATION_TYPES = ['sequel', 'adaptation', 'spinoff', 'related'] as const;
+export const MEDIA_RELATION_TYPES = [
+  'sequel',
+  'adaptation',
+  'spinoff',
+  'related',
+  'remake',
+] as const;
 export type MediaRelationType = (typeof MEDIA_RELATION_TYPES)[number];
 
 /** Mirrors `IDENTITY_PROVIDER_BY_KIND` in packages/shared/src/canonical-id.ts. */

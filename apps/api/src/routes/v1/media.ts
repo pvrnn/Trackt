@@ -4,11 +4,13 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   buildProviderMediaRow,
+  canViewMedia,
   favorite,
   insertNewProviderMedia,
   media,
   rating,
   userMedia,
+  visibleMediaSql,
   type Db,
   type PersistedMediaRow,
 } from '@trackt/db';
@@ -23,7 +25,6 @@ import {
   StatusFilterSchema,
   fetchCatalogMedia,
   fetchCatalogRecommendations,
-  fetchCatalogSearch,
   fetchCatalogShowcase,
   type CatalogShowcaseQuery,
   type MediaDetail,
@@ -34,7 +35,6 @@ import { loadRelations } from '../../lib/relations.js';
 import { ShowcaseCache } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
 import { getSessionUser } from '../../lib/session.js';
-import { canViewMedia, visibleMediaSql } from '../../lib/visibility.js';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
@@ -58,43 +58,71 @@ async function loadCommunity(db: Db, mediaId: string): Promise<MediaDetail['comm
 }
 
 /**
- * Game rows whose release status has already been asked of the catalog, and
- * when. Most games have none upstream, so the row never gains the field and the
- * guard below would send the same search on every view; this makes it once per
- * row per process instead of once per render. Deliberately not persisted: the
- * stale cohort is finite, and a restart costs one request for each row that is
- * still being viewed.
+ * When each row was last re-synced from the catalog. Once per row per process
+ * every six hours; deliberately not persisted, since a restart costs one
+ * request per row that is still being viewed.
  */
-const STATUS_ASKED_TTL_MS = 6 * 60 * 60 * 1000;
-const STATUS_ASKED_LIMIT = 10_000;
-const statusAskedAt = new Map<string, number>();
+const CATALOG_SYNC_TTL_MS = 6 * 60 * 60 * 1000;
+const CATALOG_SYNC_LIMIT = 10_000;
+const catalogSyncedAt = new Map<string, number>();
 
-async function loadCurrentMetadata(
+const PRINT_KINDS: ReadonlySet<string> = new Set(['manga', 'webtoon']);
+
+/**
+ * A provider row brought up to date with the catalog. Materialization is a
+ * one-time snapshot (`insertNewProviderMedia`), so without this a work keeps
+ * whatever the catalog said the day it was first seen: no tags, no latest
+ * chapter, a status that never ends. The slug never moves, metadata is merged
+ * key by key, and enrichment the catalog lacks never blanks a local value.
+ * A kind change is followed only between manga and webtoon, which count the
+ * same parts; anything else would reinterpret existing check-ins.
+ */
+async function syncFromCatalog(
+  db: Db,
   catalogUrl: string | undefined,
-  row: { id: string; kind: string; title: string; metadata: Record<string, unknown> },
+  row: PersistedMediaRow,
   timeoutMs: number,
   logger: FastifyBaseLogger,
-): Promise<Record<string, unknown>> {
-  if (row.kind !== 'game' || typeof row.metadata.igdbStatus === 'string' || !catalogUrl) {
-    return row.metadata;
-  }
+): Promise<PersistedMediaRow> {
+  if (!catalogUrl || row.source !== 'provider') return row;
   const now = Date.now();
-  const askedAt = statusAskedAt.get(row.id);
-  if (askedAt !== undefined && now - askedAt < STATUS_ASKED_TTL_MS) return row.metadata;
+  const syncedAt = catalogSyncedAt.get(row.id);
+  if (syncedAt !== undefined && now - syncedAt < CATALOG_SYNC_TTL_MS) return row;
   // Recorded before the request so concurrent views of one row ask once.
-  if (statusAskedAt.size >= STATUS_ASKED_LIMIT) statusAskedAt.clear();
-  statusAskedAt.set(row.id, now);
+  if (catalogSyncedAt.size >= CATALOG_SYNC_LIMIT) catalogSyncedAt.clear();
+  catalogSyncedAt.set(row.id, now);
   try {
-    const response = await fetchCatalogSearch(catalogUrl, row.title, {
-      kind: 'game',
-      limit: 100,
-      timeoutMs,
-    });
-    const central = response.results.find((hit) => hit.id === row.id);
-    return central ? { ...row.metadata, ...central.metadata } : row.metadata;
+    const central = await fetchCatalogMedia(catalogUrl, row.id, { timeoutMs });
+    if (!central) return row;
+    const kind =
+      central.kind === row.kind || (PRINT_KINDS.has(central.kind) && PRINT_KINDS.has(row.kind))
+        ? central.kind
+        : null;
+    if (kind === null) return row;
+    const patch = {
+      kind,
+      title: central.title,
+      synonyms: central.synonyms,
+      genres: central.genres,
+      year: central.year,
+      status: central.status,
+      partCount: central.partCount,
+      seasonNumber: central.seasonNumber,
+      externalIds: { ...row.externalIds, ...central.externalIds },
+      metadata: { ...row.metadata, ...central.metadata },
+      description: central.description ?? row.description,
+      coverUrl: central.coverUrl ?? row.coverUrl,
+      bannerUrl: central.bannerUrl ?? row.bannerUrl,
+    };
+    const current = Object.fromEntries(
+      Object.keys(patch).map((key) => [key, row[key as keyof typeof patch]]),
+    );
+    if (JSON.stringify(current) === JSON.stringify(patch)) return row;
+    const [updated] = await db.update(media).set(patch).where(eq(media.id, row.id)).returning();
+    return updated ?? row;
   } catch (error) {
-    logger.warn({ err: error, id: row.id }, 'failed to refresh game release status from catalog');
-    return row.metadata;
+    logger.warn({ err: error, id: row.id }, 'failed to sync media from catalog');
+    return row;
   }
 }
 
@@ -557,11 +585,12 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         return { relations, related };
       };
 
-      const [community, { relations, related }, viewer, metadata] = await Promise.all([
+      const [community, { relations, related }, viewer, current] = await Promise.all([
         loadCommunity(db, row.id),
         loadLinkedWorks(),
         user ? loadViewer(db, user.id, row.id) : Promise.resolve(null),
-        loadCurrentMetadata(
+        syncFromCatalog(
+          db,
           app.deps.env.CATALOG_URL,
           row,
           app.deps.env.CATALOG_SEARCH_TIMEOUT_MS,
@@ -569,7 +598,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         ),
       ]);
 
-      return { ...row, metadata, community, relations, related, viewer };
+      return { ...current, community, relations, related, viewer };
     },
   );
 };
