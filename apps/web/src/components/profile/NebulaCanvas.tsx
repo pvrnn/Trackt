@@ -1,4 +1,4 @@
-import { Maximize2, Minus, Play, Plus, Search, Square } from 'lucide-react';
+import { LocateFixed, Minus, Play, Plus, Search, Square } from 'lucide-react';
 import {
   forceCollide,
   forceLink,
@@ -278,9 +278,12 @@ function layoutGalaxy(model: GraphModel): {
 export default function NebulaCanvas({
   model,
   onOpen,
+  controls = true,
 }: {
   model: GraphModel;
   onOpen: (slug: string) => void;
+  /** False in the compact embed: search, replay and zoom stay in the expanded view. */
+  controls?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [playing, setPlaying] = useState(false);
@@ -290,7 +293,7 @@ export default function NebulaCanvas({
   const replayRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<{
     zoom: (factor: number) => void;
-    fit: () => void;
+    reset: () => void;
     replay: () => void;
     stop: () => void;
     focus: (id: string) => void;
@@ -603,10 +606,14 @@ export default function NebulaCanvas({
       .sort((a, b) => linkAts[a * 2]! - linkAts[b * 2]!);
     const scratch = new Vector3();
 
-    const home = () => {
+    const homeEye = () => {
       const distance = (radius * 0.95) / Math.tan(((FOV / 2) * Math.PI) / 180);
       const tall = width && height ? Math.max(1, height / width) : 1;
-      camera.position.set(0, distance * 0.8 * tall, distance * 0.62 * tall);
+      return new Vector3(0, distance * 0.8 * tall, distance * 0.62 * tall);
+    };
+
+    const home = () => {
+      camera.position.copy(homeEye());
       orbit.target.set(0, 0, 0);
       orbit.update();
     };
@@ -628,6 +635,25 @@ export default function NebulaCanvas({
       linkLitAttribute.needsUpdate = true;
     };
     setLit();
+
+    /** The opening view: centred, untilted, and nothing in focus. */
+    const resetView = () => {
+      hovered = null;
+      focused = null;
+      setLit();
+      if (reduced) {
+        home();
+      } else {
+        flight = {
+          from: orbit.target.clone(),
+          to: new Vector3(0, 0, 0),
+          eyeFrom: camera.position.clone(),
+          eyeTo: homeEye(),
+          start: performance.now(),
+        };
+      }
+      schedule();
+    };
 
     const project = (i: number) => {
       scratch.copy(stars[i]!.position).project(camera);
@@ -973,10 +999,7 @@ export default function NebulaCanvas({
         orbit.update();
         schedule();
       },
-      fit: () => {
-        home();
-        schedule();
-      },
+      reset: resetView,
       replay: startReplay,
       stop: () => stopReplay(),
       focus: (id) => {
@@ -1023,6 +1046,7 @@ export default function NebulaCanvas({
   return (
     <div ref={wrapRef} className="relative size-full overflow-hidden">
       <div ref={labelsRef} aria-hidden className="pointer-events-none absolute inset-0" />
+      {controls && (
       <div className="absolute top-3 right-3 w-64 max-w-[calc(100%-1.5rem)]">
         <label className="flex h-9 items-center gap-2 rounded-full border border-glass-border-strong bg-ink/70 px-3.5 backdrop-blur focus-within:border-pink">
           <Search aria-hidden className="size-3.5 shrink-0 text-dim" />
@@ -1071,6 +1095,7 @@ export default function NebulaCanvas({
           </ul>
         )}
       </div>
+      )}
       <div ref={replayRef} aria-hidden className="pointer-events-none absolute inset-0 hidden">
         <p
           data-date
@@ -1087,6 +1112,7 @@ export default function NebulaCanvas({
           style={{ backgroundImage: 'var(--gradient-prism)' }}
         />
       </div>
+      {controls && (
       <div className="absolute right-3 bottom-3 flex gap-1.5">
         {canReplay && (
           <button
@@ -1118,12 +1144,13 @@ export default function NebulaCanvas({
         <button
           type="button"
           className={control}
-          aria-label={t('profile.nebula.fit')}
-          onClick={() => controlsRef.current?.fit()}
+          aria-label={t('profile.nebula.reset')}
+          onClick={() => controlsRef.current?.reset()}
         >
-          <Maximize2 className="size-3.5" />
+          <LocateFixed className="size-3.5" />
         </button>
       </div>
+      )}
     </div>
   );
 }

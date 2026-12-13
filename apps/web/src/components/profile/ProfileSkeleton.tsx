@@ -64,7 +64,7 @@ export function ProfileSkeleton({ own = false }: { own?: boolean }) {
 
 function SideCardSkeleton({ rows }: { rows: number }) {
   return (
-    <GlassCard className="flex flex-col gap-4 rounded-[calc(var(--radius-cover)+1px+--spacing(5.5))] p-5.5">
+    <GlassCard className="flex flex-col gap-4 p-5.5">
       <Bone className="h-6 w-24" />
       <Bone className="h-2.5 rounded-full" />
       {Array.from({ length: rows }, (_, index) => (

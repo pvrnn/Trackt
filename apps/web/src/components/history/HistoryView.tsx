@@ -185,7 +185,13 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
   const pending = active.isLoading || (view === 'timeline' && timeline.hasMore);
 
   return (
-    <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-12 pb-20 sm:px-10">
+    <main
+      className={clsx(
+        'mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-6 px-4 pt-12 pb-8 sm:px-10',
+        // The timeline pane scrolls inside the page, so the page must not grow past the window.
+        view === 'timeline' && 'min-h-0',
+      )}
+    >
       <div className="flex flex-wrap items-end gap-4">
         <h1 className="font-heading text-[64px] leading-none uppercase">{t('history.title')}</h1>
         <span className="mb-2 text-prism font-label text-sm font-bold tracking-label">
@@ -209,7 +215,8 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
         <div
           role="group"
           aria-label={t('history.view.aria')}
-          className="flex rounded-full bg-glass p-1 ring-1 ring-white/12 ring-inset squircle"
+          // border, not ring: box-shadow rings ignore `corner-shape` in Blink and sliver at the corner.
+          className="flex rounded-full border border-white/12 bg-glass p-1 squircle"
         >
           {VIEWS.map(({ value, icon }) => (
             <button
@@ -268,15 +275,15 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
             <div
               key={stat.label}
               className={clsx(
-                'flex min-w-0 items-baseline gap-3 px-6 py-3.5',
+                'flex min-w-0 items-baseline gap-3 px-5 py-2',
                 index > 0 && 'shadow-[inset_1px_0_0_rgba(255,255,255,0.09)]',
               )}
             >
               <dt className="order-last truncate font-label text-[11px] font-semibold tracking-[0.1em] text-dim uppercase">
                 {stat.label}
               </dt>
-              <dd className="m-0 text-prism font-display text-[28px] leading-none">
-                {history.isLoading ? <Bone className="h-7 w-10" /> : stat.value}
+              <dd className="m-0 text-prism font-display text-[20px] leading-none">
+                {history.isLoading ? <Bone className="h-5 w-8" /> : stat.value}
               </dd>
             </div>
           ))}
@@ -289,7 +296,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
         </p>
       ) : pending ? (
         view === 'timeline' ? (
-          <TimelineSkeleton label={t('history.loading', { scope: scope.toLowerCase() })} />
+          <TimelineSkeleton label={t('history.loading', { scope: scope.toLowerCase() })} fill />
         ) : (
           <HistoryGridSkeleton label={t('history.loading', { scope: scope.toLowerCase() })} />
         )
@@ -303,7 +310,7 @@ export function HistoryView({ username, search, setSearch }: HistoryViewProps) {
             onClearFilters={() => setSearch({ kind: undefined, status: undefined })}
           />
         ) : (
-          <HistoryTimeline entries={timeline.entries} jumpYear={year} />
+          <HistoryTimeline entries={timeline.entries} jumpYear={year} fill />
         )
       ) : history.entries.length === 0 ? (
         <EmptyHistory

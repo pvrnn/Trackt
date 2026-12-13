@@ -13,13 +13,22 @@ const BARS: [number, number, number][] = [
 ];
 
 /** `HistoryTimeline`'s frame with a few bars in it, while its entries load. */
-export function TimelineSkeleton({ mini = false, label }: { mini?: boolean; label?: string }) {
+export function TimelineSkeleton({
+  mini = false,
+  label,
+  fill = false,
+}: {
+  mini?: boolean;
+  label?: string;
+  fill?: boolean;
+}) {
   return (
     <SkeletonRegion
       label={label}
       className={clsx(
-        'flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset',
-        mini ? 'rounded-card-sm' : 'rounded-[18px]',
+        'flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4 backdrop-blur-[16px]',
+        mini && 'corner-squircle',
+        fill && 'min-h-0 flex-1',
       )}
     >
       {!mini && (
@@ -31,7 +40,7 @@ export function TimelineSkeleton({ mini = false, label }: { mini?: boolean; labe
           <Bone className="h-[38px] w-28 rounded-full" />
         </div>
       )}
-      <div className={clsx('relative', mini ? 'h-[150px]' : 'h-[260px]')}>
+      <div className={clsx('relative', fill ? 'min-h-0 flex-1' : mini ? 'h-[150px]' : 'h-[260px]')}>
         {BARS.map(([left, width, row], index) => (
           <Bone
             key={index}

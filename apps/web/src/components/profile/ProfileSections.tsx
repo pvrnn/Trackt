@@ -258,8 +258,8 @@ export function RecentActivity({
   );
 }
 
-// Concentric with the 12px rows inside (Imports): row radius + 1px border + p-5.5.
-const cardClass = 'flex flex-col rounded-[calc(var(--radius-cover)+1px+--spacing(5.5))] p-5.5';
+// GlassCard supplies the standard `rounded-card`; the old concentric calc read too round.
+const cardClass = 'flex flex-col p-5.5';
 const cardTitleClass = 'font-heading text-2xl uppercase';
 const eyebrowClass = 'font-label text-[11px] font-bold tracking-[0.12em] text-dim';
 
