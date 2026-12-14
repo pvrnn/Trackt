@@ -1,8 +1,8 @@
 {
   "title": "À suivre",
   "empty": {
-    "title": "Rien à suivre",
-    "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
+    "title": "Que voulez-vous suivre ?",
+    "body": "Choisissez un titre ou cherchez-le dans le catalogue pour commencer à le suivre.",
     "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
   },
   "pending": {
@@ -21,7 +21,8 @@
   "activity": {
     "title": "Activité récente",
     "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
-    "empty": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici."
+    "empty": "Ce que vous regardez et lisez, vos notes et vos changements de statut apparaissent ici.",
+    "all": "TOUT L’HISTORIQUE"
   },
   "stats": {
     "title": "Cette année",
@@ -44,14 +45,20 @@
   "inProgressCount_other": "{{count}} EN COURS",
   "inProgressMore": "{{count}}+ EN COURS",
   "seeAll": "TOUT VOIR",
-  "news": {
-    "title": "Actualités",
-    "caption": "DE CE QUE VOUS SUIVEZ",
-    "all": "TOUT",
-    "tracking": "SUIVI"
-  },
   "checkedIn": "Coché — {{title}} {{part}}",
   "checkedInQueued": "Coché — {{title}} {{part}} · sera synchronisé",
   "search": "Rechercher",
-  "profile": "Votre profil"
+  "profile": "Votre profil",
+  "discover": "À découvrir",
+  "browse": "Explorer",
+  "friends": "Chez vos amis",
+  "add": "Ajouter un ami",
+  "invite": "Ajoutez vos amis pour retrouver leurs lectures, leurs séances et leurs notes ici.",
+  "quiet": "Les prochaines activités de vos amis apparaîtront ici.",
+  "friendError": "Impossible de charger vos amis.",
+  "rated": "Note",
+  "year": "Votre année",
+  "episodesThisYear": "Épisodes",
+  "chaptersThisYear": "Chapitres",
+  "completedThisYear": "Terminés"
 }

@@ -35,7 +35,7 @@ import { type } from '../theme/typography';
  * library, and **mounted on demand** (`{showing && <Sheet …/>}`) rather than
  * kept mounted behind an `open` flag: several sheets run a query of their own,
  * and one held `open={false}` on the media screen would fetch the viewer's
- * lists on every title they opened. The surface is solid `#191520`, not glass —
+ * lists on every title they opened. The surface is opaque —
  * the sheet covers content the user was just reading, and a translucent panel
  * over a cover grid is unreadable. Only the backdrop is blurred.
  *
@@ -97,6 +97,7 @@ export function Sheet({
   children,
   /** 92% for pickers with a long list; the default 60% suits a short form. */
   tall = false,
+  backgroundColor = nativeSurface.sheet,
   step,
   action,
 }: {
@@ -105,6 +106,7 @@ export function Sheet({
   controller: SheetController;
   children: ReactNode;
   tall?: boolean;
+  backgroundColor?: string;
   /** A control on the title's line, right-aligned: a sheet-wide RESET, say. */
   action?: ReactNode;
   /**
@@ -189,7 +191,11 @@ export function Sheet({
           onLayout={onPanelLayout}
           style={[
             styles.sheet,
-            { maxHeight: tall ? '92%' : '60%', paddingBottom: insets.bottom + space.lg },
+            {
+              backgroundColor,
+              maxHeight: tall ? '92%' : '60%',
+              paddingBottom: insets.bottom + space.lg,
+            },
             panelStyle,
           ]}
         >
@@ -294,7 +300,6 @@ const styles = StyleSheet.create({
     backgroundColor: nativeSurface.scrim,
   },
   sheet: {
-    backgroundColor: nativeSurface.sheet,
     // Concentric with the radius.cover rows and fields it holds at its inset.
     borderTopLeftRadius: radius.cover + space.xl,
     borderTopRightRadius: radius.cover + space.xl,

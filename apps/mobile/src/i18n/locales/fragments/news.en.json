@@ -2,12 +2,6 @@
   "title": "News",
   "allKinds": "ALL",
   "filterAria": "filter by media kind",
-  "range": {
-    "today": "TODAY",
-    "week": "THIS WEEK",
-    "month": "THIS MONTH",
-    "allTime": "ALL TIME"
-  },
   "from": "FROM",
   "to": "TO",
   "clear": "CLEAR",
@@ -22,7 +16,8 @@
     "title": "Nothing yet",
     "filtered": "No stories match these filters. Widen the dates, or clear the kind.",
     "unfiltered": "No news has been published yet. Stories appear here once the central catalog starts publishing them.",
-    "browse": "BROWSE DISCOVER"
+    "browse": "BROWSE DISCOVER",
+    "library": "No stories about what you’re tracking match these filters."
   },
   "article": {
     "back": "ALL NEWS",
@@ -45,5 +40,20 @@
   "offlineTitle": "News is offline",
   "offlineBody": "This instance couldn't reach the catalog's news feed.",
   "endOfFeed": "END OF THE FEED",
-  "when": "WHEN"
+  "when": {
+    "label": "WHEN",
+    "all": "Any time",
+    "today": "Today",
+    "week": "This week",
+    "month": "This month",
+    "custom": "Custom"
+  },
+  "show": {
+    "label": "SHOW",
+    "all": "Everything",
+    "library": "My library"
+  },
+  "library": {
+    "title": "From your library"
+  }
 }

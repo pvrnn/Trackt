@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ConfirmSheet } from '../../../src/components/ConfirmSheet';
 import { GlassCard } from '../../../src/components/GlassCard';
-import { KindDot } from '../../../src/components/KindDot';
+import { KindIcon } from '../../../src/components/KindIcon';
 import { PageScroll, ScreenState, SectionTitle } from '../../../src/components/Page';
 import {
   Favourites,
@@ -79,14 +79,7 @@ export default function PublicProfileScreen() {
         <FriendAction profile={profile} signedIn={viewer !== null} />
       </View>
 
-      <StatStrip
-        items={[
-          { value: profile.stats.episodesThisYear, label: t('profile.stats.episodesThisYear') },
-          { value: profile.stats.chaptersThisYear, label: t('profile.stats.chaptersThisYear') },
-          { value: profile.stats.completed, label: t('profile.stats.completed') },
-          { value: profile.stats.titlesTracked, label: t('profile.stats.titles') },
-        ]}
-      />
+      <StatStrip stats={profile.stats} />
 
       <Favourites
         favorites={profile.favorites}
@@ -109,7 +102,7 @@ export default function PublicProfileScreen() {
                 href={`/media/${entry.slug}`}
                 style={[styles.activityRow, index > 0 && styles.divider]}
               >
-                <KindDot kind={entry.kind} />
+                <KindIcon kind={entry.kind} />
                 <Text style={[type.bodySm, styles.activityText]} numberOfLines={2}>
                   {labels.activity(entry).toLowerCase()} {entry.title}{' '}
                   <Text style={text.dim}>{entry.detail}</Text>

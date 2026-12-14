@@ -1,17 +1,16 @@
 import { useMutation } from '@tanstack/react-query';
-import { upNextPartKey, useHomeSummary, useTrackedNews } from '@trackt/client';
+import { upNextPartKey, useHomeSummary } from '@trackt/client';
 import { IN_PROGRESS_LIMIT, type HomeSummary, type UpNextEntry } from '@trackt/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HomeDiscovery, HomeSocial, HomeLink } from '../../../src/components/HomeDashboard';
 import { Avatar } from '../../../src/components/Avatar';
-import { HomeLink, HomeSectionHead, NewsBrief, NewsLead } from '../../../src/components/HomeNews';
 import { Icon } from '../../../src/components/Icon';
 import { NotificationBell } from '../../../src/components/NotificationBell';
 import {
-  EmptyState,
   Loading,
   PageFrame,
   QueryState,
@@ -30,14 +29,10 @@ import { useToast, useWriteFailedToast } from '../../../src/lib/toast';
 import { color, layout, space, text } from '../../../src/theme/tokens';
 import { displayLine, font, type } from '../../../src/theme/typography';
 
-/** How many in-progress titles feed "news from what you track": one read each. */
-const NEWS_SOURCES = 4;
-const NEWS_SHOWN = 3;
-
 /**
  * The home dashboard (`GET /me/home`) — and the app's daily action.
  *
- * Up next is a column of 72pt rows rather than web's three-across card grid: at
+ * Up next is a column of rows rather than web's three-across card grid: at
  * 362pt a card grid is one column anyway, and the row is the shape the swipe
  * check-in needs (`Mobile System.dc.html` §04) — which, from phase 4, it now
  * carries: drag a row right past 96pt and release. The button stays beside it
@@ -53,10 +48,6 @@ const NEWS_SHOWN = 3;
 export default function HomeTab() {
   const { user, isPending: sessionPending } = useAuthedScreen();
   const { data, dataUpdatedAt, isPending, isError, refetch, isRefetching } = useHomeSummary();
-  const news = useTrackedNews(
-    (data?.inProgress ?? []).slice(0, NEWS_SOURCES).map((entry) => entry.id),
-    NEWS_SHOWN,
-  );
   const bottomInset = useTabContentInset();
   const insets = useSafeAreaInsets();
   const isOnline = useIsOnline();
@@ -168,7 +159,6 @@ export default function HomeTab() {
         ]}
         refreshControl={pullToRefresh(isRefetching, () => {
           void refetch();
-          news.refetch();
         })}
       >
         {android ? (
@@ -190,7 +180,13 @@ export default function HomeTab() {
 
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={[type.title, text.fg]}>{t('home.title').toUpperCase()}</Text>
+            <Text style={[type.title, text.fg]}>
+              {t(
+                data && !data.upNext.length && !data.inProgress.length
+                  ? 'home.empty.title'
+                  : 'home.title',
+              ).toUpperCase()}
+            </Text>
             {subtitle ? (
               android ? (
                 <Text style={[type.eyebrow, text.dim]}>{subtitle}</Text>
@@ -220,13 +216,19 @@ export default function HomeTab() {
           {(data) => (
             <>
               {data.upNext.length === 0 ? (
-                <EmptyState title={t('home.nothingQueued')} body={t('home.nothingQueuedBody')} />
+                <Text style={[type.body, text.muted]}>
+                  {t(data.inProgress.length ? 'home.caughtUp' : 'home.empty.body')}
+                </Text>
               ) : (
                 <View style={styles.rows}>
                   {data.upNext.map((entry, index) => (
                     <UpNextRow
                       key={upNextPartKey(entry)}
                       entry={entry}
+                      watched={
+                        data.inProgress.find((row) => row.id === entry.id)?.watched ??
+                        entry.next - 1
+                      }
                       index={index}
                       checkedIn={checkedIn.has(upNextPartKey(entry))}
                       onCheckIn={() => checkIn.mutate(checkInWrite(entry))}
@@ -246,22 +248,8 @@ export default function HomeTab() {
                 </View>
               ) : null}
 
-              {news.articles.length > 0 ? (
-                <View style={styles.section}>
-                  <HomeSectionHead
-                    title={t('home.news.title')}
-                    caption={t('home.news.caption')}
-                    action={<HomeLink href="/news" label={t('home.news.all')} />}
-                  />
-                  {news.articles.map((article, index) =>
-                    index === 0 ? (
-                      <NewsLead key={article.id} article={article} />
-                    ) : (
-                      <NewsBrief key={article.id} article={article} />
-                    ),
-                  )}
-                </View>
-              ) : null}
+              <HomeDiscovery summary={data} />
+              <HomeSocial summary={data} />
             </>
           )}
         </QueryState>
@@ -333,9 +321,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: space.xs,
-  },
-  section: {
-    marginTop: layout.sectionGap,
-    gap: space.md,
   },
 });

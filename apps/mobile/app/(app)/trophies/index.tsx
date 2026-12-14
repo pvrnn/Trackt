@@ -1,19 +1,20 @@
 import { nextUpTrophies, recentTrophies, useTrophyCabinet } from '@trackt/client';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
-import { EmptyState, PageScroll, PageTitle, QueryState } from '../../../src/components/Page';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { PageScroll, PageTitle, QueryState } from '../../../src/components/Page';
 import { Touchable } from '../../../src/components/Touchable';
 import { Shelf } from '../../../src/components/trophies/Shelf';
 import { TrophySummary } from '../../../src/components/trophies/Summary';
-import { color, space } from '../../../src/theme/tokens';
+import { color, space, surface, radius } from '../../../src/theme/tokens';
 import { font, type } from '../../../src/theme/typography';
 import { Icon } from '../../../src/components/Icon';
 
-const RECENT = 4;
-const NEXT = 3;
+const filters = ['all', 'earned', 'remaining'] as const;
 
 /** The cabinet (`Mobile Trophies.dc.html` — TROPHIES · CABINET), pushed from Profile. */
 export default function TrophiesScreen() {
+  const [filter, setFilter] = useState<(typeof filters)[number]>('all');
   const { t } = useTranslation();
   const { data, dataUpdatedAt, isPending, isError } = useTrophyCabinet();
 
@@ -40,39 +41,48 @@ export default function TrophiesScreen() {
         error={{ title: t('trophies.title'), body: t('trophies.loadError') }}
       >
         {(cabinet) => {
-          const recent = recentTrophies(cabinet, RECENT);
-          const next = nextUpTrophies(cabinet, NEXT);
+          const earned = recentTrophies(cabinet, cabinet.total);
+          const remaining = nextUpTrophies(cabinet, cabinet.total);
+          const groups = { all: [...earned, ...remaining], earned, remaining };
+          const near = (
+            earned.length
+              ? remaining.filter((item) => item.progress > 0)
+              : remaining.filter((item) => item.target === 1)
+          ).slice(0, 3);
           return (
             <View style={styles.body}>
               <TrophySummary cabinet={cabinet} />
-
+              {near.length ? (
+                <>
+                  <Text style={[type.section, styles.h2]}>
+                    {t(earned.length ? 'trophies.near' : 'trophies.next.title').toUpperCase()}
+                  </Text>
+                  <Shelf trophies={near} columns={3} />
+                </>
+              ) : null}
+              <Text style={[type.section, styles.h2]}>
+                {t('trophies.collection').toUpperCase()}
+              </Text>
               <View style={styles.section}>
-                <Text style={[type.section, styles.h2]}>
-                  {t('trophies.recent.title').toUpperCase()}
-                </Text>
-                {recent.length > 0 ? (
-                  <Text style={styles.hint}>{t('trophies.recent.hintTouch')}</Text>
-                ) : null}
+                {filters.map((key) => (
+                  <Pressable
+                    key={key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: filter === key }}
+                    style={[styles.filter, filter === key && styles.selected]}
+                    onPress={() => setFilter(key)}
+                  >
+                    <Text style={[type.button, { color: key === filter ? color.fg : color.muted }]}>
+                      {t(`trophies.${key}`)} · {groups[key].length}
+                    </Text>
+                  </Pressable>
+                ))}
               </View>
-              {recent.length > 0 ? (
-                <Shelf trophies={recent} columns={RECENT} />
-              ) : (
-                <EmptyState title={t('trophies.recent.title')} body={t('trophies.recent.empty')} />
-              )}
-
-              <View style={styles.section}>
-                <Text style={[type.section, styles.h2]}>
-                  {t('trophies.next.title').toUpperCase()}
-                </Text>
-                {next.length > 0 ? (
-                  <Text style={styles.hint}>{t('trophies.next.hintTouch')}</Text>
-                ) : null}
-              </View>
-              {next.length > 0 ? (
-                <Shelf trophies={next} columns={NEXT} offset={RECENT} />
+              {groups[filter].length ? (
+                <Shelf trophies={groups[filter]} columns={3} />
               ) : (
                 <Text style={[type.bodySm, { color: color.muted }]}>
-                  {t('trophies.next.empty')}
+                  {t(filter === 'earned' ? 'trophies.recent.empty' : 'trophies.next.empty')}
                 </Text>
               )}
             </View>
@@ -89,12 +99,15 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   linkText: { fontFamily: font.label, fontSize: 11, letterSpacing: 0.88, color: color.pinkInk },
   body: { gap: space.lg },
-  section: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginTop: 6,
+  section: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  filter: {
+    minHeight: 44,
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    borderRadius: radius.cover,
   },
+  selected: { backgroundColor: surface.glassBorder },
   h2: { color: color.fg },
-  hint: { fontFamily: font.label, fontSize: 10, letterSpacing: 1, color: color.dim },
 });

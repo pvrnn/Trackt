@@ -1,3 +1,4 @@
+import Svg, { Path } from 'react-native-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -67,7 +68,7 @@ export function MediaActions({
             the view's own background drawable. */}
         {caughtUp ? (
           <View style={[styles.primaryInner, styles.primaryDone]}>
-            <Icon name="star-filled" color={color.muted} size={15} />
+            <Icon name="check" color={color.kindGame} size={20} />
             <Text style={[type.button, text.muted]}>{label}</Text>
           </View>
         ) : (
@@ -77,8 +78,13 @@ export function MediaActions({
             end={{ x: 1, y: 0 }}
             style={styles.primaryInner}
           >
-            <Icon name="check" color={color.onPrism} size={16} />
-            <Text style={[type.button, text.onPrism]} numberOfLines={1}>
+            <Svg width={20} height={20} viewBox="0 0 16 16">
+              <Path
+                fill={color.onPrism}
+                d="M12 2h3v3h-2v2h-2v2H9v2H7v2H4v-2H2V9H0V6h3v2h2v2h1V8h2V6h2V4h2z"
+              />
+            </Svg>
+            <Text style={[type.button, styles.primaryLabel, text.onPrism]} numberOfLines={1}>
               {label}
             </Text>
           </LinearGradient>
@@ -96,9 +102,9 @@ export function MediaActions({
           onPress={onEditStatus}
         >
           {statusLabel ? (
-            <View style={styles.statusDot} />
+            <Icon name="list" color={color.pinkInk} size={18} />
           ) : (
-            <Icon name="plus" color={color.fg} size={14} />
+            <Icon name="plus" color={color.fg} size={18} />
           )}
           <Text style={[styles.stateText, statusLabel ? text.pinkInk : text.fg]} numberOfLines={1}>
             {statusLabel ?? t('media.hero.addToLogLabel')}
@@ -114,14 +120,18 @@ export function MediaActions({
           }
           onPress={onToggleFavorite}
         >
-          <Icon
-            name={favorited ? 'heart-filled' : 'heart'}
-            color={favorited ? nativeInk.pinkInk : color.muted}
-            size={15}
-          />
-          <Text style={[styles.stateText, favorited ? text.pinkInk : text.muted]} numberOfLines={1}>
-            {favorited ? t('media.favourited') : t('media.favourite')}
-          </Text>
+          <Svg width={21} height={21} viewBox="0 0 16 16">
+            <Path
+              fill={favorited ? color.pinkInk : color.muted}
+              fillRule="evenodd"
+              d={
+                'M2 2h4v1h1v1h2V3h1V2h4v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3v-1H2V9H1V8H0V4h1V3h1z' +
+                (favorited
+                  ? ''
+                  : 'M2 4v4h1v1h1v1h1v1h1v1h1v1h2v-1h1v-1h1v-1h1V9h1V8h1V4h-4v1H9v1H7V5H6V4z')
+              }
+            />
+          </Svg>
         </StateButton>
       </View>
     </View>
@@ -151,7 +161,7 @@ function StateButton({
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       android_ripple={ripple(true)}
-      style={[styles.state, press.animatedStyle]}
+      style={[styles.state, selected !== undefined && styles.favorite, press.animatedStyle]}
     >
       <View style={[styles.stateFace, active && styles.stateActive]}>{children}</View>
     </AnimatedPressable>
@@ -192,6 +202,7 @@ export function LogCard({
   onRate,
   datesLabel,
   onEditDates,
+  dateEditor,
   onAddToList,
 }: {
   score: number | null;
@@ -205,6 +216,7 @@ export function LogCard({
    */
   datesLabel?: string | null | undefined;
   onEditDates: () => void;
+  dateEditor: ReactNode;
   onAddToList?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -231,16 +243,20 @@ export function LogCard({
         <LogRow
           label={t('media.log.dates')}
           value={datesLabel}
-          action={t('media.log.edit')}
+          action={t(dateEditor ? 'common.cancel' : datesLabel ? 'media.log.edit' : 'media.log.add')}
+          expanded={Boolean(dateEditor)}
           accessibilityLabel={
-            datesLabel
-              ? t('media.hero.datesChange', { dates: datesLabel })
-              : t('media.hero.setDates')
+            dateEditor
+              ? t('common.cancel')
+              : datesLabel
+                ? t('media.hero.datesChange', { dates: datesLabel })
+                : t('media.hero.setDates')
           }
           onPress={onEditDates}
         />
       ) : null}
 
+      {datesLabel !== undefined ? dateEditor : null}
       {onAddToList ? (
         <LogRow
           label={t('media.log.lists')}
@@ -361,6 +377,7 @@ function RatingBars({
 function LogRow({
   label,
   value,
+  expanded,
   muted = false,
   action,
   accessibilityLabel,
@@ -369,6 +386,7 @@ function LogRow({
   label: string;
   /** Null shows the row's empty state. */
   value: string | null;
+  expanded?: boolean;
   muted?: boolean;
   action: string;
   accessibilityLabel: string;
@@ -379,6 +397,7 @@ function LogRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={expanded === undefined ? {} : { expanded }}
       onPress={onPress}
       android_ripple={{ color: surface.pinkRow }}
       style={({ pressed }) => [styles.logRow, { opacity: pressed ? 0.7 : 1 }]}
@@ -402,6 +421,7 @@ const styles = StyleSheet.create({
   primary: {
     height: control.primary,
   },
+  primaryLabel: { fontSize: 15, letterSpacing: 1.2 },
   primaryDone: {
     borderWidth: stroke,
     borderColor: surface.glassBorderStrong,
@@ -417,7 +437,7 @@ const styles = StyleSheet.create({
     // The rounding lives here, not on the Pressable: clipping a child to a
     // rounded `overflow: 'hidden'` parent that Reanimated drives leaves it laid
     // out and painting nothing.
-    borderRadius: radius.pill,
+    borderRadius: radius.cardSm,
     overflow: 'hidden',
   },
   pair: {
@@ -435,24 +455,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
     paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
+    borderRadius: radius.cardSm,
     borderWidth: stroke,
     borderColor: surface.glassBorderStrong,
     backgroundColor: nativeSurface.row,
   },
-  stateActive: {
-    borderColor: surface.pinkBorderStrong,
-  },
+  favorite: { flex: 0, width: 54 },
+  stateActive: { backgroundColor: surface.pinkRow, borderColor: surface.pinkBorderStrong },
   stateText: {
     ...type.eyebrow,
     flexShrink: 1,
     letterSpacing: 1.1,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: color.pink,
   },
   card: {
     paddingTop: space.lg,

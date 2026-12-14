@@ -5,10 +5,10 @@ import { i18n } from '../i18n';
 
 /** The four date windows the feed filter offers. */
 export const WINDOWS = [
-  { key: 'today', labelKey: 'news.range.today', days: 0 },
-  { key: 'week', labelKey: 'news.range.week', days: 7 },
-  { key: 'month', labelKey: 'news.range.month', days: 30 },
-  { key: 'all', labelKey: 'news.range.allTime', days: null },
+  { key: 'all', labelKey: 'news.when.all', days: null },
+  { key: 'today', labelKey: 'news.when.today', days: 0 },
+  { key: 'week', labelKey: 'news.when.week', days: 7 },
+  { key: 'month', labelKey: 'news.when.month', days: 30 },
 ] as const;
 
 export type WindowKey = (typeof WINDOWS)[number]['key'];

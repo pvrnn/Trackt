@@ -26,6 +26,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { color, radius, space, surface } from '../../theme/tokens';
 import { font, displayLine } from '../../theme/typography';
+import { Badge } from './Badge';
 import { Avatar } from '../Avatar';
 import { Touchable } from '../Touchable';
 import { useTrophyCopy } from './copy';
@@ -70,6 +71,7 @@ function Block({ row, index, board }: { row: LeaderboardRow; index: number; boar
     <View style={styles.column}>
       <Animated.View style={[styles.who, whoStyle]}>
         <Touchable href={profileHref(row)} style={styles.whoLink} accessibilityLabel={name}>
+          {first ? <Badge id="crown" size={24} /> : null}
           <View style={[styles.ring, first ? styles.ringFirst : null]}>
             <Avatar name={row.name} image={row.image} size={first ? 48 : 40} />
           </View>

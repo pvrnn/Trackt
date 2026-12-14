@@ -9,7 +9,7 @@ import Animated, { LinearTransition } from 'react-native-reanimated';
 import { ConfirmSheet } from '../../../src/components/ConfirmSheet';
 import { Cover } from '../../../src/components/Cover';
 import { Icon, type IconName } from '../../../src/components/Icon';
-import { KindDot } from '../../../src/components/KindDot';
+import { KindIcon } from '../../../src/components/KindIcon';
 import { ListFormSheet } from '../../../src/components/ListFormSheet';
 import { EmptyState, PageScroll, PageTitle, ScreenState } from '../../../src/components/Page';
 import { PrismButton } from '../../../src/components/PrismButton';
@@ -209,7 +209,7 @@ function Row({
             {entry.title}
           </Text>
           <View style={styles.metaRow}>
-            <KindDot kind={entry.kind} />
+            <KindIcon kind={entry.kind} />
             <Text style={[type.eyebrow, text.dim]}>
               {labels.kindSingular(entry.kind)}
               {entry.year ? ` · ${entry.year}` : ''}

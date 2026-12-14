@@ -26,7 +26,7 @@ import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddToListSheet } from '../../../src/components/AddToListSheet';
 import { CollapsingHeader } from '../../../src/components/CollapsingHeader';
-import { LogDatesSheet } from '../../../src/components/LogDatesSheet';
+import { LogDatesEditor } from '../../../src/components/LogDatesEditor';
 import { LogCard, MediaActions } from '../../../src/components/MediaActions';
 import { FactsStrip, MediaFooter } from '../../../src/components/MediaFooter';
 import { MediaHero } from '../../../src/components/MediaHero';
@@ -164,11 +164,12 @@ export default function MediaScreen() {
         }}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
       >
-        <MediaHero media={detail} scrollY={scrollY} />
+        <MediaHero key={detail.id} media={detail} scrollY={scrollY} />
 
         <View style={[gutter, styles.body]}>
           <StaleNotice updatedAt={dataUpdatedAt} />
 
+          {detail.description ? <Synopsis key={detail.id} text={detail.description} /> : null}
           <MediaActions
             label={primary.label}
             caughtUp={primary.caughtUp}
@@ -209,11 +210,30 @@ export default function MediaScreen() {
             // Dates live on the log row, so there is nothing to date until one
             // exists — the same rule web applies.
             datesLabel={viewer.status ? datesLabel : undefined}
-            onEditDates={() => setEditingDates({ ...viewer })}
+            onEditDates={() =>
+              setEditingDates(
+                editingDates
+                  ? null
+                  : { startedAt: viewer.startedAt, finishedAt: viewer.finishedAt },
+              )
+            }
+            dateEditor={
+              editingDates ? (
+                <LogDatesEditor
+                  dates={editingDates}
+                  onClose={() => setEditingDates(null)}
+                  onSave={async (nextDates) => {
+                    const saved = await trackingApi.setDates(detail.id, nextDates);
+                    queryClient.setQueryData<MediaDetail | null>(['media', slug], (current) =>
+                      patchViewer(current, saved),
+                    );
+                    await invalidateTracking(queryClient);
+                  }}
+                />
+              ) : null
+            }
             onAddToList={listsOn ? () => setSheet('list') : undefined}
           />
-
-          {detail.description ? <Synopsis key={detail.id} text={detail.description} /> : null}
 
           <FactsStrip media={detail} />
         </View>
@@ -252,23 +272,6 @@ export default function MediaScreen() {
           onClose={() => setSheet(null)}
         />
       ) : null}
-
-      {editingDates ? (
-        <LogDatesSheet
-          dates={editingDates}
-          mediaTitle={detail.title}
-          onClose={() => setEditingDates(null)}
-          // Awaited, so the sheet can show the server's 400 rather than closing
-          // over a rejected write — hence the direct call instead of `apply`.
-          onSave={async (nextDates) => {
-            const saved = await trackingApi.setDates(detail.id, nextDates);
-            queryClient.setQueryData<MediaDetail | null>(['media', slug], (current) =>
-              patchViewer(current, saved),
-            );
-            await invalidateTracking(queryClient);
-          }}
-        />
-      ) : null}
     </PageFrame>
   );
 }
@@ -276,6 +279,6 @@ export default function MediaScreen() {
 const styles = StyleSheet.create({
   body: {
     gap: 14,
-    paddingTop: space.lg,
+    paddingTop: space.xs,
   },
 });

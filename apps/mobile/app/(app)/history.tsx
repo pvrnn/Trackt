@@ -1,34 +1,31 @@
-import { FlashList } from '@shopify/flash-list';
 import { groupEntries, useHistory } from '@trackt/client';
-import { MEDIA_KINDS, type HistoryEntry, type LogStatus, type MediaKind } from '@trackt/shared';
-import { LinearGradient } from 'expo-linear-gradient';
+import { type HistoryEntry, type LogStatus, type MediaKind } from '@trackt/shared';
+
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, useSharedValue } from 'react-native-reanimated';
+import { FlatList, ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CollapsingHeader, HEADER_HEIGHT } from '../../src/components/CollapsingHeader';
+import { BackButton } from '../../src/components/HeaderControls';
 import { HistoryRow, HistoryStrip } from '../../src/components/HistoryCard';
 import { Icon } from '../../src/components/Icon';
-import { KIND_COLORS } from '../../src/components/KindDot';
+import { KindDock } from '../../src/components/FilterSlab';
 import { MiniTimeline, useTimelineHistory } from '../../src/components/MiniTimeline';
 import {
   EmptyState,
   Loading,
   OfflineFallback,
   PageFrame,
-  PageTitle,
   StaleNotice,
 } from '../../src/components/Page';
 import { Sheet, useSheetController } from '../../src/components/Sheet';
 import { Skeleton } from '../../src/components/Skeleton';
 import { intlLocale } from '../../src/i18n';
 import { useLabels } from '../../src/lib/labels';
-import { duration, staggerDelay } from '../../src/lib/motion';
+import { duration } from '../../src/lib/motion';
 import { useAuthedScreen } from '../../src/lib/session';
 import {
-  PRISM,
   color,
   gutter,
   layout,
@@ -37,8 +34,9 @@ import {
   space,
   stroke,
   surface,
+  text,
 } from '../../src/theme/tokens';
-import { font, type } from '../../src/theme/typography';
+import { type } from '../../src/theme/typography';
 
 /** The statuses a history row can have, in the design's order; the server excludes `planned`. */
 const HISTORY_STATUSES = [
@@ -48,14 +46,6 @@ const HISTORY_STATUSES = [
   'dropped',
 ] as const satisfies LogStatus[];
 
-/**
- * How many rows a page's stagger runs across before it repeats. The list index
- * keeps climbing as pages append, and an absolute index would put every row
- * past the tenth at the cap — the same delay, which is no stagger at all.
- */
-const PAGE_STAGGER_SPAN = 8;
-
-/** One list row, flat so a single `FlashList` recycles across month headings. */
 type Row =
   | { kind: 'heading'; key: string; label: string; meta: string }
   | { kind: 'entry'; key: string; entry: HistoryEntry };
@@ -102,8 +92,6 @@ export default function HistoryScreen() {
     return out;
   }, [entries, year, locale, t]);
 
-  const scrollY = useSharedValue(0);
-
   if (sessionPending || !user) {
     return (
       <PageFrame>
@@ -114,7 +102,6 @@ export default function HistoryScreen() {
 
   const scope = year === undefined ? t('history.allTime') : String(year);
   const filtered = kind !== undefined || status !== undefined;
-  const kindTotal = Object.values(kinds).reduce((sum, count) => sum + (count ?? 0), 0);
   const currentYear = new Date().getUTCFullYear();
   const yearOptions = [
     ...(years.some((entry) => entry.year === currentYear)
@@ -134,57 +121,30 @@ export default function HistoryScreen() {
 
   return (
     <PageFrame>
-      <FlashList
+      <View style={[styles.top, { paddingTop: insets.top + space.sm }]}>
+        <BackButton disc />
+        <Text style={[type.title, text.fg]}>{t('history.title').toUpperCase()}</Text>
+        <Text style={[type.eyebrow, text.pinkInk, styles.count]}>
+          {t('history.scope', {
+            scope,
+            titles: t('history.titles', { count: totals.titles }),
+          }).toUpperCase()}
+        </Text>
+      </View>
+      <FlatList
         data={rows}
         keyExtractor={(row) => row.key}
-        getItemType={(row) => row.kind}
         contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
-        scrollEventThrottle={16}
-        onScroll={(event) => {
-          scrollY.value = event.nativeEvent.contentOffset.y;
-        }}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
           if (history.hasMore) history.loadMore();
         }}
         ListHeaderComponent={
-          <View
-            style={[gutter, styles.header, { paddingTop: insets.top + HEADER_HEIGHT + space.md }]}
-          >
-            <View>
-              <PageTitle
-                title={t('history.title')}
-                count={t('history.scope', {
-                  scope,
-                  titles: t('history.titles', { count: totals.titles }),
-                })}
-              />
-              <StaleNotice updatedAt={updatedAt} />
-            </View>
+          <View style={[gutter, styles.header, { paddingTop: space.sm }]}>
+            <StaleNotice updatedAt={updatedAt} />
 
             <View style={styles.slab}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.tabs}
-              >
-                <KindTab
-                  label={t('common.all')}
-                  count={kindTotal}
-                  active={kind === undefined}
-                  onPress={() => setKind(undefined)}
-                />
-                {MEDIA_KINDS.map((value) => (
-                  <KindTab
-                    key={value}
-                    label={labels.kind(value)}
-                    dot={KIND_COLORS[value]}
-                    count={kinds[value] ?? 0}
-                    active={kind === value}
-                    onPress={() => setKind(value)}
-                  />
-                ))}
-              </ScrollView>
+              <KindDock first kind={kind} onKind={setKind} counts={kinds} />
               <View style={styles.cells}>
                 <FilterCell
                   caption={t('history.filters.year')}
@@ -250,29 +210,21 @@ export default function HistoryScreen() {
         ListFooterComponent={
           history.isLoadingMore ? (
             <ActivityIndicator color={color.pink} style={styles.footer} />
-          ) : null
+          ) : undefined
         }
-        renderItem={({ item, index }) =>
+        renderItem={({ item }) =>
           item.kind === 'heading' ? (
             <View style={[gutter, styles.heading]}>
               <Text style={[type.section, styles.headingLabel]}>{item.label}</Text>
               <Text style={[type.tabLabel, styles.headingMeta]}>{item.meta}</Text>
             </View>
           ) : (
-            // A new keyset page appends rather than jumps: its rows fade in in sequence.
-            <Animated.View
-              entering={FadeIn.delay(staggerDelay(index % PAGE_STAGGER_SPAN)).duration(
-                duration.commit,
-              )}
-              style={gutter}
-            >
+            <View style={gutter}>
               <HistoryRow entry={item.entry} />
-            </Animated.View>
+            </View>
           )
         }
       />
-
-      <CollapsingHeader title={t('history.title')} scrollY={scrollY} />
 
       {picker === 'year' ? (
         <PickSheet
@@ -292,44 +244,6 @@ export default function HistoryScreen() {
         />
       ) : null}
     </PageFrame>
-  );
-}
-
-function KindTab({
-  label,
-  count,
-  dot,
-  active,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  dot?: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      onPress={onPress}
-      android_ripple={{ color: surface.pinkRow }}
-      style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
-    >
-      {dot ? <View style={[styles.tabDot, { backgroundColor: dot }]} /> : null}
-      <Text style={[styles.tabLabel, { color: active ? color.fg : color.muted }]}>
-        {label.toUpperCase()}
-      </Text>
-      <Text style={[styles.tabLabel, styles.tabCount]}>{count}</Text>
-      {active ? (
-        <LinearGradient
-          colors={[...PRISM]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={styles.tabRule}
-        />
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -416,6 +330,14 @@ function PickSheet({
 }
 
 const styles = StyleSheet.create({
+  count: { flexShrink: 1, marginLeft: space.sm },
+  top: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingBottom: space.sm,
+  },
   header: {
     gap: 14,
     paddingBottom: space.sm,
@@ -427,38 +349,6 @@ const styles = StyleSheet.create({
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
     overflow: 'hidden',
-  },
-  tabs: {
-    paddingHorizontal: 6,
-  },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 46,
-    paddingHorizontal: 11,
-  },
-  tabDot: {
-    width: 6,
-    height: 6,
-    borderRadius: radius.pill,
-  },
-  tabLabel: {
-    fontFamily: font.label,
-    fontSize: 11,
-    letterSpacing: 0.9,
-    includeFontPadding: false,
-  },
-  tabCount: {
-    color: color.dim,
-  },
-  tabRule: {
-    position: 'absolute',
-    left: 9,
-    right: 9,
-    bottom: 0,
-    height: 2,
-    borderRadius: 2,
   },
   cells: {
     flexDirection: 'row',

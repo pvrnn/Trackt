@@ -7,7 +7,7 @@ import { useLabels } from '../lib/labels';
 import { color, layout, radius, space, stroke, surface } from '../theme/tokens';
 import { font, type, displayLine } from '../theme/typography';
 import { Cover } from './Cover';
-import { KindDot } from './KindDot';
+import { KindIcon } from './KindIcon';
 import { PrismText } from './PrismText';
 import { Touchable } from './Touchable';
 
@@ -66,7 +66,7 @@ export function HistoryRow({ entry }: { entry: HistoryEntry }) {
           {entry.title}
         </Text>
         <View style={styles.meta}>
-          <KindDot kind={entry.kind} />
+          <KindIcon kind={entry.kind} />
           <Text style={[styles.label, styles.kind]} numberOfLines={1}>
             {labels.kindSingular(entry.kind).toLocaleUpperCase(loc)}
           </Text>

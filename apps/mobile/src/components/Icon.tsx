@@ -23,6 +23,10 @@ export type IconName =
   | 'minus'
   | 'pencil'
   | 'list'
+  | 'calendar'
+  | 'activity'
+  | 'tags'
+  | 'reset'
   | 'clock'
   | 'search'
   | 'sliders'
@@ -45,6 +49,11 @@ export type IconName =
 
 /** The 24-grid path of every single-path glyph; the two-part ones are below. */
 const PATHS: Record<Exclude<IconName, 'settings'>, string> = {
+  calendar:
+    'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18M8 14h.1m4 0h.1m4 0h.1M8 17h.1m4 0h.1',
+  activity: 'M2 12h5l3-9 4 18 3-9h5',
+  tags: 'M3 4h8l10 10-7 7L3 10zM7 8h.1M14 3l8 8',
+  reset: 'M3 4v6h6M3 10a9 9 0 1 1 2 8',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   bell: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.2H4.4zM10 21a2.2 2.2 0 0 0 4 0',
   plus: 'M12 5v14M5 12h14',

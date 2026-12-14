@@ -11,10 +11,10 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { color } from '../../theme/tokens';
-import { KIND_COLORS } from '../KindDot';
+import { KIND_COLORS } from '../KindIcon';
 import { font } from '../../theme/typography';
 import { useTrophyCopy } from './copy';
-import { TierChip } from './TierChip';
+import { Badge } from './Badge';
 import { Icon } from '../Icon';
 
 const D = 168;
@@ -155,7 +155,7 @@ export function Medal({ trophy, owner }: { trophy: TrophyEntry; owner: string })
                   })
                 : null}
               <View style={styles.emblem}>
-                <TierChip tier={trophy.tier} width={34} opacity={dim} />
+                <Badge id={trophy.id} size={52} />
                 <Text style={[styles.emblemName, { opacity: dim }]} numberOfLines={2}>
                   {copy.name(trophy).toUpperCase()}
                 </Text>

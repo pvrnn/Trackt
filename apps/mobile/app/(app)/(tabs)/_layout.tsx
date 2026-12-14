@@ -1,3 +1,4 @@
+import Svg, { Path } from 'react-native-svg';
 import { BlurView } from 'expo-blur';
 import { TabList, TabSlot, TabTrigger, Tabs } from 'expo-router/ui';
 import type { TabTriggerSlotProps } from 'expo-router/ui';
@@ -20,7 +21,7 @@ import { type } from '../../../src/theme/typography';
  *
  * Headless `expo-router/ui` tabs rather than the drop-in `Tabs` navigator: the
  * bar is glass over the aura with a gradient-free active state (a pink icon, a
- * pink label and an 18×2 rule), which is not a tint the navigator's options can
+ * pink label and a pixel arrow), which is not a tint the navigator's options can
  * express.
  */
 export default function TabsLayout() {
@@ -86,9 +87,15 @@ const TabButton = forwardRef(function TabButton(
       {...props}
       style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <TabIcon name={icon} color={tint} />
+      <View>
+        {isFocused ? (
+          <Svg width={8} height={12} viewBox="0 0 8 12" style={styles.marker}>
+            <Path fill="#ff96bd" d="M0 0h3v2h2v2h3v4H5v2H3v2H0z" />
+          </Svg>
+        ) : null}
+        <TabIcon name={icon} color={tint} />
+      </View>
       <Text style={[type.tabLabel, { color: tint }]}>{label.toUpperCase()}</Text>
-      <View style={[styles.rule, isFocused && styles.ruleActive]} />
     </Pressable>
   );
 });
@@ -105,8 +112,7 @@ const styles = StyleSheet.create({
     borderTopColor: surface.glassBorderStrong,
   },
   barFill: {
-    // 82% ink, per the spec — the blur alone washes the near-black grey.
-    backgroundColor: 'rgba(14,12,16,0.82)',
+    backgroundColor: 'rgba(16,15,18,0.96)',
   },
   tab: {
     flex: 1,
@@ -119,13 +125,5 @@ const styles = StyleSheet.create({
     gap: space.xs,
     minHeight: layout.touchTarget,
   },
-  rule: {
-    width: 18,
-    height: 2,
-    borderRadius: 2,
-    backgroundColor: 'transparent',
-  },
-  ruleActive: {
-    backgroundColor: color.pink,
-  },
+  marker: { position: 'absolute', left: -14, top: 6 },
 });

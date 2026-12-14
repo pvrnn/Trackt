@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { intlLocale } from '../i18n';
 import type { NewsArticleSummary } from '@trackt/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { Cover } from './Cover';
-import { KindDot } from './KindDot';
+import { Image } from 'expo-image';
+import { resolveInstanceUrl } from '../lib/instance';
+import { KindIcon } from './KindIcon';
 import { Touchable } from './Touchable';
 import { layout, radius, space, stroke, surface, text } from '../theme/tokens';
 import { type } from '../theme/typography';
@@ -14,22 +15,23 @@ import { type } from '../theme/typography';
 export function NewsRow({ article }: { article: NewsArticleSummary }) {
   const { i18n } = useTranslation();
   const labels = useLabels();
-  const kind = article.kinds[0];
+  const source = resolveInstanceUrl(article.coverUrl);
   return (
     <Touchable href={`/news/${article.slug}`} style={styles.card}>
-      {kind ? (
-        <Cover
-          kind={kind}
-          title={article.title}
-          coverUrl={article.coverUrl}
-          width={72}
-          showTitle={false}
-        />
-      ) : null}
+      {source ? <Image source={{ uri: source }} contentFit="cover" style={styles.banner} /> : null}
       <View style={styles.cardBody}>
         <View style={styles.metaRow}>
-          <Text style={[type.eyebrow, text.pink]}>{labels.topic(article.topic)}</Text>
-          {kind ? <KindDot kind={kind} /> : null}
+          <Text style={[type.tabLabel, text.pinkInk, styles.tag]}>
+            {labels.topic(article.topic)}
+          </Text>
+          {article.kinds.map((kind) => (
+            <View key={kind} style={styles.kind}>
+              <KindIcon kind={kind} />
+              <Text style={[type.tabLabel, text.muted]}>
+                {labels.kindSingular(kind).toUpperCase()}
+              </Text>
+            </View>
+          ))}
           <Text style={[type.eyebrow, text.dim]}>
             {formatNewsDate(article.publishedAt, intlLocale(i18n.language))}
           </Text>
@@ -49,27 +51,31 @@ export function NewsRow({ article }: { article: NewsArticleSummary }) {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    gap: space.md,
+    overflow: 'hidden',
     marginHorizontal: layout.gutter,
     marginBottom: space.md,
-    padding: space.md,
+
     borderRadius: radius.cardSm,
     borderWidth: stroke,
     borderColor: surface.glassBorder,
     backgroundColor: surface.glass,
   },
   cardBody: {
-    flex: 1,
+    padding: space.lg,
     gap: space.sm,
   },
   headline: {
     fontSize: 18,
     lineHeight: 22,
   },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
+  banner: { width: '100%', aspectRatio: 2.2 },
+  tag: {
+    backgroundColor: surface.pinkSelected,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
   },
+  kind: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  metaRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

@@ -8,6 +8,7 @@ import {
   type NewsArticleSummary,
   type NewsTopic,
 } from '@trackt/shared';
+import { useHomeSummary } from './home.js';
 import { errorStatus } from './http.js';
 import { http } from './runtime.js';
 
@@ -247,6 +248,26 @@ export function useTrackedNews(mediaIds: readonly string[], limit: number) {
       },
     }),
   });
+}
+
+// Keep the first four reads shared with Home and cap the rate-limited per-title requests.
+export function useLibraryNews(kind?: MediaKind, from?: string, to?: string) {
+  const summary = useHomeSummary();
+  const ids = summary.data?.inProgress.slice(0, 6).map((entry) => entry.id) ?? [];
+  const tracked = useTrackedNews(ids, 6);
+  const articles = tracked.articles.filter((article) => {
+    const day = article.publishedAt.slice(0, 10);
+    return (!kind || article.kinds.includes(kind)) && (!from || day >= from) && (!to || day <= to);
+  });
+  return {
+    articles,
+    isLoading: summary.isLoading || tracked.isPending,
+    isError: summary.isError,
+    refresh: () => {
+      void summary.refetch();
+      tracked.refetch();
+    },
+  };
 }
 
 export function useNewsArticle(slug: string) {

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import {
   SEARCH_YEAR_FLOOR,
   SELECTABLE_YEARS,
@@ -9,7 +10,17 @@ import { MAX_GENRE_FILTERS, type MediaKind, type StatusFilter } from '@trackt/sh
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { color, nativeInk, radius, smooth, space, stroke, surface } from '../theme/tokens';
+import {
+  PRISM,
+  color,
+  nativeSurface,
+  nativeInk,
+  radius,
+  smooth,
+  space,
+  stroke,
+  surface,
+} from '../theme/tokens';
 import { font } from '../theme/typography';
 import { Icon } from './Icon';
 import { Sheet, useSheetController } from './Sheet';
@@ -87,37 +98,22 @@ export function FilterSheet({
 
   return (
     <Sheet
+      backgroundColor={nativeSurface.filterPanel}
       title={t('discover.filters')}
       controller={sheet}
       tall
-      action={
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: active === 0 }}
-          disabled={active === 0}
-          hitSlop={12}
-          onPress={() => {
-            onYear(undefined);
-            onGenres([]);
-            onStatus(undefined);
-          }}
-        >
-          <Text style={[styles.textButton, { color: active > 0 ? nativeInk.pinkInk : color.dim }]}>
-            {t('discover.reset')}
-          </Text>
-        </Pressable>
-      }
     >
       <YearSection year={year} onYear={onYear} />
 
       <View style={[styles.section, styles.divided]}>
         <View style={styles.head}>
+          <Icon name="activity" color={color.pinkInk} size={19} />
           <Text style={styles.caption}>{t('discover.status')}</Text>
-          <Text style={styles.meta}>{t('discover.pickOne')}</Text>
         </View>
         <View accessibilityRole="radiogroup" style={styles.opts}>
           {statuses.map((option) => (
             <Option
+              statusOption
               key={option.value ?? 'any'}
               label={option.label}
               on={status === option.value}
@@ -133,9 +129,32 @@ export function FilterSheet({
       <View style={[styles.foot, styles.divided]}>
         <Pressable
           accessibilityRole="button"
+          accessibilityState={{ disabled: active === 0 }}
+          disabled={active === 0}
+          style={styles.reset}
+          onPress={() => {
+            onYear(undefined);
+            onGenres([]);
+            onStatus(undefined);
+          }}
+        >
+          <Icon name="reset" size={16} color={active ? color.pinkInk : color.dim} />
+          <Text style={[styles.textButton, { color: active > 0 ? nativeInk.pinkInk : color.dim }]}>
+            {t('discover.reset')}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
           onPress={sheet.dismiss}
           style={({ pressed }) => [styles.show, { opacity: pressed ? 0.85 : 1 }]}
         >
+          <LinearGradient
+            colors={PRISM}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={StyleSheet.absoluteFill}
+          />
           <Text style={styles.showLabel}>
             {total === undefined
               ? t('discover.showResults')
@@ -183,8 +202,8 @@ function YearSection({
   return (
     <View style={styles.section}>
       <View style={styles.head}>
+        <Icon name="calendar" color={color.pinkInk} size={19} />
         <Text style={styles.caption}>{t('discover.year')}</Text>
-        <Text style={styles.meta}>{t('discover.pickOne')}</Text>
       </View>
       <View
         accessibilityRole="radiogroup"
@@ -218,7 +237,7 @@ function YearSection({
           keyboardType="number-pad"
           maxLength={4}
           placeholder={t('discover.otherYear').toUpperCase()}
-          placeholderTextColor={color.dim}
+          placeholderTextColor={color.muted}
           accessibilityLabel={t('discover.otherYear')}
           style={[
             styles.opt,
@@ -249,6 +268,7 @@ function GenreSection({
 }) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const debounced = useDebounced(text, 200);
   const { genres: found, isFetching, isError } = useGenreSuggestions(kind, debounced);
   const typed = text.trim().length > 0;
@@ -273,20 +293,21 @@ function GenreSection({
   return (
     <View style={[styles.section, styles.divided]}>
       <View style={styles.head}>
+        <Icon name="tags" color={color.pinkInk} size={19} />
         <Text style={styles.caption}>{t('discover.genres')}</Text>
-        <Text style={styles.meta}>
-          {genres.length > 0
-            ? t('discover.genresSelected', { count: genres.length })
-            : t('discover.pickAny')}
-        </Text>
+        {genres.length > 0 ? (
+          <Text style={styles.meta}>{t('discover.genresSelected', { count: genres.length })}</Text>
+        ) : null}
       </View>
-      <View style={styles.search}>
+      <View style={[styles.search, searchFocused && styles.yearFocused]}>
         <Icon name="search" color={color.dim} size={16} />
         <TextInput
           value={text}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           onChangeText={setText}
           placeholder={t('discover.genreSearch')}
-          placeholderTextColor={color.dim}
+          placeholderTextColor={color.muted}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="done"
@@ -328,6 +349,7 @@ function Option({
   on,
   onPress,
   role = 'button',
+  statusOption = false,
   check = false,
   disabled = false,
 }: {
@@ -335,6 +357,7 @@ function Option({
   on: boolean;
   onPress: () => void;
   role?: 'button' | 'radio';
+  statusOption?: boolean;
   check?: boolean;
   disabled?: boolean;
 }) {
@@ -343,16 +366,16 @@ function Option({
       accessibilityRole={role}
       accessibilityState={role === 'radio' ? { checked: on, disabled } : { selected: on, disabled }}
       disabled={disabled}
-      hitSlop={{ top: 6, bottom: 6 }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.opt,
+        statusOption && styles.statusOption,
         on && styles.optOn,
         { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
       ]}
     >
       {check && on ? <Icon name="check" color={nativeInk.pinkInk} size={12} /> : null}
-      <Text style={[styles.optLabel, { color: on ? color.fg : color.muted }]}>{label}</Text>
+      <Text style={[styles.optLabel, { color: on ? '#ffb9dd' : '#dbd8df' }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -456,27 +479,19 @@ const styles = StyleSheet.create({
     flex: 1,
     color: nativeInk.pinkInk,
   },
-  caption: {
-    fontFamily: font.label,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: color.dim,
-  },
+  caption: { flex: 1, fontFamily: font.label, fontSize: 14, letterSpacing: 0.8, color: color.fg },
   section: {
-    paddingVertical: space.lg,
+    paddingVertical: space.sm,
     gap: space.md,
   },
-  divided: {
-    borderTopWidth: stroke,
-    borderTopColor: surface.divider,
-  },
+  divided: { paddingTop: space.lg, borderTopWidth: stroke, borderTopColor: surface.divider },
   head: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: space.md,
+    alignItems: 'center',
+    gap: space.sm,
   },
   meta: {
+    flexShrink: 1,
     fontFamily: font.label,
     fontSize: 11,
     letterSpacing: 0.88,
@@ -491,24 +506,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    minHeight: 34,
+    minHeight: 44,
+    flexGrow: 1,
+    justifyContent: 'center',
+    backgroundColor: surface.glassWell,
     paddingHorizontal: 11,
-    borderRadius: 8,
+    borderRadius: 10,
     ...smooth,
     borderWidth: stroke,
     borderColor: 'rgba(255,255,255,0.12)',
   },
+  statusOption: { flexBasis: '30%', paddingHorizontal: 4 },
   optOn: {
-    backgroundColor: 'rgba(217,107,176,0.16)',
-    borderColor: 'rgba(217,107,176,0.6)',
+    backgroundColor: 'rgba(217,107,176,0.19)',
+    borderColor: 'rgba(243,142,201,0.75)',
+    borderWidth: 1,
   },
   optLabel: {
+    textAlign: 'center',
+    flexShrink: 1,
     fontFamily: font.label,
     fontSize: 12,
     letterSpacing: 0.96,
   },
   yearInput: {
-    width: 120,
+    width: '100%',
+    textAlign: 'center',
     paddingVertical: 0,
     fontFamily: font.label,
     fontSize: 12,
@@ -516,7 +539,7 @@ const styles = StyleSheet.create({
     color: color.fg,
   },
   yearFocused: {
-    borderColor: color.pink,
+    borderColor: color.pinkInk,
   },
   search: {
     flexDirection: 'row',
@@ -542,23 +565,24 @@ const styles = StyleSheet.create({
   note: {
     fontFamily: font.body,
     fontSize: 13,
-    color: color.dim,
+    color: color.muted,
   },
-  foot: {
-    paddingTop: space.md,
-  },
+  reset: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  foot: { flexDirection: 'row', gap: space.xl, alignItems: 'center', paddingTop: space.md },
   textButton: {
     fontFamily: font.label,
     fontSize: 11,
     letterSpacing: 0.88,
   },
   show: {
+    flex: 1,
+    overflow: 'hidden',
     minHeight: 48,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.cover,
     ...smooth,
-    backgroundColor: color.fg,
+    backgroundColor: color.pinkInk,
   },
   showLabel: {
     fontFamily: font.label,

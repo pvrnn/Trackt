@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { Avatar } from '../../../src/components/Avatar';
 import { GlassCard } from '../../../src/components/GlassCard';
-import { KindDot } from '../../../src/components/KindDot';
+import { KindIcon } from '../../../src/components/KindIcon';
 import { PageScroll, ScreenState } from '../../../src/components/Page';
 import { PrismButton } from '../../../src/components/PrismButton';
 import { Touchable } from '../../../src/components/Touchable';
@@ -137,7 +137,7 @@ function Detail({ trophy, owner }: { trophy: TrophyEntry; owner: string }) {
                 href={`/media/${e.slug}`}
                 style={[styles.evidence, i > 0 ? styles.evidenceRule : null]}
               >
-                <KindDot kind={e.kind} size={8} />
+                <KindIcon kind={e.kind} />
                 <Text style={styles.evidenceKind}>{labels.kindSingular(e.kind)}</Text>
                 <Text style={styles.evidenceTitle} numberOfLines={1}>
                   {e.title}
