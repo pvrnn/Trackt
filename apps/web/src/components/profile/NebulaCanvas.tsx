@@ -1,4 +1,4 @@
-import { Maximize2, Minus, Play, Plus, Search, Square } from 'lucide-react';
+import { LocateFixed, Minus, Play, Plus, Search, Square } from 'lucide-react';
 import {
   forceCollide,
   forceLink,
@@ -278,9 +278,12 @@ function layoutGalaxy(model: GraphModel): {
 export default function NebulaCanvas({
   model,
   onOpen,
+  controls = true,
 }: {
   model: GraphModel;
   onOpen: (slug: string) => void;
+  /** False in the compact embed: search, replay and zoom stay in the expanded view. */
+  controls?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const [playing, setPlaying] = useState(false);
@@ -290,7 +293,7 @@ export default function NebulaCanvas({
   const replayRef = useRef<HTMLDivElement>(null);
   const controlsRef = useRef<{
     zoom: (factor: number) => void;
-    fit: () => void;
+    reset: () => void;
     replay: () => void;
     stop: () => void;
     focus: (id: string) => void;
@@ -603,10 +606,14 @@ export default function NebulaCanvas({
       .sort((a, b) => linkAts[a * 2]! - linkAts[b * 2]!);
     const scratch = new Vector3();
 
-    const home = () => {
+    const homeEye = () => {
       const distance = (radius * 0.95) / Math.tan(((FOV / 2) * Math.PI) / 180);
       const tall = width && height ? Math.max(1, height / width) : 1;
-      camera.position.set(0, distance * 0.8 * tall, distance * 0.62 * tall);
+      return new Vector3(0, distance * 0.8 * tall, distance * 0.62 * tall);
+    };
+
+    const home = () => {
+      camera.position.copy(homeEye());
       orbit.target.set(0, 0, 0);
       orbit.update();
     };
@@ -628,6 +635,25 @@ export default function NebulaCanvas({
       linkLitAttribute.needsUpdate = true;
     };
     setLit();
+
+    /** The opening view: centred, untilted, and nothing in focus. */
+    const resetView = () => {
+      hovered = null;
+      focused = null;
+      setLit();
+      if (reduced) {
+        home();
+      } else {
+        flight = {
+          from: orbit.target.clone(),
+          to: new Vector3(0, 0, 0),
+          eyeFrom: camera.position.clone(),
+          eyeTo: homeEye(),
+          start: performance.now(),
+        };
+      }
+      schedule();
+    };
 
     const project = (i: number) => {
       scratch.copy(stars[i]!.position).project(camera);
@@ -973,10 +999,7 @@ export default function NebulaCanvas({
         orbit.update();
         schedule();
       },
-      fit: () => {
-        home();
-        schedule();
-      },
+      reset: resetView,
       replay: startReplay,
       stop: () => stopReplay(),
       focus: (id) => {
@@ -1023,54 +1046,56 @@ export default function NebulaCanvas({
   return (
     <div ref={wrapRef} className="relative size-full overflow-hidden">
       <div ref={labelsRef} aria-hidden className="pointer-events-none absolute inset-0" />
-      <div className="absolute top-3 right-3 w-64 max-w-[calc(100%-1.5rem)]">
-        <label className="flex h-9 items-center gap-2 rounded-full border border-glass-border-strong bg-ink/70 px-3.5 backdrop-blur focus-within:border-pink">
-          <Search aria-hidden className="size-3.5 shrink-0 text-dim" />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && matches[0]) pick(matches[0].id);
-              if (event.key === 'Escape') setQuery('');
-            }}
-            placeholder={t('profile.nebula.search')}
-            aria-label={t('profile.nebula.search')}
-            className="w-full bg-transparent font-sans text-[13px] text-fg outline-none placeholder:text-faint"
-          />
-        </label>
-        {matches.length > 0 && (
-          <ul className="mt-1.5 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 py-1 backdrop-blur">
-            {matches.map((node) => (
-              <li key={node.id}>
-                <button
-                  type="button"
-                  onClick={() => pick(node.id)}
-                  className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-left text-[13px] text-muted hover:bg-pink-row hover:text-fg"
-                >
-                  <span
-                    aria-hidden
-                    className={
-                      node.type === 'genre'
-                        ? 'size-2 shrink-0 rounded-full bg-fg'
-                        : `size-2 shrink-0 rounded-full ${kindDotClass[node.kind]}`
-                    }
-                  />
-                  <span
-                    className={
-                      node.type === 'genre'
-                        ? 'truncate font-label text-[11px] font-semibold tracking-[0.08em] uppercase'
-                        : 'truncate'
-                    }
+      {controls && (
+        <div className="absolute top-3 right-3 w-64 max-w-[calc(100%-1.5rem)]">
+          <label className="flex h-9 items-center gap-2 rounded-full border border-glass-border-strong bg-ink/70 px-3.5 backdrop-blur focus-within:border-pink">
+            <Search aria-hidden className="size-3.5 shrink-0 text-dim" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && matches[0]) pick(matches[0].id);
+                if (event.key === 'Escape') setQuery('');
+              }}
+              placeholder={t('profile.nebula.search')}
+              aria-label={t('profile.nebula.search')}
+              className="w-full bg-transparent font-sans text-[13px] text-fg outline-none placeholder:text-faint"
+            />
+          </label>
+          {matches.length > 0 && (
+            <ul className="mt-1.5 overflow-hidden rounded-card-sm border border-glass-border-strong bg-ink/90 py-1 backdrop-blur">
+              {matches.map((node) => (
+                <li key={node.id}>
+                  <button
+                    type="button"
+                    onClick={() => pick(node.id)}
+                    className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-left text-[13px] text-muted hover:bg-pink-row hover:text-fg"
                   >
-                    {node.label}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                    <span
+                      aria-hidden
+                      className={
+                        node.type === 'genre'
+                          ? 'size-2 shrink-0 rounded-full bg-fg'
+                          : `size-2 shrink-0 rounded-full ${kindDotClass[node.kind]}`
+                      }
+                    />
+                    <span
+                      className={
+                        node.type === 'genre'
+                          ? 'truncate font-label text-[11px] font-semibold tracking-[0.08em] uppercase'
+                          : 'truncate'
+                      }
+                    >
+                      {node.label}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <div ref={replayRef} aria-hidden className="pointer-events-none absolute inset-0 hidden">
         <p
           data-date
@@ -1087,43 +1112,47 @@ export default function NebulaCanvas({
           style={{ backgroundImage: 'var(--gradient-prism)' }}
         />
       </div>
-      <div className="absolute right-3 bottom-3 flex gap-1.5">
-        {canReplay && (
+      {controls && (
+        <div className="absolute right-3 bottom-3 flex gap-1.5">
+          {canReplay && (
+            <button
+              type="button"
+              className={pill}
+              aria-pressed={playing}
+              onClick={() =>
+                playing ? controlsRef.current?.stop() : controlsRef.current?.replay()
+              }
+            >
+              {playing ? <Square className="size-3" /> : <Play className="size-3.5" />}
+              {t(playing ? 'profile.nebula.stop' : 'profile.nebula.replay')}
+            </button>
+          )}
           <button
             type="button"
-            className={pill}
-            aria-pressed={playing}
-            onClick={() => (playing ? controlsRef.current?.stop() : controlsRef.current?.replay())}
+            className={control}
+            aria-label={t('profile.nebula.zoomIn')}
+            onClick={() => controlsRef.current?.zoom(1.35)}
           >
-            {playing ? <Square className="size-3" /> : <Play className="size-3.5" />}
-            {t(playing ? 'profile.nebula.stop' : 'profile.nebula.replay')}
+            <Plus className="size-4" />
           </button>
-        )}
-        <button
-          type="button"
-          className={control}
-          aria-label={t('profile.nebula.zoomIn')}
-          onClick={() => controlsRef.current?.zoom(1.35)}
-        >
-          <Plus className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={control}
-          aria-label={t('profile.nebula.zoomOut')}
-          onClick={() => controlsRef.current?.zoom(1 / 1.35)}
-        >
-          <Minus className="size-4" />
-        </button>
-        <button
-          type="button"
-          className={control}
-          aria-label={t('profile.nebula.fit')}
-          onClick={() => controlsRef.current?.fit()}
-        >
-          <Maximize2 className="size-3.5" />
-        </button>
-      </div>
+          <button
+            type="button"
+            className={control}
+            aria-label={t('profile.nebula.zoomOut')}
+            onClick={() => controlsRef.current?.zoom(1 / 1.35)}
+          >
+            <Minus className="size-4" />
+          </button>
+          <button
+            type="button"
+            className={control}
+            aria-label={t('profile.nebula.reset')}
+            onClick={() => controlsRef.current?.reset()}
+          >
+            <LocateFixed className="size-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

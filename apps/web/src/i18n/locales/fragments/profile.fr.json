@@ -292,12 +292,14 @@
     "canvasLabel": "Graphe de {{titles}} titres reliés par {{genres}} genres",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",
-    "fit": "Recadrer le graphe",
+    "reset": "Recentrer la vue",
     "replay": "REJOUER",
     "stop": "ARRÊTER",
     "replayTitles": "TITRES",
     "noWebgl": "La nébuleuse a besoin de WebGL, désactivé dans ce navigateur.",
-    "search": "Chercher un titre ou un genre"
+    "search": "Chercher un titre ou un genre",
+    "expand": "AGRANDIR",
+    "collapse": "RÉDUIRE"
   },
   "discord": {
     "label": "DISCORD",

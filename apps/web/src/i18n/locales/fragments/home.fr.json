@@ -1,8 +1,8 @@
 {
   "title": "À suivre",
   "empty": {
-    "title": "Rien à suivre",
-    "body": "Suivez votre premier titre et cette page devient votre tableau de bord : quoi regarder ou lire ensuite, votre progression sur tout, et votre année en chiffres.",
+    "title": "Que voulez-vous suivre ?",
+    "body": "Choisissez un titre ou cherchez-le dans le catalogue pour commencer à le suivre.",
     "cta": "TROUVER UN TITRE DANS DÉCOUVRIR"
   },
   "pending": {
@@ -51,5 +51,18 @@
     "all_one": " DE VOS IMPORTS ATTEND VOTRE CHOIX",
     "all_other": " DE VOS IMPORTS ATTENDENT VOTRE CHOIX",
     "resolve": "RÉSOUDRE"
-  }
+  },
+  "discover": "À découvrir",
+  "browse": "Explorer",
+  "more": "Voir d’autres titres",
+  "friends": "Chez vos amis",
+  "add": "Ajouter un ami",
+  "invite": "Ajoutez vos amis pour retrouver leurs lectures, leurs séances et leurs notes ici.",
+  "quiet": "Les prochaines activités de vos amis apparaîtront ici.",
+  "friendError": "Impossible de charger vos amis.",
+  "rated": "Note",
+  "year": "Votre année",
+  "episodesThisYear": "Épisodes",
+  "chaptersThisYear": "Chapitres",
+  "completedThisYear": "Terminés"
 }

@@ -134,6 +134,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               meanRating={summary.stats.meanRating}
               emptyMessage={t('profile.taste.emptyOwn')}
             />
+            <ProfileNebula username={summary.user.username} />
             <FriendsCard
               friends={friendsOverview?.friends ?? []}
               count={summary.stats.friendCount}
@@ -168,8 +169,6 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
             </div>
           </aside>
         </div>
-
-        <ProfileNebula username={summary.user.username} />
       </main>
       {editing && (
         <EditProfileDialog

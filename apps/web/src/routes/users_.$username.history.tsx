@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
@@ -38,13 +39,15 @@ function HistoryPage() {
   const { isPending, session, navUser } = useOptionalSession();
   const setSearch = (patch: Partial<HistorySearchParams>) =>
     navigate({ search: (previous) => ({ ...previous, ...patch }) });
+  // The timeline scrolls inside its own pane: the page itself holds the window.
+  const timelineView = (search.view ?? 'timeline') === 'timeline';
 
   if (isPending) return <div className="min-h-screen bg-ink" />;
 
   return (
-    <div className="min-h-screen bg-ink text-fg">
+    <div className={clsx('flex flex-col bg-ink text-fg', timelineView ? 'h-dvh' : 'min-h-screen')}>
       <AuraBackground variant="app" />
-      <div className="relative">
+      <div className="relative flex min-h-0 flex-1 flex-col">
         {navUser ? <AppNav user={navUser} /> : <MarketingNav />}
         {isViewer(session, username) ? (
           <HistoryView search={search} setSearch={setSearch} />

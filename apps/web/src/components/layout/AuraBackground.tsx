@@ -1,12 +1,12 @@
 import clsx from 'clsx';
 
 export interface AuraBackgroundProps {
-  /** Marketing/login pages get brighter glows than app pages (design handoff). */
+  /** Select the page surface. */
   variant?: 'marketing' | 'app';
 }
 
 /**
- * The AURA PRISM background recipe: a fixed aura layer (violet/pink/gold radials)
+ * The AURA PRISM background recipe: a fixed stardust layer
  * under a fixed grain film. Render once, before the page's `relative` content
  * wrapper: layering is by DOM order, no z-index.
  */

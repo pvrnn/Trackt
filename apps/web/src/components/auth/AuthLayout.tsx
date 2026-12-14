@@ -57,10 +57,7 @@ export function AuthLayout({
   return (
     <div data-auth-root className="grid min-h-screen bg-ink text-fg lg:grid-cols-2">
       <div className="relative flex min-w-0 flex-col overflow-x-clip px-6 pt-7 pb-8 sm:px-16">
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[radial-gradient(520px_380px_at_0%_0%,rgb(139_92_246/0.28),transparent_70%),radial-gradient(520px_420px_at_20%_110%,rgb(217_164_65/0.22),transparent_70%)]"
-        />
+        <div aria-hidden className="aura-app absolute inset-0" />
         <div aria-hidden className="grain absolute inset-0" />
 
         <div className="relative flex items-center justify-between gap-4">

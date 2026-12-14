@@ -79,8 +79,9 @@ export function AppNav({ user }: { user: AppNavUser }) {
     strip.scrollLeft = active.offsetLeft - (strip.clientWidth - active.offsetWidth) / 2;
   }, [pathname]);
   return (
-    <nav className="sticky top-0 z-10 flex flex-wrap items-center gap-x-3 border-b border-divider bg-ink/75 px-4 pt-2.5 backdrop-blur-[16px] sm:px-10 lg:flex-nowrap lg:gap-6 lg:py-5 xl:gap-8">
-      <Link to="/home" className="py-1">
+    <nav className="app-nav sticky top-0 z-10 flex flex-wrap items-center gap-x-3 px-4 pt-2.5 sm:px-10 lg:flex-nowrap lg:gap-6 lg:py-5 xl:gap-8">
+      <Link to="/home" className="flex items-center gap-2 py-1">
+        <img src="/sprite.svg" width="28" height="24" alt="" className="hidden xl:block" />
         <Wordmark className="text-[26px]" />
       </Link>
       <div
@@ -92,7 +93,7 @@ export function AppNav({ user }: { user: AppNavUser }) {
             <Link
               key={item.key}
               {...item.link}
-              className="flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 border-transparent whitespace-nowrap text-dim hover:text-fg data-[status=active]:border-pink data-[status=active]:text-fg lg:min-h-0 lg:pb-0.5"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-dim hover:text-fg data-[status=active]:text-fg lg:min-h-0 lg:pb-0.5"
             >
               {t(item.key)}
             </Link>

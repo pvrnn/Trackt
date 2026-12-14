@@ -219,22 +219,11 @@
   },
   "marketing": {
     "hero": {
-      "label": "Suivez chaque film, série, anime, manga, webtoon et jeu",
-      "titleTop": "Suivez chaque",
-      "word": {
-        "movie": "FILM.",
-        "series": "SÉRIE.",
-        "anime": "ANIME.",
-        "manga": "MANGA.",
-        "webtoon": "WEBTOON.",
-        "game": "JEU."
-      },
-      "body": "Un seul journal pour tout ce que vous regardez, lisez et jouez. Validez un épisode ou un chapitre en deux gestes, voyez ce qui plaît à vos amis et recevez des actus uniquement sur ce que vous suivez.",
-      "start": "COMMENCER · GRATUIT",
-      "github": "VOIR SUR GITHUB",
-      "proof": "OPEN SOURCE · EXPORT COMPLET À TOUT MOMENT · <import>IMPORT DEPUIS 6 APPS</import>",
-      "checkedIn": "Validé",
-      "finished": "{{user}} l’a terminé"
+      "title": "Tout suivre.",
+      "body": "Films, séries, anime, mangas, webtoons et jeux au même endroit. Suivez votre progression et les découvertes de vos amis.",
+      "start": "Commencer gratuitement",
+      "previous": "Affiche précédente",
+      "next": "Affiche suivante"
     },
     "kinds": {
       "titleTop": "Six types.",
@@ -279,6 +268,10 @@
         "renewed": "Neon Harbor renouvelée pour une troisième saison",
         "premiere": "La deuxième partie d’Ashfall Chronicle arrive le 9 janvier"
       },
+      "trophies": {
+        "title": "Votre vitrine de trophées",
+        "body": "Chaque étape compte, du premier titre ajouté aux six catégories explorées. Touchez un trophée pour voir comment le gagner."
+      },
       "profile": {
         "title": "Un profil qui vous ressemble",
         "body": "Votre favori dans chaque type, ce qui vous occupe en ce moment et où passe vraiment votre temps.",
@@ -288,34 +281,26 @@
     "import": {
       "titleTop": "Apportez",
       "titleBottom": "votre historique",
-      "body": "Des années de films, de lectures et de parties vivent déjà quelque part. Importez-les et commencez avec un journal plein plutôt que vide.",
-      "cta": "IMPORTER MON HISTORIQUE",
-      "note": "NOTES ET DATES INCLUSES · PLUSIEURS SOURCES POSSIBLES"
+      "body": "Des années de films, de lectures et de parties vivent déjà quelque part. Importez-les et commencez avec un journal plein plutôt que vide."
     },
+    "pause": "Pause",
+    "play": "Lecture",
     "discord": {
       "eyebrow": "BOT DISCORD",
       "titleTop": "Regardez ensemble,",
       "titleBottom": "notez ensemble",
-      "body": "Ajoutez le bot Trackt à votre serveur et le journal suit votre groupe dans le salon où vous discutez déjà.",
-      "parties": {
-        "k": "WATCH PARTIES",
-        "v": "Programmez un épisode, un film ou un chapitre. Chaque participant est validé à la fin."
-      },
-      "feed": {
-        "k": "FIL D’ACTIVITÉ",
-        "v": "Validations, notes et titres terminés publiés dans le salon de votre choix."
-      },
-      "commands": {
-        "k": "COMMANDES",
-        "v": "Cherchez un titre, voyez la suite ou notez depuis le chat sans ouvrir l’app."
-      },
-      "cta": "AJOUTER À DISCORD",
-      "bot": "BOT",
+      "body": "Choisissez un épisode dans Discord. À la fin de la séance, Trackt le marque comme vu pour les membres en vocal qui ont lié leur compte.",
+      "cta": "Voir le bot sur GitHub",
       "party": "WATCH PARTY · CE SOIR 21:00",
-      "partyMeta": "S2 E6 · Dead Reckoning · {{count}} participants",
-      "join": "REJOINDRE",
-      "going": "J’Y SERAI",
-      "over": "Soirée terminée. <b>june_k</b>, <b>rex</b>, <b>aki</b> et <b>noor</b> ont été validés sur <b>S2 E6</b>. Note moyenne <score>8.8</score>"
+      "partyMeta": "Épisode 6 · {{count}}/3",
+      "demo": "DÉMO",
+      "replay": "Rejouer",
+      "ask": "On regarde la suite ce soir ?",
+      "choose": "Quelle série et quel épisode ?",
+      "ready": "Je suis là !",
+      "started": "Tout le monde est en vocal. C’est parti !",
+      "finished": "Épisode 6 marqué comme vu pour vous trois. ✨",
+      "typing": "Trackt écrit…"
     },
     "open": {
       "title": "Ouvert par défaut",

@@ -292,12 +292,14 @@
     "canvasLabel": "Graph of {{titles}} titles linked through {{genres}} genres",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "fit": "Fit the graph",
+    "reset": "Reset the view",
     "replay": "REPLAY",
     "stop": "STOP",
     "replayTitles": "TITLES",
     "noWebgl": "The nebula needs WebGL, which this browser has turned off.",
-    "search": "Find a title or genre"
+    "search": "Find a title or genre",
+    "expand": "EXPAND",
+    "collapse": "COLLAPSE"
   },
   "discord": {
     "label": "DISCORD",

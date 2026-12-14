@@ -2,7 +2,7 @@ import { ArrowRight, Minus, Plus } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type HistoryEntry, type MediaKind } from '@trackt/shared';
 import { coverGradient, layoutTimeline, todayIso, type TimelineItem } from '@trackt/client';
@@ -36,6 +36,26 @@ const GROUP_MIN = 3;
 const PAD_START = 48;
 const PAD_END = 110;
 
+/**
+ * How tall the pane may grow before it scrolls vertically. The History page
+ * sizes it to what the window leaves under its header and key; the Profile's
+ * embed is a glance and stays small.
+ */
+const PANE_HEIGHT = { page: 'max(12rem, calc(100dvh - 34rem))', mini: '14rem' } as const;
+
+/** Past this, a short graph's lanes would drift apart into separate rows. */
+const LANE_SPREAD_MAX = 3;
+
+/**
+ * Lane height for the room the pane has: a short graph spreads until its lanes
+ * fill the height, a long one keeps its spacing and scrolls instead.
+ */
+function laneHeight(base: number, lanes: number, paneHeight: number, band: number): number {
+  if (paneHeight <= 0 || lanes <= 0) return base;
+  const fits = (paneHeight - band - 8) / lanes;
+  return Math.min(base * LANE_SPREAD_MAX, Math.max(base, fits));
+}
+
 /** The prism's three stops, for colouring the arrow head where the shaft ends. */
 const PRISM = [
   [217, 164, 65],
@@ -65,19 +85,38 @@ export interface HistoryTimelineProps {
   /** The year picked above: the timeline scrolls there rather than filtering to it. */
   jumpYear?: number | 'all';
   mini?: boolean;
+  /** Cap on the pane's height; past it the timeline scrolls vertically. */
+  maxHeight?: string;
+  /** Stretch into the space the page leaves instead of capping the pane. */
+  fill?: boolean;
 }
 
-export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: HistoryTimelineProps) {
+export function HistoryTimeline({
+  entries,
+  jumpYear = 'all',
+  mini = false,
+  maxHeight = mini ? PANE_HEIGHT.mini : PANE_HEIGHT.page,
+  fill = false,
+}: HistoryTimelineProps) {
   const { t } = useTranslation();
   const labels = useLabels();
   const format = useFormat();
   const [zoom, setZoom] = useState(1);
   const scroller = useRef<HTMLDivElement>(null);
-  useDragScroll(scroller);
+  const stopFling = useDragScroll(scroller);
+  /** The pane's content height, so the lanes can spread into it. */
+  const [paneHeight, setPaneHeight] = useState(0);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!fill || !el) return;
+    const observer = new ResizeObserver(([entry]) => setPaneHeight(entry?.contentRect.height ?? 0));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fill]);
   const today = todayIso();
   const pxPerDay = mini ? MINI_PX_PER_DAY : ZOOMS[zoom]!.pxPerDay;
+  const metrics = mini ? MINI : FULL;
   const {
-    lane: LANE,
     bar: BAR,
     gap: GAP,
     band: BAND,
@@ -85,7 +124,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
     headL: HEAD_L,
     headH: HEAD_H,
     dot: TODAY_DOT,
-  } = mini ? MINI : FULL;
+  } = metrics;
 
   const dateFormat = useMemo(
     () =>
@@ -143,6 +182,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
     group: { min: GROUP_MIN, width: mini ? 96 : COVER + 16 + 9 + 96 },
   });
 
+  const LANE = laneHeight(metrics.lane, layout.lanes, fill ? paneHeight : 0, BAND);
   const above = mini ? layout.lanes : Math.ceil(layout.lanes / 2);
   const below = mini ? 0 : Math.floor(layout.lanes / 2);
   const axisY = above * LANE + 6;
@@ -167,9 +207,17 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
     // every page is in, so the axis origin no longer shifts under it.
   }, [jumpYear, zoom]);
 
+  // The axis stays in the middle of a pane shorter than its lanes.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTop = Math.max(0, axisY + BAND / 2 - el.clientHeight / 2);
+  }, [axisY, BAND, paneHeight]);
+
   const step = (direction: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
+    stopFling();
     el.scrollBy({
       left: direction * el.clientWidth * 0.75,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
@@ -178,6 +226,7 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
   const toToday = () => {
     const el = scroller.current;
     if (!el) return;
+    stopFling();
     el.scrollTo({ left: el.scrollWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
@@ -187,11 +236,12 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
   return (
     <div
       className={clsx(
-        'relative flex min-w-0 flex-col bg-white/4 ring-1 ring-glass-border backdrop-blur-[16px] ring-inset squircle',
-        // Mini: concentric with its corner arrows, half their size + 1px ring + their top-2 inset.
-        mini
-          ? 'rounded-[calc(--spacing(11)/2+1px+--spacing(2))] sm:rounded-[calc(--spacing(7)/2+1px+--spacing(2))]'
-          : 'rounded-[18px]',
+        // border, not ring: Blink paints box-shadow rings on the plain radius, which leaves a sliver at a squircle corner.
+        'relative flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4 backdrop-blur-[16px]',
+        // Mini (the Profile embed) gets a true `corner-shape: squircle`; 18px, not the concentric
+        // calc, so the corner arrows have room inside the curve.
+        mini ? 'corner-squircle' : 'squircle',
+        fill && 'min-h-0 flex-1',
       )}
     >
       {!mini && (
@@ -267,9 +317,11 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
         tabIndex={0}
         role="region"
         aria-label={t('history.timeline.region')}
+        style={fill ? undefined : { maxHeight }}
         className={clsx(
-          'cursor-grab overflow-x-auto overflow-y-hidden select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pink data-dragging:cursor-grabbing data-dragging:[&_*]:cursor-grabbing',
+          'scrollbar-thin cursor-grab overflow-x-auto overflow-y-auto select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pink data-dragging:cursor-grabbing data-dragging:[&_*]:cursor-grabbing',
           mini ? 'py-3' : 'py-[18px]',
+          fill && 'min-h-0 flex-1',
         )}
       >
         <div className="relative" style={{ width: layout.width, height }}>
@@ -503,7 +555,8 @@ export function HistoryTimeline({ entries, jumpYear = 'all', mini = false }: His
               type="button"
               aria-label={t(direction < 0 ? 'history.timeline.earlier' : 'history.timeline.later')}
               onClick={() => step(direction)}
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#191520] text-base ring-1 ring-white/20 transition ring-inset squircle hover:ring-pink sm:size-7 sm:text-sm"
+              // border, not ring: box-shadow rings ignore `corner-shape` in Blink and sliver at the corner.
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#191520] text-base transition squircle hover:border-pink sm:size-7 sm:text-sm"
             >
               {direction < 0 ? '‹' : '›'}
             </button>

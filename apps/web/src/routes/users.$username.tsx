@@ -115,9 +115,9 @@ function PublicProfile({ username, signedIn }: { username: string; signedIn: boo
             meanRating={profile.stats.meanRating}
             emptyMessage={t('profile.taste.emptyOther', { name: profile.user.name })}
           />
+          <ProfileNebula username={profile.user.username} />
         </aside>
       </div>
-      <ProfileNebula username={profile.user.username} />
     </main>
   );
 }

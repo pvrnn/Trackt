@@ -219,22 +219,11 @@
   },
   "marketing": {
     "hero": {
-      "label": "Track every movie, series, anime, manga, webtoon and game",
-      "titleTop": "Track every",
-      "word": {
-        "movie": "MOVIE.",
-        "series": "SERIES.",
-        "anime": "ANIME.",
-        "manga": "MANGA.",
-        "webtoon": "WEBTOON.",
-        "game": "GAME."
-      },
-      "body": "One log for everything you watch, read and play. Check in an episode or a chapter in two taps, see what your friends are into, and get news only about what you follow.",
-      "start": "START TRACKING · FREE",
-      "github": "VIEW ON GITHUB",
-      "proof": "OPEN SOURCE · FULL EXPORT ANY TIME · <import>IMPORT FROM 6 APPS</import>",
-      "checkedIn": "Checked in",
-      "finished": "{{user}} finished it"
+      "title": "Track everything.",
+      "body": "One home for your movies, series, anime, manga, webtoons and games. Log your progress and see what friends are into.",
+      "start": "Start tracking free",
+      "previous": "Previous cover",
+      "next": "Next cover"
     },
     "kinds": {
       "titleTop": "Six kinds.",
@@ -279,6 +268,10 @@
         "renewed": "Neon Harbor renewed for a third season",
         "premiere": "Ashfall Chronicle part two premieres 9 January"
       },
+      "trophies": {
+        "title": "Your trophy shelf",
+        "body": "Earn trophies from your first log to exploring all six kinds. Pick a crystal to see how to unlock it."
+      },
       "profile": {
         "title": "A profile that reads like you",
         "body": "Your top pick in every kind, what you are into right now, and where your time really goes.",
@@ -288,34 +281,26 @@
     "import": {
       "titleTop": "Bring your",
       "titleBottom": "history with you",
-      "body": "Years of watching, reading and playing already live somewhere. Import them and start with a full log instead of an empty one.",
-      "cta": "IMPORT MY HISTORY",
-      "note": "RATINGS AND DATES COME ACROSS · IMPORT MORE THAN ONE"
+      "body": "Years of watching, reading and playing already live somewhere. Import them and start with a full log instead of an empty one."
     },
+    "pause": "Pause",
+    "play": "Play",
     "discord": {
       "eyebrow": "DISCORD BOT",
       "titleTop": "Watch together,",
       "titleBottom": "log together",
-      "body": "Add the Trackt bot to your server and the log follows your group into the channel where you already talk.",
-      "parties": {
-        "k": "WATCH PARTIES",
-        "v": "Schedule an episode, a film or a chapter. Everyone who joins is checked in when it ends."
-      },
-      "feed": {
-        "k": "ACTIVITY FEED",
-        "v": "Check-ins, ratings and finished titles post to the channel you choose."
-      },
-      "commands": {
-        "k": "COMMANDS",
-        "v": "Look up a title, see what is up next, or log from chat without opening the app."
-      },
-      "cta": "ADD TO DISCORD",
-      "bot": "BOT",
+      "body": "Pick an episode in Discord. When the party ends, Trackt marks it as watched for everyone in voice with a linked account.",
+      "cta": "View bot on GitHub",
       "party": "WATCH PARTY · TONIGHT 21:00",
-      "partyMeta": "S2 E6 · Dead Reckoning · {{count}} going",
-      "join": "JOIN",
-      "going": "GOING",
-      "over": "Party over. <b>june_k</b>, <b>rex</b>, <b>aki</b> and <b>noor</b> were checked in to <b>S2 E6</b>. Average rating <score>8.8</score>"
+      "partyMeta": "Episode 6 · {{count}}/3",
+      "demo": "DEMO",
+      "replay": "Replay",
+      "ask": "Next episode tonight?",
+      "choose": "Which series and episode?",
+      "ready": "I’m in!",
+      "started": "Everyone’s in voice. Here we go!",
+      "finished": "Episode 6 marked as watched for all three of you. ✨",
+      "typing": "Trackt is typing…"
     },
     "open": {
       "title": "Open by default",

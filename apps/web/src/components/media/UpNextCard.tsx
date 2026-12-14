@@ -94,12 +94,17 @@ export function UpNextCard({
         aria-pressed={checkedIn}
         aria-label={t('home.upNext.checkIn', { title, part: progressLine })}
         className={clsx(
-          'flex size-11 shrink-0 items-center justify-center rounded-full transition',
+          'relative flex size-11 shrink-0 items-center justify-center rounded-full transition',
           checkedIn
             ? 'bg-pink/16 text-[#e58cc4] ring-1 ring-pink/60 ring-inset'
             : 'cursor-pointer bg-prism text-on-prism hover:brightness-115',
         )}
       >
+        {checkedIn && (
+          <svg aria-hidden className="pixel-up absolute w-6 fill-[#ffca72]" viewBox="0 0 12 7">
+            <path d="M2 1h1v2h2v1H3v2H2V4H0V3h2zm6-1h2v6h2v1H7V6h1V2H7V1h1z" />
+          </svg>
+        )}
         <Check aria-hidden className="size-[18px]" strokeWidth={3} />
       </m.button>
     </div>
