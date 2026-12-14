@@ -104,7 +104,9 @@ function Nebula({ username }: { username: string }) {
       title={t('profile.nebula.title')}
       aside={
         <>
-          <span className="font-label text-xs font-semibold tracking-[0.08em] text-dim">{hint}</span>
+          <span className="font-label text-xs font-semibold tracking-[0.08em] text-dim">
+            {hint}
+          </span>
           {big && (
             <>
               <span className="flex-1" />

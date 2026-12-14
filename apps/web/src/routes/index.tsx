@@ -1,18 +1,38 @@
-import { createFileRoute, Link, redirect } from '@tanstack/react-router';
-import { m, useReducedMotion } from 'motion/react';
+import { createFileRoute, Link, redirect, useLoaderData } from '@tanstack/react-router';
+import { m, useInView, useReducedMotion } from 'motion/react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRef, useEffect, useMemo, useState, type ReactNode, type PointerEvent } from 'react';
 import clsx from 'clsx';
-import { ArrowRight, ArrowUpRight, Check, EyeOff, Hash } from 'lucide-react';
-import { MEDIA_KINDS, type MediaKind, type NewsTopic } from '@trackt/shared';
-import { coverGradient, useNewsFeed, useShowcase } from '@trackt/client';
+import {
+  Pause,
+  Play,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  EyeOff,
+  Hash,
+} from 'lucide-react';
+import {
+  TROPHIES,
+  TROPHY_TIER_POINTS,
+  type TrophyEntry,
+  MEDIA_KINDS,
+  type MediaKind,
+  type NewsTopic,
+} from '@trackt/shared';
+import { coverGradient, useMediaSearch, useNewsFeed, useShowcase } from '@trackt/client';
+import { TrophyShelf } from '../components/trophies/TrophyShelf';
+import { useTrophyCopy } from '../components/trophies/copy';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { MarketingFooter } from '../components/layout/MarketingFooter';
 import { MarketingNav } from '../components/layout/MarketingNav';
-import { art, CoverWallColumns } from '../components/marketing/CoverWall';
+import { art } from '../components/marketing/CoverWall';
 import { BrandMark, BrandTile, brandTitle, type Brand } from '../components/ui/BrandLogo';
 import { buttonClassName } from '../components/ui/Button';
-import { GlassCard } from '../components/ui/GlassCard';
+
 import { kindDotClass } from '../components/ui/KindDot';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useLabels } from '../lib/labels';
@@ -103,13 +123,13 @@ function Cover({ piece, className }: { piece: Showpiece; className?: string }) {
 const AVATAR_WARM = 'bg-[linear-gradient(135deg,#d9a441,#d96bb0)]';
 const AVATAR_COOL = 'bg-[linear-gradient(135deg,#a78bfa,#6d8bf0)]';
 
-function Landing() {
-  useSeedShowcase(Route.useLoaderData());
+export function Landing() {
+  // strict: false so the shared Landing also works on /landing, whose route id is not '/'
+  useSeedShowcase(useLoaderData({ strict: false }));
   return (
     <>
       <AuraBackground variant="marketing" />
       <div className="relative overflow-x-clip">
-        <MarketingNav />
         <Hero />
         <Kinds />
         <Features />
@@ -125,18 +145,16 @@ function Landing() {
 
 function Section({
   id,
-  band = false,
   className,
   children,
 }: {
   id?: string;
-  band?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={clsx(band && 'border-y border-divider bg-ink/35')}>
-      <div className={clsx('mx-auto max-w-[1360px] px-5 py-20 sm:px-10 sm:py-22', className)}>
+    <section id={id} className="landing-section">
+      <div className={clsx('mx-auto max-w-[1360px] px-5 py-12 sm:px-10 sm:py-16', className)}>
         {children}
       </div>
     </section>
@@ -145,7 +163,7 @@ function Section({
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="m-0 font-display text-[clamp(2.75rem,5.6vw,4.5rem)] leading-[0.95] font-normal uppercase">
+    <h2 className="m-0 font-display text-[clamp(2.1rem,4.2vw,3.35rem)] leading-[0.95] font-normal uppercase">
       {children}
     </h2>
   );
@@ -193,152 +211,199 @@ function OutLink({
   );
 }
 
-const WORD_INTERVAL_MS = 4000;
-
-/** The kind the hero is currently naming; stays on the first under reduced motion. */
-function useRotatingKind(): number {
-  const reduced = useReducedMotion();
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    if (reduced) return;
-    const timer = setInterval(
-      () => setIndex((current) => (current + 1) % MEDIA_KINDS.length),
-      WORD_INTERVAL_MS,
-    );
-    return () => clearInterval(timer);
-  }, [reduced]);
-  return index;
-}
-
 function Hero() {
   const { t } = useTranslation();
-  const labels = useLabels();
-  const active = useRotatingKind();
-  const previous = (active + MEDIA_KINDS.length - 1) % MEDIA_KINDS.length;
-
   return (
-    <header className="relative overflow-hidden">
-      <div className="mx-auto grid max-w-[1360px] items-center gap-x-12 gap-y-6 px-5 sm:px-10 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6.5 pt-18 lg:pb-20">
-          <div className="flex flex-wrap gap-x-4 gap-y-2">
-            {MEDIA_KINDS.map((kind, index) => (
-              <span key={kind} className="flex items-center gap-1.75">
-                <span aria-hidden className={clsx('size-1.75 rounded-full', kindDotClass[kind])} />
-                <span
-                  className={clsx(
-                    'font-label text-xs font-bold tracking-[0.12em] transition-colors duration-300',
-                    index === active ? 'text-fg' : 'text-dim',
-                  )}
-                >
-                  {labels.kind(kind)}
-                </span>
-              </span>
-            ))}
-          </div>
-
-          <h1
-            aria-label={t('marketing.hero.label')}
-            className="m-0 font-display text-[clamp(4rem,9.4vw,8.25rem)] leading-[0.92] font-normal uppercase"
+    <header className="horizon text-center">
+      <MarketingNav />
+      <div className="horizon-copy px-5">
+        <h1 className="font-display uppercase">{t('marketing.hero.title')}</h1>
+        <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-snug font-medium text-balance sm:text-xl">
+          {t('marketing.hero.body')}
+        </p>
+        <div className="mt-7 flex justify-center">
+          <Link
+            to="/register"
+            className="inline-flex min-h-14 items-center justify-center gap-4 rounded-full bg-[#1a1933] px-7 text-lg font-semibold text-white shadow-lg transition-colors hover:bg-[#403562] sm:min-h-16 sm:px-11 sm:text-xl"
           >
-            <span aria-hidden className="block">
-              {t('marketing.hero.titleTop')}
-            </span>
-            {/* Every word stacked in one grid cell, so the line is as wide as the widest. */}
-            <span aria-hidden className="grid">
-              {MEDIA_KINDS.map((kind, index) => (
-                <span
-                  key={kind}
-                  className={clsx(
-                    'text-prism whitespace-nowrap transition-[opacity,transform] duration-900 ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1] motion-reduce:transition-none',
-                    index === active
-                      ? 'translate-y-0 opacity-100'
-                      : index === previous
-                        ? '-translate-y-[35%] opacity-0'
-                        : 'translate-y-[35%] opacity-0',
-                  )}
-                >
-                  {t(`marketing.hero.word.${kind}`)}
-                </span>
-              ))}
-            </span>
-          </h1>
-
-          <p className="max-w-[520px] text-[19px] leading-relaxed text-pretty text-[#cfc9d8]">
-            {t('marketing.hero.body')}
-          </p>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <MotionLink
-              to="/register"
-              whileTap={{ scale: 0.97 }}
-              className={buttonClassName({ size: 'lg', className: 'px-8.5 py-4.25' })}
-            >
-              {t('marketing.hero.start')}
-            </MotionLink>
-            <OutLink href={GITHUB_URL} brand="github" size="lg">
-              {t('marketing.hero.github')}
-            </OutLink>
-          </div>
-          <p className="font-label text-xs font-medium tracking-btn text-dim">
-            <Trans
-              i18nKey="marketing.hero.proof"
-              components={{
-                import: (
-                  <a
-                    href="#import"
-                    className="text-muted underline underline-offset-3 hover:text-pink"
-                  />
-                ),
-              }}
-            />
-          </p>
+            {t('marketing.hero.start')} <ArrowRight aria-hidden size={22} />
+          </Link>
         </div>
-
-        <CoverWall />
       </div>
+      <CoverReel />
     </header>
   );
 }
 
-/** The hero's wall, with two moments from the app floating over it once the catalog answers. */
-function CoverWall() {
-  const { t } = useTranslation();
-  const { isPending } = useShowcase();
-  const { piece } = useShowpieces();
-  return (
-    <div
-      aria-hidden
-      className="relative h-[480px] min-w-0 [mask-image:linear-gradient(180deg,transparent_0%,#000_16%,#000_80%,transparent_100%)] lg:h-[680px]"
-    >
-      <CoverWallColumns className="absolute -inset-x-10 -inset-y-30" />
-      <div className="absolute inset-y-0 left-0 hidden w-[110px] bg-linear-to-r from-ink to-transparent lg:block" />
+function usePlayback(delay: number, stillFrame = 0, suspended = false) {
+  const ref = useRef<HTMLDivElement>(null);
+  const visible = useInView(ref, { amount: 0.25 });
+  const reduced = useReducedMotion();
+  const [playing, setPlaying] = useState<boolean>();
+  const [frame, setFrame] = useState(0);
+  const running = playing ?? !reduced;
+  const position = playing === undefined && reduced ? stillFrame : frame;
+  useEffect(() => {
+    if (!visible || !running || suspended) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setFrame((value) => value + 1);
+    }, delay);
+    return () => window.clearInterval(timer);
+  }, [visible, running, delay, suspended]);
+  function seek(value: number, play = false) {
+    setPlaying(play);
+    setFrame(value);
+  }
+  return { ref, position, running, seek, toggle: () => seek(position, !running) };
+}
 
-      {!isPending && (
-        <>
-          <div className="float-chip absolute top-[30%] left-[4%] flex max-w-[70%] items-center gap-3 rounded-full bg-[#191520] py-3 pr-4.5 pl-3 shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55),0_24px_50px_-18px_rgb(0_0_0/0.9)]">
-            <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-prism text-on-prism">
-              <Check className="size-4.5" strokeWidth={3} />
-            </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-bold">{t('marketing.hero.checkedIn')}</span>
-              <span className="truncate font-label text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                {piece('series').title} · E5
-              </span>
-            </span>
+function PlaybackButton({
+  running,
+  toggle,
+}: Pick<ReturnType<typeof usePlayback>, 'running' | 'toggle'>) {
+  const { t } = useTranslation();
+  const Icon = running ? Pause : Play;
+  return (
+    <button
+      type="button"
+      className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/10"
+      onClick={toggle}
+      aria-label={t(running ? 'marketing.pause' : 'marketing.play')}
+    >
+      <Icon size={16} aria-hidden />
+    </button>
+  );
+}
+
+function CoverReel() {
+  const { t } = useTranslation();
+  const labels = useLabels();
+  const { data } = useShowcase();
+  const { piece } = useShowpieces();
+  const covers = data.filter((entry) => entry.coverUrl).slice(0, 15);
+  const items = covers.length ? covers : MEDIA_KINDS.map((kind) => piece(kind));
+  const drag = useRef<{ id: number; start: number; stride: number; delta: number } | null>(null);
+  const [travel, setTravel] = useState<number | null>(null);
+  const playback = usePlayback(2500, 0, travel !== null);
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || items.length < 2) return;
+    const cover = event.currentTarget.querySelector<HTMLElement>('.reel-cover');
+    if (!cover?.offsetWidth) return;
+    drag.current = {
+      id: event.pointerId,
+      start: event.clientX,
+      stride: cover.offsetWidth * 0.94,
+      delta: 0,
+    };
+  }
+  function moveDrag(event: PointerEvent<HTMLDivElement>) {
+    const gesture = drag.current;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    const dx = gesture.start - event.clientX;
+    if (!gesture.delta && Math.abs(dx) < 6) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    gesture.delta = dx / gesture.stride;
+    setTravel(gesture.delta);
+  }
+  function finishDrag(event: PointerEvent<HTMLDivElement>) {
+    // Touch transfers implicit capture from the cover to the stage on the first move.
+    if (event.type === 'lostpointercapture' && event.target !== event.currentTarget) return;
+    const gesture = drag.current;
+    if (!gesture || gesture.id !== event.pointerId) return;
+    drag.current = null;
+    if (gesture.delta && event.type === 'pointerup') {
+      const distance = Math.abs(gesture.delta);
+      const steps = distance < 0.22 ? 0 : Math.max(1, Math.round(distance));
+      playback.seek(playback.position + Math.sign(gesture.delta) * steps, playback.running);
+    }
+    setTravel(null);
+  }
+  const { position: index, seek: setIndex } = playback;
+  const count = items.length;
+  const center = index + Math.round(travel ?? 0);
+  const active = ((center % count) + count) % count;
+  const current = items[active]!;
+  const half = Math.floor(count / 2);
+  return (
+    <div ref={playback.ref} className="reel text-fg">
+      <div
+        className="reel-stage"
+        data-dragging={travel !== null}
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={finishDrag}
+        onPointerCancel={finishDrag}
+        onLostPointerCapture={finishDrag}
+      >
+        {items.map((item, i) => {
+          const slot = ((i - active + half + count) % count) - half;
+          const offset = slot + center - index - (travel ?? 0);
+          const distance = Math.abs(offset);
+          return (
+            <button
+              type="button"
+              key={center + slot}
+              tabIndex={-1}
+              aria-label={item.title}
+              aria-pressed={slot === 0}
+              className="reel-cover"
+              onClick={() =>
+                slot === 0 ? playback.toggle() : setIndex(center + slot, playback.running)
+              }
+              style={{
+                zIndex: 10 - Math.abs(slot),
+                opacity: distance > 5 ? 0 : 1,
+                visibility: distance > 5 ? 'hidden' : 'visible',
+                transform: `translate(${offset * 94}%, ${distance * distance * 2.7 + Math.min(distance, 1) * 8}%) rotate(${offset * 6}deg) scale(${1.09 - Math.min(distance, 1) * 0.13})`,
+                background: coverGradient(item.kind, item.title),
+              }}
+            >
+              {item.coverUrl ? (
+                <img
+                  src={item.coverUrl}
+                  width={300}
+                  height={450}
+                  alt=""
+                  draggable={false}
+                  className="size-full object-cover"
+                />
+              ) : (
+                item.title
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div className="relative z-10 mx-auto flex w-fit max-w-full items-center gap-1 px-2 sm:gap-4 sm:px-4">
+        <button
+          type="button"
+          aria-label={t('marketing.hero.previous')}
+          onClick={() => setIndex(index - 1, playback.running)}
+          disabled={count === 1}
+        >
+          <ChevronLeft aria-hidden />
+        </button>
+        <div
+          aria-live={playback.running ? 'off' : 'polite'}
+          aria-atomic="true"
+          className="w-[min(45vw,16rem)]"
+        >
+          <div className="line-clamp-2 text-base leading-tight font-bold wrap-anywhere sm:text-lg">
+            {current.title}
           </div>
-          <div className="float-chip float-chip-late absolute top-[58%] right-[6%] flex max-w-[70%] items-center gap-3 rounded-[18px] bg-[#191520] px-4.5 py-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14),0_24px_50px_-18px_rgb(0_0_0/0.9)]">
-            <span className="text-prism font-display text-[34px] leading-none">9.0</span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-sm font-bold">
-                {t('marketing.hero.finished', { user: 'rex' })}
-              </span>
-              <span className="truncate font-label text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                {piece('movie').title}
-              </span>
-            </span>
+          <div className="font-label text-xs font-bold tracking-label text-muted">
+            {labels.kind(current.kind)}
           </div>
-        </>
-      )}
+        </div>
+        <button
+          type="button"
+          aria-label={t('marketing.hero.next')}
+          onClick={() => setIndex(index + 1, playback.running)}
+          disabled={count === 1}
+        >
+          <ChevronRight aria-hidden />
+        </button>
+      </div>
     </div>
   );
 }
@@ -356,124 +421,178 @@ const KIND_PROGRESS: Record<MediaKind, number> = {
 function Kinds() {
   const { t } = useTranslation();
   const labels = useLabels();
-  const { isPending, piece } = useShowpieces();
+  const { piece } = useShowpieces();
+  const playback = usePlayback(2800);
+  const active = MEDIA_KINDS[playback.position % MEDIA_KINDS.length]!;
+  const { results } = useMediaSearch('Solo Leveling');
+  // Some catalogs still classify the webtoon as manga.
+  const solo = results.find(
+    (item) =>
+      item.title === 'Solo Leveling' &&
+      (item.kind === 'webtoon' || item.kind === 'manga') &&
+      item.coverUrl,
+  );
+  const example = (kind: MediaKind) =>
+    kind === 'webtoon'
+      ? { kind, title: 'Solo Leveling', coverUrl: solo?.coverUrl ?? null, background: art(3) }
+      : piece(kind);
+  const shown = example(active);
   return (
-    <Section className="flex flex-col gap-9 pt-18">
-      <SectionHead
-        title={
-          <>
-            {t('marketing.kinds.titleTop')}
-            <br />
-            {t('marketing.kinds.titleBottom')}
-          </>
-        }
-        body={t('marketing.kinds.body')}
-      />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {MEDIA_KINDS.map((kind) => {
-          const shown = piece(kind);
-          return (
-            <GlassCard
-              as="article"
+    <Section className="grid items-center gap-8 lg:grid-cols-[2fr_3fr]">
+      <div>
+        <SectionTitle>
+          {t('marketing.kinds.titleTop')}
+          <br />
+          {t('marketing.kinds.titleBottom')}
+        </SectionTitle>
+        <p className="mt-4 max-w-[42ch] text-muted">{t('marketing.kinds.body')}</p>
+      </div>
+      <div ref={playback.ref} className="min-w-0">
+        <div className="flex items-end gap-1.5 sm:gap-3">
+          {MEDIA_KINDS.map((kind, i) => (
+            <button
+              type="button"
+              className="shelf-item relative min-w-0 flex-1 cursor-pointer"
               key={kind}
-              className="landing-tile flex min-w-0 items-stretch gap-5 rounded-[18px] p-6"
+              aria-label={labels.kind(kind)}
+              aria-pressed={kind === active}
+              onClick={() => playback.seek(i)}
             >
-              <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                <div className="flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className={clsx('size-2.25 rounded-full', kindDotClass[kind])}
-                  />
-                  <h3 className="m-0 font-display text-[30px] leading-none font-normal uppercase">
-                    {labels.kind(kind)}
-                  </h3>
-                </div>
-                <p className="text-[15px] leading-normal text-muted">
-                  {t(`marketing.kinds.how.${kind}`)}
-                </p>
-                <span className="min-h-2 flex-1" />
-                <p
-                  className={clsx(
-                    'truncate font-label text-[11px] font-bold tracking-[0.08em] text-fg uppercase transition-opacity',
-                    isPending && 'opacity-0',
-                  )}
+              <Cover piece={example(kind)} className="aspect-[2/3] rounded-lg" />
+              {!example(kind).coverUrl && (
+                <div
+                  aria-hidden
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-lg bg-black/45 font-display text-[clamp(9px,1.3vw,16px)] text-white"
                 >
-                  {t(`marketing.kinds.sample.${kind}`, { title: shown.title })}
-                </p>
-                <div aria-hidden className="h-1 overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-prism"
-                    style={{ width: `${KIND_PROGRESS[kind]}%` }}
-                  />
+                  <img src="/sprite.svg" width="21" height="18" alt="" />
+                  {labels.kind(kind)}
                 </div>
-              </div>
-              <Cover
-                piece={shown}
-                className={clsx(
-                  'aspect-[2/3] w-21 shrink-0 rotate-3 self-center rounded-[9px] transition-opacity',
-                  isPending && 'opacity-0',
-                )}
-              />
-            </GlassCard>
-          );
-        })}
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="relative mt-5">
+          <div className="absolute -top-2 right-0 z-10">
+            <PlaybackButton {...playback} />
+          </div>
+          <div key={active} aria-live={playback.running ? 'off' : 'polite'} className="arrive">
+            <h3 className="flex items-center gap-2 font-display text-2xl">
+              <span className={clsx('size-2', kindDotClass[active])} />
+              {labels.kind(active)}
+            </h3>
+            <p className="my-1 text-muted">{t(`marketing.kinds.how.${active}`)}</p>
+            <p className="mt-4 font-label text-xs font-bold tracking-label uppercase">
+              {t(`marketing.kinds.sample.${active}`, { title: shown.title })}
+            </p>
+            <div className="mt-2 h-1 bg-white/10">
+              <div className="h-full bg-prism" style={{ width: KIND_PROGRESS[active] + '%' }} />
+            </div>
+          </div>
+        </div>
       </div>
     </Section>
   );
 }
 
-function FeatureCard({
-  title,
-  body,
-  children,
-}: {
-  title: string;
-  body: string;
-  children: ReactNode;
-}) {
+const MOCK_SURFACE = 'bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]';
+const sampleTrophies: TrophyEntry[] = TROPHIES.filter(({ id }) =>
+  ['first-log', 'critic', 'polyglot'].includes(id),
+).map((def) => ({
+  ...def,
+  progress: def.target,
+  points: TROPHY_TIER_POINTS[def.tier],
+  unlockedAt: '2026-01-01T00:00:00Z',
+  holders: 0,
+  rarity: 0,
+  serial: null,
+  friends: { count: 0, sample: [] },
+  evidence: [],
+}));
+
+function TrophyDemo() {
+  const copy = useTrophyCopy();
+  const [selected, select] = useState(sampleTrophies[0]!);
   return (
-    <GlassCard as="article" className="flex min-w-0 flex-col gap-3.5 rounded-[18px] p-7">
-      <h3 className="m-0 font-display text-[34px] leading-none font-normal uppercase">{title}</h3>
-      <p className="max-w-[46ch] leading-relaxed text-muted">{body}</p>
-      <span className="min-h-1.5 flex-1" />
-      {children}
-    </GlassCard>
+    <div className="min-w-0">
+      <TrophyShelf
+        compact
+        columns={3}
+        trophies={sampleTrophies}
+        selectedId={selected.id}
+        onSelect={select}
+      />
+      <p className="mt-3 text-center text-sm text-muted" aria-live="polite">
+        {copy.description(selected)}
+      </p>
+    </div>
   );
 }
 
-/** A mock surface inside a feature card: opaque, so it reads as the app, not glass. */
-const MOCK_SURFACE = 'bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]';
+const demos = {
+  trophies: TrophyDemo,
+  checkIn: CheckInDemo,
+  friends: FriendsDemo,
+  news: NewsDemo,
+  profile: ProfileDemo,
+};
 
 function Features() {
   const { t } = useTranslation();
+  const playback = usePlayback(3200);
+  const keys = ['checkIn', 'friends', 'news', 'profile', 'trophies'] as const;
+  const active = keys[playback.position % keys.length]!;
   return (
-    <Section band className="flex flex-col gap-9">
-      <SectionTitle>{t('marketing.features.title')}</SectionTitle>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <FeatureCard
-          title={t('marketing.features.checkIn.title')}
-          body={t('marketing.features.checkIn.body')}
+    <Section className="grid gap-8 lg:grid-cols-2 lg:items-center">
+      <div>
+        <SectionTitle>{t('marketing.features.title')}</SectionTitle>
+        <div className="mt-7 flex flex-wrap gap-2 lg:flex-col lg:items-start">
+          {keys.map((key, i) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === active}
+              onClick={() => playback.seek(i)}
+              className="flex min-h-11 cursor-pointer items-center gap-2 text-left font-label text-sm font-bold text-muted hover:text-white aria-pressed:text-pink-ink lg:text-lg"
+            >
+              <ChevronRight className={active === key ? '' : 'opacity-25'} aria-hidden size={18} />
+              {t(`marketing.features.${key}.title`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div ref={playback.ref} className="min-w-0">
+        <div
+          className="grid rounded-3xl bg-[url('/horizon.webp')] bg-cover bg-center p-3 sm:p-7"
+          onFocus={() => playback.seek(playback.position)}
+          onPointerDown={() => playback.seek(playback.position)}
         >
-          <CheckInDemo />
-        </FeatureCard>
-        <FeatureCard
-          title={t('marketing.features.friends.title')}
-          body={t('marketing.features.friends.body')}
-        >
-          <FriendsDemo />
-        </FeatureCard>
-        <FeatureCard
-          title={t('marketing.features.news.title')}
-          body={t('marketing.features.news.body')}
-        >
-          <NewsDemo />
-        </FeatureCard>
-        <FeatureCard
-          title={t('marketing.features.profile.title')}
-          body={t('marketing.features.profile.body')}
-        >
-          <ProfileDemo />
-        </FeatureCard>
+          {keys.map((key) => {
+            const Demo = demos[key];
+            return (
+              <div
+                key={key}
+                inert={key !== active}
+                className={clsx(
+                  'flex min-w-0 flex-col justify-center gap-4 rounded-2xl bg-ink/85 p-4 backdrop-blur-xl [grid-area:1/1] sm:p-6',
+                  key === active ? 'arrive' : 'invisible',
+                )}
+              >
+                <p className="text-pretty">{t(`marketing.features.${key}.body`)}</p>
+                <Demo />
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          {keys.map((key) => (
+            <span
+              key={key}
+              aria-hidden
+              className={clsx('h-1 w-6 rounded-full', key === active ? 'bg-pink' : 'bg-white/20')}
+            />
+          ))}
+          <PlaybackButton {...playback} />
+        </div>
       </div>
     </Section>
   );
@@ -526,12 +645,17 @@ function CheckInDemo() {
         aria-pressed={done}
         aria-label={t('marketing.features.checkIn.action', { title: shown.title })}
         className={clsx(
-          'flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:brightness-115',
+          'relative flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:brightness-115',
           done
             ? 'bg-pink/16 text-[#e58cc4] shadow-[inset_0_0_0_1px_rgb(217_107_176/0.6)]'
             : 'bg-prism text-on-prism',
         )}
       >
+        {done && (
+          <svg aria-hidden className="pixel-up absolute w-6 fill-[#ffca72]" viewBox="0 0 12 7">
+            <path d="M2 1h1v2h2v1H3v2H2V4H0V3h2zm6-1h2v6h2v1H7V6h1V2H7V1h1z" />
+          </svg>
+        )}
         <Check aria-hidden className="size-5" strokeWidth={3} />
       </m.button>
     </div>
@@ -542,6 +666,7 @@ const STRONG = <b className="font-semibold text-fg" />;
 const SCORE = <span className="font-bold text-[#e58cc4]" />;
 
 function FriendsDemo() {
+  const [revealed, reveal] = useState(false);
   const { t } = useTranslation();
   const { piece } = useShowpieces();
   const rated = piece('series');
@@ -568,7 +693,13 @@ function FriendsDemo() {
             components={{
               b: STRONG,
               spoiler: (
-                <span className="cursor-pointer text-fg blur-[5px] transition hover:blur-none" />
+                <button
+                  type="button"
+                  aria-pressed={revealed}
+                  aria-label={t('marketing.features.friends.spoilerTag')}
+                  onClick={() => reveal(!revealed)}
+                  className={clsx('cursor-pointer text-fg transition', !revealed && 'blur-[5px]')}
+                />
               ),
             }}
           />{' '}
@@ -727,9 +858,13 @@ function ProfileDemo() {
   return (
     <div className="flex flex-wrap items-end gap-5">
       {/* Top pick in every kind: one cover each. */}
-      <div aria-hidden className="flex gap-2">
+      <div aria-hidden className="flex w-full max-w-80 gap-1.5">
         {MEDIA_KINDS.map((kind) => (
-          <Cover key={kind} piece={piece(kind)} className="aspect-[2/3] w-[46px] rounded-thumb" />
+          <Cover
+            key={kind}
+            piece={piece(kind)}
+            className="aspect-[2/3] min-w-0 flex-1 rounded-thumb"
+          />
         ))}
       </div>
       <div className="flex min-w-[200px] flex-1 flex-col gap-2">
@@ -760,10 +895,13 @@ const IMPORT_SOURCES: { brand: Brand; kinds: MediaKind[] }[] = [
   { brand: 'anilist', kinds: ['anime', 'manga'] },
   { brand: 'trakt', kinds: ['series', 'movie'] },
   { brand: 'steam', kinds: ['game'] },
+  { brand: 'tvtime', kinds: ['movie', 'series', 'anime'] },
+  { brand: 'jellyfin', kinds: ['movie', 'series', 'anime'] },
   { brand: 'netflix', kinds: ['movie', 'series', 'anime'] },
 ];
 
 function Import() {
+  const [selected, select] = useState(IMPORT_SOURCES[0]!);
   const { t } = useTranslation();
   const labels = useLabels();
   return (
@@ -778,60 +916,47 @@ function Import() {
         }
         body={t('marketing.import.body')}
       />
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:grid-cols-3">
-        {IMPORT_SOURCES.map((source) => (
-          <GlassCard
-            as="li"
-            key={source.brand}
-            className="landing-tile flex min-w-0 flex-col gap-4 rounded-[18px] p-5.5"
-          >
-            <BrandTile brand={source.brand} className="size-14 rounded-card-sm" />
-            <div className="flex flex-col gap-2">
-              <h3 className="m-0 text-[19px] leading-[1.2] font-bold">
-                {brandTitle(source.brand)}
-              </h3>
-              <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-                {source.kinds.map((kind) => (
-                  <span key={kind} className="flex items-center gap-1.5">
-                    <span
-                      aria-hidden
-                      className={clsx('size-1.5 rounded-full', kindDotClass[kind])}
-                    />
-                    <span className="font-label text-[11px] font-bold tracking-label text-muted">
-                      {labels.kind(kind)}
-                    </span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          </GlassCard>
-        ))}
-      </ul>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <MotionLink
-          to="/register"
-          whileTap={{ scale: 0.97 }}
-          className={buttonClassName({ variant: 'secondary', className: 'px-6.5 py-3.5' })}
+      <div>
+        <div className="grid grid-cols-4 gap-1 sm:gap-4 lg:grid-cols-8">
+          {IMPORT_SOURCES.map((source) => (
+            <button
+              type="button"
+              className="group flex cursor-pointer flex-col items-center gap-3 rounded-2xl py-4 text-[clamp(10px,3vw,14px)] font-semibold text-muted hover:bg-white/5 aria-pressed:bg-white/10 aria-pressed:text-white sm:text-base"
+              key={source.brand}
+              onClick={() => select(source)}
+              aria-pressed={selected === source}
+            >
+              <BrandTile
+                brand={source.brand}
+                className="size-[min(14vw,56px)] rounded-xl group-hover:-translate-y-1 motion-safe:transition-transform sm:size-17 lg:size-20"
+              />
+              {brandTitle(source.brand)}
+            </button>
+          ))}
+        </div>
+        <p
+          key={selected.brand}
+          aria-live="polite"
+          className="arrive mt-5 flex flex-wrap items-center justify-center gap-3 font-label text-sm"
         >
-          {t('marketing.import.cta')}
-          <ArrowRight aria-hidden className="size-4" strokeWidth={2.4} />
-        </MotionLink>
-        <span className="font-label text-xs font-medium tracking-btn text-dim">
-          {t('marketing.import.note')}
-        </span>
+          {brandTitle(selected.brand)} <ArrowRight size={16} aria-hidden />
+          {selected.kinds.map((kind) => (
+            <span className="flex items-center gap-1.5" key={kind}>
+              <span className={clsx('size-2', kindDotClass[kind])} />
+              {labels.kind(kind)}
+            </span>
+          ))}
+        </p>
       </div>
     </Section>
   );
 }
-
-const BOT_FEATURES = ['parties', 'feed', 'commands'] as const;
 
 function Discord() {
   const { t } = useTranslation();
   return (
     <Section
       id="discord"
-      band
       className="grid items-center gap-x-16 gap-y-10 lg:grid-cols-[repeat(2,minmax(0,1fr))]"
     >
       <div className="flex min-w-0 flex-col gap-5">
@@ -849,19 +974,6 @@ function Discord() {
         <p className="max-w-[46ch] text-[17px] leading-relaxed text-pretty text-muted">
           {t('marketing.discord.body')}
         </p>
-        <dl className="m-0 flex flex-col">
-          {BOT_FEATURES.map((feature) => (
-            <div
-              key={feature}
-              className="grid items-baseline gap-5 border-b border-divider py-4 sm:grid-cols-[150px_minmax(0,1fr)]"
-            >
-              <dt className="font-label text-[11px] font-bold tracking-[0.12em] text-[#e58cc4]">
-                {t(`marketing.discord.${feature}.k`)}
-              </dt>
-              <dd className="m-0 leading-normal text-fg">{t(`marketing.discord.${feature}.v`)}</dd>
-            </div>
-          ))}
-        </dl>
         <div className="mt-1.5 flex">
           <OutLink href={DISCORD_URL} brand="discord">
             {t('marketing.discord.cta')}
@@ -873,75 +985,144 @@ function Discord() {
   );
 }
 
-/** A channel in our own vocabulary: a watch party you can join, then what it produced. */
-function ChannelDemo() {
-  const { t } = useTranslation();
-  const { piece } = useShowpieces();
-  const [joined, setJoined] = useState(false);
-  const party = piece('series', 2);
+function ChatLine({ name, children }: { name: string; children: ReactNode }) {
+  const bot = name === 'Trackt';
   return (
-    <div className="flex min-w-0 flex-col rounded-[18px] bg-[#17131d] pt-2 pb-3.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_40px_80px_-40px_rgb(0_0_0/0.9)]">
-      <div className="flex items-center gap-2 border-b border-white/8 px-5 pt-3 pb-3.5">
-        <Hash aria-hidden className="size-4 text-dim" strokeWidth={2.6} />
-        <span className="font-label text-[13px] font-bold tracking-[0.04em]">watch-party</span>
-      </div>
-      <BotMessage time="20:41">
-        <div className="flex items-center gap-3.5 rounded-card-sm bg-glass p-3 shadow-[inset_0_0_0_1px_rgb(217_107_176/0.45)]">
-          <Cover piece={party} className="h-[81px] w-[54px] shrink-0 rounded-[7px]" />
-          <span className="flex min-w-0 flex-1 flex-col gap-1">
-            <span className="font-label text-[10px] font-bold tracking-label text-[#e58cc4]">
-              {t('marketing.discord.party')}
-            </span>
-            <span className="truncate font-bold">{party.title}</span>
-            <span className="text-[13px] text-muted">
-              {t('marketing.discord.partyMeta', { count: joined ? 5 : 4 })}
-            </span>
+    <div className="arrive flex items-start gap-2.5">
+      {bot ? (
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#484cb3]">
+          <img src="/sprite.svg" width="21" height="18" alt="" />
+        </span>
+      ) : (
+        <Initial className={name === 'rex' ? AVATAR_COOL : AVATAR_WARM}>
+          {name[0]!.toUpperCase()}
+        </Initial>
+      )}
+      <div className="min-w-0 flex-1 text-sm">
+        <strong
+          className={bot ? 'text-[#b6bcff]' : name === 'rex' ? 'text-[#92d9ff]' : 'text-[#ffc29a]'}
+        >
+          {name}
+        </strong>
+        {bot && (
+          <span className="ml-2 rounded bg-[#5865f2] px-1 text-[10px] font-bold text-white">
+            APP
           </span>
-          <m.button
-            type="button"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setJoined((current) => !current)}
-            aria-pressed={joined}
-            className={clsx(
-              'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4.5 py-2.75 text-xs font-bold tracking-btn transition hover:brightness-115',
-              joined
-                ? 'bg-pink/16 text-[#e58cc4] shadow-[inset_0_0_0_1px_rgb(217_107_176/0.6)]'
-                : 'bg-prism text-on-prism',
-            )}
-          >
-            {joined && <Check aria-hidden className="size-3.5" strokeWidth={3} />}
-            {joined ? t('marketing.discord.going') : t('marketing.discord.join')}
-          </m.button>
-        </div>
-      </BotMessage>
-      <BotMessage time="21:48">
-        <p className="text-sm leading-normal text-muted">
-          <Trans i18nKey="marketing.discord.over" components={{ b: STRONG, score: SCORE }} />
-        </p>
-      </BotMessage>
+        )}
+        <div className="mt-1 wrap-anywhere">{children}</div>
+      </div>
     </div>
   );
 }
 
-function BotMessage({ time, children }: { time: string; children: ReactNode }) {
+function ChannelDemo() {
   const { t } = useTranslation();
+  const { piece } = useShowpieces();
+  const party = piece('series', 2);
+  const playback = usePlayback(1950, 6);
+  const step = playback.position % 10;
   return (
-    <div className="flex gap-3 px-5 pt-4 pb-2">
-      <span
-        aria-hidden
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-prism font-display text-[15px] text-on-prism"
-      >
-        T
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-baseline gap-2">
-          <span className="text-sm font-bold">Trackt</span>
-          <span className="rounded-[4px] bg-muted px-1.25 py-px font-label text-[9px] font-bold tracking-label text-on-prism">
-            {t('marketing.discord.bot')}
+    <div
+      ref={playback.ref}
+      className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#222327] text-[#eeeef1] shadow-2xl"
+    >
+      <div className="flex items-center gap-2 border-b border-black/40 bg-[#292a2f] px-3 py-1">
+        <Hash aria-hidden size={19} className="text-muted" />
+        <strong>watch-party</strong>
+        <span className="ml-auto rounded bg-white/10 px-2 py-1 font-label text-xs font-bold">
+          {t('marketing.discord.demo')}
+        </span>
+        <button
+          type="button"
+          className="grid size-11 cursor-pointer place-items-center rounded-full hover:bg-white/10"
+          onClick={() => playback.seek(0, true)}
+          aria-label={t('marketing.discord.replay')}
+        >
+          <RotateCcw size={16} aria-hidden />
+        </button>
+        <PlaybackButton {...playback} />
+      </div>
+      <div className="grid sm:grid-cols-[62px_1fr]">
+        <div aria-hidden className="hidden flex-col items-center gap-3 bg-[#17181b] py-4 sm:flex">
+          <BrandTile brand="discord" className="size-9 rounded-xl" />
+          <span className="h-px w-7 bg-white/15" />
+          <span className="grid size-9 place-items-center rounded-xl bg-[#52489b]">
+            <img alt="" width="24" height="21" src="/sprite.svg" />
           </span>
-          <span className="font-label text-[11px] text-dim">{time}</span>
         </div>
-        {children}
+        <div className="flex h-[450px] min-w-0 flex-col gap-3 p-3 sm:p-5">
+          <div className="flex min-h-0 flex-1 flex-col justify-end gap-4 overflow-hidden">
+            <ChatLine name="june_k">{t('marketing.discord.ask')}</ChatLine>
+            {step >= 1 && (
+              <ChatLine name="rex">
+                <span className="rounded bg-[#5865f2]/25 px-1 text-[#c2c8ff]">
+                  /watchparty create
+                </span>
+              </ChatLine>
+            )}
+            {step >= 2 && (
+              <ChatLine name="Trackt">
+                {step < 4 ? (
+                  <>
+                    <p>{t('marketing.discord.choose')}</p>
+                    <div className="mt-2 rounded bg-[#141519] px-3 py-2">
+                      {party.title.slice(0, step === 2 ? 3 : 40)}
+                      <span className="text-[#afb7ff]">▏</span>
+                    </div>
+                    <div className="mt-2 flex gap-2">
+                      {[5, 6, 7].map((n) => (
+                        <span
+                          key={n}
+                          className={clsx(
+                            'rounded px-3 py-1',
+                            step === 3 && n === 6 ? 'bg-[#5865f2]' : 'bg-white/10',
+                          )}
+                        >
+                          E{n}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div className="arrive flex gap-3 rounded-md border-l-4 border-[#8791ff] bg-[#303136] p-3">
+                    <div className="min-w-0 flex-1">
+                      <strong className="block text-xs tracking-label text-[#afb7ff]">
+                        {t('marketing.discord.party')}
+                      </strong>
+                      <span className="my-1 line-clamp-2 font-bold">{party.title}</span>
+                      <span className="text-sm text-muted">
+                        {t('marketing.discord.partyMeta', { count: Math.min(step - 3, 3) })}
+                      </span>
+                    </div>
+                    <Cover piece={party} className="h-21 w-14 shrink-0 rounded" />
+                  </div>
+                )}
+              </ChatLine>
+            )}
+            {step >= 5 && (
+              <ChatLine name="june_k">
+                <span className="text-[#b6bcff]">/join</span> 🍿
+              </ChatLine>
+            )}
+            {step >= 6 && (
+              <ChatLine name="aki">
+                <span className="text-[#b6bcff]">/join</span> {t('marketing.discord.ready')}
+              </ChatLine>
+            )}
+            {step >= 7 && (
+              <ChatLine name="Trackt">
+                {t(step === 7 ? 'marketing.discord.started' : 'marketing.discord.finished')}
+              </ChatLine>
+            )}
+          </div>
+          <div className="rounded-lg bg-white/8 px-3 py-2 text-sm text-muted">
+            {step === 1 || step === 3 || step === 6 ? (
+              <span className="arrive">{t('marketing.discord.typing')}</span>
+            ) : (
+              '＋   Message #watch-party'
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1003,13 +1184,13 @@ function Open() {
 function Closer() {
   const { t } = useTranslation();
   return (
-    <section className="relative overflow-hidden border-t border-divider">
+    <section className="relative overflow-hidden">
       <div
         aria-hidden
-        className="absolute inset-0 bg-[radial-gradient(600px_300px_at_50%_120%,rgb(217_107_176/0.4),transparent_70%),radial-gradient(500px_280px_at_20%_110%,rgb(217_164_65/0.3),transparent_70%),radial-gradient(500px_280px_at_80%_110%,rgb(139_92_246/0.35),transparent_70%)]"
+        className="absolute inset-0 bg-[url('/horizon.webp')] [mask-image:linear-gradient(transparent,black_45%)] bg-cover bg-center opacity-30"
       />
       <div className="relative mx-auto flex max-w-[1360px] flex-col items-center gap-6.5 px-5 pt-26 pb-28 text-center sm:px-10">
-        <h2 className="m-0 font-display text-[clamp(3.5rem,8vw,7rem)] leading-[0.92] font-normal uppercase">
+        <h2 className="m-0 font-display text-[clamp(2.7rem,6vw,5rem)] leading-[0.92] font-normal uppercase">
           <Trans
             i18nKey="marketing.closer.title"
             components={{ accent: <span className="text-prism" /> }}

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createDb, media, runMigrations, seedMedia, type Db } from '@trackt/db';
 import { canonicalMediaId, loadEnv, type HomeSummary } from '@trackt/shared';
+import { sendFriendRequest, removeFriendship } from '../src/lib/friends.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 
@@ -47,6 +48,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
   let app: App;
   let db: Db;
   let cookie: string;
+  let viewerId: string;
 
   beforeAll(async () => {
     await runMigrations(TEST_DATABASE_URL);
@@ -71,6 +73,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
       },
     });
     expect(signUp.statusCode).toBe(200);
+    viewerId = signUp.json().user.id;
     cookie = (signUp.headers['set-cookie'] as string[] | string | undefined)
       ?.toString()
       .split(';')[0] as string;
@@ -106,8 +109,38 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
       upNext: [],
       inProgress: [],
       activity: [],
+      friendActivity: [],
       stats: { episodesThisYear: 0, chaptersThisYear: 0, dayStreak: 0, completedThisYear: 0 },
     });
+  });
+
+  it('shows a friend’s activity only while the friendship is accepted', async () => {
+    const username = 'pal' + Date.now();
+    const signup = await app.inject({
+      method: 'POST',
+      url: '/api/auth/sign-up/email',
+      payload: {
+        username,
+        name: 'Friend',
+        email: username + '@example.com',
+        password: 'a-strong-password-1',
+      },
+    });
+    const friendId = signup.json().user.id;
+    const response = await app.inject({
+      method: 'PUT',
+      url: `/api/v1/media/${bebopId}/progress/1`,
+      headers: { cookie: String(signup.headers['set-cookie']).split(';')[0]! },
+    });
+    expect(response.statusCode).toBe(200);
+    await sendFriendRequest(db, friendId, viewerId);
+    expect((await getSummary()).friendActivity).toEqual([]);
+    await sendFriendRequest(db, viewerId, friendId);
+    expect((await getSummary()).friendActivity).toMatchObject([
+      { friend: { username }, kind: 'anime', verb: 'checked_in' },
+    ]);
+    await removeFriendship(db, viewerId, friendId);
+    expect((await getSummary()).friendActivity).toEqual([]);
   });
 
   it('reflects check-ins, ratings, and statuses across all sections', async () => {

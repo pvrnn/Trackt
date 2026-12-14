@@ -4,6 +4,7 @@ import {
   MEDIA_KINDS,
   PART_KIND_BY_MEDIA,
   type ActivityEntry,
+  type Friend,
   type FavoriteEntry,
   type InProgressEntry,
   type MediaKind,
@@ -273,10 +274,57 @@ export async function loadActivity(
   userId: string,
   limit: number,
 ): Promise<ActivityEntry[]> {
+  const rows = await activityRows(db, [userId], limit);
+  return rows.map(({ verb, title, slug, kind, detail, at }) => ({
+    verb,
+    title,
+    slug,
+    kind,
+    detail,
+    at,
+  }));
+}
+
+export async function loadFriendActivity(db: Db, friends: Friend[], limit: number) {
+  if (!friends.length) return [];
+  const users = new Map(
+    friends.map(({ id, username, name, image }) => [id, { id, username, name, image }]),
+  );
+  const rows = await activityRows(db, [...users.keys()], limit * 3);
+  const seen = new Map<string, Set<string>>();
+  return rows
+    .filter((row) => {
+      // A check-in also updates the log status a few milliseconds later.
+      if (
+        row.verb === 'status' &&
+        rows.some(
+          (other) =>
+            other.userId === row.userId &&
+            other.slug === row.slug &&
+            other.verb === 'checked_in' &&
+            Math.abs(Date.parse(row.at) - Date.parse(other.at)) < 5000,
+        )
+      )
+        return false;
+      const titles = seen.get(row.userId) ?? new Set<string>();
+      if (titles.size >= 2 || titles.has(row.slug)) return false;
+      titles.add(row.slug);
+      seen.set(row.userId, titles);
+      return true;
+    })
+    .slice(0, limit)
+    .map(({ userId, ...entry }) => ({ ...entry, friend: users.get(userId)! }));
+}
+
+async function activityRows(db: Db, userIds: string[], limit: number) {
+  const subjects = sql.join(
+    userIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
   const visible = visibleMediaSql(sql.raw('m.'));
   const [checkins, ratings, logs] = await Promise.all([
     db.execute(sql`
-      SELECT m.title, m.slug,
+      SELECT p.user_id, m.cover_url, m.title, m.slug,
              m.kind  AS media_kind,
              mp.kind AS part_kind,
              min(mp.number) AS from_number,
@@ -286,23 +334,23 @@ export async function loadActivity(
       FROM progress p
       JOIN media_part mp ON mp.id = p.part_id
       JOIN media m ON m.id = mp.media_id
-      WHERE p.user_id = ${userId} AND ${visible}
-      GROUP BY m.id, m.title, m.slug, m.kind, mp.kind, (p.watched_at AT TIME ZONE 'UTC')::date
+      WHERE p.user_id IN (${subjects}) AND ${visible}
+      GROUP BY p.user_id, m.id, m.title, m.slug, m.kind, mp.kind, (p.watched_at AT TIME ZONE 'UTC')::date
       ORDER BY watched_at DESC
       LIMIT ${limit}
     `),
     db.execute(sql`
-      SELECT m.title, m.slug, m.kind AS media_kind, r.score, r.updated_at FROM rating r
+      SELECT r.user_id, m.cover_url, m.title, m.slug, m.kind AS media_kind, r.score, r.updated_at FROM rating r
       JOIN media m ON m.id = r.target_id
-      WHERE r.user_id = ${userId} AND r.target_type = 'media' AND r.score IS NOT NULL
+      WHERE r.user_id IN (${subjects}) AND r.target_type = 'media' AND r.score IS NOT NULL
         AND ${visible}
       ORDER BY r.updated_at DESC
       LIMIT ${limit}
     `),
     db.execute(sql`
-      SELECT m.title, m.slug, m.kind AS media_kind, um.status, um.updated_at FROM user_media um
+      SELECT um.user_id, m.cover_url, m.title, m.slug, m.kind AS media_kind, um.status, um.updated_at FROM user_media um
       JOIN media m ON m.id = um.media_id
-      WHERE um.user_id = ${userId} AND ${visible}
+      WHERE um.user_id IN (${subjects}) AND ${visible}
       ORDER BY um.updated_at DESC
       LIMIT ${limit}
     `),
@@ -310,6 +358,8 @@ export async function loadActivity(
 
   return [
     ...[...checkins].map((row) => ({
+      userId: row.user_id as string,
+      coverUrl: row.cover_url as string | null,
       verb: 'checked_in' as const,
       title: row.title as string,
       slug: row.slug as string,
@@ -324,6 +374,8 @@ export async function loadActivity(
       at: new Date(row.watched_at as string).toISOString(),
     })),
     ...[...ratings].map((row) => ({
+      userId: row.user_id as string,
+      coverUrl: row.cover_url as string | null,
       verb: 'rated' as const,
       title: row.title as string,
       slug: row.slug as string,
@@ -332,6 +384,8 @@ export async function loadActivity(
       at: new Date(row.updated_at as string).toISOString(),
     })),
     ...[...logs].map((row) => ({
+      userId: row.user_id as string,
+      coverUrl: row.cover_url as string | null,
       verb: 'status' as const,
       title: row.title as string,
       slug: row.slug as string,

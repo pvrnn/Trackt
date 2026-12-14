@@ -133,40 +133,83 @@
   }
 }
 
-/*
- * Background recipe (every page): fixed aura radials + grain film.
- * Kept as plain CSS: multi-stop radial stacks are unreadable as utilities.
- */
 @layer components {
   .aura-fixed {
     position: fixed;
     inset: 0;
     pointer-events: none;
   }
-  .aura-marketing {
-    background:
-      radial-gradient(900px 600px at 15% -5%, rgb(139 92 246 / 0.4), transparent 65%),
-      radial-gradient(800px 550px at 100% 20%, rgb(217 107 176 / 0.3), transparent 65%),
-      radial-gradient(850px 600px at 40% 110%, rgb(217 164 65 / 0.32), transparent 70%);
-  }
+  .aura-marketing,
   .aura-app {
-    background:
-      radial-gradient(850px 550px at 10% -10%, rgb(139 92 246 / 0.35), transparent 65%),
-      radial-gradient(750px 500px at 100% 15%, rgb(217 107 176 / 0.28), transparent 65%),
-      radial-gradient(800px 600px at 30% 115%, rgb(217 164 65 / 0.3), transparent 70%);
+    background: linear-gradient(160deg, #1d1b1e, #100f12 64%, #181619);
   }
-  /* High-opacity variant scoped to the auth pages' left panel (absolute, not fixed). */
-  .aura-auth {
-    background:
-      radial-gradient(700px 500px at 20% 10%, rgb(139 92 246 / 0.55), transparent 65%),
-      radial-gradient(650px 480px at 90% 40%, rgb(217 107 176 / 0.45), transparent 65%),
-      radial-gradient(700px 550px at 30% 100%, rgb(217 164 65 / 0.5), transparent 70%);
+  .aura-app::before,
+  .aura-marketing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('/stardust.svg') repeat;
+    opacity: 0.46;
+  }
+  .bg-glass {
+    background-image: linear-gradient(125deg, #ffffff0b, transparent 56%, #ffffff03);
+    border-top-color: rgb(255 255 255 / 0.17);
+    box-shadow:
+      inset 0 1px #ffffff05,
+      0 6px 24px #0001;
+  }
+  .app-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -18px;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(16 15 18 / 0.57);
+    backdrop-filter: blur(24px);
+    mask-image: linear-gradient(black 54%, transparent);
+  }
+  .app-nav > div > [data-status='active']::before {
+    content: '';
+    width: 8px;
+    height: 12px;
+    background: #ff96bd;
+    clip-path: polygon(
+      0 0,
+      33% 0,
+      33% 17%,
+      66% 17%,
+      66% 33%,
+      100% 33%,
+      100% 67%,
+      66% 67%,
+      66% 83%,
+      33% 83%,
+      33% 100%,
+      0 100%
+    );
+  }
+  .pixel-up {
+    animation: level-up 0.9s steps(9) forwards;
+  }
+  @keyframes level-up {
+    from {
+      transform: translateY(-16px);
+    }
+    to {
+      transform: translateY(-40px);
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pixel-up {
+      display: none;
+    }
   }
   .grain {
     background-image: url('/noise.svg');
     background-size: 220px;
-    opacity: 0.5;
-    mix-blend-mode: overlay;
+    opacity: 0.075;
+    mix-blend-mode: screen;
   }
   /*
    * Separates dark artwork from the dark background without touching the
@@ -323,23 +366,6 @@
   .wall-down.wall-slow {
     animation-duration: 82s;
   }
-  .float-chip {
-    animation: float-chip 6s ease-in-out infinite;
-  }
-  .float-chip-late {
-    animation-delay: -3s;
-  }
-  .landing-tile {
-    transition:
-      transform 180ms ease,
-      box-shadow 180ms ease;
-  }
-  .landing-tile:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      inset 0 0 0 1px rgb(217 107 176 / 0.5),
-      0 24px 50px -28px rgb(217 107 176 / 0.5);
-  }
   @keyframes wall-up {
     from {
       transform: translateY(0);
@@ -356,25 +382,10 @@
       transform: translateY(0);
     }
   }
-  @keyframes float-chip {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-8px);
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .wall-up,
-    .wall-down,
-    .float-chip {
+    .wall-down {
       animation: none;
-    }
-    .landing-tile,
-    .landing-tile:hover {
-      transition: none;
-      transform: none;
     }
   }
 }
@@ -861,4 +872,207 @@
       transition: none;
     }
   }
+}
+
+.horizon {
+  --poster: clamp(135px, 12.6vw, 244px);
+  background:
+    linear-gradient(transparent 65%, #151417 96%),
+    url('/horizon.webp') center top / 100% 90% no-repeat,
+    #151417;
+  color: #1a1933;
+}
+.horizon nav {
+  position: relative;
+  background: transparent;
+  backdrop-filter: none;
+  border: none;
+  padding-inline: 5%;
+}
+.horizon nav .text-muted {
+  color: #201f39;
+}
+.horizon nav .text-prism {
+  background: none;
+  color: inherit;
+  font-size: 34px;
+}
+.horizon nav a:last-child {
+  background: #1a1933;
+  color: white;
+  border-radius: 100px;
+}
+.horizon nav a:hover {
+  opacity: 0.78;
+}
+.horizon-copy {
+  padding-top: clamp(36px, 5vw, 110px);
+}
+.horizon h1 {
+  font-size: clamp(52px, 8.35vw, 166px);
+  line-height: 1.04;
+  letter-spacing: -0.026em;
+}
+.horizon :focus-visible {
+  outline: 3px solid #7342ce;
+  outline-offset: 4px;
+}
+.reel {
+  margin-top: clamp(55px, 5vw, 100px);
+  padding-bottom: 32px;
+  overflow: clip;
+  overflow-clip-margin: 36px;
+}
+.reel-stage {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  cursor: grab;
+  position: relative;
+  height: calc(var(--poster) * 1.5 + 44px);
+  isolation: isolate;
+}
+.reel-cover {
+  position: absolute;
+  left: calc(50% - var(--poster) / 2);
+  top: 0;
+  width: var(--poster);
+  aspect-ratio: 2/3;
+  overflow: hidden;
+  border-radius: 6%;
+  cursor: grab;
+  box-shadow:
+    0 12px 24px #100f2959,
+    0 2px 6px #100f2959;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s;
+}
+.reel-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffffff5c;
+}
+.reel-stage[data-dragging='true'],
+.reel-stage[data-dragging='true'] .reel-cover {
+  transition: none;
+  cursor: grabbing;
+}
+.reel-stage[data-dragging='false'] .reel-cover:hover {
+  translate: 0 -6px;
+}
+.reel button:not(.reel-cover) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffffff59;
+  border-radius: 50%;
+  background: #15141788;
+  cursor: pointer;
+}
+.reel button:not(.reel-cover):hover {
+  background: #48434c;
+}
+@media (max-width: 900px) {
+  .horizon {
+    background-size:
+      100% 100%,
+      auto 86%;
+  }
+  .horizon h1 {
+    font-size: 10vw;
+  }
+}
+@media (max-width: 600px) {
+  .horizon h1 {
+    font-size: 16vw;
+  }
+  .horizon {
+    --poster: 36vw;
+    background-size:
+      100% 100%,
+      155% 84%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-cover {
+    transition: none;
+  }
+  .reel-stage[data-dragging='true'],
+  .reel-stage[data-dragging='true'] .reel-cover {
+    transition: none;
+    cursor: grabbing;
+  }
+  .reel-stage[data-dragging='false'] .reel-cover:hover {
+    translate: none;
+  }
+}
+
+.shelf-item {
+  opacity: 0.68;
+}
+.shelf-item:hover,
+.shelf-item[aria-pressed='true'] {
+  opacity: 1;
+  transform: translateY(-8px);
+}
+.shelf-item[aria-pressed='true'] span {
+  outline: 2px solid #ff9cc9;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shelf-item {
+    transition:
+      opacity 0.2s,
+      transform 0.28s;
+  }
+  .arrive {
+    animation: arrive 0.32s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+
+@media (max-width: 430px) {
+  .horizon nav {
+    padding-inline: 12px;
+    gap: 0;
+  }
+  .horizon nav .text-muted {
+    color: #201f39;
+  }
+  .horizon nav .text-prism {
+    font-size: 25px;
+  }
+  .horizon nav > div {
+    gap: 0;
+  }
+  .horizon nav a:last-child {
+    padding-inline: 12px;
+    font-size: 12px;
+  }
+}
+
+.landing-section + .landing-section::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 14px;
+  margin: auto;
+  background: url('/sprite.svg') center / contain no-repeat;
+  box-shadow:
+    -26px 0 0 -5px #ffae8b88,
+    26px 0 0 -5px #ff96bd88,
+    -46px 3px 0 -5px #ffae8b55,
+    46px 3px 0 -5px #ff96bd55,
+    -68px 6px 0 -6px #ffae8b44,
+    68px 6px 0 -6px #ff96bd44,
+    -93px 6px 0 -6px #ffae8b33,
+    93px 6px 0 -6px #ff96bd33;
 }

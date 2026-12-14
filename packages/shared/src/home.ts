@@ -1,11 +1,6 @@
 import { z } from 'zod';
+import { UserSummarySchema } from './friends.js';
 import { MediaKindSchema } from './media.js';
-
-/**
- * The home dashboard summary (`GET /api/v1/me/home`): everything the page
- * needs in one authenticated payload, derived entirely from the viewer's own
- * tracking rows (the mockup's Friends feed waits for the v1.x follow system).
- */
 
 export const UpNextEntrySchema = z.object({
   id: z.uuid(),
@@ -54,6 +49,14 @@ export const HomeSummarySchema = z.object({
   upNext: z.array(UpNextEntrySchema),
   inProgress: z.array(InProgressEntrySchema),
   activity: z.array(ActivityEntrySchema),
+  friendActivity: z
+    .array(
+      ActivityEntrySchema.extend({
+        friend: UserSummarySchema,
+        coverUrl: z.string().nullable(),
+      }),
+    )
+    .optional(),
   stats: z.object({
     episodesThisYear: z.number().int().nonnegative(),
     chaptersThisYear: z.number().int().nonnegative(),

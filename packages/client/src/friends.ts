@@ -124,6 +124,7 @@ export function useFriendsInvalidator() {
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: friendsKey }),
+      queryClient.invalidateQueries({ queryKey: ['home'] }),
       queryClient.invalidateQueries({ queryKey: ['profile'] }),
       queryClient.invalidateQueries({ queryKey: ['public-profile'] }),
       queryClient.invalidateQueries({ queryKey: ['user-search'] }),

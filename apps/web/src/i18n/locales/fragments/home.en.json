@@ -1,8 +1,8 @@
 {
   "title": "Up next",
   "empty": {
-    "title": "Nothing up next",
-    "body": "Track your first title and this page becomes your dashboard: what to watch or read next, progress across everything, and your year in stats.",
+    "title": "What’s next?",
+    "body": "Pick a title below or search the catalog to start tracking.",
     "cta": "FIND SOMETHING ON DISCOVER"
   },
   "pending": {
@@ -51,5 +51,18 @@
     "all_one": " FROM YOUR IMPORTS NEEDS YOU",
     "all_other": " FROM YOUR IMPORTS NEED YOU",
     "resolve": "RESOLVE"
-  }
+  },
+  "discover": "Discover",
+  "browse": "Browse all",
+  "more": "Show other titles",
+  "friends": "Friends",
+  "add": "Add friends",
+  "invite": "Add friends to see what they watch, read, play and rate.",
+  "quiet": "Your friends’ next updates will appear here.",
+  "friendError": "Couldn’t load your friends.",
+  "rated": "Rated",
+  "year": "Your year",
+  "episodesThisYear": "Episodes",
+  "chaptersThisYear": "Chapters",
+  "completedThisYear": "Completed"
 }

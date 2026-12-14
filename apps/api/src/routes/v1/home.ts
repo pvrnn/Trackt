@@ -9,14 +9,14 @@ import {
   type HomeSummary,
   type MediaKind,
 } from '@trackt/shared';
-import { loadActivity, loadStreak, loadYearCheckinCounts } from '../../lib/me.js';
+import { loadFriendsOverview } from '../../lib/friends.js';
+import {
+  loadActivity,
+  loadFriendActivity,
+  loadStreak,
+  loadYearCheckinCounts,
+} from '../../lib/me.js';
 import { getSessionUser } from '../../lib/session.js';
-
-/**
- * Home dashboard summary: up-next targets, in-progress shelf, the viewer's own
- * recent activity, and this-year stats — all derived from tracking rows
- * (PRD §3.1). The Friends feed arrives with the v1.x follow system.
- */
 
 const UP_NEXT_LIMIT = 3;
 const ACTIVITY_LIMIT = 6;
@@ -115,7 +115,7 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
         });
       }
 
-      const [yearCounts, completedStats, dayStreak, activity] = await Promise.all([
+      const [yearCounts, completedStats, dayStreak, activity, friendActivity] = await Promise.all([
         loadYearCheckinCounts(db, user.id),
         db.execute(sql`
           -- finished_at, not updated_at (ADR-0007): a row touched for any reason
@@ -128,12 +128,14 @@ export const homeRoutes: FastifyPluginAsyncZod = async (app) => {
         `),
         loadStreak(db, user.id),
         loadActivity(db, user.id, ACTIVITY_LIMIT),
+        loadFriendsOverview(db, user.id).then(({ friends }) => loadFriendActivity(db, friends, 5)),
       ]);
 
       return {
         upNext,
         inProgress,
         activity,
+        friendActivity,
         stats: {
           episodesThisYear: yearCounts.episodes,
           chaptersThisYear: yearCounts.chapters,

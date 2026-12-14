@@ -1,23 +1,33 @@
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, UserPlus, Shuffle } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { Trans, useTranslation } from 'react-i18next';
+import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { IN_PROGRESS_LIMIT, type UpNextEntry } from '@trackt/shared';
+import {
+  IN_PROGRESS_LIMIT,
+  LOG_STATUSES,
+  type ActivityEntry,
+  type HomeSummary,
+  type UpNextEntry,
+} from '@trackt/shared';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { ImportNudge } from '../components/imports/ImportNudge';
 import { UpNextCard, UpNextCardSkeleton } from '../components/media/UpNextCard';
-import { NewsWidget, NewsWidgetSkeleton } from '../components/news/NewsWidget';
+import { NewsWidget } from '../components/news/NewsWidget';
 import { OnboardingDialog } from '../components/onboarding/OnboardingDialog';
 import { Avatar } from '../components/ui/Avatar';
-import { buttonClassName } from '../components/ui/Button';
+import { AddFriendDialog } from '../components/social/AddFriendDialog';
+import { DiscoverPoster } from '../components/search/DiscoverPoster';
 import { GlassCard } from '../components/ui/GlassCard';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useAuthedPage } from '../lib/auth-client';
 import { useLabels } from '../lib/labels';
 import {
   relativeTime,
+  useShowcase,
+  useFriends,
+  coverGradient,
   upNextPartKey,
   useHomeSummary,
   invalidateTracking,
@@ -35,7 +45,7 @@ export const Route = createFileRoute('/home')({
 
 function HomePage() {
   const { t } = useTranslation();
-  const labels = useLabels();
+
   const { isPending, navUser } = useAuthedPage();
   const queryClient = useQueryClient();
   const { data: summary, isError } = useHomeSummary();
@@ -116,133 +126,75 @@ function HomePage() {
             </p>
           ) : !summary ? (
             <HomeSkeleton />
-          ) : summary.upNext.length === 0 && summary.inProgress.length === 0 ? (
-            /* Fresh account: nothing tracked yet: point at Discover. */
-            <section className="flex flex-col items-start gap-5 pt-8">
-              <h1 className="font-heading text-[64px] leading-none uppercase">
-                {t('home.empty.title')}
-              </h1>
-              <p className="max-w-[560px] text-[15px] text-muted">{t('home.empty.body')}</p>
-              <Link to="/search" className={buttonClassName()}>
-                <InlineIcon icon={Search} />
-                {t('home.empty.cta')}
-              </Link>
-            </section>
           ) : (
             <>
-              <section aria-labelledby="home-up-next" className="flex flex-col gap-3.5">
-                <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-                  <h1 id="home-up-next" className="font-heading text-[32px] leading-none uppercase">
-                    {t('home.title')}
-                  </h1>
-                  {summary.upNext.length > 0 && (
-                    <span className="text-prism font-label text-[13px] font-bold tracking-btn">
-                      {queueLabel || t('home.upNext.allCaughtUp')}
-                    </span>
-                  )}
-                  <span className="flex-1" />
-                  {summary.inProgress.length > 0 && (
-                    <Link
-                      to="/users/$username/history"
-                      params={{ username: navUser.username }}
-                      search={{ year: 'all', status: 'in_progress' }}
-                      className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
-                    >
-                      {summary.inProgress.length >= IN_PROGRESS_LIMIT
-                        ? t('home.upNext.allInProgressMore')
-                        : t('home.upNext.allInProgress', { count: summary.inProgress.length })}
-                      <InlineIcon icon={ArrowRight} />
-                    </Link>
-                  )}
-                </div>
-                {summary.upNext.length > 0 ? (
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
-                    {summary.upNext.map((entry) => (
-                      <UpNextCard
-                        key={entry.id}
-                        slug={entry.slug}
-                        kind={entry.kind}
-                        title={entry.title}
-                        coverUrl={entry.coverUrl}
-                        progressLine={progressLine(entry)}
-                        progress={progressOf(entry)}
-                        checkedIn={checkedIn.has(upNextPartKey(entry))}
-                        onCheckIn={() => checkIn(entry)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <GlassCard className="rounded-card-sm px-6 py-5 text-[15px] text-muted">
-                    {t('home.caughtUp')}
-                  </GlassCard>
-                )}
-                <ImportNudge />
-              </section>
-
-              <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-                <NewsWidget mediaIds={summary.inProgress.map((entry) => entry.id)} />
-
-                <section aria-labelledby="home-activity" className="flex min-w-0 flex-col gap-4">
+              {summary.upNext.length > 0 || summary.inProgress.length > 0 ? (
+                <section aria-labelledby="home-up-next" className="flex flex-col gap-3.5">
                   <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-                    <h2
-                      id="home-activity"
-                      className="font-heading text-[48px] leading-none uppercase"
+                    <h1
+                      id="home-up-next"
+                      className="font-heading text-[32px] leading-none uppercase"
                     >
-                      {t('home.activity.title')}
-                    </h2>
+                      {t('home.title')}
+                    </h1>
+                    {summary.upNext.length > 0 && (
+                      <span className="text-prism font-label text-[13px] font-bold tracking-btn">
+                        {queueLabel || t('home.upNext.allCaughtUp')}
+                      </span>
+                    )}
                     <span className="flex-1" />
-                    <Link
-                      to="/users/$username/history"
-                      params={{ username: navUser.username }}
-                      className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
-                    >
-                      {t('home.activity.all')}
-                      <InlineIcon icon={ArrowRight} />
-                    </Link>
+                    {summary.inProgress.length > 0 && (
+                      <Link
+                        to="/users/$username/history"
+                        params={{ username: navUser.username }}
+                        search={{ year: 'all', status: 'in_progress' }}
+                        className="tap-area inline-flex items-center gap-1.5 font-label text-xs font-bold tracking-label text-pink hover:brightness-115"
+                      >
+                        {summary.inProgress.length >= IN_PROGRESS_LIMIT
+                          ? t('home.upNext.allInProgressMore')
+                          : t('home.upNext.allInProgress', { count: summary.inProgress.length })}
+                        <InlineIcon icon={ArrowRight} />
+                      </Link>
+                    )}
                   </div>
-                  {summary.activity.length > 0 ? (
-                    <ul className="flex flex-col gap-2.5">
-                      {summary.activity.map((entry, index) => (
-                        <GlassCard
-                          as="li"
-                          key={`${entry.verb}-${entry.slug}-${index}`}
-                          className="flex items-start gap-3.5 rounded-card-sm py-3.5 pr-3.5 pl-4"
-                        >
-                          <Avatar name={userName} src={navUser.image} size={32} />
-                          <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <p className="text-[15px] leading-[1.45] text-muted">
-                              <Trans
-                                i18nKey="home.activity.line"
-                                values={{
-                                  verb: labels.activity(entry),
-                                  title: entry.title,
-                                  detail: entry.detail,
-                                }}
-                                components={{
-                                  work: (
-                                    <Link
-                                      to="/media/$slug"
-                                      params={{ slug: entry.slug }}
-                                      className="font-semibold text-fg hover:text-pink"
-                                    />
-                                  ),
-                                  detail: <span className="font-bold text-pink" />,
-                                }}
-                              />
-                            </p>
-                            <span className="font-label text-[11px] font-semibold tracking-label text-dim">
-                              {relativeTime(entry.at)}
-                            </span>
-                          </div>
-                        </GlassCard>
+                  {summary.upNext.length > 0 ? (
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
+                      {summary.upNext.map((entry) => (
+                        <UpNextCard
+                          key={entry.id}
+                          slug={entry.slug}
+                          kind={entry.kind}
+                          title={entry.title}
+                          coverUrl={entry.coverUrl}
+                          progressLine={progressLine(entry)}
+                          progress={progressOf(entry)}
+                          checkedIn={checkedIn.has(upNextPartKey(entry))}
+                          onCheckIn={() => checkIn(entry)}
+                        />
                       ))}
-                    </ul>
+                    </div>
                   ) : (
-                    <p className="rounded-card-sm border border-dashed border-white/20 px-5 py-4 text-sm text-muted">
-                      {t('home.activity.empty')}
-                    </p>
+                    <GlassCard className="rounded-card-sm px-6 py-5 text-[15px] text-muted">
+                      {t('home.caughtUp')}
+                    </GlassCard>
                   )}
                 </section>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <h1 className="font-heading text-4xl uppercase">{t('home.empty.title')}</h1>
+                  <p className="text-muted">{t('home.empty.body')}</p>
+                </div>
+              )}
+              <ImportNudge />
+              <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12">
+                <div className="flex min-w-0 flex-col gap-9">
+                  <DiscoverShelf summary={summary} />
+                  <NewsWidget mediaIds={summary.inProgress.map((entry) => entry.id)} />
+                </div>
+                <div className="flex min-w-0 flex-col gap-9">
+                  <FriendsPanel summary={summary} />
+                  <Recap summary={summary} username={navUser.username} />
+                </div>
               </div>
             </>
           )}
@@ -252,48 +204,233 @@ function HomePage() {
   );
 }
 
-/** The dashboard's shape while its summary loads: up next, then news beside activity. */
-function HomeSkeleton() {
+const heading = 'font-heading text-[30px] leading-none uppercase';
+const action =
+  'inline-flex min-h-10 items-center gap-1.5 font-label text-xs font-bold tracking-btn text-pink-ink hover:text-white';
+
+function DiscoverShelf({ summary }: { summary: HomeSummary }) {
+  const { t } = useTranslation();
+  const { data, isPending } = useShowcase();
+  const [start, setStart] = useState(0);
+  const known = new Set([...summary.inProgress, ...summary.activity].map((entry) => entry.slug));
+  const titles = data.filter((item) => item.coverUrl && !known.has(item.slug));
+  const visible = Array.from(
+    { length: Math.min(titles.length, 8) },
+    (_, i) => titles[(start + i) % titles.length]!,
+  );
   return (
-    <SkeletonRegion className="flex flex-col gap-11">
-      <div className="flex flex-col gap-3.5">
-        <Bone className="h-8 w-44" />
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,280px),1fr))] gap-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <UpNextCardSkeleton key={index} />
-          ))}
+    <section>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <h2 className={heading}>{t('home.discover')}</h2>
+        <div className="ml-auto flex items-center gap-4">
+          {titles.length > 8 && (
+            <button
+              type="button"
+              className={action + ' cursor-pointer'}
+              onClick={() => setStart(start + 8)}
+              aria-label={t('home.more')}
+              title={t('home.more')}
+            >
+              <Shuffle size={17} aria-hidden />
+            </button>
+          )}
+          <Link to="/search" className={action}>
+            {t('home.browse')}
+            <InlineIcon icon={ArrowRight} />
+          </Link>
         </div>
       </div>
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Bone className="h-12 w-40" />
-          <NewsWidgetSkeleton />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Bone className="h-12 w-56" />
-          <ActivitySkeleton />
-        </div>
+      <div className="grid auto-cols-[38%] grid-flow-col gap-3 overflow-x-auto pt-1 pb-3 sm:grid-flow-row sm:grid-cols-4 sm:overflow-visible">
+        {isPending
+          ? Array.from({ length: 4 }, (_, i) => <Bone key={i} className="aspect-2/3" />)
+          : visible.map((item) => <DiscoverPoster key={item.id} item={item} />)}
       </div>
-    </SkeletonRegion>
+    </section>
   );
 }
 
-function ActivitySkeleton() {
+function useActivityLabel() {
+  const labels = useLabels();
+  const { t } = useTranslation();
+  return (entry: ActivityEntry) => {
+    if (entry.verb === 'checked_in') return labels.trackingVerb(entry.kind) + ' · ' + entry.detail;
+    if (entry.verb === 'rated') return t('home.rated') + ' ' + entry.detail;
+    const status = LOG_STATUSES.find((value) => value.replace('_', ' ') === entry.detail);
+    return status ? labels.status(status) : entry.detail;
+  };
+}
+
+function FriendsPanel({ summary }: { summary: HomeSummary }) {
+  const { t } = useTranslation();
+  const describe = useActivityLabel();
+  const [adding, setAdding] = useState(false);
+  const { data, isPending, isError } = useFriends();
+  const friends = data?.friends ?? [];
+  const feed = summary.friendActivity ?? [];
+  const others = friends.filter((friend) => !feed.some((entry) => entry.friend.id === friend.id));
   return (
-    <ul aria-hidden className="flex flex-col gap-2.5">
-      {Array.from({ length: 5 }, (_, index) => (
-        <GlassCard
-          as="li"
-          key={index}
-          className="flex items-start gap-3.5 rounded-card-sm py-3.5 pr-3.5 pl-4"
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className={heading}>{t('home.friends')}</h2>
+        <button
+          className={action + ' cursor-pointer'}
+          type="button"
+          onClick={() => setAdding(true)}
         >
-          <Bone className="size-8 shrink-0 rounded-full" />
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 pt-1">
-            <Bone className="h-3.5 w-5/6" />
-            <Bone className="h-2.5 w-16" />
-          </div>
+          <UserPlus size={16} aria-hidden />
+          {t('home.add')}
+        </button>
+      </div>
+      {adding && <AddFriendDialog onClose={() => setAdding(false)} />}
+      {feed.length > 0 && others.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {others.slice(0, 6).map((friend) => (
+            <Link
+              key={friend.id}
+              to="/users/$username"
+              params={{ username: friend.username }}
+              className="flex min-w-0 items-center gap-2 rounded-full bg-glass py-1 pr-3 pl-1 text-sm hover:bg-white/10"
+            >
+              <Avatar name={friend.name} src={friend.image} />
+              <span className="truncate">{friend.username}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {feed.length > 0 ? (
+        <ul className="divide-y divide-white/8">
+          {feed.map((entry) => (
+            <li
+              key={entry.friend.id + entry.slug}
+              className="flex items-center gap-3 py-3 first:pt-0"
+            >
+              <Link
+                to="/media/$slug"
+                params={{ slug: entry.slug }}
+                tabIndex={-1}
+                aria-hidden
+                className="h-[75px] w-[50px] shrink-0 rounded-lg bg-cover bg-center"
+                style={
+                  entry.coverUrl
+                    ? { backgroundImage: `url(${entry.coverUrl})` }
+                    : { background: coverGradient(entry.kind, entry.title) }
+                }
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/users/$username"
+                    params={{ username: entry.friend.username }}
+                    className="flex min-w-0 items-center gap-2 text-sm font-semibold hover:text-pink"
+                  >
+                    <Avatar name={entry.friend.name} src={entry.friend.image} />
+                    <span className="truncate">{entry.friend.username}</span>
+                  </Link>
+                  <time dateTime={entry.at} className="ml-auto shrink-0 text-xs text-dim">
+                    {relativeTime(entry.at)}
+                  </time>
+                </div>
+                <Link
+                  to="/media/$slug"
+                  params={{ slug: entry.slug }}
+                  className="truncate font-semibold hover:text-pink"
+                >
+                  {entry.title}
+                </Link>
+                <span className="text-sm text-muted">{describe(entry)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : isPending ? (
+        <Bone className="h-20" />
+      ) : (
+        <GlassCard className="flex flex-col gap-3 p-5">
+          {friends.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {friends.slice(0, 8).map((friend) => (
+                <Link
+                  key={friend.id}
+                  to="/users/$username"
+                  params={{ username: friend.username }}
+                  aria-label={friend.username}
+                >
+                  <Avatar name={friend.name} src={friend.image} />
+                </Link>
+              ))}
+            </div>
+          )}
+          <p className="text-sm text-muted">
+            {t(isError ? 'home.friendError' : friends.length ? 'home.quiet' : 'home.invite')}
+          </p>
         </GlassCard>
-      ))}
-    </ul>
+      )}
+    </section>
+  );
+}
+
+function Recap({ summary, username }: { summary: HomeSummary; username: string }) {
+  const { t } = useTranslation();
+  const describe = useActivityLabel();
+  const stats = summary.stats;
+  if (!summary.activity.length && !Object.values(stats).some(Boolean)) return null;
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className={heading}>{t('home.year')}</h2>
+        <Link to="/users/$username/history" params={{ username }} className={action}>
+          {t('home.activity.all')}
+          <InlineIcon icon={ArrowRight} />
+        </Link>
+      </div>
+      <GlassCard className="grid grid-cols-3 gap-1 p-4 text-center">
+        {(['episodesThisYear', 'chaptersThisYear', 'completedThisYear'] as const).map((key) => (
+          <div key={key}>
+            <div className="text-prism font-display text-3xl">{stats[key]}</div>
+            <div className="mt-1 text-xs text-muted">{t(`home.${key}`)}</div>
+          </div>
+        ))}
+      </GlassCard>
+      {summary.activity.length > 0 && (
+        <>
+          <h3 className="mt-5 mb-2 font-label text-xs font-bold tracking-label text-dim uppercase">
+            {t('home.activity.title')}
+          </h3>
+          <ul>
+            {summary.activity.slice(0, 3).map((entry, i) => (
+              <li key={i}>
+                <Link
+                  to="/media/$slug"
+                  params={{ slug: entry.slug }}
+                  className="flex items-center gap-3 py-2 text-sm hover:text-pink"
+                >
+                  <span className="min-w-0 flex-1 truncate font-semibold">{entry.title}</span>
+                  <span className="text-xs text-muted">{describe(entry)}</span>
+                  <span className="text-xs text-dim">{relativeTime(entry.at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function HomeSkeleton() {
+  return (
+    <SkeletonRegion className="grid gap-4">
+      <Bone className="h-8 w-44" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <UpNextCardSkeleton key={i} />
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:w-3/5">
+        {[1, 2, 3, 4].map((i) => (
+          <Bone key={i} className="aspect-2/3" />
+        ))}
+      </div>
+    </SkeletonRegion>
   );
 }
