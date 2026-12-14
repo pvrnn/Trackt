@@ -367,7 +367,7 @@ function MatchRow({
   return (
     <article
       aria-label={match.title}
-      className="flex flex-wrap gap-x-[26px] gap-y-5 rounded-[18px] bg-white/5 p-[22px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] backdrop-blur-[16px]"
+      className="flex flex-wrap gap-x-[26px] gap-y-5 rounded-[18px] bg-white/5 p-[22px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
     >
       <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2.5">
         <div className="flex items-center gap-2">

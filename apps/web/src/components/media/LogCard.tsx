@@ -1,6 +1,6 @@
 import { Plus, type LucideIcon } from 'lucide-react';
 import clsx from 'clsx';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormat } from '../../lib/format';
 import { InlineIcon } from '../ui/InlineIcon';
@@ -39,6 +39,7 @@ export function LogCard({
   onRate,
   datesLabel,
   onEditDates,
+  dateEditor,
   onAddToList,
 }: {
   score: number | null;
@@ -49,6 +50,7 @@ export function LogCard({
   /** '12 JUL → 03 AUG', null for a log with no dates, undefined when nothing is logged. */
   datesLabel?: string | null | undefined;
   onEditDates: () => void;
+  dateEditor: ReactNode;
   onAddToList?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -57,7 +59,7 @@ export function LogCard({
   return (
     <section
       aria-labelledby="log-card-title"
-      className="flex flex-col rounded-card bg-glass px-[22px] pt-[22px] pb-2 inset-ring inset-ring-white/10 backdrop-blur-[16px] squircle"
+      className="flex flex-col rounded-card bg-glass px-[22px] pt-[22px] pb-2 inset-ring inset-ring-white/10 squircle"
     >
       <h2 id="log-card-title" className="mb-[18px] font-heading text-2xl uppercase">
         {t('media.logCard.title')}
@@ -92,15 +94,25 @@ export function LogCard({
       </div>
 
       {datesLabel !== undefined && (
-        <LogRow
-          label={t('media.logCard.dates')}
-          value={datesLabel ?? t('media.logCard.noDates')}
-          muted={datesLabel === null}
-          action={datesLabel === null ? t('media.logCard.add') : t('media.logCard.edit')}
-          actionIcon={datesLabel === null ? Plus : undefined}
-          actionLabel={t('media.dates.edit')}
-          onClick={onEditDates}
-        />
+        <>
+          <LogRow
+            expanded={Boolean(dateEditor)}
+            label={t('media.logCard.dates')}
+            value={datesLabel ?? t('media.logCard.noDates')}
+            muted={datesLabel === null}
+            action={
+              dateEditor
+                ? t('common.cancel')
+                : datesLabel === null
+                  ? t('media.logCard.add')
+                  : t('media.logCard.edit')
+            }
+            actionIcon={!dateEditor && datesLabel === null ? Plus : undefined}
+            actionLabel={dateEditor ? t('common.cancel') : t('media.dates.edit')}
+            onClick={onEditDates}
+          />
+          {dateEditor}
+        </>
       )}
 
       {onAddToList && (
@@ -228,6 +240,7 @@ function LogRow({
   action,
   actionIcon,
   actionLabel,
+  expanded,
   onClick,
 }: {
   label: string;
@@ -237,10 +250,17 @@ function LogRow({
   actionIcon?: LucideIcon;
   /** What the action does, for a screen reader that hears only "EDIT". */
   actionLabel: string;
+  expanded?: boolean;
   onClick: () => void;
 }) {
   return (
-    <div className="flex items-center gap-3.5 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={expanded}
+      aria-label={`${actionLabel} · ${value}`}
+      className="group flex w-full cursor-pointer items-center gap-3.5 py-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+    >
       <span className="w-[58px] shrink-0 font-label text-[10px] font-bold tracking-label text-dim">
         {label}
       </span>
@@ -252,15 +272,10 @@ function LogRow({
       >
         {value}
       </span>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={actionLabel}
-        className="tap-area inline-flex cursor-pointer items-center gap-1 px-0.5 py-2 font-label text-[11px] font-bold tracking-btn text-pink transition hover:brightness-125"
-      >
+      <span className="inline-flex items-center gap-1 px-0.5 py-2 font-label text-[11px] font-bold tracking-btn text-pink transition-colors group-hover:text-pink-ink">
         {actionIcon && <InlineIcon icon={actionIcon} strokeWidth={2.8} />}
         {action}
-      </button>
-    </div>
+      </span>
+    </button>
   );
 }

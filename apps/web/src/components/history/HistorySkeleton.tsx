@@ -26,7 +26,7 @@ export function TimelineSkeleton({
     <SkeletonRegion
       label={label}
       className={clsx(
-        'flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4 backdrop-blur-[16px]',
+        'flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4',
         mini && 'corner-squircle',
         fill && 'min-h-0 flex-1',
       )}

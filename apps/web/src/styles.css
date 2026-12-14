@@ -151,6 +151,7 @@
     background: url('/stardust.svg') repeat;
     opacity: 0.46;
   }
+  /* Keep in-flow panels free of backdrop filters: hover repaints can leave seams across adjacent cards. */
   .bg-glass {
     background-image: linear-gradient(125deg, #ffffff0b, transparent 56%, #ffffff03);
     border-top-color: rgb(255 255 255 / 0.17);
@@ -209,7 +210,6 @@
     background-image: url('/noise.svg');
     background-size: 220px;
     opacity: 0.075;
-    mix-blend-mode: screen;
   }
   /*
    * Separates dark artwork from the dark background without touching the
@@ -405,7 +405,6 @@
     corner-shape: var(--corner-smooth);
     background: rgb(255 255 255 / 0.05);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
-    backdrop-filter: blur(16px);
     transition: box-shadow 140ms ease;
   }
   .fcell {
@@ -420,11 +419,10 @@
     box-shadow:
       inset -1px 0 0 rgb(255 255 255 / 0.09),
       inset 0 -1px 0 rgb(255 255 255 / 0.09);
-    transition: background 140ms ease;
   }
-  .fcell:hover,
-  .fcell:focus-within {
-    background: rgb(255 255 255 / 0.045);
+  .fcell:hover > .fcell-chev,
+  .fcell:hover > .fcell-select .fcell-label {
+    color: var(--color-fg);
   }
   .fcell:has(.fcell-select:focus-visible) {
     box-shadow:
@@ -447,14 +445,58 @@
     width: 6px;
     height: 6px;
     margin-top: -5px;
-    border-right: 1.5px solid var(--color-muted);
-    border-bottom: 1.5px solid var(--color-muted);
+    color: var(--color-muted);
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
     transform: rotate(45deg);
     pointer-events: none;
   }
   .fcell:has(> .fcell-select[data-state='open']) > .fcell-chev {
     transform: rotate(225deg);
     margin-top: -1px;
+  }
+  .history-grid-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 9.5rem));
+  }
+  .history-grid-filters > .fcell-kind {
+    padding-inline: 8px;
+  }
+  .history-grid-filters .fcell-kind > .fcell-label {
+    display: none;
+  }
+  .history-grid-filters .kchip {
+    padding-inline: 6px;
+  }
+  .history-grid-filters .kchip-label {
+    margin-left: 5px;
+  }
+  .history-grid-filters .fcell-select {
+    gap: 6px;
+    padding-inline: 12px 25px;
+  }
+  .history-grid-filters .fcell-chev {
+    right: 12px;
+  }
+  @media (width < 64rem) {
+    .history-grid-filters {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .history-grid-filters > .fcell-kind {
+      grid-column: 1 / -1;
+    }
+  }
+  @media (width < 40rem) {
+    .history-grid-filters .fcell-select {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 3px;
+      padding-block: 9px;
+    }
+    .history-grid-filters .fcell-select > * {
+      max-width: 100%;
+    }
   }
   /* Discover's console (`Search.dc.html`): the cells grow to share a wrapped row. */
   .fbar-discover {
@@ -463,8 +505,18 @@
   .fcell-kind {
     flex: 1 1 auto;
   }
-  .fcell-query {
-    flex: 4 1 320px;
+  .fbar-discover .fcell-query {
+    flex: 4 1 280px;
+    background: rgb(255 255 255 / 0.09);
+    border-radius: 16px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.21);
+  }
+  .fbar-discover .fcell-query:focus-within {
+    background: rgb(255 255 255 / 0.13);
+    box-shadow: inset 0 0 0 2px var(--color-pink-ink);
+  }
+  .fbar-discover .fcell-kind > .fcell-label {
+    display: none;
   }
   .fcell-more {
     flex: 0 0 auto;
@@ -482,37 +534,59 @@
       }
     }
   }
+  .discover-dialog h3 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font: 700 13px var(--font-label);
+    letter-spacing: 0.06em;
+  }
+  .discover-dialog h3 svg {
+    width: 17px;
+    height: 17px;
+    color: var(--color-pink-ink);
+  }
+  .discover-dialog button:focus-visible,
+  .discover-dialog input.fopt:focus-visible {
+    outline: 2px solid var(--color-pink-ink);
+    outline-offset: 2px;
+  }
   .fopt {
-    height: 32px;
-    padding: 0 11px;
-    border-radius: 8px;
-    corner-shape: var(--corner-smooth);
+    min-height: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    cursor: pointer;
     font-family: var(--font-label);
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    white-space: nowrap;
     color: var(--color-muted);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.07);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
     transition:
       background 140ms ease,
-      box-shadow 140ms ease,
       color 140ms ease;
+  }
+  button.fopt {
+    cursor: pointer;
   }
   .fopt:hover {
     color: var(--color-fg);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.13);
   }
   .fopt[aria-checked='true'],
   .fopt[aria-pressed='true'] {
-    color: var(--color-fg);
-    background: rgb(217 107 176 / 0.16);
-    box-shadow: inset 0 0 0 1px rgb(217 107 176 / 0.6);
+    color: #ffb9dd;
+    background: rgb(217 107 176 / 0.19);
+    box-shadow: inset 0 0 0 1px rgb(243 142 201 / 0.65);
+  }
+  @media (width < 40rem) {
+    .fopt {
+      min-height: 44px;
+      padding-inline: 6px;
+    }
   }
   .fsearch {
     height: 40px;
@@ -622,27 +696,44 @@
     background: rgb(255 255 255 / 0.1);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
   }
-  .kchip-dot {
-    width: 9px;
-    height: 9px;
+  .kchip-icon {
     flex-shrink: 0;
-    border-radius: 999px;
-    background: var(--kc);
     transition: transform 160ms ease;
   }
-  .kchip:hover .kchip-dot {
-    transform: scale(1.25);
+  .kchip:hover .kchip-icon {
+    transform: translateY(-1px);
   }
   .kchip-label {
     display: inline-flex;
     gap: 6px;
     margin-left: 8px;
   }
-  /* Phones: one cell per row, so values aren't clipped; the strip scrolls sideways. */
+  /* On phones, Discover pairs the query with filters above the scrollable kind strip. */
   @media (width < 40rem) {
     .fcell,
     .fcell-more {
       flex-basis: 100%;
+    }
+    .fbar-discover .fcell-query {
+      flex: 1 1 0;
+      padding-inline: 14px;
+      gap: 10px;
+    }
+    .fbar-discover .fcell-kind {
+      order: 1;
+      flex-basis: 100%;
+      padding-inline: 6px;
+    }
+    .fbar-discover .fcell-more {
+      flex: 0 0 auto;
+      padding-inline: 12px;
+      gap: 6px;
+    }
+    .fbar-discover .fcell-more .fcell-chev {
+      display: none;
+    }
+    .fbar-discover .fcell-more span {
+      padding: 0;
     }
     .kstrip {
       flex: 1;
@@ -652,17 +743,15 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .fcell,
     .fcell-chev,
     .kchip,
-    .kchip-dot {
+    .kchip-icon {
       transition: none;
     }
   }
 }
 
-/* Trophies: crystal prisms, the spinning medal and the podium are real CSS 3D
-   (docs/design/Trophies.dc.html). Their colours come from @trackt/client. */
+/* Crystal shelves on the profile and landing pages. */
 @layer components {
   .p3 {
     transform-style: preserve-3d;
@@ -764,112 +853,9 @@
     }
   }
 
-  .mstage {
-    height: 300px;
-    perspective: 900px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    touch-action: none;
-    cursor: grab;
-    user-select: none;
-  }
-  .mstage:active {
-    cursor: grabbing;
-  }
-  .mtilt {
-    transform: scale(1.32) rotateX(-10deg);
-  }
-  .mdrag {
-    position: relative;
-    width: 168px;
-    height: 168px;
-  }
-  .mface {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    backface-visibility: hidden;
-  }
-  .mrim {
-    position: absolute;
-    left: 78.25px;
-    top: 76px;
-    width: 11.5px;
-    height: 16px;
-  }
-
-  .pod {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 12px;
-    height: 262px;
-    perspective: 760px;
-    perspective-origin: 50% -70%;
-    /* The front faces sit 32px nearer than the plane, so the projection drops them ~20px below it. */
-    margin-bottom: 24px;
-  }
-  .blk {
-    position: relative;
-    width: 94px;
-    transition: height 700ms cubic-bezier(0.2, 0.9, 0.25, 1);
-  }
-  .blk .bf {
-    position: absolute;
-    inset: 0;
-    transform: translateZ(32px);
-    display: flex;
-    justify-content: center;
-    padding-top: 8px;
-    font-family: var(--font-display);
-    font-size: 40px;
-    line-height: 1;
-    color: rgb(20 16 26 / 0.72);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
-  }
-  .blk .bt {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: -32px;
-    height: 64px;
-    transform: rotateX(90deg);
-  }
-  .blk .bsl,
-  .blk .bsr {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 15px;
-    width: 64px;
-  }
-  .blk .bsl {
-    transform: rotateY(-90deg) translateZ(47px);
-  }
-  .blk .bsr {
-    transform: rotateY(90deg) translateZ(47px);
-  }
-  .blk .who {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 34px);
-    width: 112px;
-    margin-left: -56px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    transition: opacity 300ms ease;
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .tp {
       animation: none !important;
-    }
-    .blk,
-    .blk .who {
-      transition: none;
     }
   }
 }
@@ -1075,4 +1061,15 @@
     68px 6px 0 -6px #ff96bd44,
     -93px 6px 0 -6px #ffae8b33,
     93px 6px 0 -6px #ff96bd33;
+}
+
+@keyframes log-expand {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

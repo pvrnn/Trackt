@@ -1,6 +1,15 @@
-import { Check, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Activity,
+  Tags,
+  RotateCcw,
+  Check,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import clsx from 'clsx';
-import { useEffect, useState, type Ref } from 'react';
+import { useEffect, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MAX_GENRE_FILTERS, type MediaKind, type StatusFilter } from '@trackt/shared';
 import {
@@ -66,12 +75,12 @@ export function FiltersCell({
       <span
         className={clsx(
           'font-label text-xs font-bold tracking-[0.06em] whitespace-nowrap',
-          active > 0 ? 'text-fg' : 'text-muted',
+          active > 0 ? 'text-fg max-sm:sr-only' : 'text-muted',
         )}
       >
         {t('discover.filters')}
       </span>
-      <span className="min-w-0 truncate pr-[22px] font-label text-xs font-bold tracking-[0.06em] text-pink-ink">
+      <span className="min-w-0 truncate pr-[22px] font-label text-xs font-bold tracking-[0.06em] text-pink-ink max-sm:empty:hidden">
         {active > 0 && t('discover.filtersActive', { count: active })}
       </span>
       <span
@@ -99,13 +108,29 @@ export function FilterPanel({
   const { t } = useTranslation();
   const active = genres.length + (status ? 1 : 0) + (year ? 1 : 0);
 
+  const panel = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+    panel.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (
+        event.target instanceof Element &&
+        !panel.current?.contains(event.target) &&
+        !event.target.closest(`[aria-controls="${id}"]`)
+      )
+        onClose();
+    };
+    const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [id, onClose]);
 
   const statuses: { value: StatusFilter | undefined; label: string }[] = [
     { value: undefined, label: t('discover.anyStatus') },
@@ -113,28 +138,22 @@ export function FilterPanel({
   ];
 
   return (
-    <>
-      <div aria-hidden className="fixed inset-0 z-[25]" onClick={onClose} />
-      <div
-        id={id}
-        role="dialog"
-        aria-label={t('discover.moreFilters')}
-        className="absolute top-[calc(100%+8px)] right-0 z-[26] flex w-[min(440px,100%)] flex-col rounded-2xl bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255_/_0.13),0_28px_60px_-18px_rgb(0_0_0_/_0.95)]"
-      >
+    <div
+      id={id}
+      role="dialog"
+      aria-label={t('discover.moreFilters')}
+      tabIndex={-1}
+      ref={panel}
+      className="discover-dialog absolute top-[calc(100%+8px)] right-0 z-[26] flex max-h-[max(230px,calc(100dvh-245px))] w-[min(496px,100%)] flex-col rounded-2xl border border-white/15 bg-[#201e23]/98 p-4 shadow-[0_20px_60px_#000b] backdrop-blur-xl outline-none sm:p-5"
+    >
+      <div className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain px-1 py-1">
         <YearSection year={year} onYear={onYear} />
-
-        <section className="flex flex-col gap-3 px-5 py-[18px] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.09)]">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="fcell-label">{t('discover.status')}</span>
-            <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
-              {t('discover.pickOne')}
-            </span>
-          </div>
-          <div
-            role="radiogroup"
-            aria-label={t('discover.status')}
-            className="flex flex-wrap gap-1.5"
-          >
+        <section className="flex flex-col gap-3">
+          <h3>
+            <Activity aria-hidden />
+            {t('discover.status')}
+          </h3>
+          <div role="radiogroup" aria-label={t('discover.status')} className="flex flex-wrap gap-2">
             {statuses.map((option) => (
               <button
                 key={option.value ?? 'any'}
@@ -142,7 +161,7 @@ export function FilterPanel({
                 role="radio"
                 aria-checked={status === option.value}
                 onClick={() => onStatus(option.value)}
-                className="fopt"
+                className="fopt grow"
               >
                 {option.label}
               </button>
@@ -151,39 +170,39 @@ export function FilterPanel({
         </section>
 
         <GenreSection kind={kind} genres={genres} onGenres={onGenres} />
-
-        <div className="flex items-center gap-3 px-5 py-3.5 shadow-[inset_0_1px_0_rgb(255_255_255_/_0.09)]">
-          <button
-            type="button"
-            aria-disabled={active === 0}
-            onClick={() => {
-              if (active === 0) return;
-              onYear(undefined);
-              onGenres([]);
-              onStatus(undefined);
-            }}
-            className={clsx(
-              'h-9 font-label text-[11px] font-bold tracking-[0.08em]',
-              active > 0 ? 'cursor-pointer text-pink-ink' : 'cursor-default text-dim',
-            )}
-          >
-            {t('discover.reset')}
-          </button>
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg bg-fg px-4 font-label text-xs font-bold tracking-[0.08em] whitespace-nowrap text-on-prism transition hover:brightness-90"
-          >
-            {total === undefined
-              ? t('discover.showResults')
-              : total === 0
-                ? t('discover.noMatches')
-                : t('discover.showTitles', { count: total })}
-          </button>
-        </div>
       </div>
-    </>
+      <div className="mt-3 flex items-center justify-between gap-2 border-t border-divider pt-3">
+        <button
+          type="button"
+          aria-disabled={active === 0}
+          onClick={() => {
+            if (active === 0) return;
+            onYear(undefined);
+            onGenres([]);
+            onStatus(undefined);
+          }}
+          className={clsx(
+            'inline-flex min-h-10 items-center gap-2 font-label text-xs font-bold tracking-btn',
+            active > 0 ? 'cursor-pointer text-pink-ink' : 'cursor-default text-dim',
+          )}
+        >
+          <RotateCcw size={15} aria-hidden />
+          {t('discover.reset')}
+        </button>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-prism px-5 font-label text-xs font-bold tracking-btn text-on-prism transition hover:brightness-110 max-sm:px-3 max-sm:text-[11px]"
+        >
+          {total === undefined
+            ? t('discover.showResults')
+            : total === 0
+              ? t('discover.noMatches')
+              : t('discover.showTitles', { count: total })}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -216,14 +235,16 @@ function YearSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 px-5 py-[18px]">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="fcell-label">{t('discover.year')}</span>
-        <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
-          {t('discover.pickOne')}
-        </span>
-      </div>
-      <div role="radiogroup" aria-label={t('discover.year')} className="flex flex-wrap gap-1.5">
+    <section className="flex flex-col gap-3">
+      <h3>
+        <CalendarDays aria-hidden />
+        {t('discover.year')}
+      </h3>
+      <div
+        role="radiogroup"
+        aria-label={t('discover.year')}
+        className="grid grid-cols-4 gap-1.5 sm:grid-cols-[repeat(4,1fr)_128px]"
+      >
         {[undefined, ...RECENT_YEARS].map((value) => (
           <button
             key={value ?? 'any'}
@@ -254,7 +275,7 @@ function YearSection({
           aria-invalid={outOfRange || undefined}
           placeholder={t('discover.otherYear')}
           className={clsx(
-            'fopt w-[160px] cursor-text bg-transparent text-base text-fg outline-none placeholder:text-dim placeholder:uppercase sm:w-[120px] sm:text-xs',
+            'fopt col-span-4 min-w-0 cursor-text text-center text-base text-fg placeholder:text-muted sm:col-span-1 sm:text-sm',
             'focus:shadow-[inset_0_0_0_1px_var(--color-pink)]',
             typedYear && 'bg-pink-row shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.6)]',
           )}
@@ -297,16 +318,19 @@ function GenreSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 px-5 py-[18px] shadow-[inset_0_1px_0_rgb(255_255_255_/_0.09)]">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="fcell-label">{t('discover.genres')}</span>
-        <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
-          {genres.length > 0
-            ? t('discover.genresSelected', { count: genres.length })
-            : t('discover.pickAny')}
-        </span>
+    <section className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h3>
+          <Tags aria-hidden />
+          {t('discover.genres')}
+        </h3>
+        {genres.length > 0 && (
+          <span className="text-right font-label text-xs text-pink-ink">
+            {t('discover.genresSelected', { count: genres.length })}
+          </span>
+        )}
       </div>
-      <label className="fsearch">
+      <label className="fsearch min-h-11">
         <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
         <input
           type="search"
@@ -337,7 +361,7 @@ function GenreSection({
                 aria-pressed={on}
                 disabled={!on && full}
                 onClick={() => toggle(genre)}
-                className="fopt uppercase disabled:cursor-not-allowed disabled:opacity-40"
+                className="fopt disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {on && (
                   <Check
@@ -352,16 +376,14 @@ function GenreSection({
           })}
         </div>
       )}
-      <p role="status" className="text-[13px] text-dim empty:hidden">
+      <p role="status" className="text-[13px] text-muted empty:hidden">
         {isError && typed
           ? t('discover.genresFailed')
           : typed && settled && found.length === 0
             ? t('discover.genresNoMatch', { text: text.trim() })
-            : !typed && genres.length === 0
-              ? t('discover.genreHint')
-              : full
-                ? t('discover.genresMax', { count: MAX_GENRE_FILTERS })
-                : ''}
+            : full
+              ? t('discover.genresMax', { count: MAX_GENRE_FILTERS })
+              : ''}
       </p>
     </section>
   );

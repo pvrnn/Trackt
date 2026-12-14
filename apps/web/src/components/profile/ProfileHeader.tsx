@@ -108,7 +108,7 @@ export function ProfileHeader({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 overflow-hidden rounded-card-sm border border-glass-border bg-glass backdrop-blur-[16px] squircle sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 overflow-hidden rounded-card-sm border border-glass-border bg-glass squircle sm:grid-cols-3 lg:grid-cols-5">
         {cells.map((cell) => {
           const body = (
             <>

@@ -119,7 +119,7 @@ export function RightNow({
               <Link
                 to="/media/$slug"
                 params={{ slug: entry.slug }}
-                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 backdrop-blur-[16px] transition squircle hover:border-pink/55"
+                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 transition-colors squircle hover:border-pink/55"
               >
                 <span
                   aria-hidden

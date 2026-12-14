@@ -192,7 +192,7 @@ function LinkedWorks({ works }: { works: NewsLinkedWork[] }) {
 function Missing() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-white/20 bg-glass px-8 py-10 text-center backdrop-blur-[16px]">
+    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-white/20 bg-glass px-8 py-10 text-center">
       <p className="font-heading text-[32px] text-faint uppercase">
         {t('news.article.missingTitle')}
       </p>

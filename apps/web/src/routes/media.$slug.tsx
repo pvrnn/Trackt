@@ -18,7 +18,7 @@ import { AppNav, type AppNavUser } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { AddToListDialog } from '../components/media/AddToListDialog';
 import { LogCard } from '../components/media/LogCard';
-import { LogDatesDialog } from '../components/media/LogDatesDialog';
+import { LogDatesEditor } from '../components/media/LogDatesEditor';
 import { PartBlockRow, PartRow } from '../components/media/PartRows';
 import { ProgressCard } from '../components/media/ProgressCard';
 import { MediaNews } from '../components/news/MediaNews';
@@ -200,9 +200,7 @@ function MediaPage() {
   const [openBlock, setOpenBlock] = useState<number | null>(null);
   const [addingToList, setAddingToList] = useState(false);
   const [reportingIssue, setReportingIssue] = useState(false);
-  // The dialog's *initial* dates, or null when it's closed. Held here rather
-  // than read from `viewer` on open, so the auto-open path can hand it the
-  // dates it just stamped without racing the optimistic cache write.
+  // The auto-open path supplies newly stamped dates before the optimistic cache write.
   const [editingDates, setEditingDates] = useState<LogDates | null>(null);
 
   /** The '' option clears the log; its label doubles as the resting pill text. */
@@ -259,6 +257,7 @@ function MediaPage() {
 
   useEffect(() => {
     setOpenBlock(null);
+    setEditingDates(null);
   }, [slug]);
 
   useEffect(() => {
@@ -447,6 +446,7 @@ function MediaPage() {
   });
 
   const setStatus = (value: string) => {
+    setEditingDates(null);
     if (value === '') {
       applyViewer({ status: null, startedAt: null, finishedAt: null }, () =>
         trackingApi.clearStatus(detail.id),
@@ -480,41 +480,45 @@ function MediaPage() {
       <header className="relative">
         <div
           aria-hidden
-          className="absolute inset-0"
-          style={{ background: coverGradient(detail.kind, detail.title) }}
-        />
-        {detail.bannerUrl && <HeaderBanner url={detail.bannerUrl} kind={detail.kind} />}
-        {/* Without a banner the cover becomes ambient colour: a ~460px poster
+          className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 [mask-image:linear-gradient(to_bottom,black_calc(100%-280px),rgba(0,0,0,0.75)_calc(100%-170px),rgba(0,0,0,0.22)_calc(100%-80px),transparent)]"
+        >
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{ background: coverGradient(detail.kind, detail.title) }}
+          />
+          {detail.bannerUrl && <HeaderBanner url={detail.bannerUrl} kind={detail.kind} />}
+          {/* Without a banner the cover becomes ambient colour: a ~460px poster
             cropped sharp across the header is a pixelated corner of it, while
             the whole cover stretched and blurred keeps the work's palette. */}
-        {!detail.bannerUrl && detail.coverUrl && (
-          <div aria-hidden className="absolute inset-0 overflow-hidden">
-            <div
-              className="absolute -inset-16 bg-[length:100%_100%] opacity-60 blur-[40px] saturate-[1.4]"
-              style={{ backgroundImage: `url(${detail.coverUrl})` }}
-            />
-          </div>
-        )}
-        {/* We do not choose the artwork, so the page brings its own contrast:
+          {!detail.bannerUrl && detail.coverUrl && (
+            <div aria-hidden className="absolute inset-0 overflow-hidden">
+              <div
+                className="absolute -inset-16 bg-[length:100%_100%] opacity-60 blur-[40px] saturate-[1.4]"
+                style={{ backgroundImage: `url(${detail.coverUrl})` }}
+              />
+            </div>
+          )}
+          {/* We do not choose the artwork, so the page brings its own contrast:
             ≥0.9 under the whole text column, easing off only where there is no
-            text, then a fade into Ink (Design System §08). A blurred cover has
+            text, then a fade into the page background. A blurred cover has
             no detail to fight the text, so without a banner the scrim stays
             light enough for its colour to reach the left edge. */}
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{
-            background: detail.bannerUrl
-              ? 'linear-gradient(90deg, rgba(14,12,16,0.95) 0%, rgba(14,12,16,0.9) max(860px, calc(50% + 170px)), rgba(14,12,16,0.62) max(1060px, calc(50% + 370px)), rgba(14,12,16,0.3) max(1300px, calc(50% + 610px)), rgba(14,12,16,0.1) 100%)'
-              : 'linear-gradient(90deg, rgba(14,12,16,0.72) 0%, rgba(14,12,16,0.62) max(860px, calc(50% + 170px)), rgba(14,12,16,0.4) 100%)',
-          }}
-        />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,12,16,0.3)_0%,rgba(14,12,16,0)_22%,rgba(14,12,16,0)_66%,#0e0c10_100%)]"
-        />
-
-        <div className="relative mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-[60px] pb-9 sm:px-10 md:flex-row md:items-end">
+          <div
+            aria-hidden
+            className="absolute inset-0"
+            style={{
+              background: detail.bannerUrl
+                ? 'linear-gradient(90deg, rgba(14,12,16,0.95) 0%, rgba(14,12,16,0.9) max(860px, calc(50% + 170px)), rgba(14,12,16,0.62) max(1060px, calc(50% + 370px)), rgba(14,12,16,0.3) max(1300px, calc(50% + 610px)), rgba(14,12,16,0.1) 100%)'
+                : 'linear-gradient(90deg, rgba(14,12,16,0.72) 0%, rgba(14,12,16,0.62) max(860px, calc(50% + 170px)), rgba(14,12,16,0.4) 100%)',
+            }}
+          />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,12,16,0.3)_0%,rgba(14,12,16,0)_22%,rgba(14,12,16,0)_55%,rgba(14,12,16,0.88)_92%)]"
+          />
+        </div>
+        <div className="relative mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-[60px] pb-7 sm:px-10 md:flex-row md:items-end">
           <div
             className="cover h-[330px] w-[220px] shrink-0 rounded-cover bg-cover bg-center squircle"
             style={
@@ -649,7 +653,7 @@ function MediaPage() {
       {/* FACTS: a strip, not a table. */}
       <div className="relative mx-auto flex max-w-[1360px] flex-col gap-3 px-4 pt-1 sm:px-10">
         {facts.length > 0 && (
-          <dl className="m-0 overflow-hidden rounded-card bg-glass inset-ring inset-ring-white/10 backdrop-blur-[16px] squircle">
+          <dl className="m-0 overflow-hidden rounded-card bg-glass inset-ring inset-ring-white/10 squircle">
             {/* Every cell rules its top and left edge; the -1px offset tucks
                 the first row's and column's rules under the card's own edge,
                 so the strip can wrap without a stray line. */}
@@ -819,7 +823,24 @@ function MediaPage() {
             }
             // Dates live on the log row, so there is nothing to date before one exists.
             datesLabel={viewer.status !== null ? dateLabel : undefined}
-            onEditDates={() => setEditingDates({ ...viewer })}
+            onEditDates={() => setEditingDates(editingDates ? null : { ...viewer })}
+            dateEditor={
+              editingDates && (
+                <LogDatesEditor
+                  dates={editingDates}
+                  onClose={() => setEditingDates(null)}
+                  onSave={async (next) => {
+                    const saved = await trackingApi.setDates(detail.id, next);
+                    queryClient.setQueryData<MediaDetail | null>(queryKey, (current) =>
+                      current
+                        ? { ...current, viewer: { ...EMPTY_VIEWER, ...current.viewer, ...saved } }
+                        : current,
+                    );
+                    await invalidateTracking(queryClient);
+                  }}
+                />
+              )
+            }
             onAddToList={listsOn ? () => setAddingToList(true) : undefined}
           />
 
@@ -839,24 +860,6 @@ function MediaPage() {
           mediaId={detail.id}
           mediaTitle={detail.title}
           onClose={() => setAddingToList(false)}
-        />
-      )}
-      {editingDates && (
-        <LogDatesDialog
-          dates={editingDates}
-          mediaTitle={detail.title}
-          onClose={() => setEditingDates(null)}
-          // Awaited, so the dialog can report a rejected write rather than
-          // closing over it; hence the direct call instead of applyViewer.
-          onSave={async (next) => {
-            const saved = await trackingApi.setDates(detail.id, next);
-            queryClient.setQueryData<MediaDetail | null>(queryKey, (current) =>
-              current
-                ? { ...current, viewer: { ...EMPTY_VIEWER, ...current.viewer, ...saved } }
-                : current,
-            );
-            await invalidateTracking(queryClient);
-          }}
         />
       )}
       {reportingIssue && (

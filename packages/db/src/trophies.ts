@@ -70,6 +70,15 @@ async function nth(db: Db, events: SQL, thresholds: number[]): Promise<Map<strin
   return out;
 }
 
+const specialties = {
+  movie: 'box-office',
+  series: 'finale',
+  anime: 'opening',
+  manga: 'ink',
+  webtoon: 'scroll',
+  game: 'credits',
+} satisfies Record<MediaKind, TrophyId>;
+
 const completedAt = sql`COALESCE(um.finished_at::timestamptz, um.updated_at)`;
 
 export async function computeTrophies(
@@ -99,7 +108,7 @@ export async function computeTrophies(
       db,
       sql`SELECT user_id, LEAST(created_at, started_at::timestamptz, finished_at::timestamptz) AS at
           FROM user_media WHERE user_id = ANY(${ids})`,
-      [],
+      [100],
     ),
     nth(
       db,
@@ -112,12 +121,12 @@ export async function computeTrophies(
       db,
       sql`SELECT user_id, created_at AS at FROM rating
           WHERE user_id = ANY(${ids}) AND target_type = 'media' AND score IS NOT NULL`,
-      [10, 50],
+      [10, 50, 200],
     ),
     nth(
       db,
       sql`SELECT owner_id AS user_id, created_at AS at FROM list WHERE owner_id = ANY(${ids})`,
-      [],
+      [5],
     ),
     nth(
       db,
@@ -126,7 +135,7 @@ export async function computeTrophies(
           UNION ALL
           SELECT user_b_id, responded_at FROM friendship
             WHERE status = 'accepted' AND user_b_id = ANY(${ids})`,
-      [5],
+      [5, 10],
     ),
     // `favorite` keeps no timestamp, so the moment of evaluation stands in.
     nth(db, sql`SELECT user_id, now() AS at FROM favorite WHERE user_id = ANY(${ids})`, [5]),
@@ -135,7 +144,7 @@ export async function computeTrophies(
       sql`SELECT user_id, min(finished_at) AS at FROM import_run
           WHERE user_id = ANY(${ids}) AND state = 'completed' AND finished_at IS NOT NULL
           GROUP BY user_id, source`,
-      [2],
+      [2, 3],
     ),
     nth(
       db,
@@ -150,13 +159,14 @@ export async function computeTrophies(
             AND (p.watched_at AT TIME ZONE 'UTC')::date = mp.air_date`,
       [10],
     ),
-    // First completion per kind, oldest first.
+    // Keep the first completion for Polyglot and up to five per kind for the specialist badges.
     db.execute(sql`
-      SELECT DISTINCT ON (um.user_id, m.kind)
-             um.user_id, m.id, m.slug, m.kind, m.title, ${completedAt} AS at
-      FROM user_media um JOIN media m ON m.id = um.media_id AND m.deleted_at IS NULL
-      WHERE um.user_id = ANY(${ids}) AND um.status = 'completed'
-      ORDER BY um.user_id, m.kind, ${completedAt}
+      SELECT * FROM (
+        SELECT um.user_id, m.id, m.slug, m.kind, m.title, ${completedAt} AS at,
+               row_number() OVER (PARTITION BY um.user_id, m.kind ORDER BY ${completedAt}, m.id) AS rn
+        FROM user_media um JOIN media m ON m.id = um.media_id AND m.deleted_at IS NULL
+        WHERE um.user_id = ANY(${ids}) AND um.status = 'completed'
+      ) ranked WHERE rn <= 5 ORDER BY at, id
     `),
     // A whole season of 10+ episodes inside 48 hours. The distinct-stamp floor
     // keeps "mark all watched" and imports — one timestamp for every episode — out.
@@ -202,12 +212,22 @@ export async function computeTrophies(
   });
 
   const kindsByUser = new Map<string, TrophyEvidenceRow[]>();
+  const specialtiesByUser = new Map<string, Map<TrophyId, TrophyEvidenceRow[]>>();
   for (const row of kindRows) {
-    const list = kindsByUser.get(row.user_id as string) ?? [];
-    list.push(evidence(row));
-    kindsByUser.set(row.user_id as string, list);
+    const user = row.user_id as string;
+    const entry = evidence(row);
+    const id = specialties[entry.kind];
+    const groups = specialtiesByUser.get(user) ?? new Map<TrophyId, TrophyEvidenceRow[]>();
+    const titles = groups.get(id) ?? [];
+    if (!titles.length) {
+      const kinds = kindsByUser.get(user) ?? [];
+      kinds.push(entry);
+      kindsByUser.set(user, kinds);
+    }
+    titles.push(entry);
+    groups.set(id, titles);
+    specialtiesByUser.set(user, groups);
   }
-  for (const list of kindsByUser.values()) list.sort((a, b) => a.at.getTime() - b.at.getTime());
 
   const bingeByUser = new Map<string, TrophyEvidenceRow>();
   for (const row of bingeRows) bingeByUser.set(row.user_id as string, evidence(row));
@@ -236,6 +256,11 @@ export async function computeTrophies(
   };
 
   const nthSources: Partial<Record<TrophyId, Map<string, NthResult>>> = {
+    vault: logs,
+    mixtape: lists,
+    jury: ratings,
+    party: friends,
+    portal: services,
     'first-log': logs,
     'curtain-call': completions,
     regular: completions,
@@ -260,6 +285,14 @@ export async function computeTrophies(
     const states = TROPHIES.map((trophy): TrophyState => {
       const source = nthSources[trophy.id];
       if (source) return { id: trophy.id, ...fromNth(source, userId, trophy.target), evidence: [] };
+      const titles = specialtiesByUser.get(userId)?.get(trophy.id);
+      if (titles)
+        return {
+          id: trophy.id,
+          value: titles.length,
+          reachedAt: titles[trophy.target - 1]?.at ?? null,
+          evidence: titles,
+        };
       switch (trophy.id) {
         case 'explorer':
         case 'polyglot':
