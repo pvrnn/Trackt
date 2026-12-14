@@ -17,11 +17,11 @@ import { font, type, displayLine } from '../theme/typography';
 import { Avatar } from './Avatar';
 import { Cover } from './Cover';
 import { GlassCard } from './GlassCard';
-import { KIND_COLORS, KindDot } from './KindDot';
+import { KIND_COLORS, KindIcon } from './KindIcon';
 import { Icon } from './Icon';
 import { MiniTimeline, useTimelineHistory } from './MiniTimeline';
 import { SectionTitle } from './Page';
-import { PrismText } from './PrismText';
+import Svg, { Path } from 'react-native-svg';
 import { ShelfItem } from './Shelf';
 import { Touchable } from './Touchable';
 
@@ -71,18 +71,56 @@ export function ProfileIdentity({
   );
 }
 
-/** One glass band, four cells split by rules: the year in numbers. */
-export function StatStrip({ items }: { items: { value: number; label: string }[] }) {
+const statArt = {
+  episodesThisYear: {
+    tint: '#a399ff',
+    path: 'M2 2h12v1h1v10h-1v1H2v-1H1V3h1zM3 4v8h10V4zM6 5v6h1v-1h2V9h2V7H9V6H7V5z',
+  },
+  chaptersThisYear: {
+    tint: '#ffba70',
+    path: 'M0 2h6v1h1v1h2V3h1V2h6v11h-5v1H9v1H7v-1H5v-1H0zm2 2v7h4v1h1V5H5V4zm9 0v1H9v7h1v-1h4V4z',
+  },
+  completed: {
+    tint: '#61deb5',
+    path: 'M12 2h3v3h-2v2h-2v2H9v2H7v2H4v-2H2V9H0V6h3v2h2v2h1V8h2V6h2V4h2z',
+  },
+  titlesTracked: {
+    tint: '#ff94bc',
+    path: 'M1 2h3v12H1zM6 1h3v13H6zM10 3h3v3h1v3h1v3h1v2h-3v-3h-1V8h-1V5h-1z',
+  },
+};
+
+export function StatStrip({ stats }: { stats: Record<keyof typeof statArt, number> }) {
+  const { t, i18n } = useTranslation();
   return (
     <View style={styles.strip}>
-      {items.map((item, index) => (
-        <View key={item.label} style={[styles.stripCell, index > 0 && styles.stripRule]}>
-          <PrismText style={styles.stripValue}>{String(item.value)}</PrismText>
-          <Text style={styles.stripLabel} numberOfLines={2}>
-            {item.label.toUpperCase()}
-          </Text>
-        </View>
-      ))}
+      {(['episodesThisYear', 'chaptersThisYear', 'completed', 'titlesTracked'] as const).map(
+        (key) => {
+          const { tint, path } = statArt[key];
+          return (
+            <LinearGradient
+              key={key}
+              accessible
+              colors={[tint + '20', '#ffffff08']}
+              start={{ x: 1, y: 0 }}
+              end={{ x: 0, y: 1 }}
+              style={[styles.stripCell, { borderColor: tint + '36' }]}
+            >
+              <View style={styles.valueRow}>
+                <Text numberOfLines={1} adjustsFontSizeToFit style={styles.stripValue}>
+                  {stats[key].toLocaleString(i18n.language)}
+                </Text>
+                <Svg width={24} height={24} viewBox="0 0 16 16">
+                  <Path d={path} fillRule="evenodd" fill={tint} />
+                </Svg>
+              </View>
+              <Text style={styles.stripLabel}>
+                {t(`profile.stats.${key === 'titlesTracked' ? 'titles' : key}`)}
+              </Text>
+            </LinearGradient>
+          );
+        },
+      )}
     </View>
   );
 }
@@ -171,7 +209,7 @@ export function Favourites({
               onPress={() => setTab(item.key)}
               style={styles.tab}
             >
-              {item.key !== TOP ? <KindDot kind={item.key} /> : null}
+              {item.key !== TOP ? <KindIcon kind={item.key} /> : null}
               <Text style={[type.eyebrow, on ? text.fg : text.muted]}>
                 {item.label.toUpperCase()}
               </Text>
@@ -207,7 +245,7 @@ export function Favourites({
             accessibilityLabel={`${entry.title}, ${eyebrow}`}
           >
             <View style={styles.favEyebrow}>
-              <KindDot kind={entry.kind} />
+              <KindIcon kind={entry.kind} />
               <Text style={[type.eyebrow, text.muted]} numberOfLines={1}>
                 {eyebrow.toUpperCase()}
               </Text>
@@ -261,7 +299,7 @@ export function RightNow({ entries, total }: { entries: InProgressEntry[]; total
                   {entry.title}
                 </Text>
                 <View style={styles.nowMeta}>
-                  <KindDot kind={entry.kind} />
+                  <KindIcon kind={entry.kind} />
                   <Text style={[type.eyebrow, text.muted, styles.shrink]} numberOfLines={1}>
                     {`${labels.kindSingular(entry.kind)} · ${where}`.toUpperCase()}
                   </Text>
@@ -337,7 +375,7 @@ export function Taste({ taste }: { taste: ProfileTaste }) {
         <View style={styles.legend}>
           {taste.kinds.map((entry) => (
             <View key={entry.kind} style={styles.legendItem}>
-              <KindDot kind={entry.kind} />
+              <KindIcon kind={entry.kind} />
               <Text style={[type.eyebrow, text.muted, styles.shrink]} numberOfLines={1}>
                 {labels.kind(entry.kind).toUpperCase()}{' '}
                 <Text style={text.fg}>{Math.round((entry.count / tracked) * 100)}%</Text>
@@ -387,35 +425,23 @@ const styles = StyleSheet.create({
     lineHeight: displayLine(28),
     color: color.fg,
   },
-  strip: {
-    flexDirection: 'row',
+  strip: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  stripCell: {
+    flexBasis: '46%',
+    flexGrow: 1,
     borderRadius: radius.cardSm,
     borderWidth: stroke,
-    borderColor: surface.glassBorder,
-    backgroundColor: surface.glass,
+    padding: space.lg,
+    gap: 6,
   },
-  stripCell: {
-    flex: 1,
-    minWidth: 0,
+  valueRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: space.xs + 1,
-    paddingVertical: space.md,
-    paddingHorizontal: space.xs + 2,
+    justifyContent: 'space-between',
+    gap: space.sm,
   },
-  stripRule: {
-    borderLeftWidth: stroke,
-    borderLeftColor: surface.divider,
-  },
-  stripValue: {
-    fontFamily: font.display,
-    fontSize: 22,
-    lineHeight: displayLine(22),
-  },
-  stripLabel: {
-    ...type.tabLabel,
-    color: color.dim,
-    textAlign: 'center',
-  },
+  stripValue: { ...type.title, flexShrink: 1, color: color.fg },
+  stripLabel: { ...type.bodySm, fontFamily: font.bodyMedium, color: color.muted },
   section: {
     gap: space.md,
   },

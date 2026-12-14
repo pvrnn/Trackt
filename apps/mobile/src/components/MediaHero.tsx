@@ -2,16 +2,19 @@ import { coverGradientStops } from '@trackt/client';
 import { useLabels } from '../lib/labels';
 import { useTranslation } from 'react-i18next';
 import type { MediaDetail } from '@trackt/shared';
+import { useState } from 'react';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { color, layout, space, text } from '../theme/tokens';
 import { type } from '../theme/typography';
-import { KIND_COLORS } from './KindDot';
+import { KindIcon } from './KindIcon';
 
-export const HERO_HEIGHT = 310;
+import { MaskedView } from './MaskedView';
+import { resolveInstanceUrl } from '../lib/instance';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /**
  * The full-bleed header (`Mobile App.dc.html` §MEDIA DETAIL): whatever artwork
@@ -29,7 +32,17 @@ export function MediaHero({
   const { t } = useTranslation();
   const labels = useLabels();
   const [from, to] = coverGradientStops(media.kind, media.title);
-  const art = media.bannerUrl ?? media.coverUrl;
+  const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const banner = resolveInstanceUrl(media.bannerUrl);
+  const cover = resolveInstanceUrl(media.coverUrl);
+  const art = banner ?? cover;
+  const height = banner ? Math.min((width * 9) / 16, 360) : cover ? 252 : 128;
+  const top = banner ? 0 : insets.top;
+  const [ratio, setRatio] = useState(16 / 9);
+  // Panoramic banners keep their full height, with feathered edges over the blurred backdrop.
+  const panoramic = Boolean(banner) && ratio > 2.4;
+  const artHeight = panoramic ? Math.min(height, (width * 1.34) / ratio) : height;
   const unit =
     media.kind === 'manga' || media.kind === 'webtoon'
       ? t('media.part.chapters').toUpperCase()
@@ -60,38 +73,63 @@ export function MediaHero({
 
   return (
     <View style={styles.hero}>
-      <Animated.View style={[StyleSheet.absoluteFill, panelStyle]}>
-        <LinearGradient
-          colors={[from, to]}
-          start={{ x: 0.15, y: 0 }}
-          end={{ x: 0.85, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        {art ? (
-          <Image
-            source={{ uri: art }}
+      <MaskedView
+        style={[styles.art, { height: height + top }]}
+        maskElement={
+          <LinearGradient
             style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            transition={220}
-            accessibilityIgnoresInvertColors
+            colors={['#000', '#000', '#0000']}
+            locations={[0, 0.65, 1]}
           />
-        ) : null}
+        }
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, panelStyle]}>
+          <LinearGradient colors={[from, to]} style={StyleSheet.absoluteFill} />
+          {art ? (
+            <Image
+              source={{ uri: art }}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              blurRadius={30}
+            />
+          ) : null}
+          {art ? (
+            <MaskedView
+              style={{ height: artHeight, marginTop: top + (height - artHeight) / 2 }}
+              maskElement={
+                <LinearGradient
+                  style={StyleSheet.absoluteFill}
+                  colors={
+                    panoramic
+                      ? ['#0000', '#000', '#000', '#0000']
+                      : ['#000', '#000', '#000', '#000']
+                  }
+                  locations={[0, 0.22, 0.76, 1]}
+                />
+              }
+            >
+              <Image
+                source={{ uri: art }}
+                onLoad={({ source }) => {
+                  if (source.height > 0) setRatio(source.width / source.height);
+                }}
+                contentFit={panoramic ? 'cover' : 'contain'}
+                transition={180}
+                style={StyleSheet.absoluteFill}
+              />
+            </MaskedView>
+          ) : null}
+        </Animated.View>
         <LinearGradient
-          colors={[
-            'rgba(14,12,16,0.6)',
-            'rgba(14,12,16,0.12)',
-            'rgba(14,12,16,0.2)',
-            'rgba(14,12,16,0.9)',
-            color.ink,
-          ]}
-          locations={[0, 0.26, 0.4, 0.68, 1]}
+          colors={['#0e0c10a0', '#0e0c1000', '#0e0c1010', color.ink]}
+          locations={[0, 0.24, 0.58, 1]}
           style={StyleSheet.absoluteFill}
         />
-      </Animated.View>
+      </MaskedView>
 
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, { paddingTop: height + top - 48 }]}>
         <View style={styles.metaRow}>
-          <View style={[styles.dot, { backgroundColor: KIND_COLORS[media.kind] }]} />
+          <KindIcon kind={media.kind} />
           <Text style={[styles.meta, text.muted]} numberOfLines={1}>
             {meta}
           </Text>
@@ -105,10 +143,9 @@ export function MediaHero({
 
 const styles = StyleSheet.create({
   hero: {
-    height: HERO_HEIGHT,
-    justifyContent: 'flex-end',
     overflow: 'hidden',
   },
+  art: { position: 'absolute', top: 0, left: 0, right: 0 },
   bottom: {
     paddingHorizontal: layout.gutter,
     paddingBottom: space.sm,
@@ -119,11 +156,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
+
   meta: {
     fontFamily: type.eyebrow.fontFamily,
     fontSize: 10,
@@ -134,7 +167,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: type.title.fontFamily,
     fontSize: 38,
-    lineHeight: 37,
+    lineHeight: 45,
     color: color.fg,
   },
   facts: {

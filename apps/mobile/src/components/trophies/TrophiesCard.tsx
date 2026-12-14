@@ -10,7 +10,7 @@ import { useTrophyCopy } from './copy';
 import { Shelf } from './Shelf';
 import { Icon } from '../Icon';
 
-/** Profile's way into the cabinet: three crystals, the points, the standing among friends. */
+/** Profile's way into the cabinet: three badges, the points, the standing among friends. */
 export function TrophiesCard() {
   const { t } = useTranslation();
   const copy = useTrophyCopy();

@@ -1,21 +1,9 @@
-import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import type { ReactNode } from 'react';
 import { radius, smooth, stroke, surface } from '../theme/tokens';
 
-/**
- * The glass surface, ported from web's `GlassCard` (design README: blur 16,
- * `rgba(255,255,255,0.05)` fill, `0.10` border).
- *
- * `expo-blur` is the `backdrop-filter` stand-in. Its `intensity` is a 0–100
- * scale rather than a pixel radius, so 16px maps by eye rather than by formula;
- * `tint="dark"` keeps it from washing the near-black background grey.
- *
- * The fill and border go on a wrapper rather than the `BlurView` itself: on
- * Android the blur is an overlay view that clips its own children badly, and a
- * border drawn on it disappears at some elevations.
- */
 export function GlassCard({
   children,
   style,
@@ -31,11 +19,18 @@ export function GlassCard({
       style={[
         styles.card,
         { borderColor: strongBorder ? surface.glassBorderStrong : surface.glassBorder },
+        { borderTopColor: 'rgba(255,255,255,0.17)' },
         style,
       ]}
     >
-      <BlurView intensity={24} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={[StyleSheet.absoluteFill, styles.fill]} />
+      <LinearGradient
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+        colors={['#ffffff0b', '#ffffff00', '#ffffff03']}
+        locations={[0, 0.56, 1]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+      />
       {children}
     </View>
   );
@@ -47,8 +42,6 @@ const styles = StyleSheet.create({
     ...smooth,
     borderWidth: stroke,
     overflow: 'hidden',
-  },
-  fill: {
     backgroundColor: surface.glass,
   },
 });

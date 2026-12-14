@@ -8,7 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Cover } from '../../../src/components/Cover';
 import { GlassCard } from '../../../src/components/GlassCard';
-import { KindDot } from '../../../src/components/KindDot';
+import { KindIcon } from '../../../src/components/KindIcon';
 import { Markdown } from '../../../src/components/Markdown';
 import { EmptyState, Loading, PageScroll, SectionTitle } from '../../../src/components/Page';
 import { Touchable } from '../../../src/components/Touchable';
@@ -119,7 +119,7 @@ function LinkedWorks({ title, works }: { title: string; works: NewsLinkedWork[] 
                 {work.title}
               </Text>
               <View style={styles.metaRow}>
-                <KindDot kind={work.kind} />
+                <KindIcon kind={work.kind} />
                 <Text style={[type.eyebrow, text.dim]}>{work.year ?? '—'}</Text>
               </View>
             </View>

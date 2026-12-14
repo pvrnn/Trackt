@@ -316,22 +316,27 @@ function FilterPill({
         onPress={onPress}
         style={({ pressed }) => [
           styles.filterCell,
+          open && { borderColor: color.pinkInk },
           { opacity: disabled ? 0.4 : pressed ? 0.7 : 1 },
         ]}
       >
-        {caption ? (
-          <Text numberOfLines={1} style={[type.tabLabel, styles.filterCaption]}>
-            {caption.toUpperCase()}
+        <View style={styles.columnText}>
+          {caption ? (
+            <Text numberOfLines={1} style={[type.tabLabel, styles.filterCaption]}>
+              {caption.toUpperCase()}
+            </Text>
+          ) : null}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[type.cardTitle, { color: open ? color.pinkInk : color.fg }]}
+          >
+            {label}
           </Text>
-        ) : null}
-        <View style={styles.filterValueRow}>
-          <Text numberOfLines={1} style={[type.tabLabel, styles.filterValue, { color: ink }]}>
-            {label.toUpperCase()}
-          </Text>
-          <Animated.View style={caretStyle}>
-            <Icon name="caret-down" color={ink} size={11} />
-          </Animated.View>
         </View>
+        <Animated.View style={[styles.caret, caretStyle]}>
+          <Icon name="caret-down" color={color.pinkInk} size={16} />
+        </Animated.View>
       </Pressable>
     );
   }
@@ -505,6 +510,8 @@ const styles = StyleSheet.create({
   },
   /** An equal share of the line, so the row cannot wrap. */
   filterCell: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
     minWidth: 0,
     justifyContent: 'center',
@@ -521,13 +528,14 @@ const styles = StyleSheet.create({
   filterCaption: {
     color: color.dim,
   },
-  filterValueRow: {
-    flexDirection: 'row',
+  columnText: { flex: 1, gap: 3 },
+  caret: {
+    width: 24,
+    height: 24,
+    borderRadius: 8,
+    backgroundColor: surface.pinkRow,
     alignItems: 'center',
-    gap: space.xs,
-  },
-  filterValue: {
-    flexShrink: 1,
+    justifyContent: 'center',
   },
   filterPill: {
     flexDirection: 'row',
@@ -558,7 +566,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     // The sheet fill, not glass: §05, a translucent panel over content is
     // unreadable.
-    backgroundColor: nativeSurface.sheet,
+    backgroundColor: nativeSurface.filterPanel,
   },
   filterPanel: {
     gap: 2,

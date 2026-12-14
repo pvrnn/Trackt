@@ -23,7 +23,7 @@ import {
 } from '../theme/tokens';
 import { font } from '../theme/typography';
 import { Icon } from './Icon';
-import { KIND_COLORS } from './KindDot';
+import { KIND_COLORS } from './KindIcon';
 import { AnimatedPressable, ripple, usePressMotion } from './Press';
 
 /**

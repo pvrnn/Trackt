@@ -1,3 +1,4 @@
+import Svg, { Path } from 'react-native-svg';
 import { MEDIA_KINDS, type MediaKind } from '@trackt/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { useLabels } from '../lib/labels';
 import { color, radius, smooth, space, stroke, surface } from '../theme/tokens';
 import { font } from '../theme/typography';
-import { KIND_COLORS } from './KindDot';
+import { KIND_COLORS, KindIcon } from './KindIcon';
 
 /**
  * The glass filter slab Discover and News share (`Mobile App.dc.html`): one
@@ -26,27 +27,10 @@ export function SlabRow({ children, row = false }: { children: ReactNode; row?: 
   return <View style={[styles.rule, row && styles.row]}>{children}</View>;
 }
 
-/** Lets a cell in a `row` SlabRow share the line with the cells beside it. */
-export function SlabCell({ children }: { children: ReactNode }) {
-  return <View style={styles.cell}>{children}</View>;
-}
-
-/** A read-only figure at the end of a `row` SlabRow: how many items the filters leave. */
-export function SlabNote({ children }: { children: string }) {
-  return (
-    <View style={styles.note}>
-      <Text numberOfLines={1} style={styles.noteText}>
-        {children.toUpperCase()}
-      </Text>
-    </View>
-  );
-}
-
 /**
  * The kind dock (`Mobile App.dc.html`): all seven choices at once,
  * named, one tap each and no sideways scroll; there is no hover on a phone, so
- * the names, and the counts when there are any, stay visible. A hollow ring is
- * every kind, a dot each kind, and the picked one wears a ring. Picking the
+ * the names and counts stay visible. Picking the
  * picked kind again goes back to all.
  */
 export function KindDock({
@@ -90,19 +74,17 @@ export function KindDock({
             style={({ pressed }) => [
               styles.dockItem,
               pressed && styles.dockPressed,
+              on && { backgroundColor: tint + '20', borderWidth: 1, borderColor: tint + '66' },
               { opacity: option && count === 0 && !on ? 0.35 : 1 },
             ]}
           >
-            <View style={[styles.dockRing, on && { borderColor: tint }]}>
-              <View
-                style={[
-                  styles.dockDot,
-                  option
-                    ? { backgroundColor: tint }
-                    : { borderWidth: 1.5, borderColor: on ? color.fg : color.muted },
-                ]}
-              />
-            </View>
+            {option ? (
+              <KindIcon kind={option} size={18} />
+            ) : (
+              <Svg width={18} height={18} viewBox="0 0 16 16">
+                <Path fill={tint} d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z" />
+              </Svg>
+            )}
             <View style={styles.dockText}>
               <Text
                 numberOfLines={1}
@@ -140,22 +122,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'stretch',
   },
-  cell: {
-    flex: 1,
-    minWidth: 0,
-  },
-  note: {
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    borderLeftWidth: stroke,
-    borderLeftColor: surface.divider,
-  },
-  noteText: {
-    fontFamily: font.label,
-    fontSize: 11,
-    letterSpacing: 0.88,
-    color: color.dim,
-  },
   dock: {
     flexDirection: 'row',
     padding: space.xs,
@@ -163,30 +129,16 @@ const styles = StyleSheet.create({
   dockItem: {
     flex: 1,
     minWidth: 0,
-    height: 52,
+    minHeight: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 5,
     // Concentric with the slab where the dock is its first row.
     borderRadius: radius.card - stroke - space.xs,
     ...smooth,
   },
   dockPressed: {
     backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  dockRing: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dockDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
   },
   dockText: {
     alignItems: 'center',

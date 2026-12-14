@@ -1,12 +1,10 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import {
   MIN_MEDIA_SEARCH_QUERY,
-  gameSearchContext,
   useDebounced,
   useMediaSearch,
   useSearchKindCounts,
   useShowcase,
-  volumeCount,
 } from '@trackt/client';
 import { useLabels } from '../../../src/lib/labels';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +18,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Cover } from '../../../src/components/Cover';
+import { ResultTile } from '../../../src/components/DiscoverPoster';
 import {
   FilterSheet,
   FilterTokens,
@@ -29,7 +27,6 @@ import {
 } from '../../../src/components/DiscoverFilterPanel';
 import { FilterSlab, KindDock, SlabRow } from '../../../src/components/FilterSlab';
 import { Icon } from '../../../src/components/Icon';
-import { KindDot } from '../../../src/components/KindDot';
 import { Sheet, useSheetController } from '../../../src/components/Sheet';
 import {
   EmptyState,
@@ -41,7 +38,6 @@ import {
   useTabContentInset,
 } from '../../../src/components/Page';
 import { SearchSkeleton } from '../../../src/components/Skeleton';
-import { Touchable } from '../../../src/components/Touchable';
 import { useAuthedScreen } from '../../../src/lib/session';
 import {
   color,
@@ -88,6 +84,7 @@ export default function DiscoverTab() {
   const { user, isPending } = useAuthedScreen();
   const { t } = useTranslation();
   const labels = useLabels();
+  const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<MediaKind | undefined>(undefined);
   const [year, setYear] = useState<number | undefined>(undefined);
@@ -226,10 +223,17 @@ export default function DiscoverTab() {
         <View style={gutter}>
           <PageTitle title={t('discover.title')} />
           <FilterSlab style={styles.slab}>
-            <View style={styles.queryRow}>
+            <View
+              style={[
+                styles.queryRow,
+                focused && { borderColor: color.pinkInk, backgroundColor: '#ffffff21' },
+              ]}
+            >
               <Icon name="search" color={color.muted} size={18} />
               <TextInput
                 value={query}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
                 onChangeText={setQuery}
                 placeholder={t('discover.searchPlaceholder')}
                 placeholderTextColor={color.dim}
@@ -318,7 +322,11 @@ export default function DiscoverTab() {
         }
         ListEmptyComponent={emptyState}
         ListFooterComponent={loadingNext && !showSkeleton ? <SearchSkeleton count={3} /> : null}
-        renderItem={({ item }) => <ResultTile result={item} width={columnWidth} />}
+        renderItem={({ item }) => (
+          <View style={{ marginBottom: 18 }}>
+            <ResultTile result={item} width={columnWidth} />
+          </View>
+        )}
       />
     </PageFrame>
   );
@@ -367,63 +375,16 @@ function SortSheet({
   );
 }
 
-function ResultTile({ result, width }: { result: SearchResult; width: number }) {
-  const { t } = useTranslation();
-  const labels = useLabels();
-  const gameContext = gameSearchContext(result.kind, result.metadata ?? {});
-  const context = [
-    gameContext?.editionTitle
-      ? t('discover.gameEdition', { name: gameContext.editionTitle })
-      : gameContext?.role
-        ? t(`discover.gameRole.${gameContext.role}`)
-        : null,
-    gameContext?.parentTitle ? t('discover.gameFor', { title: gameContext.parentTitle }) : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  // A series row is one season (ADR-0003): the chip names it, and the year beside
-  // the kind is what tells four same-titled seasons apart.
-  const volumes = volumeCount(result.metadata ?? {});
-  const span = result.seasonNumber
-    ? t('discover.seasonChip', { number: result.seasonNumber })
-    : volumes
-      ? t('discover.volumeChip', { count: volumes })
-      : null;
-  return (
-    <Touchable href={`/media/${result.slug}`} style={styles.tile}>
-      <Cover
-        kind={result.kind}
-        title={result.title}
-        coverUrl={result.coverUrl}
-        width={width}
-        showTitle={false}
-      />
-      <Text style={[type.bodySm, styles.tileTitle]} numberOfLines={2}>
-        {result.title}
-      </Text>
-      <View style={styles.metaRow}>
-        <KindDot kind={result.kind} />
-        <Text style={[styles.meta, text.muted]} numberOfLines={1}>
-          {labels.kindSingular(result.kind).toUpperCase()}
-          {result.year ? <Text style={text.dim}>{` · ${result.year}`}</Text> : null}
-        </Text>
-        {span ? <Text style={styles.chip}>{span.toUpperCase()}</Text> : null}
-      </View>
-      {context ? (
-        <Text style={[type.bodySm, text.muted, styles.gameContext]} numberOfLines={2}>
-          {context}
-        </Text>
-      ) : null}
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
   slab: {
     marginTop: space.lg,
     marginBottom: space.lg,
   },
   queryRow: {
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#ffffff36',
+    backgroundColor: '#ffffff17',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
@@ -496,45 +457,5 @@ const styles = StyleSheet.create({
   },
   section: {
     paddingTop: space.xs,
-  },
-  tile: {
-    marginBottom: 18,
-    marginRight: space.md,
-    gap: 7,
-  },
-  tileTitle: {
-    color: color.fg,
-    fontFamily: font.bodySemibold,
-    lineHeight: 16,
-  },
-  gameContext: {
-    marginTop: 2,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    columnGap: 6,
-    rowGap: 5,
-  },
-  meta: {
-    flexShrink: 1,
-    fontFamily: font.label,
-    fontSize: 10,
-    letterSpacing: 0.6,
-  },
-  chip: {
-    fontFamily: font.label,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: color.fg,
-    backgroundColor: surface.divider,
-    borderWidth: stroke,
-    borderColor: surface.glassBorderStrong,
-    borderRadius: 4,
-    ...smooth,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    overflow: 'hidden',
   },
 });

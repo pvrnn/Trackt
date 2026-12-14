@@ -1,8 +1,8 @@
 {
   "title": "Up next",
   "empty": {
-    "title": "Nothing up next",
-    "body": "Track your first title and this page becomes your dashboard: what to watch or read next, progress across everything, and your year in stats.",
+    "title": "What’s next?",
+    "body": "Pick a title below or search the catalog to start tracking.",
     "cta": "FIND SOMETHING ON DISCOVER"
   },
   "pending": {
@@ -21,7 +21,8 @@
   "activity": {
     "title": "Recent activity",
     "line": "{{verb}} <work>{{title}}</work> <detail>{{detail}}</detail>",
-    "empty": "What you watch and read, ratings, and status changes show up here."
+    "empty": "What you watch and read, ratings, and status changes show up here.",
+    "all": "FULL HISTORY"
   },
   "stats": {
     "title": "This year",
@@ -44,14 +45,20 @@
   "inProgressCount_other": "{{count}} IN PROGRESS",
   "inProgressMore": "{{count}}+ IN PROGRESS",
   "seeAll": "SEE ALL",
-  "news": {
-    "title": "News",
-    "caption": "FROM WHAT YOU TRACK",
-    "all": "ALL",
-    "tracking": "TRACKING"
-  },
   "checkedIn": "Checked in — {{title}} {{part}}",
   "checkedInQueued": "Checked in — {{title}} {{part}} · will sync",
   "search": "Search",
-  "profile": "Your profile"
+  "profile": "Your profile",
+  "discover": "Discover",
+  "browse": "Browse all",
+  "friends": "Friends",
+  "add": "Add friends",
+  "invite": "Add friends to see what they watch, read, play and rate.",
+  "quiet": "Your friends’ next updates will appear here.",
+  "friendError": "Couldn’t load your friends.",
+  "rated": "Rated",
+  "year": "Your year",
+  "episodesThisYear": "Episodes",
+  "chaptersThisYear": "Chapters",
+  "completedThisYear": "Completed"
 }

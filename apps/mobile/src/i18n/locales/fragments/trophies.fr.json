@@ -112,7 +112,18 @@
     "completionist": "Complétiste",
     "thousand-nights": "Mille et une nuits",
     "polyglot": "Polyglotte",
-    "living-archive": "Archive vivante"
+    "living-archive": "Archive vivante",
+    "box-office": "Grand écran",
+    "finale": "Générique de fin",
+    "opening": "Opening",
+    "ink": "Maître de l’encre",
+    "scroll": "Défilement infini",
+    "credits": "Partie gagnée",
+    "vault": "Coffre-fort",
+    "mixtape": "Compilation",
+    "jury": "Grand jury",
+    "party": "Équipe complète",
+    "portal": "Portail"
   },
   "descriptions": {
     "first-log": "Ajoutez votre premier titre à votre journal.",
@@ -133,6 +144,22 @@
     "completionist": "Terminez cent titres, tous types confondus.",
     "thousand-nights": "Cochez mille épisodes ou chapitres.",
     "polyglot": "Terminez au moins un titre dans chacun des six types : un film, une série, un animé, un manga, un webtoon et un jeu.",
-    "living-archive": "Terminez cinq cents titres."
-  }
+    "living-archive": "Terminez cinq cents titres.",
+    "box-office": "Terminez cinq films.",
+    "finale": "Terminez cinq séries.",
+    "opening": "Terminez cinq animés.",
+    "ink": "Terminez cinq mangas.",
+    "scroll": "Terminez cinq webtoons.",
+    "credits": "Terminez cinq jeux.",
+    "vault": "Ajoutez 100 titres à votre journal.",
+    "mixtape": "Créez cinq listes.",
+    "jury": "Notez 200 titres.",
+    "party": "Ayez dix amis sur Trackt.",
+    "portal": "Importez votre historique depuis trois services différents."
+  },
+  "collection": "Collection",
+  "all": "Tous",
+  "earned": "Débloqués",
+  "remaining": "À débloquer",
+  "near": "Presque là"
 }

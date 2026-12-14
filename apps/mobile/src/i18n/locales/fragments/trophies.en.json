@@ -112,7 +112,18 @@
     "completionist": "Completionist",
     "thousand-nights": "Thousand Nights",
     "polyglot": "Polyglot",
-    "living-archive": "Living Archive"
+    "living-archive": "Living Archive",
+    "box-office": "Box Office",
+    "finale": "Season Finale",
+    "opening": "Opening Theme",
+    "ink": "Ink Master",
+    "scroll": "Endless Scroll",
+    "credits": "Roll Credits",
+    "vault": "The Vault",
+    "mixtape": "Mixtape",
+    "jury": "Grand Jury",
+    "party": "Full Party",
+    "portal": "Portal Hopper"
   },
   "descriptions": {
     "first-log": "Add your first title to your log.",
@@ -133,6 +144,22 @@
     "completionist": "Complete a hundred titles, any kinds.",
     "thousand-nights": "Check in a thousand episodes or chapters.",
     "polyglot": "Finish at least one title in each of the six kinds: a movie, a series, an anime, a manga, a webtoon and a game.",
-    "living-archive": "Complete five hundred titles."
-  }
+    "living-archive": "Complete five hundred titles.",
+    "box-office": "Finish five movies.",
+    "finale": "Finish five series.",
+    "opening": "Finish five anime.",
+    "ink": "Finish five manga.",
+    "scroll": "Finish five webtoons.",
+    "credits": "Finish five games.",
+    "vault": "Add 100 titles to your log.",
+    "mixtape": "Create five lists.",
+    "jury": "Rate 200 titles.",
+    "party": "Have ten friends on Trackt.",
+    "portal": "Import your history from three different services."
+  },
+  "collection": "Collection",
+  "all": "All",
+  "earned": "Unlocked",
+  "remaining": "Locked",
+  "near": "Within reach"
 }

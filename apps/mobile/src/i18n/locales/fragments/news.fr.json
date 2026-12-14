@@ -2,12 +2,6 @@
   "title": "Actus",
   "allKinds": "TOUS",
   "filterAria": "filtrer par type de média",
-  "range": {
-    "today": "AUJOURD’HUI",
-    "week": "CETTE SEMAINE",
-    "month": "CE MOIS-CI",
-    "allTime": "DEPUIS TOUJOURS"
-  },
   "from": "DU",
   "to": "AU",
   "clear": "EFFACER",
@@ -22,7 +16,8 @@
     "title": "Rien pour l’instant",
     "filtered": "Aucune actu ne correspond à ces filtres. Élargissez les dates ou retirez le type.",
     "unfiltered": "Aucune actu n’a encore été publiée. Les actus apparaîtront ici dès que le catalogue central commencera à en publier.",
-    "browse": "DÉCOUVRIR"
+    "browse": "DÉCOUVRIR",
+    "library": "Aucune actu sur ce que vous suivez ne correspond à ces filtres."
   },
   "article": {
     "back": "TOUTES LES ACTUS",
@@ -45,5 +40,20 @@
   "offlineTitle": "Actualités hors ligne",
   "offlineBody": "Cette instance n'a pas pu joindre le fil d'actualités du catalogue.",
   "endOfFeed": "FIN DU FIL",
-  "when": "QUAND"
+  "when": {
+    "label": "QUAND",
+    "all": "Toute période",
+    "today": "Aujourd’hui",
+    "week": "Cette semaine",
+    "month": "Ce mois-ci",
+    "custom": "Personnalisé"
+  },
+  "show": {
+    "label": "AFFICHER",
+    "all": "Tout",
+    "library": "Ma bibliothèque"
+  },
+  "library": {
+    "title": "De votre bibliothèque"
+  }
 }

@@ -74,8 +74,9 @@ export const surface = {
 export const nativeSurface = {
   /** §05: sheets are solid, "so content behind never fights the text". */
   sheet: '#191520',
+  filterPanel: '#201e23',
   /** The same solid fill on the up-next rows, which sit over the aura. */
-  row: '#191520',
+  row: '#242225',
   /** §04: the track the left-swipe secondary actions ride on. */
   track: '#12101a',
   /** §05: backdrop behind a sheet, blurred 6px. */
@@ -84,13 +85,6 @@ export const nativeSurface = {
 
 /** The one signature gradient: primary action, wordmark, hero stats only. */
 export const PRISM = [color.gold, color.pink, color.kindMovie] as const;
-
-/** The three aura radials, as fractions of the layer, so `<AuraBackground>` can scale them. */
-export const AURA = [
-  { color: color.kindMovie, cx: 0.1, cy: -0.1, rx: 1.05, ry: 0.68, opacity: 0.35 },
-  { color: color.pink, cx: 1, cy: 0.15, rx: 0.93, ry: 0.62, opacity: 0.28 },
-  { color: color.gold, cx: 0.3, cy: 1.15, rx: 0.99, ry: 0.74, opacity: 0.3 },
-] as const;
 
 /**
  * Radii. Pills are `999`, not a percentage — RN has no `border-radius: 999px`

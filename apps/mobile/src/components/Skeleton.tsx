@@ -51,7 +51,7 @@ export function Skeleton({ style }: { style?: StyleProp<ViewStyle> }) {
   );
 }
 
-/** The up-next column's placeholder: `count` rows at the real 72pt height. */
+/** The up-next column's placeholder: `count` rows at the real 94pt height. */
 export function SkeletonRows({ count = 3 }: { count?: number }) {
   return (
     <View style={styles.rows}>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   row: {
-    height: 72,
+    height: 94,
     borderRadius: radius.cover,
     ...smooth,
     borderWidth: stroke,

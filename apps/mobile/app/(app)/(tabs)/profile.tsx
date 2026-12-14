@@ -105,20 +105,7 @@ export default function ProfileTab() {
         >
           {(data) => (
             <>
-              <StatStrip
-                items={[
-                  {
-                    value: data.stats.episodesThisYear,
-                    label: t('profile.stats.episodesThisYear'),
-                  },
-                  {
-                    value: data.stats.chaptersThisYear,
-                    label: t('profile.stats.chaptersThisYear'),
-                  },
-                  { value: data.stats.completed, label: t('profile.stats.completed') },
-                  { value: data.stats.titlesTracked, label: t('profile.stats.titles') },
-                ]}
-              />
+              <StatStrip stats={data.stats} />
 
               <Favourites
                 favorites={data.favorites}

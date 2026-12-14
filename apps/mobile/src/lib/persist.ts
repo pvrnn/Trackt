@@ -1,6 +1,6 @@
 import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister';
 import type { Persister } from '@tanstack/react-query-persist-client';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
 import type { MMKV } from 'react-native-mmkv';
 import { cacheKeyForOrigin } from './offline';
 
@@ -53,7 +53,7 @@ function storage(): SyncStorage {
   // Asked before requiring, not caught after: MMKV logs the Nitro failure with
   // `console.error` on its way out, which leaves a red LogBox over the app on
   // every launch even when the error is caught.
-  if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) {
+  if (isRunningInExpoGo()) {
     warnMemoryOnly();
     instance = createMemoryStorage();
     return instance;

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useLabels } from '../lib/labels';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -6,13 +7,14 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Cover } from './Cover';
 import { Icon } from './Icon';
-import { KindDot } from './KindDot';
+import { KindIcon } from './KindIcon';
 import { AnimatedPressable, ripple, usePressMotion } from './Press';
 import { SwipeCheckIn } from './SwipeCheckIn';
 import { Touchable } from './Touchable';
 import type { PartWrite } from '../lib/offline';
 import { duration, staggerDelay } from '../lib/motion';
 import {
+  PRISM,
   color,
   layout,
   nativeSurface,
@@ -51,7 +53,7 @@ function progressLabel(t: TFunction, entry: UpNextEntry): string {
 }
 
 /**
- * One 72pt up-next row: 40×56 thumb, title, the part line, and the check-in.
+ * One up-next row: 48×72 thumb, title, the part line, and the check-in.
  *
  * The row opens the title; the button inside it checks in; the whole row is
  * also the swipe target. A `Pressable` nested in a `Pressable` resolves to the
@@ -62,18 +64,20 @@ function progressLabel(t: TFunction, entry: UpNextEntry): string {
  */
 export function UpNextRow({
   entry,
+  watched,
   index,
   checkedIn,
   onCheckIn,
 }: {
   entry: UpNextEntry;
+  watched: number;
   index: number;
   checkedIn: boolean;
   onCheckIn: () => void;
 }) {
   const { t } = useTranslation();
   const labels = useLabels();
-  const verb = labels.trackingVerb(entry.kind, 'past').toUpperCase();
+  const progress = entry.total && entry.total > 0 ? Math.min(1, watched / entry.total) : undefined;
   const action = `${labels.trackingVerb(entry.kind, 'present')} ${partLabel(entry)}`;
   const press = usePressMotion();
   return (
@@ -89,23 +93,37 @@ export function UpNextRow({
             kind={entry.kind}
             title={entry.title}
             coverUrl={entry.coverUrl}
-            width={40}
+            width={48}
+            style={{ borderRadius: 8 }}
             showTitle={false}
           />
           <View style={styles.rowBody}>
+            <View style={styles.metaRow}>
+              <KindIcon kind={entry.kind} />
+              <Text style={[type.tabLabel, text.muted, styles.metaText]} numberOfLines={1}>
+                {labels.kindSingular(entry.kind).toUpperCase()}
+              </Text>
+            </View>
             <Text style={[type.cardTitle, styles.rowTitle]} numberOfLines={1}>
               {entry.title}
             </Text>
-            <View style={styles.metaRow}>
-              <KindDot kind={entry.kind} />
-              <Text style={[type.eyebrow, text.dim, styles.metaText]} numberOfLines={1}>
-                {progressLabel(t, entry).toUpperCase()}
-              </Text>
-            </View>
+            <Text style={[type.bodySm, text.muted]} numberOfLines={1}>
+              {progressLabel(t, entry)}
+            </Text>
+            {progress !== undefined ? (
+              <View style={styles.rail}>
+                <LinearGradient
+                  colors={PRISM}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={{ width: `${progress * 100}%`, height: 3 }}
+                />
+              </View>
+            ) : null}
           </View>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={`Mark ${entry.title} ${partLabel(entry)} ${verb.toLowerCase()}`}
+            accessibilityLabel={action + ' · ' + entry.title}
             accessibilityState={{ disabled: checkedIn }}
             accessibilityHint={t('home.swipeHint')}
             disabled={checkedIn}
@@ -116,8 +134,15 @@ export function UpNextRow({
             hitSlop={space.sm}
             style={[styles.check, press.animatedStyle]}
           >
-            <Icon name="check" color={checkedIn ? color.dim : color.pink} />
-            {checkedIn ? <Text style={[type.button, text.dim]}>{verb}</Text> : null}
+            {checkedIn ? null : (
+              <LinearGradient
+                colors={PRISM}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={StyleSheet.absoluteFill}
+              />
+            )}
+            <Icon name="check" color={checkedIn ? color.pinkInk : color.onPrism} size={22} />
           </AnimatedPressable>
         </Touchable>
       </SwipeCheckIn>
@@ -127,7 +152,8 @@ export function UpNextRow({
 
 const styles = StyleSheet.create({
   row: {
-    height: 72,
+    minHeight: 94,
+    paddingVertical: space.sm,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
@@ -140,7 +166,7 @@ const styles = StyleSheet.create({
   },
   rowBody: {
     flex: 1,
-    gap: space.xs,
+    gap: 3,
   },
   rowTitle: {
     color: color.fg,
@@ -160,6 +186,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: space.sm,
-    paddingLeft: space.md,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+    backgroundColor: surface.pinkSelected,
   },
+  rail: { height: 3, overflow: 'hidden', borderRadius: 2, backgroundColor: surface.glassBorder },
 });

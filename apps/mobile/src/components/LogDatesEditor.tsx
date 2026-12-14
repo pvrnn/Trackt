@@ -9,36 +9,20 @@ import { color, radius, smooth, space, stroke, surface, text } from '../theme/to
 import { type } from '../theme/typography';
 import { CloseButton } from './HeaderControls';
 import { PrismButton } from './PrismButton';
-import { Sheet, SheetError, useSheetController } from './Sheet';
+import { SheetError } from './Sheet';
 
-/**
- * Log dates (ADR-0007, `PATCH /media/:id/log`) — the one form in the app that
- * genuinely improves on web.
- *
- * Status changes and check-ins stamp these server-side; this is the correction,
- * and the only way to record when you actually watched something you are
- * logging after the fact. Web picks the span from one calendar over a
- * start → stop field; here each date is the platform's own picker, bounded to
- * `[LOG_DATE_FLOOR, today]` so the two errors a typed field invites cannot be
- * expressed at all.
- *
- * The third error still can: a finish date before a start date. That check —
- * and the bounds, which iOS honours but Android's dialog only clamps — is
- * `@trackt/client`'s `validateLogDates`, the same function web calls.
- */
-export function LogDatesSheet({
+export function LogDatesEditor({
   dates,
-  mediaTitle,
+
   onSave,
   onClose,
 }: {
   dates: LogDates;
-  mediaTitle: string;
-  /** Awaited, so a server 400 lands in the sheet rather than closing over it. */
+
+  /** Awaited, so a server 400 lands inline rather than closing over it. */
   onSave: (dates: LogDates) => Promise<void>;
   onClose: () => void;
 }) {
-  const sheet = useSheetController(onClose);
   const { t } = useTranslation();
   const [draft, setDraft] = useState<LogDates>(dates);
   const [picking, setPicking] = useState<'startedAt' | 'finishedAt' | null>(null);
@@ -55,7 +39,7 @@ export function LogDatesSheet({
     setSaving(true);
     try {
       await onSave(draft);
-      sheet.dismiss();
+      onClose();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('media.saveFailed'));
       setSaving(false);
@@ -63,7 +47,7 @@ export function LogDatesSheet({
   };
 
   return (
-    <Sheet title={t('media.dates.title')} subtitle={mediaTitle} controller={sheet}>
+    <View style={styles.editor}>
       <View style={styles.rows}>
         <DateRow
           label={t('media.dates.started')}
@@ -121,7 +105,7 @@ export function LogDatesSheet({
           }}
         />
       ) : null}
-    </Sheet>
+    </View>
   );
 }
 
@@ -163,6 +147,7 @@ function DateRow({
 }
 
 const styles = StyleSheet.create({
+  editor: { gap: space.md, paddingBottom: space.lg },
   rows: {
     gap: space.sm,
   },

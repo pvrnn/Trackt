@@ -52,7 +52,7 @@ function FocusFade({ children }: { children: ReactNode }) {
 
   const style = useAnimatedStyle(() => ({ opacity: fade.value }));
 
-  return <Animated.View style={[styles.frame, style]}>{children}</Animated.View>;
+  return <Animated.View style={[{ flex: 1 }, style]}>{children}</Animated.View>;
 }
 
 /**
