@@ -71,7 +71,7 @@ function PublicProfile({ username, signedIn }: { username: string; signedIn: boo
   ) : !profile ? (
     <NoSuchUser username={username} />
   ) : (
-    <main className="mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-11 pb-20 sm:px-10">
+    <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
       <ProfileHeader
         user={profile.user}
         stats={profile.stats}

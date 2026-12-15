@@ -5,6 +5,8 @@ import { profileLayouts, users, userTrophy } from '@trackt/db';
 import {
   ProfileLayoutSchema,
   TROPHY_IDS,
+  TROPHY_TIER_POINTS,
+  trophyDefinition,
   TrophyIdSchema,
   ApiErrorSchema,
   HistoryPageSchema,
@@ -125,10 +127,20 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
                 and(eq(userTrophy.userId, account.id), inArray(userTrophy.trophyId, TROPHY_IDS)),
               )
               .orderBy(desc(userTrophy.unlockedAt), userTrophy.trophyId)
-              .limit(3);
+              .limit(TROPHY_IDS.length);
+      const earned = badges.map((row) => TrophyIdSchema.parse(row.id));
       return {
         layout,
-        badges: badges.map((row) => TrophyIdSchema.parse(row.id)),
+        badges: earned.slice(0, 3),
+        trophySummary: earned.length
+          ? {
+              points: earned.reduce(
+                (sum, id) => sum + TROPHY_TIER_POINTS[trophyDefinition(id).tier],
+                0,
+              ),
+              unlocked: earned.length,
+            }
+          : undefined,
         userId: account.id,
         user: {
           name: account.name,

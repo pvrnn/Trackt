@@ -1,13 +1,11 @@
 import { ArrowUpRight } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+
 import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   SOCIAL_PLATFORM_KEYS,
   SOCIAL_PLATFORMS,
-  PROFILE_METRICS,
-  type ProfileLayout,
   type ProfileStats,
   type ProfileUser,
 } from '@trackt/shared';
@@ -46,15 +44,15 @@ export function ProfileHeader({
     .toUpperCase();
   return (
     <header className="flex flex-col gap-7">
-      <div className="flex flex-wrap items-center gap-7">
+      <div className="flex flex-wrap items-center gap-4">
         <Avatar
           name={user.username}
           src={user.image}
           size={120}
-          className="size-26 font-display text-[44px]"
+          className="size-18! font-display text-[44px] sm:size-21!"
         />
-        <div className="flex min-w-[min(100%,280px)] flex-1 flex-col gap-2 wrap-anywhere">
-          <h1 className="font-heading text-[56px] leading-none uppercase">{user.name}</h1>
+        <div className="flex min-w-[min(100%,200px)] flex-1 flex-col gap-2 wrap-anywhere">
+          <h1 className="font-heading text-[42px] leading-none uppercase">{user.name}</h1>
           {user.bio && <p className="max-w-[62ch] text-base/normal text-muted">{user.bio}</p>}
           <div className="flex flex-wrap items-center gap-x-4.5 gap-y-2 font-label text-xs font-semibold tracking-[0.08em] text-dim uppercase">
             <span>@{user.username}</span>
@@ -126,70 +124,5 @@ function ShareButton({ username }: { username: string }) {
           ? t('profile.header.shareFailed')
           : [<InlineIcon key="i" icon={ArrowUpRight} />, t('profile.header.share')]}
     </button>
-  );
-}
-
-export function ProfileMetrics({
-  user,
-  stats,
-  metrics,
-  linkYearStats,
-}: {
-  user: ProfileUser;
-  stats: ProfileStats;
-  metrics: ProfileLayout['metrics'];
-  linkYearStats: boolean;
-}) {
-  const { t } = useTranslation();
-  const format = useFormat();
-  const yearLink = linkYearStats
-    ? ({
-        to: '/users/$username/history',
-        params: { username: user.username },
-        search: { year: new Date().getUTCFullYear() },
-      } as const)
-    : undefined;
-
-  const cells = [
-    { value: String(stats.episodesThisYear), label: t('profile.stats.episodesThisYear'), yearLink },
-    { value: String(stats.chaptersThisYear), label: t('profile.stats.chaptersThisYear'), yearLink },
-    { value: String(stats.completed), label: t('profile.stats.completed') },
-    { value: String(stats.titlesTracked), label: t('profile.stats.titles') },
-    {
-      value: stats.meanRating !== null ? format.score(stats.meanRating) : 'N/A',
-      label: t('profile.stats.meanRating'),
-    },
-  ].filter((_, i) => metrics.includes(PROFILE_METRICS[i]!));
-
-  return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))] overflow-hidden rounded-card-sm border border-glass-border bg-glass squircle">
-      {cells.map((cell) => {
-        const body = (
-          <>
-            <span className="w-fit text-prism font-display text-[40px] leading-none">
-              {cell.value}
-            </span>
-            <span className="font-label text-[11px] font-semibold tracking-label text-dim uppercase">
-              {cell.label}
-            </span>
-          </>
-        );
-        const className =
-          'flex min-w-0 flex-col gap-2 px-5 py-5 shadow-[inset_1px_0_0_var(--color-divider)]';
-        return cell.yearLink ? (
-          <Link
-            key={cell.label}
-            {...cell.yearLink}
-            className={clsx(className, 'transition hover:bg-white/4')}
-          >
-            {body}
-          </Link>
-        ) : (
-          <div key={cell.label} className={className}>
-            {body}
-          </div>
-        );
-      })}
-    </div>
   );
 }

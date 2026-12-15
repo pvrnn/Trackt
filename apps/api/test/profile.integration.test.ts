@@ -182,7 +182,10 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
 
   it('shares only the saved layout and rejects invalid tiles without overwriting it', async () => {
     const { user } = await getProfile();
-    const layout = { metrics: ['completed'], tiles: [{ kind: 'metrics', width: 'wide' }] };
+    const position = { x: 1, y: 3, rows: 2 };
+    const layout = {
+      tiles: [{ kind: 'completed', width: 'wide', position }],
+    };
     const save = (tiles: unknown) =>
       app.inject({
         method: 'PATCH',
@@ -193,6 +196,9 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect((await save(layout.tiles)).statusCode).toBe(200);
     for (const invalid of [
       [...layout.tiles, ...layout.tiles],
+      [...layout.tiles, { kind: 'taste', width: 'small', position }],
+      [{ kind: 'completed', width: 'full', position }],
+      [{ kind: 'now', width: 'wide', position: { ...position, y: -1 } }],
       [{ kind: 'imports', width: 'full' }],
       [{ kind: 'image', src: 'https://example.com/image.jpg', alt: '', format: 'square' }],
     ]) {

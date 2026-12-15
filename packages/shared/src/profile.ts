@@ -93,8 +93,15 @@ export const ProfileTasteSchema = z.object({
 });
 export type ProfileTaste = z.infer<typeof ProfileTasteSchema>;
 
+export const PROFILE_METRICS = [
+  'episodesThisYear',
+  'chaptersThisYear',
+  'completed',
+  'titles',
+  'meanRating',
+] as const;
 export const PROFILE_WIDGETS = [
-  'metrics',
+  ...PROFILE_METRICS,
   'favorites',
   'taste',
   'now',
@@ -104,20 +111,35 @@ export const PROFILE_WIDGETS = [
   'friends',
   'trophies',
 ] as const;
-export const PROFILE_METRICS = [
-  'episodesThisYear',
-  'chaptersThisYear',
-  'completed',
-  'titles',
-  'meanRating',
-] as const;
 export const PROFILE_FORMATS = ['square', 'landscape', 'portrait', 'banner'] as const;
 export const PROFILE_IMAGE_LIMIT = 4;
 export const PROFILE_IMAGE_LENGTH = 180000;
+export const PROFILE_COLUMNS = 6;
+export const PROFILE_ROWS = 80;
+export const PROFILE_WIDTHS = ['small', 'wide', 'half', 'large', 'five', 'full'] as const;
+const position = z
+  .object({
+    x: z
+      .int()
+      .min(0)
+      .max(PROFILE_COLUMNS - 1),
+    y: z
+      .int()
+      .min(0)
+      .max(PROFILE_ROWS - 1),
+    rows: z.int().min(1).max(6),
+  })
+  .optional();
+
 const ProfileTileSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.enum(PROFILE_WIDGETS), width: z.enum(['small', 'wide', 'full']) }),
+  z.object({
+    kind: z.enum([...PROFILE_WIDGETS, 'metrics']),
+    width: z.enum(PROFILE_WIDTHS),
+    position,
+  }),
   z.object({
     kind: z.literal('image'),
+    position,
     format: z.enum(PROFILE_FORMATS),
     src: z
       .string()
@@ -126,24 +148,56 @@ const ProfileTileSchema = z.discriminatedUnion('kind', [
     alt: z.string().max(120),
   }),
 ]);
+export type ProfileTile = z.infer<typeof ProfileTileSchema>;
+export const photoSizes = {
+  square: [1, 1],
+  landscape: [2, 1],
+  portrait: [1, 2],
+  banner: [6, 1],
+} as const;
+export function profileColumns(tile: ProfileTile) {
+  return tile.kind === 'image'
+    ? photoSizes[tile.format][0]
+    : PROFILE_WIDTHS.indexOf(tile.width) + 1;
+}
+function validGrid(tiles: ProfileTile[]) {
+  // Profiles saved before free placement carry only the order and widths.
+  if (tiles.every((tile) => !tile.position)) return true;
+  if (tiles.some((tile) => tile.kind === 'metrics')) return false;
+  const occupied = new Set<number>();
+  for (const tile of tiles) {
+    if (!tile.position) return false;
+    const { x, y, rows } = tile.position;
+    const width = profileColumns(tile);
+    if (x + width > PROFILE_COLUMNS || y + rows > PROFILE_ROWS) return false;
+    if (tile.kind === 'image' && rows !== photoSizes[tile.format][1]) return false;
+    for (let row = y; row < y + rows; row++)
+      for (let col = x; col < x + width; col++) {
+        const cell = row * PROFILE_COLUMNS + col;
+        if (occupied.has(cell)) return false;
+        occupied.add(cell);
+      }
+  }
+  return true;
+}
 export const ProfileLayoutSchema = z
   .object({
     tiles: z
       .array(ProfileTileSchema)
       .min(1)
       .max(PROFILE_WIDGETS.length + PROFILE_IMAGE_LIMIT),
-    metrics: z.array(z.enum(PROFILE_METRICS)).min(1).max(PROFILE_METRICS.length),
+    metrics: z.array(z.enum(PROFILE_METRICS)).min(1).max(PROFILE_METRICS.length).optional(),
   })
   .refine(({ tiles, metrics }) => {
     const widgets = tiles.filter((tile) => tile.kind !== 'image');
     return (
+      validGrid(tiles) &&
       tiles.length - widgets.length <= PROFILE_IMAGE_LIMIT &&
       new Set(widgets.map((tile) => tile.kind)).size === widgets.length &&
-      new Set(metrics).size === metrics.length
+      (!metrics || new Set(metrics).size === metrics.length)
     );
   });
 export type ProfileLayout = z.infer<typeof ProfileLayoutSchema>;
-export type ProfileTile = ProfileLayout['tiles'][number];
 
 const ProfileBodyFields = {
   layout: ProfileLayoutSchema.optional(),
@@ -180,6 +234,9 @@ export const PublicProfileSchema = z.object({
    */
   userId: z.uuid(),
   badges: z.array(TrophyIdSchema).optional(),
+  trophySummary: z
+    .object({ points: z.int().nonnegative(), unlocked: z.int().nonnegative() })
+    .optional(),
   user: ProfileUserSchema,
   stats: ProfileStatsSchema,
   ...ProfileBodyFields,

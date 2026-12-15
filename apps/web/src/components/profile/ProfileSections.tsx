@@ -166,7 +166,7 @@ export function ProfileTimeline({ username }: { username?: string }) {
   // glance, and OPEN IN HISTORY is the way further back.
   const history = useHistory({ username, limit: 200 });
   if (history.isLoading) return <TimelineSkeleton mini />;
-  if (history.isError || history.entries.length === 0) return null;
+  if (history.isError || history.entries.length === 0) return <p>{t('profile.bento.empty')}</p>;
   return (
     <section aria-labelledby="timeline-heading" className="flex min-w-0 flex-col gap-4">
       <SectionHeading

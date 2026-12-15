@@ -27,7 +27,8 @@ import { Input } from '../ui/Input';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { Tooltip } from '../ui/Tooltip';
 import { useLabels } from '../../lib/labels';
-import { ProfileBento, defaultLayout } from './ProfileBento';
+import { ProfileBento } from './ProfileBento';
+
 import { ImportDialog } from './ImportDialog';
 import { ImportsCard } from './ImportsCard';
 
@@ -35,6 +36,9 @@ import { ProfileHeader } from './ProfileHeader';
 import { FriendRowsSkeleton, ProfileSkeleton } from './ProfileSkeleton';
 import { profileCardClass, profileCardTitleClass } from './ProfileSections';
 import {
+  profileGrid,
+  type ProfileGrid,
+  useFlag,
   useDiscordLink,
   useFriends,
   useUnlinkDiscord,
@@ -51,6 +55,7 @@ import { InlineIcon } from '../ui/InlineIcon';
  * edit, friends, import and feedback controls a visitor never sees.
  */
 export function OwnProfile({ onSessionChange }: { onSessionChange: () => void }) {
+  const graph = useFlag('profile.graph');
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const labels = useLabels();
@@ -68,7 +73,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     onSessionChange();
   };
 
-  const [draft, setDraft] = useState<ProfileLayout | null>(null);
+  const [draft, setDraft] = useState<ProfileGrid | null>(null);
   const saveLayout = useMutation({
     mutationFn: (layout: ProfileLayout) => updateProfile({ layout }),
     onSuccess: async () => {
@@ -92,11 +97,10 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     <ProfileSkeleton own />
   ) : (
     <>
-      <main className="mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-11 pb-20 sm:px-10">
+      <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
         <ProfileHeader
           user={summary.user}
           stats={summary.stats}
-
           friendsMeta={
             <button className="cursor-pointer hover:text-fg" onClick={() => setAddingFriend(true)}>
               <span className="text-fg">{summary.stats.friendCount}</span>{' '}
@@ -108,7 +112,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               disabled={!!draft}
               onClick={() => {
                 saveLayout.reset();
-                setDraft(summary.layout ?? defaultLayout);
+                setDraft(profileGrid(summary.layout, graph));
               }}
             >
               <LayoutGrid size={16} />
@@ -118,6 +122,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
         />
         <ProfileBento
           profile={summary}
+          friendList={friendsOverview?.friends ?? []}
           friends={
             <FriendsCard
               friends={friendsOverview?.friends ?? []}
