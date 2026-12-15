@@ -1,14 +1,14 @@
 import { ArrowRight } from 'lucide-react';
+import clsx from 'clsx';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { nextUpTrophies, recentTrophies, useTrophyCabinet } from '@trackt/client';
+import { nextUpTrophies, recentTrophies, TIER_MATERIAL, useTrophyCabinet } from '@trackt/client';
 import { GlassCard } from '../ui/GlassCard';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { useTrophyCopy } from './copy';
-import { TrophyShelf } from './TrophyShelf';
+import { Badge } from './Badge';
 import { InlineIcon } from '../ui/InlineIcon';
 
-/** The profile's way into the cabinet: three crystals, the points, the standing among friends. */
 export function TrophiesCard() {
   const { t } = useTranslation();
   const copy = useTrophyCopy();
@@ -39,7 +39,26 @@ export function TrophiesCard() {
       </div>
       {cabinet.unlocked === 0 && <p className="text-sm text-muted">{t('trophies.card.empty')}</p>}
       <Link to="/trophies" aria-label={t('trophies.card.open')} className="block">
-        <TrophyShelf trophies={shelf} columns={3} compact />
+        <div className="grid grid-cols-3 gap-2">
+          {shelf.map((trophy) => (
+            <div
+              key={trophy.id}
+              className="flex min-w-0 flex-col items-center gap-1.5 py-2 text-center"
+            >
+              <Badge
+                id={trophy.id}
+                className={clsx('block size-14', !trophy.unlockedAt && 'opacity-65 saturate-50')}
+              />
+              <span className="text-[13px] leading-tight font-semibold">{copy.name(trophy)}</span>
+              <span
+                className="font-label text-[9px] font-bold tracking-[0.08em]"
+                style={{ color: TIER_MATERIAL[trophy.tier].fg }}
+              >
+                {copy.tierPoints(trophy)}
+              </span>
+            </div>
+          ))}
+        </div>
       </Link>
       <div className="mt-1 flex items-center justify-between pt-3 font-label text-xs font-bold tracking-[0.06em] shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]">
         <span>

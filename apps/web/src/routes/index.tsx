@@ -34,6 +34,7 @@ import { BrandMark, BrandTile, brandTitle, type Brand } from '../components/ui/B
 import { buttonClassName } from '../components/ui/Button';
 
 import { kindDotClass } from '../components/ui/KindDot';
+import { KindIcon } from '../components/ui/KindIcon';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useLabels } from '../lib/labels';
 import { hasSession } from '../lib/session-redirect';
@@ -477,7 +478,7 @@ function Kinds() {
           </div>
           <div key={active} aria-live={playback.running ? 'off' : 'polite'} className="arrive">
             <h3 className="flex items-center gap-2 font-display text-2xl">
-              <span className={clsx('size-2', kindDotClass[active])} />
+              <KindIcon kind={active} className="size-5 shrink-0" />
               {labels.kind(active)}
             </h3>
             <p className="my-1 text-muted">{t(`marketing.kinds.how.${active}`)}</p>
@@ -620,7 +621,7 @@ function CheckInDemo() {
       <Cover piece={shown} className="h-[81px] w-[54px] shrink-0 rounded-[7px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass.anime)} />
+          <KindIcon kind="anime" className="size-3 shrink-0" />
           <span className="font-label text-[10px] font-bold tracking-label text-dim">
             {labels.kindSingular('anime')}
           </span>
@@ -942,7 +943,7 @@ function Import() {
           {brandTitle(selected.brand)} <ArrowRight size={16} aria-hidden />
           {selected.kinds.map((kind) => (
             <span className="flex items-center gap-1.5" key={kind}>
-              <span className={clsx('size-2', kindDotClass[kind])} />
+              <KindIcon kind={kind} className="size-4 shrink-0" />
               {labels.kind(kind)}
             </span>
           ))}

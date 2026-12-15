@@ -36,7 +36,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import type { MediaKind } from '@trackt/shared';
 import type { GraphLink, GraphModel, GraphNode } from '@trackt/client';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 
 type LayoutNode = GraphNode & {
   x?: number;
@@ -1072,14 +1072,11 @@ export default function NebulaCanvas({
                     onClick={() => pick(node.id)}
                     className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 py-1.5 text-left text-[13px] text-muted hover:bg-pink-row hover:text-fg"
                   >
-                    <span
-                      aria-hidden
-                      className={
-                        node.type === 'genre'
-                          ? 'size-2 shrink-0 rounded-full bg-fg'
-                          : `size-2 shrink-0 rounded-full ${kindDotClass[node.kind]}`
-                      }
-                    />
+                    {node.type === 'genre' ? (
+                      <span aria-hidden className="size-2 shrink-0 rounded-full bg-fg" />
+                    ) : (
+                      <KindIcon kind={node.kind} className="size-4 shrink-0" />
+                    )}
                     <span
                       className={
                         node.type === 'genre'

@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import type { MediaKind } from '@trackt/shared';
 import { coverGradient, useShowcase } from '@trackt/client';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { useLabels } from '../../lib/labels';
 
 /**
@@ -132,7 +132,7 @@ export function CoverWallColumns({
                 }
               >
                 <span className="absolute bottom-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-on-prism px-2.25 py-1">
-                  <span className={clsx('size-1.5 rounded-full', kindDotClass[tile.kind])} />
+                  <KindIcon kind={tile.kind} className="size-3 shrink-0" />
                   <span className="font-label text-[9px] font-bold tracking-label text-fg">
                     {labels.kindSingular(tile.kind)}
                   </span>
