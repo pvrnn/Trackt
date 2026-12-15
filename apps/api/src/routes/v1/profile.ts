@@ -1,8 +1,9 @@
 import { APIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { users } from '@trackt/db';
+import { profileLayouts, users } from '@trackt/db';
 import {
+  ProfileLayoutSchema,
   ApiErrorSchema,
   AvatarResponseSchema,
   DeleteAccountBodySchema,
@@ -57,9 +58,11 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
           bio: users.bio,
           image: users.image,
           socialLinks: users.socialLinks,
+          layout: profileLayouts.layout,
           createdAt: users.createdAt,
         })
         .from(users)
+        .leftJoin(profileLayouts, eq(users.id, profileLayouts.userId))
         .where(eq(users.id, user.id));
 
       const [favorites, stats, activity, inProgress, taste, friendCount, incomingRequestCount] =
@@ -74,6 +77,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
         ]);
 
       return {
+        layout: ProfileLayoutSchema.safeParse(account?.layout).data,
         user: {
           name: account?.name ?? user.name,
           username: account?.username ?? user.name,
@@ -112,19 +116,18 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
 
-      const { name, bio, socialLinks } = request.body;
-      if (name === undefined && bio === undefined && socialLinks === undefined) {
-        return reply.status(400).send({ error: 'nothing to update' });
-      }
-      await db
-        .update(users)
-        .set({
-          ...(name !== undefined ? { name } : {}),
-          ...(bio !== undefined ? { bio } : {}),
-          ...(socialLinks !== undefined ? { socialLinks } : {}),
-        })
-        .where(eq(users.id, user.id));
-      return { name, bio, socialLinks };
+      const { layout, ...fields } = request.body;
+      const hasFields = Object.keys(fields).length > 0;
+      if (!layout && !hasFields) return reply.status(400).send({ error: 'nothing to update' });
+      await db.transaction(async (tx) => {
+        if (hasFields) await tx.update(users).set(fields).where(eq(users.id, user.id));
+        if (layout)
+          await tx
+            .insert(profileLayouts)
+            .values({ userId: user.id, layout })
+            .onConflictDoUpdate({ target: profileLayouts.userId, set: { layout } });
+      });
+      return request.body;
     },
   );
 

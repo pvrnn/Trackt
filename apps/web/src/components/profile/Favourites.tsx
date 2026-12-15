@@ -91,7 +91,7 @@ export function Favourites({
   return (
     <section aria-labelledby="favourites-heading" className="flex flex-col gap-1.5">
       {heading}
-      <div className="mb-3.5 flex flex-wrap shadow-[inset_0_-1px_0_var(--color-divider)]">
+      <div className="mb-3.5 flex overflow-x-auto shadow-[inset_0_-1px_0_var(--color-divider)] [&>button]:shrink-0">
         {tabs.map((item) => {
           const on = item.key === tab;
           return (
@@ -119,7 +119,7 @@ export function Favourites({
           );
         })}
       </div>
-      <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-6">
+      <ul className="flex flex-wrap gap-3.5 [&>li]:max-w-52 [&>li]:flex-[1_1_min(42%,112px)]">
         {row.map(({ entry, eyebrow }) => (
           <li key={entry.id} className="min-w-0">
             <Link to="/media/$slug" params={{ slug: entry.slug }} className="group">

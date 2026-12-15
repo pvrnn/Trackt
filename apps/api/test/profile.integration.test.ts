@@ -180,6 +180,34 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect(restored.favorites.map((entry) => entry.id)).toContain(frierenId);
   });
 
+  it('shares only the saved layout and rejects invalid tiles without overwriting it', async () => {
+    const { user } = await getProfile();
+    const layout = { metrics: ['completed'], tiles: [{ kind: 'metrics', width: 'wide' }] };
+    const save = (tiles: unknown) =>
+      app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/profile',
+        headers: { cookie },
+        payload: { layout: { ...layout, tiles } },
+      });
+    expect((await save(layout.tiles)).statusCode).toBe(200);
+    for (const invalid of [
+      [...layout.tiles, ...layout.tiles],
+      [{ kind: 'imports', width: 'full' }],
+      [{ kind: 'image', src: 'https://example.com/image.jpg', alt: '', format: 'square' }],
+    ]) {
+      expect((await save(invalid)).statusCode).toBe(400);
+    }
+    expect((await getProfile()).layout).toEqual(layout);
+    const visitor = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users/' + user.username + '/profile',
+    });
+    expect(visitor.statusCode).toBe(200);
+    expect(visitor.json().layout).toEqual(layout);
+    expect(visitor.json().stats).not.toHaveProperty('incomingRequestCount');
+  });
+
   it('updates display name and bio via PATCH, rejects empty updates', async () => {
     const patch = await app.inject({
       method: 'PATCH',

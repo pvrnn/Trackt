@@ -103,7 +103,7 @@ export function RightNow({
           </>
         }
       />
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3">
         {entries.map((entry) => {
           const partKind = PART_KIND_BY_MEDIA[entry.kind];
           const pct = entry.total ? Math.min(entry.watched / entry.total, 1) : null;
@@ -297,7 +297,7 @@ export function TasteCard({
                 />
               ))}
             </div>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+            <ul className="grid grid-cols-[repeat(auto-fit,minmax(104px,1fr))] gap-x-3 gap-y-2">
               {mix.map((entry) => (
                 <li
                   key={entry.kind}

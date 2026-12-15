@@ -94,3 +94,10 @@ export const verifications = pgTable('verification', {
     .defaultNow()
     .$onUpdate(() => new Date()),
 });
+
+export const profileLayouts = pgTable('profile_layout', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  layout: jsonb('layout').notNull(),
+});

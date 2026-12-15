@@ -1,3 +1,4 @@
+import { TrophyIdSchema } from './trophies.js';
 import { z } from 'zod';
 import { FriendStateSchema } from './friends.js';
 import { ActivityEntrySchema, InProgressEntrySchema } from './home.js';
@@ -92,7 +93,60 @@ export const ProfileTasteSchema = z.object({
 });
 export type ProfileTaste = z.infer<typeof ProfileTasteSchema>;
 
+export const PROFILE_WIDGETS = [
+  'metrics',
+  'favorites',
+  'taste',
+  'now',
+  'timeline',
+  'nebula',
+  'recent',
+  'friends',
+  'trophies',
+] as const;
+export const PROFILE_METRICS = [
+  'episodesThisYear',
+  'chaptersThisYear',
+  'completed',
+  'titles',
+  'meanRating',
+] as const;
+export const PROFILE_FORMATS = ['square', 'landscape', 'portrait', 'banner'] as const;
+export const PROFILE_IMAGE_LIMIT = 4;
+export const PROFILE_IMAGE_LENGTH = 180000;
+const ProfileTileSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.enum(PROFILE_WIDGETS), width: z.enum(['small', 'wide', 'full']) }),
+  z.object({
+    kind: z.literal('image'),
+    format: z.enum(PROFILE_FORMATS),
+    src: z
+      .string()
+      .max(PROFILE_IMAGE_LENGTH)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/),
+    alt: z.string().max(120),
+  }),
+]);
+export const ProfileLayoutSchema = z
+  .object({
+    tiles: z
+      .array(ProfileTileSchema)
+      .min(1)
+      .max(PROFILE_WIDGETS.length + PROFILE_IMAGE_LIMIT),
+    metrics: z.array(z.enum(PROFILE_METRICS)).min(1).max(PROFILE_METRICS.length),
+  })
+  .refine(({ tiles, metrics }) => {
+    const widgets = tiles.filter((tile) => tile.kind !== 'image');
+    return (
+      tiles.length - widgets.length <= PROFILE_IMAGE_LIMIT &&
+      new Set(widgets.map((tile) => tile.kind)).size === widgets.length &&
+      new Set(metrics).size === metrics.length
+    );
+  });
+export type ProfileLayout = z.infer<typeof ProfileLayoutSchema>;
+export type ProfileTile = ProfileLayout['tiles'][number];
+
 const ProfileBodyFields = {
+  layout: ProfileLayoutSchema.optional(),
   favorites: z.array(FavoriteEntrySchema),
   activity: z.array(ActivityEntrySchema),
   /** Most recently touched first, capped at `PROFILE_IN_PROGRESS_LIMIT`. */
@@ -125,6 +179,7 @@ export const PublicProfileSchema = z.object({
    * action button would need a second lookup to resolve the one it just read.
    */
   userId: z.uuid(),
+  badges: z.array(TrophyIdSchema).optional(),
   user: ProfileUserSchema,
   stats: ProfileStatsSchema,
   ...ProfileBodyFields,
@@ -136,6 +191,7 @@ export type PublicProfile = z.infer<typeof PublicProfileSchema>;
 /** Editable profile fields (`PATCH /api/v1/me/profile`). Username is fixed. */
 export const UpdateProfileBodySchema = z
   .object({
+    layout: ProfileLayoutSchema,
     name: z.string().trim().min(1).max(80),
     bio: z.string().trim().max(280).nullable(),
     /** Full replacement of the links map (sparse — omit a platform to unlink it). */

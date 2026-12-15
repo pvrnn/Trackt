@@ -15,14 +15,13 @@ import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { GlassCard } from '../ui/GlassCard';
 import { PrismProgress } from '../ui/PrismProgress';
 import { errorKindKey } from './ImportDialog';
-import { profileCardClass, profileCardTitleClass } from './ProfileSections';
+import { profileCardTitleClass } from './ProfileSections';
 import { InlineIcon } from '../ui/InlineIcon';
 
 const ghostClass =
-  'font-label text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-[#e58cc4] hover:text-fg';
+  'font-label text-[11px] font-bold tracking-[0.08em] whitespace-nowrap text-pink-ink hover:text-fg';
 const pillClass =
-  'squircle inline-flex h-11 cursor-pointer items-center justify-center self-start rounded-full bg-white/6 px-[22px] font-label text-xs font-bold tracking-[0.08em] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]';
-
+  'inline-flex items-center gap-2 rounded-full bg-prism text-on-prism font-bold text-sm px-6 py-3 self-start cursor-pointer hover:brightness-110';
 /**
  * The owner's imports on their profile (docs/design/Profile.dc.html): an
  * invitation before the first one, then the latest run of each source. Titles
@@ -49,25 +48,31 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
       <GlassCard
         as="section"
         aria-labelledby="imports-heading"
-        className={clsx(profileCardClass, 'gap-4')}
+        className="grid items-center gap-5 bg-linear-to-r from-pink/10 via-transparent to-violet-500/10 p-6 lg:grid-cols-[1fr_auto_auto] lg:gap-9"
       >
-        <h2 id="imports-heading" className={clsx(profileCardTitleClass, 'leading-[1.05]')}>
-          {t('profile.import.card.bring')}
-        </h2>
-        <p className="-mt-1.5 text-sm leading-normal text-pretty text-muted">
-          {t('profile.import.card.bringCopy')}
-        </p>
+        <div className="space-y-2">
+          <h2 id="imports-heading" className={clsx(profileCardTitleClass, 'leading-[1.05]')}>
+            {t('profile.import.card.bring')}
+          </h2>
+          <p className="text-sm leading-normal text-pretty text-muted">
+            {t('profile.import.card.bringCopy')}
+          </p>
+        </div>
         {brands.length > 0 && (
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {brands.map((source) => (
               <li key={source.id} title={source.label}>
-                <BrandTile brand={source.brand!} className="size-7 rounded-lg" />
+                <BrandTile brand={source.brand!} className="size-10 rounded-xl" />
                 <span className="sr-only">{source.label}</span>
               </li>
             ))}
           </ul>
         )}
-        <button type="button" onClick={() => onImport()} className={pillClass}>
+        <button
+          type="button"
+          onClick={() => onImport()}
+          className={clsx(pillClass, 'lg:self-center')}
+        >
           {t('profile.import.card.import')}
         </button>
       </GlassCard>
@@ -78,7 +83,7 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
     <GlassCard
       as="section"
       aria-labelledby="imports-heading"
-      className={clsx(profileCardClass, 'gap-4')}
+      className="flex flex-col gap-5 bg-linear-to-r from-pink/10 via-transparent to-violet-500/10 p-6"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="imports-heading" className={profileCardTitleClass}>
@@ -99,7 +104,7 @@ export function ImportsCard({ onImport }: { onImport: (source?: string) => void 
             {waiting}
           </span>
           <span>{t('profile.import.card.needs', { count: waiting })}</span>
-          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-[#e58cc4]">
+          <span className="ml-auto inline-flex items-center gap-1.5 whitespace-nowrap text-pink-ink">
             {t('profile.import.card.resolve')}
             <InlineIcon icon={ArrowRight} />
           </span>
@@ -174,7 +179,7 @@ function RunRow({
     >
       <div className="flex min-w-0 items-center gap-3">
         {brand ? (
-          <BrandTile brand={brand} className="size-7 rounded-lg" />
+          <BrandTile brand={brand} className="size-10 rounded-xl" />
         ) : (
           <span aria-hidden className="size-7 shrink-0 rounded-lg bg-white/10" />
         )}

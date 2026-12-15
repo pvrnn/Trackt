@@ -1,4 +1,28 @@
 {
+  "bento": {
+    "title": "Compose ton profil",
+    "identity": "Nom, photo et bio",
+    "shuffle": "Mélanger",
+    "reset": "Modèle par défaut",
+    "image": "Ajouter une image",
+    "metrics": "Statistiques",
+    "friends": "Amis",
+    "hint": "Déplace les blocs avec les flèches. Enregistrer publie la mise en page et les images. Ta liste d’amis et tes imports restent privés.",
+    "badImage": "Choisis une image PNG, JPEG ou WebP de 12 Mo maximum.",
+    "error": "Impossible d’enregistrer la mise en page. Réessaie.",
+    "format": "Format de l’image",
+    "width": "Largeur du bloc",
+    "up": "Avancer",
+    "down": "Reculer",
+    "alt": "Décris cette image",
+    "small": "Compact",
+    "wide": "Large",
+    "full": "Pleine largeur",
+    "square": "Carré 1:1",
+    "landscape": "Paysage 16:9",
+    "portrait": "Portrait 9:16",
+    "banner": "Bannière 5:1"
+  },
   "action": {
     "editProfile": "MODIFIER LE PROFIL",
     "feedback": "ENVOYER UN AVIS"

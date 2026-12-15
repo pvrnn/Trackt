@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import {
   SOCIAL_PLATFORM_KEYS,
   SOCIAL_PLATFORMS,
+  PROFILE_METRICS,
+  type ProfileLayout,
   type ProfileStats,
   type ProfileUser,
 } from '@trackt/shared';
@@ -14,7 +16,7 @@ import { Avatar } from '../ui/Avatar';
 import { InlineIcon } from '../ui/InlineIcon';
 
 /**
- * Identity block + stat strip, shared by the own and the public profile
+ * Identity block, shared by the own and the public profile
  * (ADR-0006 phase 4). The two pages differ only in what sits in the two
  * slots (the own page edits, the public page befriends) so they're passed
  * in rather than switched on an `isOwn` flag the header would have to
@@ -29,7 +31,6 @@ export function ProfileHeader({
   stats,
   friendsMeta,
   action,
-  linkYearStats = false,
 }: {
   user: ProfileUser;
   stats: ProfileStats;
@@ -37,35 +38,12 @@ export function ProfileHeader({
   friendsMeta: ReactNode;
   /** Controls before SHARE: EDIT PROFILE, or the friend-state action. */
   action: ReactNode;
-  /**
-   * Point the this-year figures at the history page (the own profile only).
-   */
-  linkYearStats?: boolean;
 }) {
   const { t } = useTranslation();
   const format = useFormat();
   const joinedAt = new Date(user.joinedAt)
     .toLocaleDateString(format.locale, { month: 'short', year: 'numeric' })
     .toUpperCase();
-  const yearLink = linkYearStats
-    ? ({
-        to: '/users/$username/history',
-        params: { username: user.username },
-        search: { year: new Date().getUTCFullYear() },
-      } as const)
-    : undefined;
-
-  const cells = [
-    { value: String(stats.episodesThisYear), label: t('profile.stats.episodesThisYear'), yearLink },
-    { value: String(stats.chaptersThisYear), label: t('profile.stats.chaptersThisYear'), yearLink },
-    { value: String(stats.completed), label: t('profile.stats.completed') },
-    { value: String(stats.titlesTracked), label: t('profile.stats.titles') },
-    {
-      value: stats.meanRating !== null ? format.score(stats.meanRating) : 'N/A',
-      label: t('profile.stats.meanRating'),
-    },
-  ];
-
   return (
     <header className="flex flex-col gap-7">
       <div className="flex flex-wrap items-center gap-7">
@@ -75,7 +53,7 @@ export function ProfileHeader({
           size={120}
           className="size-26 font-display text-[44px]"
         />
-        <div className="flex min-w-70 flex-1 flex-col gap-2">
+        <div className="flex min-w-[min(100%,280px)] flex-1 flex-col gap-2 wrap-anywhere">
           <h1 className="font-heading text-[56px] leading-none uppercase">{user.name}</h1>
           {user.bio && <p className="max-w-[62ch] text-base/normal text-muted">{user.bio}</p>}
           <div className="flex flex-wrap items-center gap-x-4.5 gap-y-2 font-label text-xs font-semibold tracking-[0.08em] text-dim uppercase">
@@ -102,38 +80,10 @@ export function ProfileHeader({
             ))}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-start gap-2.5">
+        <div className="flex flex-wrap items-start gap-2.5">
           {action}
           <ShareButton username={user.username} />
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 overflow-hidden rounded-card-sm border border-glass-border bg-glass squircle sm:grid-cols-3 lg:grid-cols-5">
-        {cells.map((cell) => {
-          const body = (
-            <>
-              <span className="text-prism font-display text-[30px] leading-none">{cell.value}</span>
-              <span className="font-label text-[11px] font-semibold tracking-label text-dim uppercase">
-                {cell.label}
-              </span>
-            </>
-          );
-          const className =
-            'flex min-w-0 items-baseline gap-3 px-6 py-4 shadow-[inset_1px_0_0_var(--color-divider)]';
-          return cell.yearLink ? (
-            <Link
-              key={cell.label}
-              {...cell.yearLink}
-              className={clsx(className, 'transition hover:bg-white/4')}
-            >
-              {body}
-            </Link>
-          ) : (
-            <div key={cell.label} className={className}>
-              {body}
-            </div>
-          );
-        })}
       </div>
     </header>
   );
@@ -176,5 +126,70 @@ function ShareButton({ username }: { username: string }) {
           ? t('profile.header.shareFailed')
           : [<InlineIcon key="i" icon={ArrowUpRight} />, t('profile.header.share')]}
     </button>
+  );
+}
+
+export function ProfileMetrics({
+  user,
+  stats,
+  metrics,
+  linkYearStats,
+}: {
+  user: ProfileUser;
+  stats: ProfileStats;
+  metrics: ProfileLayout['metrics'];
+  linkYearStats: boolean;
+}) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const yearLink = linkYearStats
+    ? ({
+        to: '/users/$username/history',
+        params: { username: user.username },
+        search: { year: new Date().getUTCFullYear() },
+      } as const)
+    : undefined;
+
+  const cells = [
+    { value: String(stats.episodesThisYear), label: t('profile.stats.episodesThisYear'), yearLink },
+    { value: String(stats.chaptersThisYear), label: t('profile.stats.chaptersThisYear'), yearLink },
+    { value: String(stats.completed), label: t('profile.stats.completed') },
+    { value: String(stats.titlesTracked), label: t('profile.stats.titles') },
+    {
+      value: stats.meanRating !== null ? format.score(stats.meanRating) : 'N/A',
+      label: t('profile.stats.meanRating'),
+    },
+  ].filter((_, i) => metrics.includes(PROFILE_METRICS[i]!));
+
+  return (
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,140px),1fr))] overflow-hidden rounded-card-sm border border-glass-border bg-glass squircle">
+      {cells.map((cell) => {
+        const body = (
+          <>
+            <span className="w-fit text-prism font-display text-[40px] leading-none">
+              {cell.value}
+            </span>
+            <span className="font-label text-[11px] font-semibold tracking-label text-dim uppercase">
+              {cell.label}
+            </span>
+          </>
+        );
+        const className =
+          'flex min-w-0 flex-col gap-2 px-5 py-5 shadow-[inset_1px_0_0_var(--color-divider)]';
+        return cell.yearLink ? (
+          <Link
+            key={cell.label}
+            {...cell.yearLink}
+            className={clsx(className, 'transition hover:bg-white/4')}
+          >
+            {body}
+          </Link>
+        ) : (
+          <div key={cell.label} className={className}>
+            {body}
+          </div>
+        );
+      })}
+    </div>
   );
 }

@@ -6,18 +6,12 @@ import type { PublicProfile } from '@trackt/shared';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { MarketingNav } from '../components/layout/MarketingNav';
-import { Favourites } from '../components/profile/Favourites';
+import { ProfileBento } from '../components/profile/ProfileBento';
 import { NoSuchUser } from '../components/profile/NoSuchUser';
 import { OwnProfile } from '../components/profile/OwnProfile';
-import { ProfileNebula } from '../components/profile/ProfileNebula';
+
 import { ProfileHeader } from '../components/profile/ProfileHeader';
 import { ProfileSkeleton } from '../components/profile/ProfileSkeleton';
-import {
-  ProfileTimeline,
-  RecentActivity,
-  RightNow,
-  TasteCard,
-} from '../components/profile/ProfileSections';
 import { Button, buttonClassName } from '../components/ui/Button';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { isViewer, useOptionalSession } from '../lib/auth-client';
@@ -90,34 +84,7 @@ function PublicProfile({ username, signedIn }: { username: string; signedIn: boo
         action={<FriendAction profile={profile} signedIn={signedIn} />}
       />
 
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-11">
-          <Favourites
-            favorites={profile.favorites}
-            own={false}
-            emptyMessage={t('profile.favourites.emptyOther', { name: profile.user.name })}
-          />
-          <RightNow
-            entries={profile.inProgress}
-            total={profile.inProgressCount}
-            username={profile.user.username}
-          />
-          <ProfileTimeline username={profile.user.username} />
-          <RecentActivity
-            activity={profile.activity}
-            emptyMessage={t('profile.recent.emptyPublic')}
-            username={profile.user.username}
-          />
-        </div>
-        <aside className="flex min-w-0 flex-col gap-4">
-          <TasteCard
-            taste={profile.taste}
-            meanRating={profile.stats.meanRating}
-            emptyMessage={t('profile.taste.emptyOther', { name: profile.user.name })}
-          />
-          <ProfileNebula username={profile.user.username} />
-        </aside>
-      </div>
+      <ProfileBento profile={profile} />
     </main>
   );
 }

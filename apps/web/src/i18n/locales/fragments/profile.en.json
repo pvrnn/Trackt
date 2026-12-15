@@ -1,4 +1,28 @@
 {
+  "bento": {
+    "title": "Build your profile",
+    "identity": "Name, photo & bio",
+    "shuffle": "Shuffle",
+    "reset": "Default layout",
+    "image": "Add image",
+    "metrics": "Stats",
+    "friends": "Friends",
+    "hint": "Arrange the blocks with the arrows. Saving publishes this layout and its images. Only you can see your friend list and imports.",
+    "badImage": "Choose a PNG, JPEG or WebP up to 12 MB.",
+    "error": "Couldn’t save your layout. Try again.",
+    "format": "Image format",
+    "width": "Block width",
+    "up": "Move earlier",
+    "down": "Move later",
+    "alt": "Describe this image",
+    "small": "Compact",
+    "wide": "Wide",
+    "full": "Full width",
+    "square": "Square 1:1",
+    "landscape": "Landscape 16:9",
+    "portrait": "Portrait 9:16",
+    "banner": "Banner 5:1"
+  },
   "action": {
     "editProfile": "EDIT PROFILE",
     "feedback": "SEND FEEDBACK"
