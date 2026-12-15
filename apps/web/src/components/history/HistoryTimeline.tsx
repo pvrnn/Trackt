@@ -237,7 +237,7 @@ export function HistoryTimeline({
     <div
       className={clsx(
         // border, not ring: Blink paints box-shadow rings on the plain radius, which leaves a sliver at a squircle corner.
-        'relative flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4 backdrop-blur-[16px]',
+        'relative flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4',
         // Mini (the Profile embed) gets a true `corner-shape: squircle`; 18px, not the concentric
         // calc, so the corner arrows have room inside the curve.
         mini ? 'corner-squircle' : 'squircle',

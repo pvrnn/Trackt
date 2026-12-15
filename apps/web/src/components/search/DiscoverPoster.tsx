@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { SearchResult } from '@trackt/shared';
 import { coverGradient, volumeCount } from '@trackt/client';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { useLabels } from '../../lib/labels';
 
 export interface DiscoverPosterProps {
@@ -53,10 +53,7 @@ export function DiscoverPoster({ item, context }: DiscoverPosterProps) {
           {item.title}
         </span>
         <span className="flex flex-wrap items-center gap-[7px]">
-          <span
-            aria-hidden
-            className={`size-[7px] shrink-0 rounded-full ${kindDotClass[item.kind]}`}
-          />
+          <KindIcon kind={item.kind} className="size-3.5 shrink-0" />
           <span className="font-label text-[11px] font-semibold tracking-label whitespace-nowrap text-muted uppercase">
             {labels.kindSingular(item.kind)}
             {item.year !== null && <span className="font-medium text-dim"> · {item.year}</span>}

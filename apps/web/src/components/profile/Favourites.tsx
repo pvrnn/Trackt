@@ -7,7 +7,7 @@ import { MEDIA_KINDS, type FavoriteEntry, type MediaKind } from '@trackt/shared'
 import { useLabels } from '../../lib/labels';
 import { CoverCard } from '../media/CoverCard';
 import { GlassCard } from '../ui/GlassCard';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { Tooltip } from '../ui/Tooltip';
 import { InlineIcon } from '../ui/InlineIcon';
 
@@ -105,12 +105,7 @@ export function Favourites({
                 on ? 'text-fg' : 'text-muted',
               )}
             >
-              {item.key !== TOP && (
-                <span
-                  aria-hidden
-                  className={clsx('size-1.75 rounded-full', kindDotClass[item.key])}
-                />
-              )}
+              {item.key !== TOP && <KindIcon kind={item.key} className="size-4 shrink-0" />}
               <span>{item.label}</span>
               {item.count !== null && <span className="font-medium text-dim">{item.count}</span>}
               <span
@@ -135,10 +130,7 @@ export function Favourites({
                 className="transition-transform duration-150 group-hover:-translate-y-0.75 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
                 caption={
                   <span className="flex items-center gap-1.5 font-label text-[10px] font-bold tracking-label text-muted uppercase">
-                    <span
-                      aria-hidden
-                      className={clsx('size-1.5 rounded-full', kindDotClass[entry.kind])}
-                    />
+                    <KindIcon kind={entry.kind} className="size-3 shrink-0" />
                     {eyebrow}
                   </span>
                 }

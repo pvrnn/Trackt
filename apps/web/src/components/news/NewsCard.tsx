@@ -30,7 +30,7 @@ export function NewsCard({
   const format = useFormat();
   const coverKind = article.kinds[0];
   return (
-    <article className="overflow-hidden rounded-card border border-glass-border bg-glass backdrop-blur-[16px]">
+    <article className="overflow-hidden rounded-card border border-glass-border bg-glass">
       {/* The artwork stays clean: real covers carry their own lettering and can
           be any colour, so nothing to read sits on them. */}
       <Link
@@ -80,10 +80,7 @@ export function NewsCard({
 /** A `NewsCard` still loading, at the cover height the feed would give it. */
 export function NewsCardSkeleton({ coverHeight = 180 }: { coverHeight?: number }) {
   return (
-    <div
-      aria-hidden
-      className="overflow-hidden rounded-card border border-glass-border bg-glass backdrop-blur-[16px]"
-    >
+    <div aria-hidden className="overflow-hidden rounded-card border border-glass-border bg-glass">
       <Bone className="rounded-none" style={{ height: coverHeight }} />
       <div className="flex flex-col gap-2.5 px-4.5 py-4">
         <div className="flex items-center gap-2">

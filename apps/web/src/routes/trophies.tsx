@@ -1,78 +1,85 @@
 import clsx from 'clsx';
-import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Link, createFileRoute } from '@tanstack/react-router';
+import { ArrowUpRight, Check, LockKeyhole, Share2, Users, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatRarity,
   nextUpTrophies,
   recentTrophies,
-  shelfTrackWidth,
   TIER_MATERIAL,
   TIERS_RAREST_FIRST,
   trophyPercent,
   useTrophyCabinet,
 } from '@trackt/client';
 import type { TrophyCabinet, TrophyEntry } from '@trackt/shared';
+import { KindIcon } from '../components/ui/KindIcon';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { Leaderboard } from '../components/trophies/Leaderboard';
-import { TrophyMedal } from '../components/trophies/TrophyMedal';
-import { TrophyShelf } from '../components/trophies/TrophyShelf';
-import { gradient, tierChip, useTrophyCopy } from '../components/trophies/copy';
-import { GlassCard } from '../components/ui/GlassCard';
+import { Badge } from '../components/trophies/Badge';
+import { tierChip, useTrophyCopy } from '../components/trophies/copy';
 import { Bone, SkeletonRegion } from '../components/ui/Skeleton';
 import { useAuthedPage } from '../lib/auth-client';
 
-/** The trophy cabinet (docs/design/Trophies.dc.html): spotlight, two shelves, the leaderboard beside them. */
 export const Route = createFileRoute('/trophies')({
   head: ({ match }) => ({ meta: [{ title: match.context.i18n.t('meta.trophies') }] }),
   component: TrophiesPage,
 });
 
-const RECENT = 6;
-const NEXT = 4;
-const SHELF_MIN = 96;
-/** `TrophyShelf`'s label gap (`gap-2.5`): the snap points sit on the labels. */
-const SHELF_GAP = 10;
-
 function Summary({ cabinet }: { cabinet: TrophyCabinet }) {
   const { t } = useTranslation();
   const copy = useTrophyCopy();
   return (
-    <GlassCard className="grid grid-cols-2 rounded-[18px] sm:grid-cols-[1.3fr_repeat(4,minmax(0,1fr))_1.7fr]">
-      <div className="col-span-2 flex flex-col justify-center gap-1.5 px-[22px] py-[18px] sm:col-span-1">
-        <span className="font-label text-[10px] font-bold tracking-label text-dim">
-          {t('trophies.points')}
-        </span>
-        <span className="text-prism font-display text-[40px] leading-none">
-          {copy.number(cabinet.points)}
-        </span>
+    <header className="relative isolate overflow-hidden rounded-[20px] border border-white/12 bg-[#201b28]">
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-[78%] -z-10 aspect-[3] h-full -translate-x-[69%] [mask-image:linear-gradient(90deg,transparent,black_30%)] sm:left-[80%]"
+      >
+        <img src="/trophy-valley.svg" alt="" className="size-full" />
+        <Badge
+          id="cup"
+          className="absolute bottom-[27%] left-[69%] block aspect-square h-[49%] -translate-x-1/2"
+        />
       </div>
-      <div className="col-span-2 grid grid-cols-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.09)] sm:contents sm:shadow-none">
-        {TIERS_RAREST_FIRST.map((tier) => (
-          <div
-            key={tier}
-            className="flex flex-col items-center justify-center gap-[7px] px-1.5 py-4 shadow-[inset_1px_0_0_rgb(255_255_255/0.09)]"
-          >
-            <span aria-hidden className="hx h-4 w-[18px]" style={{ background: tierChip(tier) }} />
-            <span className="font-display text-2xl leading-none">{cabinet.tiers[tier]}</span>
-            <span className="font-label text-[9px] font-bold tracking-label text-dim">
-              {copy.tier(tier)}
-            </span>
+      <div className="bg-[linear-gradient(90deg,#201b28_0%,#201b28ef_30%,transparent_76%)] px-5 py-6 sm:px-8 sm:py-7">
+        <h1 className="font-display text-[38px] leading-none uppercase sm:text-5xl">
+          {t('trophies.title')}
+        </h1>
+        <div className="mt-4 flex flex-wrap items-baseline gap-x-2 font-label text-xs font-bold tracking-label">
+          <span className="text-prism font-display text-3xl leading-none">
+            {copy.number(cabinet.points)}
+          </span>
+          {t('trophies.ptsUnit')}
+        </div>
+        <div className="mt-4 w-[54%] max-w-[360px] font-label text-[11px] font-bold tracking-label">
+          {t('trophies.unlockedOf', { unlocked: cabinet.unlocked, total: cabinet.total })}
+          <div className="mt-2 h-2 overflow-hidden rounded-sm bg-white/15">
+            <div
+              className="h-full bg-linear-to-r from-[#ffbc5a] via-pink to-[#b188ff]"
+              style={{ width: (cabinet.unlocked / cabinet.total) * 100 + '%' }}
+            />
           </div>
-        ))}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-x-3 gap-y-1 font-label text-[10px] font-bold sm:gap-x-6">
+          {TIERS_RAREST_FIRST.map((tier) => (
+            <span
+              key={tier}
+              className="flex items-center gap-1 sm:gap-1.5"
+              style={{ color: TIER_MATERIAL[tier].fg }}
+            >
+              <span
+                aria-hidden
+                className="size-2 rotate-45"
+                style={{ background: tierChip(tier) }}
+              />
+              {copy.tier(tier)} <b className="text-xs text-white">{cabinet.tiers[tier]}</b>
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="col-span-2 flex flex-col justify-center gap-2 px-[22px] py-[18px] font-label text-[13px] font-bold tracking-[0.06em] shadow-[inset_0_1px_0_rgb(255_255_255/0.09)] sm:col-span-1 sm:shadow-[inset_1px_0_0_rgb(255_255_255/0.09)]">
-        <span>
-          #{copy.number(cabinet.friendsRank)}{' '}
-          <span className="font-semibold text-dim">{t('trophies.rankFriends')}</span>
-        </span>
-        <span>
-          {cabinet.globalMonthRank ? `#${copy.number(cabinet.globalMonthRank)}` : '—'}{' '}
-          <span className="font-semibold text-dim">{t('trophies.rankGlobalMonth')}</span>
-        </span>
-      </div>
-    </GlassCard>
+    </header>
   );
 }
 
@@ -103,10 +110,11 @@ function ShareButton({ trophy, username }: { trophy: TrophyEntry; username: stri
       onClick={() => void share()}
       aria-live="polite"
       className={clsx(
-        'h-11 cursor-pointer rounded-full bg-white/6 px-[22px] text-[13px] font-bold tracking-btn shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] transition hover:shadow-[inset_0_0_0_1px_#d96bb0]',
+        'inline-flex cursor-pointer items-center gap-2 rounded-lg bg-white/8 px-3 py-2.5 font-label text-[11px] font-bold tracking-label transition-colors hover:bg-white/14',
         state === 'copied' ? 'text-pink' : state === 'failed' ? 'text-red-400' : 'text-fg',
       )}
     >
+      <Share2 size={14} aria-hidden />
       {state === 'copied'
         ? t('trophies.shareCopied')
         : state === 'failed'
@@ -116,163 +124,263 @@ function ShareButton({ trophy, username }: { trophy: TrophyEntry; username: stri
   );
 }
 
-function Spotlight({ trophy, cabinet }: { trophy: TrophyEntry; cabinet: TrophyCabinet }) {
-  const { t } = useTranslation();
-  const copy = useTrophyCopy();
-  const material = TIER_MATERIAL[trophy.tier];
-  const locked = trophy.unlockedAt === null;
-  const pct = trophyPercent(trophy);
-  const stats: [string, string][] = locked
-    ? [
-        [`${pct}%`, t('trophies.stat.done')],
-        [String(trophy.points), t('trophies.stat.points')],
-        [formatRarity(trophy.rarity), t('trophies.stat.haveIt')],
-      ]
-    : [
-        [formatRarity(trophy.rarity), t('trophies.stat.haveIt')],
-        [String(trophy.points), t('trophies.stat.points')],
-        [copy.date(trophy.unlockedAt as string), t('trophies.stat.unlocked')],
-      ];
-
+function Progress({ item }: { item: TrophyEntry }) {
   return (
-    <GlassCard
-      as="section"
-      aria-label={copy.name(trophy)}
-      className="grid items-center overflow-hidden rounded-[18px] md:grid-cols-[340px_minmax(0,1fr)]"
-    >
-      <TrophyMedal trophy={trophy} owner={cabinet.owner.username} />
-      <div className="flex min-w-0 flex-col gap-3.5 px-6 pt-2 pb-7 md:py-7 md:pr-8 md:pl-2">
-        <div className="flex flex-wrap items-center gap-2.5 font-label text-[11px] font-bold tracking-label">
-          <span
-            aria-hidden
-            className="hx h-[11px] w-3"
-            style={{ background: tierChip(trophy.tier) }}
-          />
-          <span style={{ color: material.fg }}>
-            {t('trophies.tierLine', { tier: copy.tier(trophy.tier) })}
-          </span>
-          <span className="text-dim">·</span>
-          <span className="text-[#cfc9d8]">
-            {trophy.points} {t('trophies.ptsUnit')}
-          </span>
-          <span className="text-dim">·</span>
-          <span className={locked ? 'text-dim' : 'text-kind-game'}>
-            {locked
-              ? t('trophies.locked')
-              : t('trophies.unlockedOn', { date: copy.date(trophy.unlockedAt as string) })}
-          </span>
-        </div>
-        <h2 className="m-0 font-display text-[clamp(2.25rem,4vw,3.25rem)] leading-none font-normal uppercase">
-          {copy.name(trophy)}
-        </h2>
-        <p className="m-0 max-w-[520px] text-[15px] leading-[1.55] text-muted">
-          {copy.description(trophy)}
-        </p>
-        {locked && (
-          <div className="flex max-w-[420px] flex-col gap-2">
-            <div className="flex justify-between">
-              <span className="font-label text-[10px] font-bold tracking-label text-dim">
-                {t('trophies.progress')}
-              </span>
-              <span className="font-label text-xs font-bold tracking-[0.06em]">
-                {copy.progress(trophy)}
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/8">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${pct}%`, background: gradient(material.chip) }}
-              />
-            </div>
-          </div>
-        )}
-        <div className="mt-1 grid grid-cols-[repeat(3,minmax(0,120px))]">
-          {stats.map(([value, key], i) => (
-            <div
-              key={key}
-              className={clsx(
-                'flex flex-col gap-[5px]',
-                i > 0 && 'pl-4 shadow-[inset_1px_0_0_rgb(255_255_255/0.1)]',
-              )}
-            >
-              <span className="font-display text-2xl leading-none">{value}</span>
-              <span className="font-label text-[9px] font-bold tracking-label text-dim">{key}</span>
-            </div>
-          ))}
-        </div>
-        <div className="mt-1.5 flex flex-wrap items-center gap-4">
-          {!locked && <ShareButton trophy={trophy} username={cabinet.owner.username} />}
-          <span className="text-[13px] text-muted">{copy.friendsLine(trophy)}</span>
-        </div>
-      </div>
-    </GlassCard>
+    <span className="block h-1 w-full overflow-hidden rounded-sm bg-white/10">
+      <span className="block h-full bg-pink-ink" style={{ width: trophyPercent(item) + '%' }} />
+    </span>
   );
 }
 
-function Shelf({
-  id,
-  title,
-  hint,
-  empty,
-  trophies,
-  columns,
-  selectedId,
-  onSelect,
-  offset,
-}: {
-  id: string;
-  title: string;
-  hint: string;
-  empty: string;
-  trophies: TrophyEntry[];
-  columns: number;
-  selectedId: string;
-  onSelect: (trophy: TrophyEntry) => void;
-  offset: number;
-}) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState<number | null>(null);
-
-  useEffect(() => {
-    const node = scroller.current;
-    if (!node) return;
-    const observer = new ResizeObserver(() => setViewport(node.clientWidth));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [trophies.length]);
-
+function Details({ item, username }: { item: TrophyEntry; username: string }) {
+  const { t } = useTranslation();
+  const copy = useTrophyCopy();
+  const color = TIER_MATERIAL[item.tier].fg;
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="m-0 font-heading text-[32px] font-normal uppercase">
-          {title}
-        </h2>
-        {trophies.length > 0 && (
-          <span className="font-label text-[10px] font-bold tracking-label text-dim">{hint}</span>
-        )}
-      </div>
-      {trophies.length === 0 ? (
-        <p className="text-sm text-muted">{empty}</p>
-      ) : (
-        <div ref={scroller} className="snap-x snap-mandatory overflow-x-auto pb-1">
+    <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-sm" />
+      <Dialog.Content className="fixed top-1/2 left-1/2 z-[91] grid max-h-[92dvh] w-[min(92vw,680px)] -translate-1/2 overflow-auto rounded-[22px] border border-white/15 bg-[#1c191f] text-fg shadow-2xl sm:grid-cols-[38%_minmax(0,1fr)]">
+        <Dialog.Close
+          aria-label={t('trophies.close')}
+          className="absolute top-3 right-3 z-10 grid size-9 cursor-pointer place-items-center rounded-full bg-black/20 text-muted transition-colors hover:bg-white/10 hover:text-fg"
+        >
+          <X size={18} />
+        </Dialog.Close>
+        <div
+          className="relative isolate flex min-h-44 flex-col items-center justify-center overflow-hidden bg-[#16131b] sm:min-h-80"
+          style={{
+            backgroundImage: `radial-gradient(ellipse at center, ${color}42, transparent 73%),url(/stardust.svg)`,
+            backgroundSize: 'auto, 420px',
+          }}
+        >
           <div
-            style={
-              viewport === null
-                ? { minWidth: columns * SHELF_MIN }
-                : { width: shelfTrackWidth(viewport, columns, { min: SHELF_MIN, gap: SHELF_GAP }) }
-            }
+            aria-hidden
+            className="absolute -z-10 size-[520px] rounded-full [mask-image:radial-gradient(black,transparent_64%)] opacity-45"
+            style={{
+              background: `repeating-conic-gradient(${color}38 0deg 7deg,transparent 7deg 18deg)`,
+            }}
+          />
+          <svg
+            aria-hidden
+            className="absolute size-40 sm:size-60"
+            viewBox="0 0 200 200"
+            fill={color}
           >
-            <TrophyShelf
-              trophies={trophies}
-              columns={columns}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              offset={offset}
+            <circle
+              cx="100"
+              cy="100"
+              r="79"
+              fill="none"
+              stroke={color}
+              opacity=".35"
+              strokeDasharray="1 5"
             />
+            <path d="M37 34l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM164 125l3 11 11 3-11 3-3 11-3-11-11-3 11-3zM145 27l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM45 144l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
+          </svg>
+          <Badge
+            id={item.id}
+            className="relative block size-24 drop-shadow-[0_8px_10px_#0006] sm:size-36"
+          />
+          {item.serial && (
+            <p
+              className="absolute bottom-5 hidden font-label text-[11px] font-bold tracking-label sm:block"
+              style={{ color }}
+            >
+              {t('trophies.serial', { serial: item.serial, holders: item.holders })}
+            </p>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-col justify-center p-5 sm:p-7">
+          <div
+            className="flex items-center gap-2 pr-7 font-label text-[11px] font-bold tracking-label"
+            style={{ color }}
+          >
+            <span className="size-2 rotate-45" style={{ background: tierChip(item.tier) }} />
+            {copy.tierPoints(item)} {t('trophies.ptsUnit')}
+          </div>
+          <Dialog.Title className="mt-2 mb-2 font-display text-[34px] leading-[1.1] uppercase">
+            {copy.name(item)}
+          </Dialog.Title>
+          <Dialog.Description className="text-sm leading-relaxed text-muted">
+            {copy.description(item)}
+          </Dialog.Description>
+          <div className="mt-5 space-y-2.5 font-label text-[11px] font-bold">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {item.unlockedAt ? (
+                <span className="flex items-center gap-1 text-kind-game">
+                  <Check size={15} />
+                  {t('trophies.unlockedOn', { date: copy.date(item.unlockedAt) })}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  <LockKeyhole size={13} />
+                  {copy.progress(item)}
+                </span>
+              )}
+              <span className="text-muted">
+                {t('trophies.haveIt', { pct: formatRarity(item.rarity) })}
+              </span>
+            </div>
+            {!item.unlockedAt && <Progress item={item} />}
+            {item.serial && (
+              <p className="sm:hidden" style={{ color }}>
+                {t('trophies.serial', { serial: item.serial, holders: item.holders })}
+              </p>
+            )}
+          </div>
+          {item.evidence.length > 0 && (
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <h3 className="mb-1.5 text-sm font-bold">
+                {t(item.unlockedAt ? 'trophies.howYouGotIt' : 'trophies.progress')}
+              </h3>
+              {item.evidence.map((e) => (
+                <Link
+                  className="group -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm text-muted transition-colors hover:bg-white/6 hover:text-fg"
+                  key={e.mediaId}
+                  to="/media/$slug"
+                  params={{ slug: e.slug }}
+                >
+                  <KindIcon kind={e.kind} className="size-3.5 shrink-0" />
+                  <span className="truncate">{e.title}</span>
+                  <ArrowUpRight
+                    aria-hidden
+                    size={14}
+                    className="ml-auto shrink-0 text-dim group-hover:text-pink-ink"
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+            <p className="flex min-w-28 flex-1 items-center gap-2 text-xs leading-relaxed text-muted">
+              <Users size={15} className="shrink-0" />
+              {copy.friendsLine(item)}
+            </p>
+            {item.unlockedAt && <ShareButton trophy={item} username={username} />}
           </div>
         </div>
+      </Dialog.Content>
+    </Dialog.Portal>
+  );
+}
+
+function Collection({ cabinet }: { cabinet: TrophyCabinet }) {
+  const { t } = useTranslation();
+  const copy = useTrophyCopy();
+  const [filter, setFilter] = useState<'all' | 'earned' | 'remaining'>('all');
+  const earned = recentTrophies(cabinet, cabinet.total);
+  const locked = nextUpTrophies(cabinet, cabinet.total);
+  const groups = { all: [...earned, ...locked], earned, remaining: locked };
+  const near = cabinet.unlocked
+    ? locked.filter((item) => item.progress > 0).slice(0, 3)
+    : cabinet.trophies.filter((item) => item.target === 1).slice(0, 3);
+  return (
+    <>
+      <Summary cabinet={cabinet} />
+      <a href="#leaderboard" className="-my-2 text-sm font-bold text-pink-ink lg:hidden">
+        {t('trophies.leaderboard.title')} ↓
+      </a>
+      {near.length > 0 && (
+        <section>
+          <h2 className="mb-3 font-display text-2xl uppercase">
+            {t(cabinet.unlocked ? 'trophies.near' : 'trophies.next.title')}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {near.map((item) => (
+              <Dialog.Root key={item.id}>
+                <Dialog.Trigger className="group flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-left transition-colors hover:border-pink/60 hover:bg-white/8">
+                  <Badge
+                    id={item.id}
+                    className="block size-11 shrink-0 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1"
+                  />
+                  <span className="min-w-0 flex-1 space-y-1.5">
+                    <span className="block text-sm leading-tight font-bold">{copy.name(item)}</span>
+                    <Progress item={item} />
+                    <span className="block font-label text-[10px] font-bold text-muted">
+                      {copy.progress(item)}
+                    </span>
+                  </span>
+                </Dialog.Trigger>
+                <Details item={item} username={cabinet.owner.username} />
+              </Dialog.Root>
+            ))}
+          </div>
+        </section>
       )}
-    </section>
+      <section>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-2xl uppercase">{t('trophies.collection')}</h2>
+          <div className="flex gap-1">
+            {(['all', 'earned', 'remaining'] as const).map((f) => (
+              <button
+                type="button"
+                key={f}
+                onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
+                className={clsx(
+                  'cursor-pointer rounded-lg px-2.5 py-2 text-xs font-semibold transition-colors',
+                  filter === f ? 'bg-white/12 text-fg' : 'text-muted hover:bg-white/6',
+                )}
+              >
+                {t(`trophies.${f}`)} <span className="ml-1 text-muted">{groups[f].length}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {!groups[filter].length && (
+          <p className="text-sm text-muted">
+            {t(filter === 'earned' ? 'trophies.recent.empty' : 'trophies.next.empty')}
+          </p>
+        )}
+        <div className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-5">
+          {groups[filter].map((item) => (
+            <Dialog.Root key={item.id}>
+              <Dialog.Trigger
+                className="group relative flex cursor-pointer flex-col items-center justify-start gap-1.5 rounded-xl border border-white/10 bg-white/3 px-2 py-4 transition-colors hover:border-pink/60 hover:bg-white/7"
+                style={
+                  item.unlockedAt
+                    ? {
+                        backgroundImage: `radial-gradient(ellipse at 50% 30%, ${TIER_MATERIAL[item.tier].fg}26, transparent 75%)`,
+                      }
+                    : undefined
+                }
+              >
+                {item.unlockedAt ? (
+                  <Check
+                    className="absolute top-3 right-3 size-3.5 text-kind-game"
+                    aria-label={t('trophies.earned')}
+                  />
+                ) : (
+                  <LockKeyhole
+                    className="absolute top-3 right-3 size-3 text-dim"
+                    aria-label={t('trophies.locked')}
+                  />
+                )}
+                <Badge
+                  id={item.id}
+                  className={clsx(
+                    'my-2 block size-16 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1',
+                    !item.unlockedAt &&
+                      'opacity-65 saturate-50 group-hover:opacity-100 group-hover:saturate-100',
+                  )}
+                />
+                <span className="text-sm leading-tight font-bold">{copy.name(item)}</span>
+                <span
+                  className="font-label text-[10px] font-bold tracking-label"
+                  style={{ color: TIER_MATERIAL[item.tier].fg }}
+                >
+                  {copy.tierPoints(item)} {t('trophies.ptsUnit')}
+                </span>
+                <span className="mt-auto font-label text-[10px] font-semibold text-muted">
+                  {copy.sub(item)}
+                </span>
+              </Dialog.Trigger>
+              <Details item={item} username={cabinet.owner.username} />
+            </Dialog.Root>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
 
@@ -280,112 +388,25 @@ function TrophiesPage() {
   const { t } = useTranslation();
   const { isPending, navUser } = useAuthedPage();
   const { data: cabinet, isError } = useTrophyCabinet();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
   if (isPending || !navUser) return <div className="min-h-screen bg-ink" />;
-
-  const recent = cabinet ? recentTrophies(cabinet, RECENT) : [];
-  const next = cabinet ? nextUpTrophies(cabinet, NEXT) : [];
-  const selected =
-    cabinet?.trophies.find((x) => x.id === selectedId) ??
-    recent[0] ??
-    next[0] ??
-    cabinet?.trophies[0];
-  const select = (trophy: TrophyEntry) => setSelectedId(trophy.id);
-
   return (
     <div className="min-h-screen bg-ink text-fg">
       <AuraBackground variant="app" />
       <div className="relative">
         <AppNav user={navUser} />
-        <main className="mx-auto grid max-w-[1360px] items-start gap-8 px-4 pt-12 pb-20 sm:px-10 lg:grid-cols-[minmax(0,1fr)_420px]">
-          <div className="flex min-w-0 flex-col gap-8">
-            <div className="flex flex-wrap items-baseline gap-[18px]">
-              <h1 className="m-0 font-display text-display font-normal uppercase">
-                {t('trophies.title')}
-              </h1>
-              {cabinet ? (
-                <span className="font-label text-[13px] font-bold tracking-[0.08em] text-muted">
-                  {t('trophies.unlockedOf', { unlocked: cabinet.unlocked, total: cabinet.total })}
-                </span>
-              ) : (
-                !isError && <Bone className="h-3 w-28" />
-              )}
-            </div>
-            {isError && <p className="text-sm text-muted">{t('trophies.loadError')}</p>}
-            {!cabinet && !isError && <CabinetSkeleton />}
-            {cabinet && selected && (
-              <>
-                <Summary cabinet={cabinet} />
-                <Spotlight trophy={selected} cabinet={cabinet} />
-                <Shelf
-                  id="h-recent"
-                  title={t('trophies.recent.title')}
-                  hint={t('trophies.recent.hint')}
-                  empty={t('trophies.recent.empty')}
-                  trophies={recent}
-                  columns={RECENT}
-                  selectedId={selected.id}
-                  onSelect={select}
-                  offset={0}
-                />
-                <Shelf
-                  id="h-next"
-                  title={t('trophies.next.title')}
-                  hint={t('trophies.next.hint')}
-                  empty={t('trophies.next.empty')}
-                  trophies={next}
-                  columns={NEXT}
-                  selectedId={selected.id}
-                  onSelect={select}
-                  offset={RECENT}
-                />
-              </>
+        <main className="mx-auto grid max-w-[1360px] items-start gap-6 px-4 pt-6 pb-20 sm:px-10 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_372px]">
+          <div className="flex min-w-0 flex-col gap-7">
+            {isError && <p>{t('trophies.loadError')}</p>}
+            {!cabinet && !isError && (
+              <SkeletonRegion>
+                <Bone className="h-60 rounded-2xl" />
+              </SkeletonRegion>
             )}
+            {cabinet && <Collection cabinet={cabinet} />}
           </div>
-          <Leaderboard className="lg:sticky lg:top-[100px]" />
+          <Leaderboard cabinet={cabinet} />
         </main>
       </div>
     </div>
-  );
-}
-
-/** Summary, spotlight and a shelf while the cabinet loads. */
-function CabinetSkeleton() {
-  return (
-    <SkeletonRegion className="flex flex-col gap-8">
-      <Bone className="h-[92px] rounded-[18px]" />
-      <GlassCard className="grid items-center overflow-hidden rounded-[18px] md:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="flex justify-center py-8">
-          <Bone className="size-48 rounded-full" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-3.5 px-6 pt-2 pb-7 md:py-7 md:pr-8 md:pl-2">
-          <Bone className="h-3 w-40" />
-          <Bone className="h-12 w-3/5" />
-          <div className="flex flex-col gap-2">
-            <Bone className="h-3.5 w-full max-w-[520px]" />
-            <Bone className="h-3.5 w-4/5 max-w-[420px]" />
-          </div>
-          <Bone className="h-2 w-full max-w-[420px] rounded-full" />
-          <div className="mt-1 flex gap-6">
-            <Bone className="h-9 w-16" />
-            <Bone className="h-9 w-16" />
-            <Bone className="h-9 w-16" />
-          </div>
-        </div>
-      </GlassCard>
-      <div className="flex flex-col gap-4">
-        <Bone className="h-8 w-48" />
-        <div className="grid grid-cols-4 gap-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="flex flex-col items-center gap-2.5">
-              <Bone className="h-20 w-12 rounded-lg" />
-              <Bone className="h-3.5 w-20" />
-              <Bone className="h-2.5 w-14" />
-            </div>
-          ))}
-        </div>
-      </div>
-    </SkeletonRegion>
   );
 }

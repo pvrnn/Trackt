@@ -284,16 +284,16 @@ function SearchPage() {
       <AuraBackground variant="app" />
       <div className="relative">
         <AppNav user={navUser} />
-        <main className="mx-auto flex max-w-[1360px] flex-col gap-7 px-4 pt-12 pb-20 sm:px-10">
-          <h1 className="font-heading text-[64px] leading-none uppercase">{t('discover.title')}</h1>
+        <main className="mx-auto flex max-w-[1360px] flex-col gap-5 px-4 pt-4 pb-20 sm:px-10">
+          <h1 className="sr-only">{t('discover.title')}</h1>
 
           {/* One row: the query, then every filter as the same cell. */}
           {/* What doesn't fit (status, genres) is the last cell's panel, hung off
               this wrapper; what is set in there shows as tokens under the bar. */}
           <div className="relative">
-            <FilterBar className="fbar-discover focus-within:shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.7)]">
+            <FilterBar className="fbar-discover">
               <label className="fcell fcell-query cursor-text gap-3.5">
-                <Search aria-hidden className="size-5 shrink-0 text-dim" strokeWidth={2.2} />
+                <Search aria-hidden className="size-5 shrink-0 text-pink-ink" strokeWidth={2.2} />
                 <input
                   type="search"
                   value={input}
@@ -304,7 +304,7 @@ function SearchPage() {
                   aria-label={t('discover.searchAria')}
                   autoFocus
                   data-discover-query
-                  className="min-w-0 flex-1 bg-transparent py-4 text-[17px] font-medium outline-none placeholder:text-dim [&::-webkit-search-cancel-button]:appearance-none"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-[17px] font-medium outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:appearance-none"
                 />
                 <span
                   aria-hidden
@@ -382,7 +382,9 @@ function SearchPage() {
           {q && !tooShort && (
             <>
               <div className="mt-1 flex flex-wrap items-center justify-between gap-4">
-                <h2 className="font-heading text-[32px] uppercase">{t('discover.results')}</h2>
+                <h2 className="sr-only sm:not-sr-only sm:font-heading sm:text-2xl sm:uppercase">
+                  {t('discover.results')}
+                </h2>
                 {/* Sort orders results rather than narrowing them, so it sits
                     with the count as a quiet menu, not in the bar. */}
                 <div className="flex items-center gap-1.5">

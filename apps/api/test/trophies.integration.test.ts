@@ -225,6 +225,29 @@ describe.runIf(available)('trophies (postgres)', () => {
     expect(again.trophies.find((t) => t.id === 'polyglot')?.unlockedAt).toBe(polyglot?.unlockedAt);
   });
 
+  it('tracks each specialty separately and dates the unlock at the fifth completion', async () => {
+    const player = await signUp('player');
+    await completeEveryKind(player.id);
+    for (const day of [9, 8, 7, 10, 11]) {
+      const mediaId = await addMedia('game', `Game ${day}`);
+      await db.insert(userMedia).values({
+        userId: player.id,
+        mediaId,
+        status: 'completed',
+        finishedAt: `2020-01-${String(day).padStart(2, '0')}`,
+      });
+    }
+    const result = await cabinet(player);
+    const games = result.trophies.find((t) => t.id === 'credits');
+    expect(games?.unlockedAt?.slice(0, 10)).toBe('2020-01-10');
+    expect(games?.evidence).toHaveLength(5);
+    expect(result.trophies.find((t) => t.id === 'scroll')).toMatchObject({
+      progress: 1,
+      unlockedAt: null,
+    });
+    expect(result.points).toBe(270);
+  });
+
   it('an import that stamps every episode at once is not a binge', async () => {
     const carol = await signUp('carol');
     const mediaId = await addMedia('anime', 'Bulk Marked');

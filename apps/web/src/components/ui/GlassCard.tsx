@@ -10,7 +10,7 @@ export function GlassCard({ as: Tag = 'div', className, ...props }: GlassCardPro
   return (
     <Tag
       className={clsx(
-        'border border-glass-border bg-glass backdrop-blur-[16px] squircle',
+        'border border-glass-border bg-glass squircle',
         // Tailwind emits `rounded-[…]` before `rounded-card`, so a caller's radius only wins without the default.
         !/(^|\s)rounded-/.test(className ?? '') && 'rounded-card',
         className,

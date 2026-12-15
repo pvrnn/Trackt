@@ -19,6 +19,7 @@ import { TimelineSkeleton } from '../history/HistorySkeleton';
 import { HistoryTimeline } from '../history/HistoryTimeline';
 import { GlassCard } from '../ui/GlassCard';
 import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { InlineIcon } from '../ui/InlineIcon';
 
 /**
@@ -119,7 +120,7 @@ export function RightNow({
               <Link
                 to="/media/$slug"
                 params={{ slug: entry.slug }}
-                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 backdrop-blur-[16px] transition squircle hover:border-pink/55"
+                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 transition-colors squircle hover:border-pink/55"
               >
                 <span
                   aria-hidden
@@ -132,10 +133,7 @@ export function RightNow({
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="flex items-center gap-1.5 font-label text-[10px] font-bold tracking-label text-dim uppercase">
-                    <span
-                      aria-hidden
-                      className={clsx('size-1.5 rounded-full', kindDotClass[entry.kind])}
-                    />
+                    <KindIcon kind={entry.kind} className="size-3 shrink-0" />
                     {labels.kindSingular(entry.kind)}
                   </span>
                   <span className="truncate text-[15px] font-bold">{entry.title}</span>
@@ -228,10 +226,7 @@ export function RecentActivity({
               key={`${entry.verb}-${entry.slug}-${index}`}
               className="flex items-center gap-3.5 py-3.25 shadow-[inset_0_-1px_0_var(--color-divider)]"
             >
-              <span
-                aria-hidden
-                className={clsx('size-1.75 shrink-0 rounded-full', kindDotClass[entry.kind])}
-              />
+              <KindIcon kind={entry.kind} className="size-4 shrink-0" />
               <p className="min-w-0 flex-1 text-[15px] text-muted">
                 {verb(entry)}{' '}
                 <Link
@@ -308,10 +303,7 @@ export function TasteCard({
                   key={entry.kind}
                   className="flex items-center gap-1.5 font-label text-[11px] font-semibold tracking-btn text-muted uppercase"
                 >
-                  <span
-                    aria-hidden
-                    className={clsx('size-1.75 shrink-0 rounded-full', kindDotClass[entry.kind])}
-                  />
+                  <KindIcon kind={entry.kind} className="size-3.5 shrink-0" />
                   <span className="truncate">{labels.kind(entry.kind)}</span>
                   <span className="text-fg">{entry.pct}%</span>
                 </li>

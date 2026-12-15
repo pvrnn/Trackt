@@ -63,6 +63,17 @@ export const TROPHIES = [
   { id: 'thousand-nights', tier: 'gold', target: 1000, unit: 'checkins' },
   { id: 'polyglot', tier: 'prism', target: 6, unit: 'kinds' },
   { id: 'living-archive', tier: 'prism', target: 500, unit: 'completions' },
+  { id: 'box-office', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'finale', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'opening', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'ink', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'scroll', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'credits', tier: 'silver', target: 5, unit: 'completions' },
+  { id: 'vault', tier: 'silver', target: 100, unit: 'titles' },
+  { id: 'mixtape', tier: 'silver', target: 5, unit: 'lists' },
+  { id: 'jury', tier: 'gold', target: 200, unit: 'ratings' },
+  { id: 'party', tier: 'gold', target: 10, unit: 'friends' },
+  { id: 'portal', tier: 'gold', target: 3, unit: 'services' },
 ] as const satisfies readonly TrophyDefinition[];
 
 export type TrophyId = (typeof TROPHIES)[number]['id'];

@@ -12,7 +12,7 @@ import { FilterBar, FilterCell, KindStrip } from '../components/ui/FilterBar';
 import { Masonry } from '../components/ui/Masonry';
 import { SkeletonRegion } from '../components/ui/Skeleton';
 import { useOptionalSession } from '../lib/auth-client';
-import { useHomeSummary, useNewsFeed, useTrackedNews } from '@trackt/client';
+import { useLibraryNews, useNewsFeed } from '@trackt/client';
 import { InlineIcon } from '../components/ui/InlineIcon';
 
 export interface NewsSearchParams {
@@ -55,13 +55,6 @@ const RANGES = [
   { value: 'month', days: 30 },
 ] as const;
 
-/**
- * In-progress titles asked for news, one rate-limited by-media read each; the
- * first four are the same reads Home's widget makes, so those come from cache.
- */
-const LIBRARY_SOURCES = 6;
-const LIBRARY_SHOWN = 6;
-
 /** Stories per page of Latest, as the design pages them. */
 const PAGE_SIZE = 12;
 /** Placeholder keys: `coverHeightFor` turns each into a stable, varied cover. */
@@ -93,11 +86,6 @@ function pageList(current: number, count: number): (number | 'gap')[] {
   return pages;
 }
 
-function inWindow(article: NewsArticleSummary, kind?: MediaKind, from?: string, to?: string) {
-  const day = article.publishedAt.slice(0, 10);
-  return (!kind || article.kinds.includes(kind)) && (!from || day >= from) && (!to || day <= to);
-}
-
 function isoDaysAgo(days: number): string {
   const date = new Date();
   date.setUTCDate(date.getUTCDate() - days);
@@ -110,14 +98,8 @@ function NewsPage() {
   const { kind, from, to, show, page = 1 } = Route.useSearch();
   const { isPending, navUser } = useOptionalSession();
   const feed = useNewsFeed({ kinds: kind ? [kind] : undefined, from, to, limit: PAGE_SIZE });
-  // News is public; the library section and the SHOW filter exist only for a
-  // signed-in viewer (useHomeSummary stays idle otherwise).
-  const { data: summary, isLoading: summaryLoading } = useHomeSummary();
-  const libraryIds = (summary?.inProgress ?? []).slice(0, LIBRARY_SOURCES).map((e) => e.id);
-  const tracked = useTrackedNews(libraryIds, LIBRARY_SHOWN);
-  const library = navUser
-    ? tracked.articles.filter((article) => inWindow(article, kind, from, to))
-    : [];
+  const tracked = useLibraryNews(kind, from, to);
+  const library = navUser ? tracked.articles : [];
   const libraryOnly = Boolean(navUser) && show === 'library';
   const libraryIdSet = new Set(library.map((article) => article.id));
 
@@ -257,7 +239,7 @@ function NewsPage() {
           )}
 
           {libraryOnly ? (
-            summaryLoading || (tracked.isPending && libraryIds.length > 0) ? (
+            tracked.isLoading ? (
               <SkeletonRegion className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 3 }, (_, index) => (
                   <NewsCardSkeleton key={index} />
@@ -398,7 +380,7 @@ function Pager({
 function EmptyFeed({ filtered, library = false }: { filtered: boolean; library?: boolean }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-white/20 bg-glass px-8 py-10 text-center backdrop-blur-[16px]">
+    <div className="flex flex-col items-center gap-2 rounded-card border border-dashed border-white/20 bg-glass px-8 py-10 text-center">
       <p className="font-heading text-[32px] text-faint uppercase">{t('news.empty.title')}</p>
       <p className="max-w-[420px] text-sm text-muted">
         {library

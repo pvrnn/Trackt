@@ -1,17 +1,9 @@
 import { ArrowUp, Triangle } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  DELTA_COLOR,
-  formatDelta,
-  PODIUM_BLOCKS,
-  PODIUM_HEIGHTS,
-  PODIUM_ORDER,
-  topPercent,
-  useLeaderboard,
-} from '@trackt/client';
+import { DELTA_COLOR, PODIUM_ORDER, formatDelta, topPercent, useLeaderboard } from '@trackt/client';
 import {
   TROPHY_TIER_POINTS,
   trophyDefinition,
@@ -20,44 +12,24 @@ import {
   type LeaderboardRow,
   type LeaderboardScope,
   type TrophyTier,
+  type TrophyCabinet,
 } from '@trackt/shared';
 import { Avatar } from '../ui/Avatar';
-import { FilterCell } from '../ui/FilterBar';
+import { Badge } from './Badge';
 import { GlassCard } from '../ui/GlassCard';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
-import { gradient, tierChip, useTrophyCopy } from './copy';
+import { tierChip, useTrophyCopy } from './copy';
 import { InlineIcon } from '../ui/InlineIcon';
 
-const ROW_TIERS: TrophyTier[] = ['prism', 'gold', 'silver'];
-
-function ProfileLink({
-  row,
-  className,
-  style,
-  children,
-}: {
-  row: LeaderboardRow;
-  className?: string;
-  style?: CSSProperties;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      to="/users/$username"
-      params={{ username: row.username }}
-      className={className}
-      style={style}
-    >
-      {children}
-    </Link>
-  );
-}
+const ROW_TIERS: TrophyTier[] = ['prism', 'gold', 'silver', 'bronze'];
 
 function TierCounts({ row }: { row: LeaderboardRow }) {
+  const copy = useTrophyCopy();
   return (
-    <span className="flex items-center gap-2.5 font-label text-[10px] font-semibold text-muted">
+    <span className="flex items-center gap-1.5 font-label text-[10px] font-semibold text-muted sm:gap-2.5">
       {ROW_TIERS.map((tier) => (
-        <span key={tier} className="inline-flex items-center gap-1">
+        <span key={tier} title={copy.tier(tier)} className="inline-flex items-center gap-1">
+          <span className="sr-only">{copy.tier(tier)}</span>
           <span aria-hidden className="hx h-2 w-[9px]" style={{ background: tierChip(tier) }} />
           {row.tiers[tier]}
         </span>
@@ -71,16 +43,19 @@ function Row({ row, rankLabel }: { row: LeaderboardRow; rankLabel: string }) {
   const copy = useTrophyCopy();
   const delta = formatDelta(row.delta);
   return (
-    <ProfileLink
-      row={row}
+    <Link
+      to="/users/$username"
+      params={{ username: row.username }}
       className={clsx(
-        'flex min-h-[60px] items-center gap-3 rounded-[14px] px-3.5 transition-colors hover:bg-white/6',
-        row.isViewer ? 'bg-pink-row shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)]' : 'bg-white/3',
+        'flex min-h-[56px] items-center gap-2.5 rounded-xl px-2.5 transition-colors hover:bg-white/6',
+        row.isViewer
+          ? 'bg-pink-row shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)]'
+          : 'bg-transparent',
       )}
     >
       <span
         className={clsx(
-          'w-10 shrink-0 font-label text-xs font-bold tracking-[0.02em]',
+          'w-7 shrink-0 font-label text-xs font-bold tracking-[0.02em]',
           row.isViewer ? 'text-pink-ink' : 'text-muted',
         )}
       >
@@ -95,7 +70,8 @@ function Row({ row, rankLabel }: { row: LeaderboardRow; rankLabel: string }) {
       </div>
       <div className="flex flex-col items-end gap-1">
         <span className="font-label text-[13px] font-bold tracking-[0.02em]">
-          {copy.number(row.points)}
+          {copy.number(row.points)}{' '}
+          <span className="text-[9px] text-muted">{t('trophies.ptsUnit')}</span>
         </span>
         {delta && (
           <span
@@ -113,57 +89,87 @@ function Row({ row, rankLabel }: { row: LeaderboardRow; rankLabel: string }) {
           </span>
         )}
       </div>
-    </ProfileLink>
+    </Link>
   );
 }
 
-function Podium({ rows, rising }: { rows: LeaderboardRow[]; rising: boolean }) {
-  const { t } = useTranslation();
-  const copy = useTrophyCopy();
+function Laurel({ mirrored = false }: { mirrored?: boolean }) {
   return (
-    <div className="pod">
+    <svg
+      className={mirrored ? '-scale-x-100' : undefined}
+      aria-hidden
+      width="12"
+      height="22"
+      viewBox="0 0 12 22"
+      fill="currentColor"
+    >
+      <path d="M11 21Q0 16 3 6Q5 16 11 21M3 9Q0 3 6 0Q7 6 3 9M4 13Q0 12 0 7Q5 9 4 13M5 15Q4 10 9 8Q9 13 5 15M8 19Q2 19 1 14Q6 14 8 19M9 19Q6 16 11 13Q12 17 9 19" />
+    </svg>
+  );
+}
+
+const metals = ['#ffcf70', '#c7d9ff', '#ffad8a'] as const;
+
+function Podium({ rows }: { rows: LeaderboardRow[] }) {
+  const copy = useTrophyCopy();
+  const { t } = useTranslation();
+  return (
+    <div className="flex items-end justify-center gap-1.5 bg-[radial-gradient(ellipse_at_50%_72%,#ffb34116,transparent_70%)] pt-7">
       {PODIUM_ORDER.map((index) => {
         const row = rows[index];
-        const block = PODIUM_BLOCKS[index];
-        if (!row || !block) return <div key={index} className="w-[94px]" />;
+        if (!row) return null;
+        const color = metals[index];
         const first = index === 0;
+        const name = row.isViewer
+          ? t('trophies.leaderboard.you', { username: row.username })
+          : row.name;
         return (
-          <div
-            key={index}
-            className="blk p3"
-            style={{ height: rising ? 6 : PODIUM_HEIGHTS[index] }}
+          <Link
+            key={row.username}
+            to="/users/$username"
+            params={{ username: row.username }}
+            title={name}
+            className="group flex min-w-0 flex-1 flex-col items-center rounded-lg"
           >
-            <ProfileLink
-              row={row}
-              className="who hover:brightness-115"
-              style={{ opacity: rising ? 0 : 1, pointerEvents: rising ? 'none' : undefined }}
+            <span
+              className="relative mb-2.5 flex rounded-full p-0.5 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1"
+              style={{ boxShadow: `0 0 0 1.5px ${color},0 0 22px ${color}36` }}
             >
-              <span
-                className="rounded-full"
-                style={{
-                  boxShadow: first
-                    ? '0 0 0 2px #0e0c10, 0 0 0 4px #e58cc4, 0 0 24px rgb(217 107 176 / 0.6)'
-                    : '0 0 0 2px #0e0c10, 0 0 0 3.5px rgb(255 255 255 / 0.35)',
-                }}
-              >
-                <Avatar name={row.name} src={row.image} size={first ? 48 : 40} />
+              {first && (
+                <Badge
+                  id="crown"
+                  className="absolute -top-7 left-1/2 z-10 block size-8 -translate-x-1/2"
+                />
+              )}
+              <Avatar name={row.name} src={row.image} size={first ? 48 : 40} />
+            </span>
+            <span
+              className={clsx(
+                'w-full truncate text-center text-xs font-bold group-hover:underline',
+                row.isViewer && 'text-pink-ink',
+              )}
+            >
+              {name}
+            </span>
+            <span className="mt-1 mb-3 font-label text-[11px] font-bold" style={{ color }}>
+              {copy.number(row.points)} {t('trophies.ptsUnit')}
+            </span>
+            <span
+              className="relative grid w-full place-items-center rounded-t-md border-t-2 font-display text-2xl"
+              style={{
+                height: [70, 50, 37][index],
+                color,
+                background: `linear-gradient(180deg,${color}50,${color}09),linear-gradient(115deg,transparent 32%,#ffffff0d 32% 40%,transparent 40%)`,
+                boxShadow: `inset 0 3px ${color}40`,
+              }}
+            >
+              <span className="flex items-center gap-1.5">
+                <Laurel />
+                {row.rank}
+                <Laurel mirrored />
               </span>
-              <span className="max-w-full truncate text-xs font-semibold">
-                {row.isViewer
-                  ? t('trophies.leaderboard.you', { username: row.username })
-                  : row.name}
-              </span>
-              <span className="font-label text-[11px] font-bold tracking-[0.04em] text-[#cfc9d8]">
-                {copy.number(row.points)} {t('trophies.ptsUnit')}
-              </span>
-            </ProfileLink>
-            <div className="bt" style={{ background: gradient(block.top, '90deg') }} />
-            <div className="bsl" style={{ background: gradient(block.side, '180deg') }} />
-            <div className="bsr" style={{ background: gradient(block.side, '180deg') }} />
-            <div className="bf" style={{ background: gradient(block.front, '180deg') }}>
-              {index + 1}
-            </div>
-          </div>
+            </span>
+          </Link>
         );
       })}
     </div>
@@ -176,14 +182,15 @@ function Chase({ board }: { board: Board }) {
   const chase = board.chase;
   if (!chase) return null;
   const target = chase.trophy ? trophyDefinition(chase.trophy) : null;
-  const body = target
-    ? t('trophies.leaderboard.chaseBody', {
-        trophy: copy.name(target),
-        tier: copy.tier(target.tier).toLowerCase(),
-        pts: TROPHY_TIER_POINTS[target.tier],
-        rank: chase.rank,
-      })
-    : t('trophies.leaderboard.chaseBodyAny', { rank: chase.rank });
+  const body =
+    target && TROPHY_TIER_POINTS[target.tier] >= chase.points
+      ? t('trophies.leaderboard.chaseBody', {
+          trophy: copy.name(target),
+          tier: copy.tier(target.tier).toLowerCase(),
+          pts: TROPHY_TIER_POINTS[target.tier],
+          rank: chase.rank,
+        })
+      : null;
   return (
     <div className="flex items-center gap-3 rounded-[14px] bg-pink/10 px-4 py-3.5 shadow-[inset_0_0_0_1px_rgb(217_107_176/0.4)]">
       <ArrowUp aria-hidden className="size-6 shrink-0 text-pink-ink" strokeWidth={2.6} />
@@ -194,89 +201,87 @@ function Chase({ board }: { board: Board }) {
             name: chase.rival,
           })}
         </span>
-        <span className="text-[13px] leading-[1.4] text-muted">{body}</span>
+        {body && <span className="text-[13px] leading-[1.4] text-muted">{body}</span>}
       </div>
     </div>
   );
 }
 
-/** Global / Friends, a period, the podium that rises on every change, then the rest. */
-export function Leaderboard({ className }: { className?: string }) {
+export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined }) {
   const { t } = useTranslation();
   const copy = useTrophyCopy();
-  const [scope, setScope] = useState<LeaderboardScope>('friends');
-  const [period, setPeriod] = useState<LeaderboardPeriod>('month');
+  const [scope, setScope] = useState<LeaderboardScope>('global');
+  const [period, setPeriod] = useState<LeaderboardPeriod>('all');
   const { data: board, isError } = useLeaderboard(scope, period);
-  const [rising, setRising] = useState(true);
   const shown = board?.scope === scope && board.period === period ? board : undefined;
-
-  useEffect(() => {
-    if (!shown) return;
-    setRising(true);
-    const timer = setTimeout(() => setRising(false), 60);
-    return () => clearTimeout(timer);
-  }, [shown]);
-
-  const rest = shown ? shown.rows.slice(3) : [];
+  const leaders = shown?.rows.slice(0, 3).filter((row) => row.points > 0) ?? [];
   const lonely = shown?.scope === 'friends' && shown.population === 1;
   const nobody = shown?.scope === 'global' && shown.rows.length === 0;
-
   return (
     <GlassCard
       as="aside"
-      className={clsx('flex flex-col gap-3.5 rounded-[18px] px-5 pt-[22px] pb-5', className)}
+      id="leaderboard"
+      className="flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-[20px] p-4 xl:p-5"
     >
-      <h2 className="m-0 font-display text-[28px] font-normal uppercase">
-        {t('trophies.leaderboard.title')}
-      </h2>
-      <div className="flex flex-col rounded-[14px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]">
-        <div
-          role="tablist"
-          aria-label={t('trophies.leaderboard.board')}
-          className="grid grid-cols-2 gap-1 p-1"
-        >
-          {(['global', 'friends'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={scope === s}
-              onClick={() => setScope(s)}
-              className={clsx(
-                'h-9 cursor-pointer rounded-lg font-label text-xs font-bold tracking-[0.08em] transition-colors',
-                scope === s ? 'bg-fg text-on-prism' : 'text-muted hover:text-fg',
-              )}
-            >
-              {t(`trophies.leaderboard.${s}`)}
-            </button>
-          ))}
-        </div>
-        <FilterCell
-          className="flex-none shadow-[inset_0_1px_0_rgb(255_255_255/0.09)]"
-          label={t('trophies.leaderboard.period')}
-          value={period}
-          onChange={(v) => setPeriod(v as LeaderboardPeriod)}
-          items={(['week', 'month', 'all'] as const).map((p) => ({
-            value: p,
-            label: t(`trophies.leaderboard.${p}`),
-          }))}
-        />
+      <h2 className="font-display text-[26px] uppercase">{t('trophies.leaderboard.title')}</h2>
+      <div
+        role="group"
+        aria-label={t('trophies.leaderboard.board')}
+        className="grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1"
+      >
+        {(['global', 'friends'] as const).map((s) => (
+          <button
+            type="button"
+            key={s}
+            aria-pressed={s === scope}
+            className={clsx(
+              'cursor-pointer rounded-lg py-2 font-label text-xs font-bold tracking-label transition-colors',
+              s === scope ? 'bg-white/13 text-fg' : 'text-muted hover:text-fg',
+            )}
+            onClick={() => setScope(s)}
+          >
+            {t(`trophies.leaderboard.${s}`)}
+          </button>
+        ))}
       </div>
-
+      <div
+        role="group"
+        aria-label={t('trophies.leaderboard.period')}
+        className="grid grid-cols-3 border-b border-white/10"
+      >
+        {(['week', 'month', 'all'] as const).map((p) => (
+          <button
+            type="button"
+            key={p}
+            aria-pressed={p === period}
+            className={clsx(
+              'cursor-pointer border-b-2 pt-1 pb-2.5 text-xs font-semibold transition-colors',
+              period === p
+                ? 'border-pink text-pink-ink'
+                : 'border-transparent text-muted hover:text-fg',
+            )}
+            onClick={() => setPeriod(p)}
+          >
+            {t(`trophies.leaderboard.${p}`)}
+          </button>
+        ))}
+      </div>
+      {isError && <p className="text-sm text-muted">{t('trophies.loadError')}</p>}
       {!shown && !isError && <LeaderboardSkeleton />}
-      {shown && !lonely && !nobody && <Podium rows={shown.rows} rising={rising} />}
+
       {lonely && (
         <p className="py-6 text-center text-sm text-muted">{t('trophies.leaderboard.noFriends')}</p>
       )}
       {nobody && (
         <p className="py-6 text-center text-sm text-muted">{t('trophies.leaderboard.empty')}</p>
       )}
+      {!lonely && leaders.length > 0 && <Podium rows={leaders} />}
       {shown && !lonely && <Chase board={shown} />}
 
       {shown && !lonely && (
         <div className="flex flex-col gap-1">
-          {rest.map((row) => (
-            <Row key={row.username + row.rank} row={row} rankLabel={String(row.rank)} />
+          {shown.rows.slice(leaders.length).map((row) => (
+            <Row key={row.username + row.rank} row={row} rankLabel={`#${copy.number(row.rank)}`} />
           ))}
           {shown.viewer && (
             <>
@@ -293,6 +298,20 @@ export function Leaderboard({ className }: { className?: string }) {
               <Row row={shown.viewer} rankLabel={`#${copy.number(shown.viewer.rank)}`} />
             </>
           )}
+        </div>
+      )}
+      {cabinet && (
+        <div className="flex justify-around border-t border-white/10 pt-4 text-center font-label text-[10px] font-bold tracking-label text-muted">
+          <span>
+            <b className="block text-base text-fg">#{copy.number(cabinet.friendsRank)}</b>
+            {t('trophies.rankAmongFriends')}
+          </span>
+          <span>
+            <b className="block text-base text-fg">
+              {cabinet.globalMonthRank ? '#' + copy.number(cabinet.globalMonthRank) : '—'}
+            </b>
+            {t('trophies.rankGlobalMonth')}
+          </span>
         </div>
       )}
     </GlassCard>

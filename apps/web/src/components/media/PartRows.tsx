@@ -34,8 +34,7 @@ export function PartRow({
       onClick={onClick}
       aria-pressed={done}
       className={clsx(
-        'flex w-full cursor-pointer items-center gap-4 rounded-cover px-4.5 py-3.5 text-left transition squircle',
-        'inset-ring backdrop-blur-[16px]',
+        'flex w-full cursor-pointer items-center gap-4 rounded-cover px-4.5 py-3.5 text-left inset-ring transition-shadow squircle',
         isNext
           ? 'bg-pink-row inset-ring-pink/50'
           : 'bg-glass inset-ring-white/10 hover:inset-ring-pink/40',
@@ -86,8 +85,7 @@ export function PartBlockRow({
       onClick={onClick}
       aria-expanded={open}
       className={clsx(
-        'flex w-full cursor-pointer items-center gap-4 rounded-cover px-4.5 py-3.5 text-left transition squircle',
-        'inset-ring backdrop-blur-[16px]',
+        'flex w-full cursor-pointer items-center gap-4 rounded-cover px-4.5 py-3.5 text-left inset-ring transition-shadow squircle',
         open
           ? 'bg-pink-row inset-ring-pink/45'
           : 'bg-glass inset-ring-white/10 hover:inset-ring-pink/40',

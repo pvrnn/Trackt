@@ -69,7 +69,7 @@ export function ProgressCard({
   const percent = total > 0 ? (slider / total) * 100 : 0;
 
   return (
-    <div className="flex flex-col gap-4 rounded-card bg-glass px-6 py-5 inset-ring inset-ring-pink/40 backdrop-blur-[16px] squircle">
+    <div className="flex flex-col gap-4 rounded-card bg-glass px-6 py-5 inset-ring inset-ring-pink/40 squircle">
       <div className="flex items-center justify-between gap-4">
         <span className="font-label text-[11px] tracking-label text-dim">{unitLabel}</span>
         <span className="font-label text-[11px] tracking-label text-pink">

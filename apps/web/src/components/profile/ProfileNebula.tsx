@@ -10,7 +10,7 @@ import { useLabels } from '../../lib/labels';
 import { Chip } from '../ui/Chip';
 import { GlassCard } from '../ui/GlassCard';
 import { InlineIcon } from '../ui/InlineIcon';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { Bone } from '../ui/Skeleton';
 import { profileCardClass, SectionHeading } from './ProfileSections';
 
@@ -168,7 +168,7 @@ function Nebula({ username }: { username: string }) {
                   onClick={() => toggle(kind)}
                   className="inline-flex items-center gap-2"
                 >
-                  <span aria-hidden className={`size-2 rounded-full ${kindDotClass[kind]}`} />
+                  <KindIcon kind={kind} className="size-4 shrink-0" />
                   {labels.kind(kind)}
                   <span className="text-dim">{count}</span>
                 </Chip>

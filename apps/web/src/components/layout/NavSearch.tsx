@@ -201,7 +201,7 @@ export function NavSearch() {
         <form
           ref={formRef}
           onSubmit={submit}
-          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-glass-border bg-glass-well px-4.5 py-2.5 transition squircle focus-within:border-glass-border-strong lg:flex"
+          className="hidden w-[260px] items-center gap-2.5 rounded-full border border-white/20 bg-white/10 px-4.5 py-2.5 transition-colors squircle focus-within:border-pink-ink focus-within:bg-white/15 lg:flex"
         >
           <Search aria-hidden className="size-4 shrink-0 text-dim" strokeWidth={2.2} />
           <input
@@ -227,9 +227,9 @@ export function NavSearch() {
             aria-autocomplete="list"
             aria-activedescendant={open && highlighted >= 0 ? optionId(highlighted) : undefined}
             autoComplete="off"
-            className="w-full min-w-0 flex-1 bg-transparent text-sm text-ellipsis outline-none placeholder:text-dim"
+            className="w-full min-w-0 flex-1 bg-transparent text-sm text-ellipsis outline-none placeholder:text-muted"
           />
-          <kbd className="rounded-md border border-glass-border px-1.5 py-0.5 font-label text-[10px] text-faint">
+          <kbd className="rounded-md border border-glass-border px-1.5 py-0.5 font-label text-[10px] text-muted">
             ⌘K
           </kbd>
         </form>

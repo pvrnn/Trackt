@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { MediaKind } from '@trackt/shared';
 import { coverGradient } from '@trackt/client';
 import { useLabels } from '../../lib/labels';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { Bone } from '../ui/Skeleton';
 import { InlineIcon } from '../ui/InlineIcon';
 
@@ -43,7 +43,7 @@ export function UpNextCard({
   return (
     <div
       className={clsx(
-        'flex min-w-0 items-center gap-3.5 rounded-card-sm border bg-glass py-2.5 pr-3.5 pl-2.5 backdrop-blur-[16px] transition-colors',
+        'flex min-w-0 items-center gap-3.5 rounded-card-sm border bg-glass py-2.5 pr-3.5 pl-2.5 transition-colors',
         checkedIn ? 'border-pink/45' : 'border-glass-border',
       )}
     >
@@ -61,7 +61,7 @@ export function UpNextCard({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-center gap-1.5">
-          <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass[kind])} />
+          <KindIcon kind={kind} className="size-3.5 shrink-0" />
           <span className="font-label text-[10px] font-bold tracking-label text-dim uppercase">
             {labels.kindSingular(kind)}
           </span>
@@ -116,7 +116,7 @@ export function UpNextCardSkeleton() {
   return (
     <div
       aria-hidden
-      className="flex min-w-0 items-center gap-3.5 rounded-card-sm border border-glass-border bg-glass py-2.5 pr-3.5 pl-2.5 backdrop-blur-[16px]"
+      className="flex min-w-0 items-center gap-3.5 rounded-card-sm border border-glass-border bg-glass py-2.5 pr-3.5 pl-2.5"
     >
       <Bone className="h-[81px] w-[54px] shrink-0 rounded-[7px]" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">

@@ -14,7 +14,7 @@ import { Input } from '../ui/Input';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { BrandTile, sourceBrand } from '../ui/BrandLogo';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { JellyfinPicker } from './JellyfinPicker';
 
 /**
@@ -448,7 +448,7 @@ function SourceCard({
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-label text-[10px] font-bold tracking-[0.08em] text-muted uppercase">
           {source.kinds.map((kind) => (
             <span key={kind} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass[kind])} />
+              <KindIcon kind={kind} className="size-3 shrink-0" />
               {labels.kindSingular(kind)}
             </span>
           ))}

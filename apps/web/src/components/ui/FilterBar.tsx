@@ -3,6 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type MediaKind } from '@trackt/shared';
 import { useLabels } from '../../lib/labels';
+import { KindIcon } from './KindIcon';
 import { Select, type SelectItem } from './Select';
 
 /**
@@ -48,7 +49,7 @@ export interface KindStripProps {
 }
 
 /**
- * ALL, then each kind by its colour dot, name and count. Picking the picked
+ * ALL, then each kind by its icon, name and count. Picking the picked
  * one again goes back to ALL, so the strip never needs a separate clear.
  */
 export function KindStrip({ value, onChange, counts, total: totalProp }: KindStripProps) {
@@ -94,7 +95,7 @@ export function KindStrip({ value, onChange, counts, total: totalProp }: KindStr
                 </span>
               ) : (
                 <>
-                  <span aria-hidden className="kchip-dot" />
+                  <KindIcon kind={kind} className="kchip-icon" />
                   <span className="kchip-label">
                     {label}
                     {count !== undefined && <span className="font-medium text-dim">{count}</span>}
