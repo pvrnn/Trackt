@@ -61,6 +61,10 @@
   --gradient-prism: linear-gradient(90deg, #d9a441, #d96bb0, #8b5cf6);
 }
 
+@utility bento-title {
+  @apply font-label text-[clamp(9px,6.4cqmin,13px)] leading-tight font-bold tracking-[0.1em] text-white/85 uppercase;
+}
+
 @utility bg-prism {
   background-image: var(--gradient-prism);
 }

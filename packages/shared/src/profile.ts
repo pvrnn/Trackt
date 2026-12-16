@@ -1,3 +1,4 @@
+import { TrophyIdSchema } from './trophies.js';
 import { z } from 'zod';
 import { FriendStateSchema } from './friends.js';
 import { ActivityEntrySchema, InProgressEntrySchema } from './home.js';
@@ -92,7 +93,155 @@ export const ProfileTasteSchema = z.object({
 });
 export type ProfileTaste = z.infer<typeof ProfileTasteSchema>;
 
+export const PROFILE_BADGE_LIMIT = 5;
+export const PROFILE_METRICS = [
+  'episodesThisYear',
+  'chaptersThisYear',
+  'completed',
+  'titles',
+  'meanRating',
+] as const;
+export const PROFILE_WIDGETS = [
+  ...PROFILE_METRICS,
+  'favorites',
+  'taste',
+  'now',
+  'timeline',
+  'nebula',
+  'recent',
+  'friends',
+  'trophies',
+] as const;
+export const PROFILE_FORMATS = [
+  'square',
+  'largeSquare',
+  'portrait',
+  'tall',
+  'vertical',
+  'landscape',
+  'largeLandscape',
+  'photo',
+  'shortBanner',
+  'wideBanner',
+  'panorama',
+  'banner',
+] as const;
+export type ProfileFormat = (typeof PROFILE_FORMATS)[number];
+export const PROFILE_IMAGE_LIMIT = 4;
+export const PROFILE_IMAGE_LENGTH = 180000;
+export const PROFILE_COLUMNS = 6;
+export const PROFILE_ROWS = 80;
+export const PROFILE_WIDTHS = ['small', 'wide', 'half', 'large', 'five', 'full'] as const;
+const position = z
+  .object({
+    x: z
+      .int()
+      .min(0)
+      .max(PROFILE_COLUMNS - 1),
+    y: z
+      .int()
+      .min(0)
+      .max(PROFILE_ROWS - 1),
+    rows: z.int().min(1).max(6),
+  })
+  .optional();
+
+const ProfileTileSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.enum([...PROFILE_WIDGETS, 'metrics']),
+    width: z.enum(PROFILE_WIDTHS),
+    position,
+  }),
+  z.object({
+    kind: z.literal('image'),
+    position,
+    format: z.enum(PROFILE_FORMATS),
+    src: z
+      .string()
+      .max(PROFILE_IMAGE_LENGTH)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/),
+    alt: z.string().max(120),
+  }),
+]);
+export type ProfileTile = z.infer<typeof ProfileTileSchema>;
+export const photoSizes = {
+  square: [1, 1],
+  landscape: [2, 1],
+  portrait: [1, 2],
+  banner: [6, 1],
+  largeSquare: [2, 2],
+  tall: [1, 3],
+  vertical: [2, 3],
+  largeLandscape: [4, 2],
+  photo: [3, 2],
+  shortBanner: [3, 1],
+  wideBanner: [4, 1],
+  panorama: [5, 1],
+} as const satisfies Record<ProfileFormat, readonly [number, number]>;
+
+export const widgetLimits = {
+  episodesThisYear: [1, 1],
+  chaptersThisYear: [1, 1],
+  titles: [1, 1],
+  completed: [1, 1],
+  meanRating: [1, 1],
+  trophies: [3, 2],
+  friends: [3, 2],
+  taste: [3, 2],
+  now: [3, 2],
+  favorites: [4, 2],
+  timeline: [6, 3],
+  recent: [3, 4],
+  nebula: [4, 3],
+  metrics: [6, 1],
+  image: [6, 3],
+} as const satisfies Record<ProfileTile['kind'], readonly [number, number]>;
+export function profileColumns(tile: ProfileTile) {
+  return tile.kind === 'image'
+    ? photoSizes[tile.format][0]
+    : PROFILE_WIDTHS.indexOf(tile.width) + 1;
+}
+function validGrid(tiles: ProfileTile[]) {
+  // Profiles saved before free placement carry only the order and widths.
+  if (tiles.every((tile) => !tile.position)) return true;
+  if (tiles.some((tile) => tile.kind === 'metrics')) return false;
+  const occupied = new Set<number>();
+  for (const tile of tiles) {
+    if (!tile.position) return false;
+    const { x, y, rows } = tile.position;
+    const width = profileColumns(tile);
+    if (x + width > PROFILE_COLUMNS || y + rows > PROFILE_ROWS) return false;
+    if (tile.kind === 'image' && rows !== photoSizes[tile.format][1]) return false;
+    for (let row = y; row < y + rows; row++)
+      for (let col = x; col < x + width; col++) {
+        const cell = row * PROFILE_COLUMNS + col;
+        if (occupied.has(cell)) return false;
+        occupied.add(cell);
+      }
+  }
+  return true;
+}
+export const ProfileLayoutSchema = z
+  .object({
+    tiles: z
+      .array(ProfileTileSchema)
+      .min(1)
+      .max(PROFILE_WIDGETS.length + PROFILE_IMAGE_LIMIT),
+    metrics: z.array(z.enum(PROFILE_METRICS)).min(1).max(PROFILE_METRICS.length).optional(),
+  })
+  .refine(({ tiles, metrics }) => {
+    const widgets = tiles.filter((tile) => tile.kind !== 'image');
+    return (
+      validGrid(tiles) &&
+      tiles.length - widgets.length <= PROFILE_IMAGE_LIMIT &&
+      new Set(widgets.map((tile) => tile.kind)).size === widgets.length &&
+      (!metrics || new Set(metrics).size === metrics.length)
+    );
+  });
+export type ProfileLayout = z.infer<typeof ProfileLayoutSchema>;
+
 const ProfileBodyFields = {
+  layout: ProfileLayoutSchema.optional(),
   favorites: z.array(FavoriteEntrySchema),
   activity: z.array(ActivityEntrySchema),
   /** Most recently touched first, capped at `PROFILE_IN_PROGRESS_LIMIT`. */
@@ -125,6 +274,10 @@ export const PublicProfileSchema = z.object({
    * action button would need a second lookup to resolve the one it just read.
    */
   userId: z.uuid(),
+  badges: z.array(TrophyIdSchema).optional(),
+  trophySummary: z
+    .object({ points: z.int().nonnegative(), unlocked: z.int().nonnegative() })
+    .optional(),
   user: ProfileUserSchema,
   stats: ProfileStatsSchema,
   ...ProfileBodyFields,
@@ -136,6 +289,12 @@ export type PublicProfile = z.infer<typeof PublicProfileSchema>;
 /** Editable profile fields (`PATCH /api/v1/me/profile`). Username is fixed. */
 export const UpdateProfileBodySchema = z
   .object({
+    layout: ProfileLayoutSchema.refine(({ tiles }) =>
+      tiles.every((tile) => {
+        const [width, height] = widgetLimits[tile.kind];
+        return profileColumns(tile) <= width && (tile.position?.rows ?? 1) <= height;
+      }),
+    ),
     name: z.string().trim().min(1).max(80),
     bio: z.string().trim().max(280).nullable(),
     /** Full replacement of the links map (sparse — omit a platform to unlink it). */

@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Plus, LayoutGrid } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -11,6 +11,7 @@ import {
   SOCIAL_PLATFORM_KEYS,
   SOCIAL_PLATFORMS,
   type Friend,
+  type ProfileLayout,
   type ProfileSummary,
   type SocialLinks,
   type SocialPlatform,
@@ -26,21 +27,18 @@ import { Input } from '../ui/Input';
 import { Modal, ModalTitle } from '../ui/Modal';
 import { Tooltip } from '../ui/Tooltip';
 import { useLabels } from '../../lib/labels';
-import { Favourites } from './Favourites';
+import { ProfileBento } from './ProfileBento';
+
 import { ImportDialog } from './ImportDialog';
 import { ImportsCard } from './ImportsCard';
-import { ProfileNebula } from './ProfileNebula';
+
 import { ProfileHeader } from './ProfileHeader';
 import { FriendRowsSkeleton, ProfileSkeleton } from './ProfileSkeleton';
+import { profileCardClass, profileCardTitleClass } from './ProfileSections';
 import {
-  profileCardClass,
-  profileCardTitleClass,
-  RecentActivity,
-  ProfileTimeline,
-  RightNow,
-  TasteCard,
-} from './ProfileSections';
-import {
+  profileGrid,
+  type ProfileGrid,
+  useFlag,
   useDiscordLink,
   useFriends,
   useUnlinkDiscord,
@@ -51,14 +49,13 @@ import {
 } from '@trackt/client';
 import { InlineIcon } from '../ui/InlineIcon';
 
-const SPARSE_TITLES = 10;
-
 /**
  * The viewer's own profile, rendered by `/users/$username` when the handle is
  * theirs. It reads `/me/*` rather than the public profile, so it carries the
  * edit, friends, import and feedback controls a visitor never sees.
  */
 export function OwnProfile({ onSessionChange }: { onSessionChange: () => void }) {
+  const graph = useFlag('profile.graph');
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const labels = useLabels();
@@ -76,8 +73,18 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     onSessionChange();
   };
 
-  // A thin history makes the import invitation the most useful thing in the sidebar.
-  const sparse = (summary?.stats.titlesTracked ?? 0) < SPARSE_TITLES;
+  const [draft, setDraft] = useState<ProfileGrid | null>(null);
+  const saveLayout = useMutation({
+    mutationFn: (layout: ProfileLayout) => updateProfile({ layout }),
+    onSuccess: async () => {
+      await Promise.all(
+        ['profile', 'public-profile'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+      setDraft(null);
+    },
+  });
   const imports = <ImportsCard onImport={(source) => setImporting(source ?? null)} />;
 
   return loadError ? (
@@ -90,51 +97,33 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     <ProfileSkeleton own />
   ) : (
     <>
-      <main className="mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-11 pb-20 sm:px-10">
+      <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
         <ProfileHeader
           user={summary.user}
           stats={summary.stats}
-          linkYearStats
           friendsMeta={
-            <a href="#friends" className="hover:text-fg">
+            <button className="cursor-pointer hover:text-fg" onClick={() => setAddingFriend(true)}>
               <span className="text-fg">{summary.stats.friendCount}</span>{' '}
               {t('social.friendLabel', { count: summary.stats.friendCount })}
-            </a>
-          }
-          action={
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="cursor-pointer rounded-full border border-glass-border-strong bg-glass px-6 py-3 text-[13px] font-bold tracking-btn text-fg transition squircle hover:border-pink hover:text-pink"
-            >
-              {t('profile.action.editProfile')}
             </button>
           }
+          action={
+            <Button
+              disabled={!!draft}
+              onClick={() => {
+                saveLayout.reset();
+                setDraft(profileGrid(summary.layout, graph));
+              }}
+            >
+              <LayoutGrid size={16} />
+              {t('profile.action.editProfile')}
+            </Button>
+          }
         />
-
-        <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-11">
-            <Favourites
-              favorites={summary.favorites}
-              own
-              emptyMessage={t('profile.favourites.emptyOwn')}
-            />
-            <RightNow entries={summary.inProgress} total={summary.inProgressCount} />
-            <ProfileTimeline />
-            <RecentActivity
-              activity={summary.activity}
-              emptyMessage={t('profile.recent.emptyOwn')}
-            />
-          </div>
-
-          <aside className="flex min-w-0 flex-col gap-4">
-            {sparse && imports}
-            <TasteCard
-              taste={summary.taste}
-              meanRating={summary.stats.meanRating}
-              emptyMessage={t('profile.taste.emptyOwn')}
-            />
-            <ProfileNebula username={summary.user.username} />
+        <ProfileBento
+          profile={summary}
+          friendList={friendsOverview?.friends ?? []}
+          friends={
             <FriendsCard
               friends={friendsOverview?.friends ?? []}
               count={summary.stats.friendCount}
@@ -142,33 +131,48 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               loading={friendsLoading}
               onOpen={() => setAddingFriend(true)}
             />
-            <TrophiesCard />
-            {!sparse && imports}
-            <div className="flex items-center justify-between px-1.5 py-1">
-              <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
-                {t('profile.visibility.title')}
-              </span>
-              <Tooltip label={t('profile.visibility.tooltip')}>
-                <span
-                  tabIndex={0}
-                  className="cursor-help font-label text-xs font-semibold text-dim/60"
-                >
-                  {labels.visibility('public')}
-                </span>
-              </Tooltip>
-            </div>
-            <DiscordLinkRow />
-            <div className="flex flex-wrap gap-2.5 px-1.5">
-              <button
-                type="button"
-                onClick={() => setSendingFeedback(true)}
-                className="cursor-pointer rounded-full border border-glass-border bg-glass px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition squircle hover:border-pink hover:text-pink"
+          }
+          trophies={<TrophiesCard />}
+          editor={
+            draft
+              ? {
+                  draft,
+                  setDraft,
+                  onEdit: () => setEditing(true),
+                  cancel: () => setDraft(null),
+                  save: () => saveLayout.mutate(draft),
+                  busy: saveLayout.isPending,
+                  error: saveLayout.isError,
+                }
+              : undefined
+          }
+        />
+        <aside className="flex flex-col gap-4">
+          {imports}
+          <div className="flex items-center justify-between px-1.5 py-1">
+            <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
+              {t('profile.visibility.title')}
+            </span>
+            <Tooltip label={t('profile.visibility.tooltip')}>
+              <span
+                tabIndex={0}
+                className="cursor-help font-label text-xs font-semibold text-dim/60"
               >
-                {t('profile.action.feedback')}
-              </button>
-            </div>
-          </aside>
-        </div>
+                {labels.visibility('public')}
+              </span>
+            </Tooltip>
+          </div>
+          <DiscordLinkRow />
+          <div className="flex flex-wrap gap-2.5 px-1.5">
+            <button
+              type="button"
+              onClick={() => setSendingFeedback(true)}
+              className="cursor-pointer rounded-full border border-glass-border bg-glass px-4 py-2 font-label text-[11px] font-bold tracking-[0.08em] text-muted transition squircle hover:border-pink hover:text-pink"
+            >
+              {t('profile.action.feedback')}
+            </button>
+          </div>
+        </aside>
       </main>
       {editing && (
         <EditProfileDialog
@@ -233,15 +237,24 @@ function FriendsCard({
       as="section"
       id="friends"
       aria-labelledby="friends-heading"
-      className={clsx(profileCardClass, 'scroll-mt-24 gap-4')}
+      className={clsx(profileCardClass, 'scroll-mt-24 gap-3')}
     >
-      <div className="flex items-baseline gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 id="friends-heading" className={profileCardTitleClass}>
           {t('social.title')}
         </h2>
-        <span className="font-label text-xs font-semibold text-dim">{count}</span>
+        <span className="rounded-full bg-teal-300/15 px-2 py-0.5 font-label text-xs font-bold text-teal-200">
+          {count}
+        </span>
         <span className="flex-1" />
-        <button type="button" onClick={onOpen} className={actionClass}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className={clsx(
+            actionClass,
+            'rounded-full border border-white/15 bg-white/5 px-3 py-2 hover:bg-white/10',
+          )}
+        >
           <InlineIcon icon={Plus} />
           {t('social.addFriend')}
         </button>
@@ -249,19 +262,25 @@ function FriendsCard({
       {loading && count > 0 ? (
         <FriendRowsSkeleton count={Math.min(count, FRIENDS_SHOWN)} />
       ) : shown.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex grow flex-col gap-2">
           {shown.map((friend) => (
-            <li key={friend.id}>
+            <li key={friend.id} className="flex grow">
               <Link
                 to="/users/$username"
                 params={{ username: friend.username }}
-                className="flex min-w-0 items-center gap-3 hover:text-pink"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/6 bg-white/4 px-3 py-2 transition hover:bg-white/9 hover:text-pink"
               >
-                <Avatar name={friend.username} src={friend.image} size={32} className="size-9" />
+                <Avatar
+                  name={friend.username}
+                  src={friend.image}
+                  size={44}
+                  className="size-[clamp(34px,13cqmin,56px)]! ring-2 ring-white/15"
+                />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-sm font-semibold">{friend.name}</span>
-                  <span className="truncate text-xs text-dim">@{friend.username}</span>
+                  <span className="truncate text-xs text-muted">@{friend.username}</span>
                 </span>
+                <ArrowRight aria-hidden className="size-4 shrink-0 text-teal-200/75" />
               </Link>
             </li>
           ))}

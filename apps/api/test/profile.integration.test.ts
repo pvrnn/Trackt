@@ -180,6 +180,43 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect(restored.favorites.map((entry) => entry.id)).toContain(frierenId);
   });
 
+  it('shares only the saved layout and rejects invalid tiles without overwriting it', async () => {
+    const { user } = await getProfile();
+    const position = { x: 1, y: 3, rows: 2 };
+    const layout = {
+      tiles: [{ kind: 'trophies', width: 'wide', position }],
+    };
+    const save = (tiles: unknown) =>
+      app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/profile',
+        headers: { cookie },
+        payload: { layout: { ...layout, tiles } },
+      });
+    expect((await save(layout.tiles)).statusCode).toBe(200);
+    for (const invalid of [
+      [...layout.tiles, ...layout.tiles],
+      [...layout.tiles, { kind: 'taste', width: 'small', position }],
+      [{ kind: 'completed', width: 'wide', position }],
+      [{ kind: 'trophies', width: 'large', position }],
+      [{ kind: 'trophies', width: 'half', position: { ...position, rows: 3 } }],
+      [{ kind: 'timeline', width: 'full', position }],
+      [{ kind: 'now', width: 'wide', position: { ...position, y: -1 } }],
+      [{ kind: 'imports', width: 'full' }],
+      [{ kind: 'image', src: 'https://example.com/image.jpg', alt: '', format: 'square' }],
+    ]) {
+      expect((await save(invalid)).statusCode).toBe(400);
+    }
+    expect((await getProfile()).layout).toEqual(layout);
+    const visitor = await app.inject({
+      method: 'GET',
+      url: '/api/v1/users/' + user.username + '/profile',
+    });
+    expect(visitor.statusCode).toBe(200);
+    expect(visitor.json().layout).toEqual(layout);
+    expect(visitor.json().stats).not.toHaveProperty('incomingRequestCount');
+  });
+
   it('updates display name and bio via PATCH, rejects empty updates', async () => {
     const patch = await app.inject({
       method: 'PATCH',

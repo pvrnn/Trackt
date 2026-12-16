@@ -1,11 +1,17 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq, and, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { users } from '@trackt/db';
+import { profileLayouts, users, userTrophy } from '@trackt/db';
 import {
+  ProfileLayoutSchema,
+  TROPHY_IDS,
+  TROPHY_TIER_POINTS,
+  trophyDefinition,
+  TrophyIdSchema,
   ApiErrorSchema,
   HistoryPageSchema,
   HistoryQuerySchema,
+  PROFILE_BADGE_LIMIT,
   PROFILE_IN_PROGRESS_LIMIT,
   ProfileGraphSchema,
   PublicProfileSchema,
@@ -86,9 +92,11 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
           bio: users.bio,
           image: users.image,
           socialLinks: users.socialLinks,
+          layout: profileLayouts.layout,
           createdAt: users.createdAt,
         })
         .from(users)
+        .leftJoin(profileLayouts, eq(users.id, profileLayouts.userId))
         .where(eq(users.username, request.params.username.toLowerCase()));
       if (!account) return reply.status(404).send({ error: 'user not found' });
 
@@ -109,7 +117,31 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
                 ),
         ]);
 
+      const layout = ProfileLayoutSchema.safeParse(account.layout).data;
+      const badges =
+        layout && !layout.tiles.some((tile) => tile.kind === 'trophies')
+          ? []
+          : await db
+              .select({ id: userTrophy.trophyId })
+              .from(userTrophy)
+              .where(
+                and(eq(userTrophy.userId, account.id), inArray(userTrophy.trophyId, TROPHY_IDS)),
+              )
+              .orderBy(desc(userTrophy.unlockedAt), userTrophy.trophyId)
+              .limit(TROPHY_IDS.length);
+      const earned = badges.map((row) => TrophyIdSchema.parse(row.id));
       return {
+        layout,
+        badges: earned.slice(0, PROFILE_BADGE_LIMIT),
+        trophySummary: earned.length
+          ? {
+              points: earned.reduce(
+                (sum, id) => sum + TROPHY_TIER_POINTS[trophyDefinition(id).tier],
+                0,
+              ),
+              unlocked: earned.length,
+            }
+          : undefined,
         userId: account.id,
         user: {
           name: account.name,

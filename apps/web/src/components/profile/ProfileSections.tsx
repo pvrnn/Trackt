@@ -87,7 +87,7 @@ export function RightNow({
   const labels = useLabels();
   if (entries.length === 0) return null;
   return (
-    <section aria-labelledby="right-now-heading" className="flex flex-col gap-4">
+    <section aria-labelledby="right-now-heading" className="flex min-h-full flex-col gap-4">
       <SectionHeading
         id="right-now-heading"
         title={t('profile.rightNow.title')}
@@ -103,7 +103,7 @@ export function RightNow({
           </>
         }
       />
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <ul className="grid grow grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3">
         {entries.map((entry) => {
           const partKind = PART_KIND_BY_MEDIA[entry.kind];
           const pct = entry.total ? Math.min(entry.watched / entry.total, 1) : null;
@@ -120,7 +120,7 @@ export function RightNow({
               <Link
                 to="/media/$slug"
                 params={{ slug: entry.slug }}
-                className="flex items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 transition-colors squircle hover:border-pink/55"
+                className="flex h-full items-center gap-3.5 rounded-[calc(7px+1px+--spacing(2.5))] border border-glass-border bg-glass py-2.5 pr-4 pl-2.5 transition-colors squircle hover:border-pink/55"
               >
                 <span
                   aria-hidden
@@ -160,21 +160,29 @@ export function RightNow({
 }
 
 /** History's timeline, small: the most recent page, scrolled to today. */
-export function ProfileTimeline({ username }: { username?: string }) {
+export function ProfileTimeline({ username, fill }: { username?: string; fill?: boolean }) {
   const { t } = useTranslation();
   // One page of the largest size, not the whole history: the embed is a
   // glance, and OPEN IN HISTORY is the way further back.
   const history = useHistory({ username, limit: 200 });
   if (history.isLoading) return <TimelineSkeleton mini />;
-  if (history.isError || history.entries.length === 0) return null;
+  if (history.isError || history.entries.length === 0) return <p>{t('profile.bento.empty')}</p>;
   return (
-    <section aria-labelledby="timeline-heading" className="flex min-w-0 flex-col gap-4">
+    <section
+      aria-labelledby="timeline-heading"
+      className={clsx('flex min-w-0 flex-col gap-3', fill && 'h-full min-h-48')}
+    >
       <SectionHeading
         id="timeline-heading"
         title={t('profile.timeline.title')}
         aside={
           <>
-            <span className="font-label text-xs font-semibold tracking-[0.08em] text-dim">
+            <span
+              className={clsx(
+                'font-label text-xs font-semibold tracking-[0.08em] text-dim',
+                fill && '[@container(width<540px)]:sr-only',
+              )}
+            >
               {t('profile.timeline.hint')}
             </span>
             <span className="flex-1" />
@@ -184,7 +192,7 @@ export function ProfileTimeline({ username }: { username?: string }) {
           </>
         }
       />
-      <HistoryTimeline entries={history.entries} mini />
+      <HistoryTimeline entries={history.entries} mini fill={fill} />
     </section>
   );
 }
@@ -206,7 +214,7 @@ export function RecentActivity({
       : t(entry.verb === 'rated' ? 'profile.recent.rated' : 'profile.recent.marked');
 
   return (
-    <section aria-labelledby="recent-heading" className="flex flex-col gap-2">
+    <section aria-labelledby="recent-heading" className="flex min-h-full flex-col gap-2">
       <SectionHeading
         id="recent-heading"
         title={t('profile.recent.title')}
@@ -220,14 +228,14 @@ export function RecentActivity({
         }
       />
       {activity.length > 0 ? (
-        <ul className="flex flex-col">
+        <ul className="flex flex-1 flex-col">
           {activity.map((entry, index) => (
             <li
               key={`${entry.verb}-${entry.slug}-${index}`}
-              className="flex items-center gap-3.5 py-3.25 shadow-[inset_0_-1px_0_var(--color-divider)]"
+              className="flex grow items-center gap-2.5 border-b border-white/10 py-1.5 last:border-0"
             >
               <KindIcon kind={entry.kind} className="size-4 shrink-0" />
-              <p className="min-w-0 flex-1 text-[15px] text-muted">
+              <p className="min-w-0 flex-1 text-[clamp(13px,3.8cqw,15px)] leading-snug text-muted">
                 {verb(entry)}{' '}
                 <Link
                   to="/media/$slug"
@@ -278,7 +286,11 @@ export function TasteCard({
   }));
 
   return (
-    <GlassCard as="section" aria-labelledby="taste-heading" className={clsx(cardClass, 'gap-5.5')}>
+    <GlassCard
+      as="section"
+      aria-labelledby="taste-heading"
+      className={clsx(cardClass, 'gap-[clamp(6px,2.6cqh,14px)] [&_li]:leading-tight')}
+    >
       <h2 id="taste-heading" className={cardTitleClass}>
         {t('profile.taste.title')}
       </h2>
@@ -286,7 +298,7 @@ export function TasteCard({
         <p className="text-sm text-muted">{emptyMessage}</p>
       ) : (
         <>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2">
             <h3 className={eyebrowClass}>{t('profile.taste.kinds')}</h3>
             <div aria-hidden className="flex h-2.5 gap-0.5">
               {mix.map((entry) => (
@@ -297,7 +309,7 @@ export function TasteCard({
                 />
               ))}
             </div>
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-3">
+            <ul className="flex flex-wrap gap-x-3 gap-y-1">
               {mix.map((entry) => (
                 <li
                   key={entry.kind}
@@ -312,18 +324,18 @@ export function TasteCard({
           </div>
 
           {taste.genres.length > 0 && (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex grow flex-col gap-1">
               <h3 className={eyebrowClass}>{t('profile.taste.genres')}</h3>
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex grow flex-col justify-around gap-0.5">
                 {taste.genres.map((genre) => (
                   <li
                     key={genre.name}
-                    className="grid grid-cols-[124px_minmax(0,1fr)_28px] items-center gap-3"
+                    className="grid grid-cols-[min(34%,124px)_1fr_24px] items-center gap-2"
                   >
                     <span className="truncate text-sm font-semibold capitalize">{genre.name}</span>
-                    <span aria-hidden className="h-1 rounded-full bg-white/8">
+                    <span aria-hidden className="h-1.5 rounded-full bg-white/8">
                       <span
-                        className="block h-full rounded-full bg-pink"
+                        className="block h-full rounded-full bg-linear-to-r from-violet-400 to-pink"
                         style={{ width: `${Math.round((genre.count / topGenre) * 100)}%` }}
                       />
                     </span>
@@ -336,7 +348,7 @@ export function TasteCard({
             </div>
           )}
 
-          <div className="flex flex-wrap items-baseline gap-3 pt-4.5 shadow-[inset_0_1px_0_var(--color-divider)]">
+          <div className="flex items-baseline gap-3 pt-2 shadow-[inset_0_1px_0_var(--color-divider)]">
             <span className="font-display text-[30px] leading-none">
               {meanRating !== null ? format.score(meanRating) : 'N/A'}
             </span>
