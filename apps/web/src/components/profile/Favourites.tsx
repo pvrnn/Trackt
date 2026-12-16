@@ -139,7 +139,7 @@ export function Favourites({
         key={tab}
         className={
           embedded
-            ? 'favourite-shelf [container-type:size] flex scrollbar-thin min-h-0 flex-1 snap-x items-center justify-start overflow-x-auto overflow-y-hidden'
+            ? 'favourite-shelf [container-type:size] flex scrollbar-thin min-h-0 flex-1 snap-x items-start justify-start overflow-x-auto overflow-y-hidden'
             : 'grid grid-cols-[repeat(auto-fill,minmax(min(42%,140px),1fr))] gap-3.5'
         }
       >
