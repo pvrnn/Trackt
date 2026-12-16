@@ -11,8 +11,7 @@ import { PROFILE_COLUMNS, profileColumns } from '@trackt/shared';
 type Drag = {
   index: number;
   tile: GridTile;
-  left: number;
-  top: number;
+  floating: { left: number; top: number; width: number; height: number };
   target: GridTile | null;
   resizing: boolean;
 };
@@ -40,8 +39,10 @@ export function useBentoDrag(
     const dx = (initial.width + gap) / PROFILE_COLUMNS;
     const dy = parseFloat(getComputedStyle(grid).gridAutoRows) + gap;
     const { x, y } = tile.position;
-    const shiftX = mode === 'library' ? 0 : event.clientX - initial.left - x * dx;
-    const shiftY = mode === 'library' ? 0 : event.clientY - initial.top - y * dy;
+    const width = profileColumns(tile) * dx - gap;
+    const height = tile.position.rows * dy - gap;
+    const shiftX = mode === 'library' ? width / 2 : event.clientX - initial.left - x * dx;
+    const shiftY = mode === 'library' ? height / 2 : event.clientY - initial.top - y * dy;
     let left = event.clientX,
       top = event.clientY;
     let active = false,
@@ -63,14 +64,16 @@ export function useBentoDrag(
         if (mode !== 'library' && mode !== 'move') {
           target = resizeTile(tile, mode, col - x, row - y);
         } else {
-          target = placeTile(
-            tile,
-            mode === 'library' ? Math.floor((left - area.left) / dx) : col,
-            mode === 'library' ? Math.floor((top - area.top) / dy) : row,
-          );
+          target = placeTile(tile, col, row);
         }
       }
-      setDrag({ index, tile, left, top, target, resizing: mode !== 'move' && mode !== 'library' });
+      setDrag({
+        index,
+        tile,
+        floating: { left: left - shiftX, top: top - shiftY, width, height },
+        target,
+        resizing: mode !== 'move' && mode !== 'library',
+      });
     }
     function scroll() {
       const rect = pane.getBoundingClientRect();

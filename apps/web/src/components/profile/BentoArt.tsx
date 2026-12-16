@@ -110,42 +110,7 @@ export function FavoriteArt({
 }) {
   const { t } = useTranslation();
   const ordered = [...profile.favorites].sort((a, b) => a.rank - b.rank);
-  const ranked = ordered.slice(0, width === 1 ? rows : width === 2 && rows === 1 ? 2 : 3);
-  if (width >= 3 && ordered.length) {
-    const limit = rows === 1 ? width : width * 2;
-    return (
-      <span className="flex size-full flex-col gap-[min(5cqmin,14px)] bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319] p-[min(8cqmin,20px)] text-left">
-        <span className="font-label text-[clamp(9px,6cqmin,13px)] font-bold tracking-label uppercase">
-          {t('profile.favourites.title')} · {ordered.length}
-        </span>
-        <span
-          className="grid min-h-0 flex-1 grid-flow-col gap-x-3 gap-y-2"
-          style={{
-            gridTemplateRows:
-              'repeat(' + Math.min(rows === 1 ? 2 : 4, ordered.length) + ',minmax(0,1fr))',
-            gridAutoColumns: 'minmax(0,1fr)',
-          }}
-        >
-          {ordered.slice(0, limit).map((entry) => (
-            <span key={entry.id} className="flex min-w-0 items-center gap-2">
-              <span className="aspect-2/3 h-full max-h-20 shrink-0 overflow-hidden rounded-md">
-                <Poster item={entry} />
-              </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="flex items-center gap-1 font-label text-[clamp(9px,5cqmin,11px)] font-semibold text-muted">
-                  <KindIcon kind={entry.kind} className="size-3" />{' '}
-                  {t(`kind.singular.${entry.kind}`)} · #{entry.rank}
-                </span>
-                <span className="truncate text-[clamp(11px,7cqmin,15px)] font-bold">
-                  {entry.title}
-                </span>
-              </span>
-            </span>
-          ))}
-        </span>
-      </span>
-    );
-  }
+  const ranked = ordered.slice(0, width === 1 ? rows : 3);
   return (
     <span className="absolute inset-0 overflow-hidden bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319]">
       {ranked[0]?.coverUrl && (

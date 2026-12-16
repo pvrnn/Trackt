@@ -170,28 +170,22 @@ export function ProfileTimeline({ username, fill }: { username?: string; fill?: 
   return (
     <section
       aria-labelledby="timeline-heading"
-      className={clsx('flex min-w-0 flex-col gap-3', fill && 'h-full min-h-48')}
+      className={clsx('flex min-w-0 flex-col gap-3', fill && 'relative h-full')}
     >
-      <SectionHeading
-        id="timeline-heading"
-        title={t('profile.timeline.title')}
-        aside={
-          <>
-            <span
-              className={clsx(
-                'font-label text-xs font-semibold tracking-[0.08em] text-dim',
-                fill && '[@container(width<540px)]:sr-only',
-              )}
-            >
-              {t('profile.timeline.hint')}
-            </span>
-            <span className="flex-1" />
-            <HistoryLink username={username} search={{}}>
-              {t('profile.timeline.open')}
-            </HistoryLink>
-          </>
-        }
-      />
+      <div
+        className={clsx(
+          'flex items-center justify-between gap-2',
+          fill &&
+            'pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-[#1a1a2b]/80 to-transparent px-[min(5cqw,20px)] py-4 [&_a]:pointer-events-auto',
+        )}
+      >
+        <h2 id="timeline-heading" className="bento-title">
+          {t('profile.timeline.title')}
+        </h2>
+        <HistoryLink username={username} search={{}}>
+          {t('profile.timeline.open')}
+        </HistoryLink>
+      </div>
       <HistoryTimeline entries={history.entries} mini fill={fill} />
     </section>
   );

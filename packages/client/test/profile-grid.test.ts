@@ -17,6 +17,11 @@ import {
 } from '../src/profile-grid.js';
 
 describe('profile board', () => {
+  it('round-trips an optional social links widget through the saved layout', () => {
+    const tiles = appendTile(defaultLayout.tiles, { kind: 'social', width: 'wide' });
+    const saved = UpdateProfileBodySchema.parse({ layout: { tiles } });
+    expect(profileGrid(saved.layout).tiles).toEqual(tiles);
+  });
   it.each([
     ['nw', -1, -1, 2, 1],
     ['ne', 1, -1, 3, 1],

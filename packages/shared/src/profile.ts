@@ -28,6 +28,9 @@ export type FavoriteEntry = z.infer<typeof FavoriteEntrySchema>;
  * handle ('website' takes full URLs only).
  */
 export const SOCIAL_PLATFORMS = {
+  discord: { label: 'Discord', base: null },
+  steam: { label: 'Steam', base: 'https://steamcommunity.com/id/' },
+  reddit: { label: 'Reddit', base: 'https://www.reddit.com/user/' },
   website: { label: 'Website', base: null },
   x: { label: 'X', base: 'https://x.com/' },
   instagram: { label: 'Instagram', base: 'https://instagram.com/' },
@@ -39,23 +42,40 @@ export const SOCIAL_PLATFORMS = {
 export type SocialPlatform = keyof typeof SOCIAL_PLATFORMS;
 export const SOCIAL_PLATFORM_KEYS = Object.keys(SOCIAL_PLATFORMS) as SocialPlatform[];
 
-/** Sparse platform → https URL map; absent key = not linked. */
+const discordTag = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[^\s/:]+$/);
+const socialUrl = z.url({ protocol: /^https$/ }).max(200);
 export const SocialLinksSchema = z
   .partialRecord(
     z.enum(SOCIAL_PLATFORM_KEYS as [SocialPlatform, ...SocialPlatform[]]),
-    z.url({ protocol: /^https$/ }).max(200),
+    z.string().max(200),
   )
-  .refine((links) => Object.keys(links).length <= SOCIAL_PLATFORM_KEYS.length);
+  .refine((links) =>
+    SOCIAL_PLATFORM_KEYS.every((key) => {
+      const value = links[key];
+      return (
+        value === undefined || (key === 'discord' ? discordTag : socialUrl).safeParse(value).success
+      );
+    }),
+  );
 export type SocialLinks = z.infer<typeof SocialLinksSchema>;
 
-/** 'handle or URL' input → canonical https URL for the platform; null if unusable. */
 export function normalizeSocialLink(platform: SocialPlatform, input: string): string | null {
   const value = input.trim();
   if (!value) return null;
-  if (/^https:\/\//i.test(value)) return value;
+  if (platform === 'discord') return discordTag.safeParse(value).data ?? null;
+  if (socialUrl.safeParse(value).success) return value;
   const base = SOCIAL_PLATFORMS[platform].base;
-  if (!base) return null; // website requires a full URL
-  return `${base}${value.replace(/^@/, '')}`;
+  if (!base) return null;
+  const handle = value.replace(platform === 'reddit' ? /^(?:@|\/?u\/)/ : /^@/, '');
+  if (!/^[a-zA-Z0-9._-]+$/.test(handle) || handle === '.' || handle === '..') return null;
+  if (platform === 'steam' && /^\d{17}$/.test(handle))
+    return `https://steamcommunity.com/profiles/${handle}`;
+  return socialUrl.safeParse(base + handle).data ?? null;
 }
 
 export const ProfileUserSchema = z.object({
@@ -110,6 +130,7 @@ export const PROFILE_WIDGETS = [
   'nebula',
   'recent',
   'friends',
+  'social',
   'trophies',
 ] as const;
 export const PROFILE_FORMATS = [
@@ -185,6 +206,7 @@ export const widgetLimits = {
   titles: [1, 1],
   completed: [1, 1],
   meanRating: [1, 1],
+  social: [3, 2],
   trophies: [3, 2],
   friends: [3, 2],
   taste: [3, 2],

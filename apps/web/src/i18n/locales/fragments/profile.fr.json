@@ -139,11 +139,11 @@
     "bioPlaceholder": "Regarde trop de néo-noir. Lit des webtoons dans le tram.",
     "socialLinks": "Réseaux sociaux",
     "handlePlaceholder": "@pseudo ou URL",
-    "unlinkHint": "Laissez un champ vide pour le dissocier.",
+    "unlinkHint": "Ces informations apparaissent sur ton profil. Vide un champ pour le retirer.",
     "errors": {
       "photoTooBig": "Cette image dépasse 2 Mo. Choisissez-en une plus légère.",
       "nameRequired": "Le nom ne peut pas être vide.",
-      "socialUrl": "{{platform}} nécessite une URL https:// complète.",
+      "socialUrl": "Vérifie le pseudo ou le lien {{platform}}.",
       "photoFailed": "Vos informations sont enregistrées, mais la photo n’a pas été envoyée. Réessayez depuis MODIFIER LE PROFIL.",
       "saveFailed": "L’enregistrement a échoué. Réessayez."
     }

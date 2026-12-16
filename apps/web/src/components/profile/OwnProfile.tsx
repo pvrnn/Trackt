@@ -1,3 +1,4 @@
+import { SocialLogo } from './SocialCard';
 import { ArrowRight, Plus, LayoutGrid } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -99,6 +100,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     <>
       <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
         <ProfileHeader
+          showLinks={!summary.layout?.tiles.some((tile) => tile.kind === 'social')}
           user={summary.user}
           stats={summary.stats}
           friendsMeta={
@@ -526,13 +528,22 @@ function EditProfileDialog({
             {SOCIAL_PLATFORM_KEYS.map((key) => (
               <label key={key} className="flex flex-col gap-1">
                 <span className="font-label text-[10px] tracking-label text-faint uppercase">
-                  {SOCIAL_PLATFORMS[key].label}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="flex text-base">
+                      <SocialLogo platform={key} />
+                    </span>
+                    {SOCIAL_PLATFORMS[key].label}
+                  </span>
                 </span>
                 <input
                   type="text"
                   value={links[key]}
                   placeholder={
-                    SOCIAL_PLATFORMS[key].base ? t('profile.edit.handlePlaceholder') : 'https://…'
+                    key === 'discord'
+                      ? '@username'
+                      : SOCIAL_PLATFORMS[key].base
+                        ? t('profile.edit.handlePlaceholder')
+                        : 'https://…'
                   }
                   onChange={(event) =>
                     setLinks((current) => ({ ...current, [key]: event.target.value }))

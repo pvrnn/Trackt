@@ -187,7 +187,8 @@ export function HistoryTimeline({
   const below = mini ? 0 : Math.floor(layout.lanes / 2);
   const axisY = above * LANE + 6;
   const height = axisY + BAND + below * LANE + (below ? 4 : 0);
-  const tipDay = (layout.width - HEAD_L - layout.xOfYear(Number(today.slice(0, 4)))) / pxPerDay;
+  const tipX = layout.width - 18;
+  const tipDay = (tipX - layout.xOfYear(Number(today.slice(0, 4)))) / pxPerDay;
   const daysInYear =
     (layout.xOfYear(Number(today.slice(0, 4)) + 1) - layout.xOfYear(Number(today.slice(0, 4)))) /
     pxPerDay;
@@ -237,10 +238,8 @@ export function HistoryTimeline({
     <div
       className={clsx(
         // border, not ring: Blink paints box-shadow rings on the plain radius, which leaves a sliver at a squircle corner.
-        'relative flex min-w-0 flex-col rounded-[18px] border border-glass-border bg-white/4',
-        // Mini (the Profile embed) gets a true `corner-shape: squircle`; 18px, not the concentric
-        // calc, so the corner arrows have room inside the curve.
-        mini ? 'corner-squircle' : 'squircle',
+        'relative flex min-w-0 flex-col',
+        !(mini && fill) && 'rounded-[18px] border border-glass-border bg-white/4 squircle',
         fill && 'min-h-0 flex-1',
       )}
     >
@@ -320,7 +319,7 @@ export function HistoryTimeline({
         style={fill ? undefined : { maxHeight }}
         className={clsx(
           'scrollbar-thin cursor-grab overflow-x-auto overflow-y-auto select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-pink data-dragging:cursor-grabbing data-dragging:[&_*]:cursor-grabbing',
-          mini ? 'py-3' : 'py-[18px]',
+          mini && fill ? 'pb-3' : mini ? 'py-3' : 'py-[18px]',
           fill && 'min-h-0 flex-1',
         )}
       >
@@ -361,7 +360,12 @@ export function HistoryTimeline({
           <span
             aria-hidden
             className="absolute left-0 overflow-hidden"
-            style={{ top: axisY - SHAFT / 2, width: layout.width - HEAD_L, height: SHAFT }}
+            style={{
+              top: axisY - SHAFT / 2,
+              width: tipX,
+              height: SHAFT,
+              backgroundColor: tipColor,
+            }}
           >
             {layout.years.map((year) => (
               <span
@@ -371,17 +375,22 @@ export function HistoryTimeline({
               />
             ))}
           </span>
-          <span
+          <svg
             aria-hidden
-            className="absolute size-0"
-            style={{
-              left: layout.width - HEAD_L - 1,
-              top: axisY - HEAD_H,
-              borderLeft: `${HEAD_L}px solid ${tipColor}`,
-              borderTop: `${HEAD_H}px solid transparent`,
-              borderBottom: `${HEAD_H}px solid transparent`,
-            }}
-          />
+            className="absolute overflow-visible"
+            width={HEAD_L}
+            height={HEAD_H * 2}
+            style={{ left: tipX - HEAD_L, top: axisY - HEAD_H }}
+          >
+            <path
+              d={`M ${SHAFT} 1 L ${HEAD_L} ${HEAD_H} L ${SHAFT} ${2 * HEAD_H - 1}`}
+              fill="none"
+              stroke={tipColor}
+              strokeWidth={SHAFT}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <span
             aria-hidden
             className="absolute rounded-full bg-ink shadow-[inset_0_0_0_3px_#f0edf4]"
@@ -546,23 +555,6 @@ export function HistoryTimeline({
           })}
         </div>
       </div>
-
-      {mini && (
-        <div className="absolute top-2 right-2 flex gap-1">
-          {([-1, 1] as const).map((direction) => (
-            <button
-              key={direction}
-              type="button"
-              aria-label={t(direction < 0 ? 'history.timeline.earlier' : 'history.timeline.later')}
-              onClick={() => step(direction)}
-              // border, not ring: box-shadow rings ignore `corner-shape` in Blink and sliver at the corner.
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#191520] text-base transition squircle hover:border-pink sm:size-7 sm:text-sm"
-            >
-              {direction < 0 ? '‹' : '›'}
-            </button>
-          ))}
-        </div>
-      )}
 
       {!mini && (
         <div className="flex flex-wrap items-center gap-x-[26px] gap-y-2.5 px-[18px] pt-3 pb-3.5 font-label text-[11px] font-semibold tracking-[0.06em] text-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.09)]">

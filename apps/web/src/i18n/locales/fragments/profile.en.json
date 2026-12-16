@@ -139,11 +139,11 @@
     "bioPlaceholder": "Watches too much neo-noir. Reads webtoons on the tram.",
     "socialLinks": "Social links",
     "handlePlaceholder": "@handle or URL",
-    "unlinkHint": "Leave a field empty to unlink it.",
+    "unlinkHint": "These details appear on your profile. Clear a field to remove it.",
     "errors": {
       "photoTooBig": "That image is over 2MB. Pick a smaller one.",
       "nameRequired": "Name can’t be empty.",
-      "socialUrl": "{{platform}} needs a full https:// URL.",
+      "socialUrl": "Check the {{platform}} handle or URL.",
       "photoFailed": "Your details saved, but the photo didn’t upload. Try again from EDIT PROFILE.",
       "saveFailed": "Saving failed. Try again."
     }
