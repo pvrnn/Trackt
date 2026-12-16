@@ -26,11 +26,13 @@ import { InlineIcon } from '../ui/InlineIcon';
  */
 export function ProfileHeader({
   user,
+  showLinks,
   stats,
   friendsMeta,
   action,
 }: {
   user: ProfileUser;
+  showLinks: boolean;
   stats: ProfileStats;
   /** The FRIENDS entry in the meta row: a button here, plain text there. */
   friendsMeta: ReactNode;
@@ -64,18 +66,25 @@ export function ProfileHeader({
                 {t('profile.header.streak', { count: stats.dayStreak })}
               </span>
             )}
-            {SOCIAL_PLATFORM_KEYS.filter((key) => user.socialLinks[key]).map((key) => (
-              <a
-                key={key}
-                href={user.socialLinks[key]}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
-              >
-                {SOCIAL_PLATFORMS[key].label}
-                <InlineIcon icon={ArrowUpRight} />
-              </a>
-            ))}
+            {showLinks &&
+              SOCIAL_PLATFORM_KEYS.filter((key) => user.socialLinks[key]).map((key) =>
+                key === 'discord' ? (
+                  <span key={key} className="max-w-full truncate normal-case select-all">
+                    Discord · {user.socialLinks.discord}
+                  </span>
+                ) : (
+                  <a
+                    key={key}
+                    href={user.socialLinks[key]}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
+                  >
+                    {SOCIAL_PLATFORMS[key].label}
+                    <InlineIcon icon={ArrowUpRight} />
+                  </a>
+                ),
+              )}
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-2.5">

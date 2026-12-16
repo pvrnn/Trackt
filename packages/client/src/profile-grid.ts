@@ -41,7 +41,7 @@ export const defaultLayout: ProfileGrid = {
 };
 export const profileLibrary = [
   ...defaultLayout.tiles,
-
+  widget('social', 0, 0, 2, 2),
   widget('chaptersThisYear', 0, 0, 1, 1),
   widget('completed', 0, 0, 1, 1),
   widget('titles', 0, 0, 1, 1),

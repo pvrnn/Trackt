@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
   Activity,
+  AtSign,
   BarChart3,
   ChartGantt,
   Check,
@@ -62,6 +63,7 @@ export type Editor = {
 };
 
 const icons = {
+  social: AtSign,
   metrics: BarChart3,
   episodesThisYear: Play,
   chaptersThisYear: BarChart3,
@@ -329,6 +331,12 @@ export function BentoBuilder({
                         <X size={16} />
                       </button>
                     </div>
+                    {current.kind === 'social' && (
+                      <button className={button} onClick={editor.onEdit}>
+                        <Pencil size={14} />
+                        {t('profile.edit.socialLinks')}
+                      </button>
+                    )}
                     {current.kind === 'image' ? (
                       <>
                         <select
@@ -516,13 +524,18 @@ export function BentoBuilder({
                         <div
                           key={tile.kind === 'image' ? i : tile.kind}
                           data-bento-tile=""
-                          style={location(tile)}
+                          style={
+                            drag?.index === i && !drag.resizing ? drag.floating : location(tile)
+                          }
                           className={clsx(
                             'group relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-[#211f28] shadow-lg md:rounded-2xl',
                             selected === i
                               ? 'border-pink ring-1 ring-pink'
                               : 'border-white/15 hover:border-pink/75',
-                            drag?.index === i && 'opacity-35',
+                            drag?.index === i &&
+                              (drag.resizing
+                                ? 'opacity-35'
+                                : 'fixed! z-30 scale-[1.025] rotate-1 shadow-2xl ring-2 ring-pink/70'),
                           )}
                         >
                           <div className="flex h-8 shrink-0 items-center gap-1 bg-white/4 pr-10 pl-1 text-[11px] font-semibold">
@@ -635,12 +648,13 @@ export function BentoBuilder({
               </div>
             </Modal>
           )}
-          {drag && (
+          {drag && drag.index === tiles.length && (
             <div
-              className="pointer-events-none fixed z-30 rounded-lg bg-prism px-3 py-2 text-xs font-bold text-on-prism shadow-xl"
-              style={{ left: drag.left + 10, top: drag.top + 10 }}
+              inert
+              className="[container-type:size] pointer-events-none fixed z-30 rotate-1 overflow-hidden rounded-2xl bg-[#211f28] shadow-2xl ring-2 ring-pink/70"
+              style={drag.floating}
             >
-              {labels[drag.tile.kind]}
+              {render(drag.tile)}
             </div>
           )}
         </Dialog.Content>

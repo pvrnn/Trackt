@@ -261,6 +261,9 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
       payload: {
         socialLinks: {
           x: 'https://x.com/tracktester',
+          discord: 'tracktester#1234',
+          steam: 'https://steamcommunity.com/id/tracktester',
+          reddit: 'https://www.reddit.com/user/tracktester',
           anilist: 'https://anilist.co/user/tracktester',
         },
       },
@@ -268,6 +271,9 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect(set.statusCode).toBe(200);
     expect((await getProfile()).user.socialLinks).toEqual({
       x: 'https://x.com/tracktester',
+      discord: 'tracktester#1234',
+      steam: 'https://steamcommunity.com/id/tracktester',
+      reddit: 'https://www.reddit.com/user/tracktester',
       anilist: 'https://anilist.co/user/tracktester',
     });
 
@@ -283,6 +289,7 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     for (const socialLinks of [
       { x: 'http://x.com/insecure' }, // https only
       { x: 'not a url' },
+      { discord: 'https://discord.com/' },
       { myspace: 'https://myspace.com/tom' }, // unknown platform
     ]) {
       const bad = await app.inject({

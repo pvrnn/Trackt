@@ -99,6 +99,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     <>
       <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
         <ProfileHeader
+          showLinks={!summary.layout?.tiles.some((tile) => tile.kind === 'social')}
           user={summary.user}
           stats={summary.stats}
           friendsMeta={
@@ -532,7 +533,11 @@ function EditProfileDialog({
                   type="text"
                   value={links[key]}
                   placeholder={
-                    SOCIAL_PLATFORMS[key].base ? t('profile.edit.handlePlaceholder') : 'https://…'
+                    key === 'discord'
+                      ? '@username'
+                      : SOCIAL_PLATFORMS[key].base
+                        ? t('profile.edit.handlePlaceholder')
+                        : 'https://…'
                   }
                   onChange={(event) =>
                     setLinks((current) => ({ ...current, [key]: event.target.value }))

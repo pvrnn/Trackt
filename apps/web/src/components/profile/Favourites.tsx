@@ -150,8 +150,8 @@ export function Favourites({
         key={tab}
         className={
           embedded
-            ? 'favourite-shelf [container-type:size] scrollbar-none flex min-h-0 flex-1 snap-x items-center justify-center-safe gap-[min(1.6cqw,14px)] overflow-x-auto overflow-y-hidden'
-            : 'flex flex-wrap gap-3.5 [&>li]:max-w-52 [&>li]:flex-[1_1_min(42%,112px)]'
+            ? 'favourite-shelf [container-type:size] scrollbar-none flex min-h-0 flex-1 snap-x items-center justify-start overflow-x-auto overflow-y-hidden'
+            : 'grid grid-cols-[repeat(auto-fill,minmax(min(42%,140px),1fr))] gap-3.5'
         }
       >
         {row.map(({ entry, eyebrow }) => (

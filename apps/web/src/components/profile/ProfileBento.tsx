@@ -1,5 +1,6 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SocialCard } from './SocialCard';
 import { X, Maximize2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -51,6 +52,7 @@ export function ProfileBento({
   const own = !('userId' in profile);
   const username = own ? undefined : profile.user.username;
   const labels = {
+    social: t('profile.edit.socialLinks'),
     favorites: t('profile.favourites.title'),
     metrics: t('profile.bento.metrics'),
     episodesThisYear: t('profile.stats.episodesThisYear'),
@@ -135,6 +137,8 @@ export function ProfileBento({
   function art(tile: GridTile) {
     const size = { width: profileColumns(tile), rows: tile.position.rows };
     switch (tile.kind) {
+      case 'social':
+        return <SocialCard links={profile.user.socialLinks} />;
       case 'image':
         return (
           <img
@@ -202,7 +206,7 @@ export function ProfileBento({
           tile.kind === 'friends' && '[--glow:#23968c55]',
           tile.kind === 'taste' && '[--glow:#a353bc52]',
           tile.kind === 'recent' && '[--glow:#b84b7845]',
-          tile.kind === 'timeline' && '[--glow:#486dd253]',
+          tile.kind === 'timeline' && 'p-0! [--glow:#486dd253]',
           tile.kind === 'now' && '[--glow:#ec904442]',
           tile.kind === 'friends' || tile.kind === 'taste'
             ? '[&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-[clamp(12px,4cqmin,22px)]'
@@ -238,7 +242,11 @@ export function ProfileBento({
           </button>
         </div>
       );
-    if (tile.kind === 'image' || (!own && (tile.kind === 'friends' || tile.kind === 'trophies')))
+    if (
+      tile.kind === 'social' ||
+      tile.kind === 'image' ||
+      (!own && (tile.kind === 'friends' || tile.kind === 'trophies'))
+    )
       return <div className={surface}>{body}</div>;
     if (PROFILE_METRICS.some((metric) => metric === tile.kind))
       return (
