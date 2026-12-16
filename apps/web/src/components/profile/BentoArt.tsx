@@ -12,7 +12,7 @@ type Metric = (typeof PROFILE_METRICS)[number];
 
 export function TileTitle({ children }: { children: ReactNode }) {
   return (
-    <span className="absolute top-[clamp(9px,9cqmin,20px)] left-[clamp(9px,9cqmin,20px)] z-10 max-w-[80%] truncate font-label text-[clamp(9px,6.4cqmin,13px)] leading-tight font-bold tracking-[0.1em] text-white/85 uppercase">
+    <span className="absolute top-[clamp(9px,9cqmin,20px)] left-[clamp(9px,9cqmin,20px)] z-10 max-w-[80%] truncate bento-title">
       {children}
     </span>
   );

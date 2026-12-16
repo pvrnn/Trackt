@@ -93,6 +93,7 @@ export const ProfileTasteSchema = z.object({
 });
 export type ProfileTaste = z.infer<typeof ProfileTasteSchema>;
 
+export const PROFILE_BADGE_LIMIT = 5;
 export const PROFILE_METRICS = [
   'episodesThisYear',
   'chaptersThisYear',

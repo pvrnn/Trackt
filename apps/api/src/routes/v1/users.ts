@@ -11,6 +11,7 @@ import {
   ApiErrorSchema,
   HistoryPageSchema,
   HistoryQuerySchema,
+  PROFILE_BADGE_LIMIT,
   PROFILE_IN_PROGRESS_LIMIT,
   ProfileGraphSchema,
   PublicProfileSchema,
@@ -131,7 +132,7 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
       const earned = badges.map((row) => TrophyIdSchema.parse(row.id));
       return {
         layout,
-        badges: earned.slice(0, 3),
+        badges: earned.slice(0, PROFILE_BADGE_LIMIT),
         trophySummary: earned.length
           ? {
               points: earned.reduce(

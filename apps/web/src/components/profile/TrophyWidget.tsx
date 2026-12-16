@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { TIER_MATERIAL, nextUpTrophies, recentTrophies, useTrophyCabinet } from '@trackt/client';
 import {
+  PROFILE_BADGE_LIMIT,
   TROPHIES,
   TROPHY_TIER_POINTS,
   trophyDefinition,
@@ -17,8 +18,8 @@ type Size = { width: number; rows: number };
 export function MyTrophyWidget(size: Size) {
   const { data } = useTrophyCabinet();
   if (!data) return null;
-  const earned = recentTrophies(data, 3);
-  const entries = [...earned, ...nextUpTrophies(data, 3 - earned.length)];
+  const earned = recentTrophies(data, PROFILE_BADGE_LIMIT);
+  const entries = [...earned, ...nextUpTrophies(data, PROFILE_BADGE_LIMIT - earned.length)];
   return (
     <TrophyWidget
       {...size}
@@ -48,6 +49,7 @@ export function TrophyWidget({
   const tiny = width === 1 && rows === 1;
   const detailed = rows > 1 && width > 1;
   const wide = width === 3;
+  const strip = wide && rows === 1;
   const first = badges[0];
   const points = summary && (
     <span className="shrink-0 text-pink-ink">
@@ -57,7 +59,7 @@ export function TrophyWidget({
   return (
     <span className="flex size-full flex-col justify-between gap-[2cqmin] bg-[radial-gradient(ellipse_at_bottom,#76335366,transparent_80%),radial-gradient(ellipse_at_top_right,#ffc67119,transparent_70%)] px-[min(7cqmin,20px)] py-[min(6cqmin,18px)]">
       <span className="flex items-center justify-between gap-1 font-label text-[clamp(9px,6cqmin,12px)] font-bold tracking-[0.07em] uppercase">
-        <span className="truncate">{t('trophies.title')}</span>
+        <span className="truncate bento-title">{t('trophies.title')}</span>
         {summary && !tiny && (
           <span className="shrink-0 text-muted">
             {t(width === 1 ? 'trophies.unlockedOfShort' : 'trophies.unlockedOf', {
@@ -87,7 +89,7 @@ export function TrophyWidget({
             rows > 1 ? 'flex-col' : 'items-center',
           )}
         >
-          {badges.map((id, i) => {
+          {badges.slice(0, strip ? PROFILE_BADGE_LIMIT : 3).map((id, i) => {
             const def = trophyDefinition(id);
             const entry = entries?.[i];
             const locked = entry && !entry.unlockedAt;
@@ -100,6 +102,9 @@ export function TrophyWidget({
                 key={id}
                 className={clsx(
                   'flex min-h-0 min-w-0 flex-1 items-center',
+                  strip && 'max-w-30',
+                  i === 3 && 'hidden @[400px]:flex',
+                  i === 4 && 'hidden @[500px]:flex',
                   detailed && 'rounded-2xl border border-white/6 bg-white/4 px-[3cqmin]',
                   rows > 1 ? 'gap-[3cqmin] text-left' : 'flex-col gap-[1cqmin]',
                 )}

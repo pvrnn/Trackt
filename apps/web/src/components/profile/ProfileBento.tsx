@@ -190,7 +190,7 @@ export function ProfileBento({
     return (
       <div
         className={clsx(
-          'h-full bg-[radial-gradient(ellipse_at_100%_0%,var(--glow),transparent_78%),radial-gradient(ellipse_at_bottom_left,#7765ff1c,transparent_65%)]',
+          'h-full bg-[radial-gradient(ellipse_at_100%_0%,var(--glow),transparent_78%),radial-gradient(ellipse_at_bottom_left,#7765ff1c,transparent_65%)] [&_h2]:bento-title',
           preview ? '[zoom:0.65] overflow-hidden' : 'scrollbar-thin overflow-y-auto',
           tile.kind === 'friends' && '[--glow:#23968c55]',
           tile.kind === 'taste' && '[--glow:#a353bc52]',
