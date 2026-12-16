@@ -18,8 +18,6 @@ export const FavoriteEntrySchema = z.object({
   kind: MediaKindSchema,
   title: z.string(),
   coverUrl: z.string().nullable(),
-  year: z.int().nullable().optional(),
-  genres: z.array(z.string()).optional(),
   /** 1-based rank within the kind block (insertion order for now). */
   rank: z.number().int().positive(),
 });

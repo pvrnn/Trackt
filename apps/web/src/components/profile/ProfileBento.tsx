@@ -90,6 +90,7 @@ export function ProfileBento({
       case 'favorites':
         return (
           <Favourites
+            onExpand={embedded ? () => setOpen(tile) : undefined}
             favorites={profile.favorites}
             own={own}
             emptyMessage={
@@ -122,6 +123,8 @@ export function ProfileBento({
   }
 
   function detailed(tile: GridTile) {
+    if (tile.kind === 'favorites')
+      return profileColumns(tile) > tile.position.rows && profile.favorites.length > 0;
     return (
       tile.position.rows >= 2 &&
       profileColumns(tile) >= 2 &&
@@ -187,6 +190,10 @@ export function ProfileBento({
     }
   }
   function panel(tile: GridTile, preview = false) {
+    if (tile.kind === 'favorites')
+      return (
+        <div className="h-full bg-[#121116] p-[clamp(8px,5cqmin,20px)]">{content(tile, true)}</div>
+      );
     return (
       <div
         className={clsx(

@@ -65,6 +65,35 @@
   @apply font-label text-[clamp(9px,6.4cqmin,13px)] leading-tight font-bold tracking-[0.1em] text-white/85 uppercase;
 }
 
+@layer utilities {
+  .favourite-shelf > li {
+    flex: 0 1 calc((100cqh - 28px) * 2 / 3);
+    min-width: min(112px, calc((100cqh - 28px) * 2 / 3));
+    scroll-snap-align: start;
+  }
+
+  .favourite-shelf .cover--sm {
+    padding: min(4cqh, 12px);
+    box-shadow: inset 0 -48px 32px -20px #000b;
+  }
+
+  .favourite-shelf .cover--sm > span {
+    @apply line-clamp-3;
+    font-size: clamp(10px, 6.6cqh, 17px);
+  }
+
+  @container (height < 150px) {
+    .favourite-shelf > li {
+      flex: 0 0 65cqh;
+      min-width: 0;
+    }
+
+    .favourite-shelf figcaption {
+      display: none;
+    }
+  }
+}
+
 @utility bg-prism {
   background-image: var(--gradient-prism);
 }

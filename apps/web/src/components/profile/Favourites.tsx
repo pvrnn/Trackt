@@ -1,4 +1,4 @@
-import { ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Maximize2, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -25,11 +25,14 @@ export function Favourites({
   favorites,
   own,
   emptyMessage,
+  onExpand,
 }: {
   favorites: FavoriteEntry[];
   own: boolean;
   emptyMessage: string;
+  onExpand?: () => void;
 }) {
+  const embedded = !!onExpand;
   const { t } = useTranslation();
   const labels = useLabels();
   const [tab, setTab] = useState<Tab>(TOP);
@@ -43,13 +46,27 @@ export function Favourites({
 
   const heading = (
     <div className="flex items-baseline gap-3.5">
-      <h2 id="favourites-heading" className="font-heading text-[32px] uppercase">
+      <h2
+        id="favourites-heading"
+        className={embedded ? 'bento-title' : 'font-heading text-[32px] uppercase'}
+      >
         {t('profile.favourites.title')}
+        {embedded && ' · ' + favorites.length}
       </h2>
-      {favorites.length > 0 && (
+      {!embedded && favorites.length > 0 && (
         <span className="font-label text-xs font-semibold tracking-[0.08em] text-dim">
           {t('profile.favourites.total', { count: favorites.length })}
         </span>
+      )}
+      {onExpand && (
+        <button
+          type="button"
+          className="ml-auto cursor-pointer self-center text-muted hover:text-fg"
+          aria-label={t('profile.favourites.title')}
+          onClick={onExpand}
+        >
+          <Maximize2 className="size-4" />
+        </button>
       )}
     </div>
   );
@@ -64,7 +81,7 @@ export function Favourites({
   }
 
   const row = block
-    ? (expanded ? block.items : block.items.slice(0, ROW)).map((entry) => ({
+    ? (embedded || expanded ? block.items : block.items.slice(0, ROW)).map((entry) => ({
         entry,
         eyebrow: t('profile.favourites.rank', { rank: entry.rank }),
       }))
@@ -89,9 +106,19 @@ export function Favourites({
   ];
 
   return (
-    <section aria-labelledby="favourites-heading" className="flex flex-col gap-1.5">
+    <section
+      aria-labelledby="favourites-heading"
+      className={clsx('flex flex-col gap-1.5', embedded && 'h-full')}
+    >
       {heading}
-      <div className="mb-3.5 flex overflow-x-auto shadow-[inset_0_-1px_0_var(--color-divider)] [&>button]:shrink-0">
+      <div
+        className={clsx(
+          'flex shrink-0 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-divider)] [&>button]:shrink-0',
+          embedded
+            ? 'mb-[2cqh] scrollbar-none [&>button]:px-[min(1.4cqw,14px)] [&>button]:py-[3cqh] [&>button]:text-[clamp(10px,1.5cqw,12px)] [@container(height<240px)]:hidden'
+            : 'mb-3.5',
+        )}
+      >
         {tabs.map((item) => {
           const on = item.key === tab;
           return (
@@ -119,15 +146,22 @@ export function Favourites({
           );
         })}
       </div>
-      <ul className="flex flex-wrap gap-3.5 [&>li]:max-w-52 [&>li]:flex-[1_1_min(42%,112px)]">
+      <ul
+        key={tab}
+        className={
+          embedded
+            ? 'favourite-shelf [container-type:size] scrollbar-none flex min-h-0 flex-1 snap-x items-center justify-center-safe gap-[min(1.6cqw,14px)] overflow-x-auto overflow-y-hidden'
+            : 'flex flex-wrap gap-3.5 [&>li]:max-w-52 [&>li]:flex-[1_1_min(42%,112px)]'
+        }
+      >
         {row.map(({ entry, eyebrow }) => (
-          <li key={entry.id} className="min-w-0">
-            <Link to="/media/$slug" params={{ slug: entry.slug }} className="group">
+          <li key={entry.id} className={embedded ? undefined : 'min-w-0'}>
+            <Link to="/media/$slug" params={{ slug: entry.slug }} className="group/cover block">
               <CoverCard
                 kind={entry.kind}
                 title={entry.title}
                 coverUrl={entry.coverUrl ?? undefined}
-                className="transition-transform duration-150 group-hover:-translate-y-0.75 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+                className="transition-transform duration-150 group-hover/cover:-translate-y-0.75 motion-reduce:transition-none motion-reduce:group-hover/cover:translate-y-0"
                 caption={
                   <span className="flex items-center gap-1.5 font-label text-[10px] font-bold tracking-label text-muted uppercase">
                     <KindIcon kind={entry.kind} className="size-3 shrink-0" />
@@ -153,7 +187,7 @@ export function Favourites({
           </li>
         )}
       </ul>
-      {hidden > 0 && (
+      {!embedded && hidden > 0 && (
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
