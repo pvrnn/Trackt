@@ -1,11 +1,28 @@
-import { ArrowLeft, ArrowRight, Check, Plus, Search, X } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Plus,
+  Search,
+  X,
+  ChevronRight,
+  Upload,
+  Users,
+  Sparkles,
+  Download,
+  LockKeyhole,
+} from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Link } from '@tanstack/react-router';
+import { FilePicker, placeholderKey } from '../profile/ImportDialog';
+import { JellyfinPicker } from '../profile/JellyfinPicker';
+import { KindIcon } from '../ui/KindIcon';
+import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import clsx from 'clsx';
-import { AnimatePresence, m, type Variants } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion, type Variants } from 'motion/react';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MediaKind, UserSearchResult } from '@trackt/shared';
+import type { UserSearchResult } from '@trackt/shared';
 import {
   useDebounced,
   useImportSources,
@@ -16,39 +33,10 @@ import {
 } from '@trackt/client';
 import { useLabels } from '../../lib/labels';
 import { Avatar } from '../ui/Avatar';
-import { BrandTile, type Brand } from '../ui/BrandLogo';
-import { kindDotClass } from '../ui/KindDot';
+import { BrandTile, sourceBrand } from '../ui/BrandLogo';
+
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { InlineIcon } from '../ui/InlineIcon';
-
-type FileSourceId = 'tvtime' | 'netflix';
-type ProfileSourceId = 'letterboxd' | 'mal' | 'anilist' | 'steam';
-type OnboardingSourceId = FileSourceId | ProfileSourceId;
-
-/** What the viewer connected in step 1, in the shape `useStartImport` takes. */
-type OnboardingImport =
-  | { source: OnboardingSourceId; profile: string }
-  | { source: OnboardingSourceId; files: ImportFileInput[] };
-
-/** `how` mirrors the registry's `access`: only a file source reads an upload. */
-type Source =
-  | { id: FileSourceId; name: string; brand: Brand; kinds: MediaKind[]; how: 'file' }
-  | { id: ProfileSourceId; name: string; brand: Brand; kinds: MediaKind[]; how: 'profile' };
-
-const SOURCES: Source[] = [
-  { id: 'tvtime', name: 'TV Time', brand: 'tvtime', kinds: ['series', 'movie'], how: 'file' },
-  { id: 'netflix', name: 'Netflix', brand: 'netflix', kinds: ['series', 'movie'], how: 'file' },
-  { id: 'letterboxd', name: 'Letterboxd', brand: 'letterboxd', kinds: ['movie'], how: 'profile' },
-  {
-    id: 'mal',
-    name: 'MyAnimeList',
-    brand: 'myanimelist',
-    kinds: ['anime', 'manga'],
-    how: 'profile',
-  },
-  { id: 'anilist', name: 'AniList', brand: 'anilist', kinds: ['anime', 'manga'], how: 'profile' },
-  { id: 'steam', name: 'Steam', brand: 'steam', kinds: ['game'], how: 'profile' },
-];
 
 const STEPS = ['import', 'friends', 'done'] as const;
 type Step = (typeof STEPS)[number];
@@ -64,9 +52,6 @@ const slide: Variants = {
   }),
 };
 
-/** Same accept list as the profile's import wizard. */
-const EXPORT_ACCEPT = '.json,.html,.htm,.csv,.zip,application/json,text/html,text/csv';
-
 /**
  * The first-run layer over Home (docs/design/Onboarding.dc.html): import, find
  * friends, done. Connecting a source queues its import on the spot; friend
@@ -78,18 +63,40 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
   /** +1 forward, -1 back: which side the next step slides in from. */
   const [dir, setDir] = useState(1);
   const bodyRef = useRef<HTMLDivElement>(null);
-  /** Imports already queued; there is no cancelling one, so a row never goes back. */
-  const [imports, setImports] = useState<Partial<Record<OnboardingSourceId, OnboardingImport>>>({});
-  /** A username typed but not yet added; a key present means that row's field is open. */
-  const [drafts, setDrafts] = useState<Partial<Record<ProfileSourceId, string>>>({});
+  const [imports, setImports] = useState(new Map<string, string>());
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [profile, setProfile] = useState('');
+  const [files, setFiles] = useState<ImportFileInput[]>([]);
   const startImport = useStartImport();
-  const { data: instance } = useImportSources();
-  // Until the instance answers, every source shows; once it does, only what it can run.
-  const sources = instance
-    ? SOURCES.filter(
-        (source) => instance.sources.find((status) => status.id === source.id)?.available,
-      )
-    : SOURCES;
+  const sources = useImportSources();
+  const labels = useLabels();
+  const listed = [...(sources.data?.sources ?? [])].sort(
+    (a, b) => Number(b.available) - Number(a.available),
+  );
+  const active = listed.find((source) => source.id === sourceId);
+  const reduce = useReducedMotion();
+  const activeBrand = active && sourceBrand(active.id);
+  const [finishing, setFinishing] = useState(false);
+  const choose = (id: string | null) => {
+    setSourceId(id);
+    setProfile('');
+    setFiles([]);
+    startImport.reset();
+    bodyRef.current?.scrollTo({ top: 0 });
+  };
+  const launch = () => {
+    if (!active?.available || startImport.isPending) return;
+    const input = active.access === 'file' ? { files } : { profile: profile.trim() };
+    startImport.mutate(
+      { source: active.id, ...input, overwrite: false },
+      {
+        onSuccess: () => {
+          setImports((current) => new Map(current).set(active.id, active.label));
+          choose(null);
+        },
+      },
+    );
+  };
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Map<string, UserSearchResult>>(new Map());
   const [requested, setRequested] = useState<Map<string, UserSearchResult>>(new Map());
@@ -98,11 +105,13 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
   const [sending, setSending] = useState(false);
 
   const idx = STEPS.indexOf(step);
-  const connected = SOURCES.filter((source) => imports[source.id]);
+  const connected = [...imports.values()];
   const picked = step === 'import' ? connected.length > 0 : selected.size > 0 || requested.size > 0;
   const close = onClose;
 
   const go = (next: Step) => {
+    if (startImport.isPending || sending || finishing) return;
+    if (active) choose(null);
     if (next === step) return;
     setSendError(false);
     setDir(STEPS.indexOf(next) > STEPS.indexOf(step) ? 1 : -1);
@@ -167,51 +176,74 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
             (event.currentTarget as HTMLElement).focus();
           }}
           // The backdrop is part of the content box, so a stray click on it cannot dismiss setup.
-          className="dialog-content fixed inset-0 z-60 flex overflow-y-auto p-3 outline-none sm:p-8"
+          className="dialog-content fixed inset-0 z-60 flex overflow-y-auto p-3 outline-none sm:p-5"
         >
-          <div className="m-auto flex max-h-full min-h-[min(660px,100%)] w-full max-w-[720px] flex-col overflow-hidden rounded-[22px] bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12),0_50px_120px_-30px_rgb(0_0_0/0.95)]">
-            <div className="flex items-center gap-4 pt-3.5 pr-3 pl-5 sm:pr-4.5 sm:pl-8">
-              <div className="min-w-0 flex-1 truncate font-label text-xs font-bold tracking-[0.1em] text-dim">
-                {t('onboarding.stepOf', { n: idx + 1, total: STEPS.length })}{' '}
-                <span className="text-fg">· {t(`onboarding.stepNames.${step}`)}</span>
-              </div>
+          <m.div
+            animate={
+              finishing ? { opacity: 0, scale: 0.94, y: 18 } : { opacity: 1, scale: 1, y: 0 }
+            }
+            transition={{ duration: 0.32, ease: 'easeIn' }}
+            onAnimationComplete={() => {
+              if (finishing) close();
+            }}
+            className="m-auto flex max-h-full w-full max-w-[780px] flex-col overflow-hidden rounded-[28px] border border-white/10 bg-[#15141c] bg-[radial-gradient(ellipse_at_95%_0%,#6a429342,transparent_58%),radial-gradient(ellipse_at_0%_10%,#a54a662a,transparent_42%)] shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-7 sm:pt-6">
+              <ol className="flex min-w-0 items-center gap-2 sm:gap-4">
+                {STEPS.map((item, i) => {
+                  const Icon = i < idx ? Check : [Download, Users, Sparkles][i]!;
+                  return (
+                    <li key={item} className="flex items-center gap-2 sm:gap-4">
+                      {i > 0 && (
+                        <span
+                          className={clsx(
+                            'h-px w-4 sm:w-10',
+                            i <= idx ? 'bg-prism' : 'bg-white/15',
+                          )}
+                        />
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => go(item)}
+                        aria-current={idx === i ? 'step' : undefined}
+                        aria-label={t(`onboarding.steps.${item}`)}
+                        className={clsx(
+                          'flex cursor-pointer items-center gap-2 font-label text-xs font-bold tracking-label',
+                          idx === i ? 'text-fg' : 'text-dim hover:text-fg',
+                        )}
+                      >
+                        <span
+                          className={clsx(
+                            'grid size-8 place-items-center rounded-full',
+                            idx === i
+                              ? 'bg-prism text-on-prism'
+                              : i < idx
+                                ? 'bg-pink/15 text-pink-ink'
+                                : 'bg-white/6',
+                          )}
+                        >
+                          <Icon size={16} />
+                        </span>
+                        <span className={idx === i ? '' : 'hidden sm:inline'}>
+                          {t(`onboarding.stepNames.${item}`)}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
               <Dialog.Close
                 aria-label={t('onboarding.close')}
                 title={t('onboarding.closeHint')}
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/6 text-[#cfc9d8] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition hover:bg-white/12 hover:text-fg"
+                className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full bg-white/5 text-muted hover:bg-white/10"
               >
-                <X aria-hidden className="size-4" strokeWidth={2.4} />
+                <X size={17} />
               </Dialog.Close>
             </div>
-            <ol className="flex gap-2 px-5 pt-3 sm:px-8">
-              {STEPS.map((s, i) => (
-                <li key={s} className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => go(s)}
-                    aria-current={i === idx ? 'step' : undefined}
-                    aria-label={t(`onboarding.steps.${s}`)}
-                    className="tap-area block w-full cursor-pointer py-2"
-                  >
-                    <span
-                      aria-hidden
-                      className="block h-1 overflow-hidden rounded-full bg-white/12"
-                    >
-                      <span
-                        className={clsx(
-                          'block h-full origin-left bg-prism transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
-                          i <= idx ? 'scale-x-100' : 'scale-x-0',
-                        )}
-                      />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
 
             <div
               ref={bodyRef}
-              className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-5 pt-4.5 pb-6 sm:px-8"
+              className="flex scrollbar-thin min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 py-6 sm:px-7"
             >
               <AnimatePresence
                 mode="wait"
@@ -226,9 +258,20 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                   initial="enter"
                   animate="center"
                   exit="exit"
-                  className="flex flex-col gap-5.5"
+                  className="flex flex-col gap-5"
                 >
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2">
+                    {step === 'done' && (
+                      <m.div
+                        aria-hidden
+                        initial={reduce ? false : { scale: 0.4, rotate: -22 }}
+                        animate={{ scale: 1, rotate: 0 }}
+                        transition={{ type: 'spring', stiffness: 240, damping: 14 }}
+                        className="mb-3 grid size-16 place-items-center rounded-2xl bg-prism text-on-prism shadow-[0_0_46px_#dd72ac44]"
+                      >
+                        <Check size={34} strokeWidth={3} />
+                      </m.div>
+                    )}
                     <Dialog.Title asChild>
                       <h1 className="font-heading text-[clamp(36px,5vw,48px)] leading-[0.96] uppercase">
                         {t(`onboarding.${step}.title`)}
@@ -236,31 +279,117 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                     </Dialog.Title>
                     <p
                       id="onboarding-lede"
-                      className="max-w-[54ch] text-base leading-relaxed text-pretty text-muted"
+                      className="text-sm leading-relaxed text-pretty text-muted"
                     >
                       {t(`onboarding.${step}.lede`)}
                     </p>
                   </div>
 
-                  {step === 'import' && (
-                    <ul className="flex flex-col gap-2">
-                      {sources.map((source) => (
-                        <SourceRow
-                          key={source.id}
-                          source={source}
-                          value={imports[source.id]}
-                          onConnect={async (value) => {
-                            await startImport.mutateAsync(value);
-                            setImports((current) => ({ ...current, [source.id]: value }));
-                          }}
-                          draft={source.how === 'profile' ? drafts[source.id] : undefined}
-                          onDraft={(draft) =>
-                            setDrafts((current) => ({ ...current, [source.id]: draft }))
-                          }
-                        />
-                      ))}
-                    </ul>
-                  )}
+                  {step === 'import' &&
+                    (active ? (
+                      <div className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-black/20 p-4">
+                        <div className="flex items-center gap-3">
+                          {activeBrand && (
+                            <BrandTile brand={activeBrand} className="size-10 rounded-xl" />
+                          )}
+                          <h2 className="text-lg font-bold">{active.label}</h2>
+                        </div>
+                        {active.id === 'jellyfin' ? (
+                          <JellyfinPicker files={files} onFiles={setFiles} />
+                        ) : active.access === 'file' ? (
+                          <FilePicker sourceId={active.id} files={files} onFiles={setFiles} />
+                        ) : (
+                          <Input
+                            name="importProfile"
+                            label={
+                              active.id === 'steam'
+                                ? t('onboarding.import.steam')
+                                : t('profile.import.choose.field')
+                            }
+                            value={profile}
+                            autoComplete="off"
+                            placeholder={t(placeholderKey(active.id))}
+                            onChange={(event) => setProfile(event.target.value)}
+                          />
+                        )}
+                        {startImport.isError && (
+                          <p role="alert" className="text-sm text-red-300">
+                            {t('profile.import.errors.start')} {startImport.error.message}
+                          </p>
+                        )}
+                      </div>
+                    ) : sources.isPending ? (
+                      <p>{t('profile.import.sources.loading')}</p>
+                    ) : sources.isError ? (
+                      <div role="alert">
+                        {t('profile.import.sources.error')}{' '}
+                        <Button onClick={() => void sources.refetch()}>
+                          {t('profile.import.retry')}
+                        </Button>
+                      </div>
+                    ) : listed.length === 0 ? (
+                      <p>{t('profile.import.sources.empty')}</p>
+                    ) : (
+                      <ul className="grid gap-2.5 sm:grid-cols-2">
+                        {listed.map((source) => {
+                          const brand = sourceBrand(source.id);
+                          const queued = imports.has(source.id);
+                          const Icon = queued
+                            ? Check
+                            : !source.available
+                              ? LockKeyhole
+                              : source.access === 'file' && source.id !== 'jellyfin'
+                                ? Upload
+                                : ChevronRight;
+                          return (
+                            <li key={source.id}>
+                              <button
+                                type="button"
+                                disabled={!source.available || queued}
+                                onClick={() => choose(source.id)}
+                                className={clsx(
+                                  'flex h-full w-full items-center gap-3 rounded-2xl border p-3 text-left transition',
+                                  queued
+                                    ? 'border-emerald-300/30 bg-emerald-300/5'
+                                    : source.available
+                                      ? 'cursor-pointer border-white/10 bg-white/5 hover:border-pink/60 hover:bg-white/10'
+                                      : 'border-white/5 bg-black/15 text-muted',
+                                )}
+                              >
+                                {brand && (
+                                  <BrandTile
+                                    brand={brand}
+                                    className="size-11 shrink-0 rounded-xl"
+                                  />
+                                )}
+                                <span className="flex min-w-0 flex-1 flex-col gap-1">
+                                  <span className="font-bold">{source.label}</span>
+                                  <span className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted">
+                                    {queued
+                                      ? t('onboarding.import.connected')
+                                      : !source.available
+                                        ? t('profile.import.sources.unavailable')
+                                        : source.kinds.map((kind) => (
+                                            <span
+                                              key={kind}
+                                              className="inline-flex items-center gap-1"
+                                            >
+                                              <KindIcon kind={kind} className="size-3.5" />
+                                              {labels.kindSingular(kind)}
+                                            </span>
+                                          ))}
+                                  </span>
+                                </span>
+                                <Icon
+                                  className={queued ? 'text-emerald-300' : 'text-muted'}
+                                  size={16}
+                                />
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    ))}
 
                   {step === 'friends' && (
                     <FriendsStep
@@ -282,29 +411,31 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                   )}
 
                   {step === 'done' && (
-                    <div className="flex flex-col gap-4.5">
-                      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(190px,100%),1fr))] rounded-2xl bg-white/5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]">
-                        <Recap
-                          label={t('onboarding.done.sources')}
-                          value={connected.length}
-                          note={
-                            connected.length > 0
-                              ? t('onboarding.done.sourcesNote', {
-                                  names: connected.map((source) => source.name).join(', '),
-                                })
-                              : t('onboarding.done.sourcesNone')
-                          }
-                        />
-                        <Recap
-                          label={t('onboarding.done.requests')}
-                          value={requested.size}
-                          note={
-                            requested.size > 0
-                              ? t('onboarding.done.requestsNote')
-                              : t('onboarding.done.requestsNone')
-                          }
-                        />
-                      </dl>
+                    <div className="flex flex-col gap-4">
+                      {(connected.length > 0 || requested.size > 0) && (
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                          <Recap
+                            label={t('onboarding.done.sources')}
+                            value={connected.length}
+                            note={
+                              connected.length > 0
+                                ? t('onboarding.done.sourcesNote', {
+                                    names: connected.join(', '),
+                                  })
+                                : t('onboarding.done.sourcesNone')
+                            }
+                          />
+                          <Recap
+                            label={t('onboarding.done.requests')}
+                            value={requested.size}
+                            note={
+                              requested.size > 0
+                                ? t('onboarding.done.requestsNote')
+                                : t('onboarding.done.requestsNone')
+                            }
+                          />
+                        </dl>
+                      )}
                       <p className="text-sm leading-relaxed text-muted">
                         {connected.length > 0
                           ? t('onboarding.done.noteImport')
@@ -316,61 +447,76 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
               </AnimatePresence>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 px-5 pt-4 pb-5 shadow-[inset_0_1px_0_rgb(255_255_255/0.09)] sm:px-8">
-              {idx > 0 && (
-                <FooterButton onClick={() => go(STEPS[idx - 1]!)}>
-                  <InlineIcon icon={ArrowLeft} />
-                  {t('onboarding.back')}
-                </FooterButton>
-              )}
-              <div className="min-w-0 flex-1 font-label text-[11px] font-medium tracking-[0.06em] text-dim">
-                {footNote}
-              </div>
-              {step !== 'done' ? (
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/10 px-4 py-4 sm:px-7">
+              {active ? (
                 <>
-                  <button
-                    type="button"
-                    onClick={() => go(STEPS[idx + 1]!)}
-                    className="h-12 cursor-pointer px-3.5 text-[13px] font-bold tracking-[0.06em] text-[#cfc9d8] underline decoration-white/30 underline-offset-[5px] transition hover:text-fg"
+                  <FooterButton
+                    onClick={() => {
+                      if (!startImport.isPending) choose(null);
+                    }}
                   >
-                    {t('onboarding.skip')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={next}
-                    aria-disabled={!picked || sending}
-                    className={clsx(
-                      'flex h-12 items-center gap-2.5 rounded-full px-6.5 text-[13px] font-bold tracking-[0.06em] whitespace-nowrap transition',
-                      picked && !sending
-                        ? 'cursor-pointer bg-prism text-on-prism hover:brightness-112'
-                        : 'cursor-not-allowed bg-white/7 text-dim',
+                    <InlineIcon icon={ArrowLeft} />
+                    {t('onboarding.back')}
+                  </FooterButton>
+                  <Button
+                    disabled={
+                      startImport.isPending ||
+                      !active.available ||
+                      (active.access === 'file' ? !files.length : !profile.trim())
+                    }
+                    onClick={launch}
+                  >
+                    {t(
+                      startImport.isPending
+                        ? 'profile.import.choose.starting'
+                        : 'profile.import.choose.import',
                     )}
-                  >
-                    <span>{nextLabel}</span>
-                    <InlineIcon icon={ArrowRight} />
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <Link
-                    to="/search"
-                    onClick={close}
-                    className="flex h-12 items-center rounded-full px-5.5 text-[13px] font-bold tracking-[0.06em] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]"
-                  >
-                    {t('onboarding.done.addTitle')}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={close}
-                    className="flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-prism px-6.5 text-[13px] font-bold tracking-[0.06em] text-on-prism transition hover:brightness-112"
-                  >
-                    <span>{t('onboarding.done.home')}</span>
-                    <InlineIcon icon={ArrowRight} />
-                  </button>
+                  {idx > 0 && (
+                    <FooterButton onClick={() => go(STEPS[idx - 1]!)}>
+                      <InlineIcon icon={ArrowLeft} />
+                      {t('onboarding.back')}
+                    </FooterButton>
+                  )}
+                  <span className="flex-1 font-label text-xs font-semibold tracking-label text-dim">
+                    <span className="hidden sm:inline">{footNote}</span>
+                  </span>
+                  {step === 'done' ? (
+                    <Button
+                      disabled={finishing}
+                      onClick={() => (reduce ? close() : setFinishing(true))}
+                    >
+                      {t('onboarding.done.home')}
+                      <InlineIcon icon={ArrowRight} />
+                    </Button>
+                  ) : (
+                    <>
+                      {picked && step === 'friends' && selected.size > 0 && (
+                        <button
+                          type="button"
+                          disabled={sending}
+                          className="cursor-pointer text-xs font-bold text-muted hover:text-fg"
+                          onClick={() => go('done')}
+                        >
+                          {t('onboarding.skip')}
+                        </button>
+                      )}
+                      <Button
+                        disabled={sending}
+                        onClick={() => (picked ? next() : go(STEPS[idx + 1]!))}
+                      >
+                        {picked ? nextLabel : t('onboarding.skip')}
+                        <InlineIcon icon={ArrowRight} />
+                      </Button>
+                    </>
+                  )}
                 </>
               )}
             </div>
-          </div>
+          </m.div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -382,7 +528,7 @@ function FooterButton({ children, onClick }: { children: ReactNode; onClick: () 
     <button
       type="button"
       onClick={onClick}
-      className="flex h-12 cursor-pointer items-center gap-2 rounded-full px-5 text-[13px] font-bold tracking-[0.06em] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]"
+      className="flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-[13px] font-bold tracking-[0.06em] text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.18)] transition hover:shadow-[inset_0_0_0_1px_var(--color-pink)]"
     >
       {children}
     </button>
@@ -391,216 +537,11 @@ function FooterButton({ children, onClick }: { children: ReactNode; onClick: () 
 
 function Recap({ label, value, note }: { label: string; value: number; note: string }) {
   return (
-    <div className="flex flex-col gap-1.5 px-5 py-4.5">
+    <div className="flex flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/5 px-5 py-4.5">
       <dt className="font-label text-[10px] font-bold tracking-[0.12em] text-dim">{label}</dt>
       <dd className="w-fit text-prism font-heading text-[34px] leading-none">{value}</dd>
       <dd className="text-[13px] text-muted">{note}</dd>
     </div>
-  );
-}
-
-const pillClass =
-  'flex h-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-xs font-bold tracking-[0.06em] whitespace-nowrap transition';
-
-function SourceRow({
-  source,
-  value,
-  onConnect,
-  draft,
-  onDraft,
-}: {
-  source: Source;
-  value: OnboardingImport | undefined;
-  /** Queues the import; rejects with the instance's reason when it refuses. */
-  onConnect: (value: OnboardingImport) => Promise<void>;
-  draft: string | undefined;
-  onDraft: (draft: string | undefined) => void;
-}) {
-  const { t } = useTranslation();
-  const labels = useLabels();
-  const editing = draft !== undefined;
-  const profile = draft ?? '';
-  const [reading, setReading] = useState(false);
-  const [starting, setStarting] = useState(false);
-  const [readError, setReadError] = useState<string | null>(null);
-  const done = value !== undefined;
-  const busy = reading || starting;
-
-  const connect = async (next: OnboardingImport): Promise<boolean> => {
-    setReadError(null);
-    setStarting(true);
-    try {
-      await onConnect(next);
-      return true;
-    } catch (error) {
-      setReadError(error instanceof Error ? error.message : t('onboarding.import.startError'));
-      return false;
-    } finally {
-      setStarting(false);
-    }
-  };
-
-  const readFiles = async (list: FileList | null) => {
-    const chosen = [...(list ?? [])];
-    if (chosen.length === 0) return;
-    setReadError(null);
-    setReading(true);
-    const files: ImportFileInput[] = [];
-    for (const file of chosen) {
-      try {
-        files.push({ name: file.name, content: await file.text() });
-      } catch {
-        setReading(false);
-        setReadError(t('onboarding.import.readError', { name: file.name }));
-        return;
-      }
-    }
-    setReading(false);
-    await connect({ source: source.id, files });
-  };
-
-  const submitProfile = async () => {
-    const trimmed = profile.trim();
-    if (!trimmed || busy) return;
-    if (await connect({ source: source.id, profile: trimmed })) onDraft(undefined);
-  };
-
-  const note = readError
-    ? readError
-    : reading
-      ? t('onboarding.import.reading')
-      : starting
-        ? t('onboarding.import.starting')
-        : value && 'profile' in value
-          ? value.profile
-          : value && 'files' in value
-            ? t('onboarding.import.files', {
-                count: value.files.length,
-                names: value.files.map((file) => file.name).join(', '),
-              })
-            : t(`onboarding.import.sources.${source.id}.idle`);
-
-  return (
-    <li
-      className={clsx(
-        'flex flex-col gap-3 rounded-[14px] py-3 pr-3.5 pl-3 transition',
-        done
-          ? 'bg-pink/10 shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)]'
-          : 'bg-white/5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]',
-      )}
-    >
-      <div className="flex items-center gap-3.5">
-        <BrandTile brand={source.brand} className="size-11 rounded-xl" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.25">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-base font-bold">{source.name}</span>
-            <span className="flex flex-wrap gap-x-2.5 gap-y-1">
-              {source.kinds.map((kind) => (
-                <span key={kind} className="flex items-center gap-1.25">
-                  <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass[kind])} />
-                  <span className="font-label text-[10px] font-bold tracking-[0.1em] text-muted uppercase">
-                    {labels.kind(kind)}
-                  </span>
-                </span>
-              ))}
-            </span>
-          </div>
-          <div
-            role={readError ? 'alert' : undefined}
-            className={clsx(
-              'truncate text-[13px]',
-              readError ? 'text-red-400' : done ? 'text-[#e58cc4]' : 'text-muted',
-              busy && 'animate-pulse',
-            )}
-          >
-            {note}
-          </div>
-        </div>
-
-        {done ? (
-          <span className="flex h-10.5 shrink-0 items-center justify-center gap-1.5 rounded-full bg-pink/16 px-4 text-xs font-bold tracking-[0.06em] whitespace-nowrap text-[#e58cc4] shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)] sm:w-40">
-            <InlineIcon icon={Check} />
-            {t('onboarding.import.connected')}
-          </span>
-        ) : source.how === 'file' ? (
-          <label
-            className={clsx(
-              pillClass,
-              'bg-white/6 text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)] focus-within:shadow-[inset_0_0_0_1px_var(--color-pink)] hover:shadow-[inset_0_0_0_1px_var(--color-pink)] sm:w-40 sm:px-0',
-            )}
-          >
-            {t('onboarding.import.upload')}
-            <input
-              type="file"
-              multiple
-              accept={EXPORT_ACCEPT}
-              className="sr-only"
-              disabled={busy}
-              onChange={(event) => {
-                void readFiles(event.target.files);
-                event.target.value = '';
-              }}
-            />
-          </label>
-        ) : (
-          !editing && (
-            <button
-              type="button"
-              onClick={() => onDraft('')}
-              className={clsx(
-                pillClass,
-                'bg-white/6 text-fg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.22)] hover:shadow-[inset_0_0_0_1px_var(--color-pink)] sm:w-40 sm:px-0',
-              )}
-            >
-              {t('onboarding.import.connect')}
-            </button>
-          )
-        )}
-      </div>
-
-      {!done && editing && source.how === 'profile' && (
-        <form
-          className="flex items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submitProfile();
-          }}
-        >
-          <label className="flex min-w-0 flex-1 items-center rounded-xl bg-white/6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition focus-within:shadow-[inset_0_0_0_1px_var(--color-pink),0_0_0_4px_rgb(217_107_176/0.16)]">
-            <input
-              autoFocus
-              value={profile}
-              onChange={(event) => onDraft(event.target.value)}
-              aria-label={t(`onboarding.import.sources.${source.id}.placeholder`)}
-              placeholder={t(`onboarding.import.sources.${source.id}.placeholder`)}
-              autoComplete="off"
-              className="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-base text-fg outline-none placeholder:text-dim sm:text-[15px]"
-            />
-          </label>
-          <button
-            type="submit"
-            aria-disabled={!profile.trim() || busy}
-            className={clsx(
-              pillClass,
-              'sm:px-4.5',
-              profile.trim() && !busy
-                ? 'bg-fg text-on-prism hover:brightness-90'
-                : 'cursor-not-allowed bg-white/7 text-dim',
-            )}
-          >
-            {t('onboarding.import.add')}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDraft(undefined)}
-            aria-label={t('common.cancel')}
-            className="flex size-10.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.16)] transition hover:text-fg"
-          >
-            <X aria-hidden className="size-4" strokeWidth={2.4} />
-          </button>
-        </form>
-      )}
-    </li>
   );
 }
 
@@ -644,15 +585,15 @@ function FriendsStep({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <label className="flex items-center rounded-xl bg-white/6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition focus-within:shadow-[inset_0_0_0_1px_var(--color-pink),0_0_0_4px_rgb(217_107_176/0.16)]">
+      <label className="flex flex-wrap items-center rounded-xl bg-white/6 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] transition focus-within:shadow-[inset_0_0_0_1px_var(--color-pink),0_0_0_4px_rgb(217_107_176/0.16)]">
         <Search aria-hidden className="ml-4 size-4 shrink-0 text-dim" strokeWidth={2.2} />
         <input
           value={query}
           onChange={(event) => onQuery(event.target.value)}
           aria-label={t('onboarding.friends.search')}
-          placeholder={t('social.searchPlaceholder')}
+          placeholder={t('onboarding.friends.search')}
           autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent px-3 py-3.5 text-base text-fg outline-none placeholder:text-dim"
+          className="min-w-32 flex-1 bg-transparent px-3 py-3.5 text-base text-fg outline-none placeholder:text-dim"
         />
         <button
           type="button"
@@ -706,7 +647,7 @@ function FriendsStep({
           ))}
         </ul>
       ) : (
-        <div className="rounded-[14px] border border-dashed border-white/20 p-5.5 text-sm leading-relaxed text-muted">
+        <div className="rounded-2xl bg-linear-to-br from-violet-400/10 to-pink/5 p-6 text-sm leading-relaxed text-muted">
           {searching
             ? t('onboarding.friends.noMatches', { query: debounced })
             : t('onboarding.friends.empty')}

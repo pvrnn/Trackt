@@ -38,7 +38,7 @@ type PlaceholderKey =
   | 'profile.import.choose.placeholder.other';
 const PLACEHOLDER_BY_ID: Partial<Record<string, PlaceholderKey>> = PLACEHOLDER_KEY;
 
-function placeholderKey(id: string): PlaceholderKey {
+export function placeholderKey(id: string): PlaceholderKey {
   return PLACEHOLDER_BY_ID[id] ?? 'profile.import.choose.placeholder.other';
 }
 
@@ -266,7 +266,7 @@ function fileSource(id: string) {
 }
 
 /** An export read as text in the browser; the API reduces it to what the import needs. */
-function FilePicker({
+export function FilePicker({
   sourceId,
   files,
   onFiles,
