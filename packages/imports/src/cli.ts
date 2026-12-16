@@ -11,7 +11,7 @@ import type { ImportCredentials, ImportSource } from './types.js';
 import { isFileSource, readImportUpload } from './upload.js';
 
 /**
- * `pnpm import -- --source <mal|anilist|letterboxd|trakt|steam|tvtime|netflix|jellyfin> --user <email|uuid> (--profile <name> | --file <path>…) [--dry-run] [--overwrite] [--enrich] [--report <file>] [--from-report <file>]`
+ * `pnpm import -- --source <mal|mal-browser|anilist|letterboxd|trakt|steam|tvtime|netflix|jellyfin> --user <email|uuid> (--profile <name> | --file <path>…) [--dry-run] [--overwrite] [--enrich] [--report <file>] [--from-report <file>]`
  *
  * The first driver of the importer: the product surface (a wizard that enqueues
  * an `importer` job) is a later step, so the pipeline is exercised without
@@ -38,7 +38,7 @@ interface Args {
 const DEFAULT_SOURCE: ImportSource = 'mal';
 
 const USAGE =
-  'usage: pnpm import -- --source <mal|anilist|letterboxd|trakt|steam|tvtime|netflix|jellyfin> --user <email|uuid> ' +
+  'usage: pnpm import -- --source <mal|mal-browser|anilist|letterboxd|trakt|steam|tvtime|netflix|jellyfin> --user <email|uuid> ' +
   '(--profile <name> | --file <path> [--file <path>]) ' +
   '[--dry-run] [--overwrite] [--enrich] [--report <file>] [--from-report <file>] [--no-catalog]';
 

@@ -1,7 +1,6 @@
 {
   "close": "Close setup and go to home",
   "closeHint": "Close — finish this later",
-  "stepOf": "STEP {{n}} OF {{total}}",
   "stepNames": {
     "import": "IMPORT",
     "friends": "FRIENDS",
@@ -13,50 +12,18 @@
     "done": "3 · START"
   },
   "import": {
-    "title": "Bring your history",
-    "lede": "Already tracking somewhere else? Connect it and your log starts full. Pick as many as you like, or none.",
-    "connect": "CONNECT",
-    "upload": "UPLOAD EXPORT",
-    "add": "ADD",
-    "connected": "CONNECTED",
-    "reading": "Reading your export…",
-    "starting": "Starting your import…",
-    "readError": "Could not read {{name}}.",
-    "startError": "Could not start this import.",
-    "files_one": "{{names}}",
-    "files_other": "{{count}} files: {{names}}",
-    "sources": {
-      "tvtime": {
-        "idle": "Upload your TV Time data export"
-      },
-      "netflix": {
-        "idle": "Upload NetflixViewingHistory.csv from netflix.com/settings/viewed"
-      },
-      "letterboxd": {
-        "idle": "Give your Letterboxd username",
-        "placeholder": "Letterboxd username"
-      },
-      "mal": {
-        "idle": "Give your MyAnimeList username",
-        "placeholder": "MyAnimeList username"
-      },
-      "anilist": {
-        "idle": "Give your AniList username",
-        "placeholder": "AniList username"
-      },
-      "steam": {
-        "idle": "Paste your profile link",
-        "placeholder": "steamcommunity.com/id/…"
-      }
-    },
+    "title": "Bring your story",
+    "lede": "Choose a service to import your activity. You can connect more than one.",
+    "steam": "STEAM PROFILE OR ID",
+    "connected": "Import queued",
     "foot_one": "{{count}} CONNECTED",
     "foot_other": "{{count}} CONNECTED"
   },
   "friends": {
     "title": "Find your people",
-    "lede": "Trackt is better with a few friends: you see what they watch, read and play, and spoilers stay hidden until you catch up.",
+    "lede": "See what your friends watch, read and play. Spoilers stay hidden until you catch up.",
     "search": "Find people",
-    "invite": "COPY INVITE LINK",
+    "invite": "COPY INVITE",
     "copied": "LINK COPIED",
     "results": "RESULTS",
     "selected": "SELECTED",
@@ -80,7 +47,7 @@
   },
   "done": {
     "title": "You are set",
-    "lede": "Everything here can be changed later from your profile.",
+    "lede": "You can import more activity or find friends from your profile at any time.",
     "sources": "IMPORTING",
     "sourcesNote": "from {{names}}",
     "sourcesNone": "Nothing connected. Import any time from your profile.",
@@ -88,11 +55,10 @@
     "requestsNote": "They show up on your home once accepted.",
     "requestsNone": "None sent. Find people any time.",
     "noteImport": "The import runs in the background and can take a few minutes. Your home fills in as titles are matched; anything we cannot match is listed for you to review.",
-    "noteEmpty": "Your log is empty for now. Add the first thing you watched, read or played this week.",
-    "addTitle": "ADD A TITLE",
-    "home": "GO TO MY HOME"
+    "noteEmpty": "Explore your home feed to start your log.",
+    "home": "GO HOME"
   },
   "back": "BACK",
-  "skip": "SKIP THIS STEP",
+  "skip": "SKIP",
   "continue": "CONTINUE"
 }

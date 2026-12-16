@@ -11,3 +11,4 @@ data
 backups
 coverage
 *.log
+.claude

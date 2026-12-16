@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "import": "tsx src/cli.ts",
-    "import:mal": "tsx src/cli.ts --source mal"
+    "import:mal": "tsx src/cli.ts --source mal",
+    "import:mal-browser": "tsx src/cli.ts --source mal-browser"
   },
   "dependencies": {
     "@trackt/db": "workspace:*",

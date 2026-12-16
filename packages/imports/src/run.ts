@@ -4,7 +4,7 @@ import { applyImportPlan, type ApplyOptions, type ImportReport } from './apply.j
 import { lookupCatalog } from './catalog.js';
 import type { FetchLike, PageFetcher } from './http/fetch.js';
 import { fetchLetterboxdEntries } from './letterboxd/adapter.js';
-import { fetchMalEntries } from './mal/adapter.js';
+import { fetchMalBrowserEntries, fetchMalEntries } from './mal/adapter.js';
 import { fetchJellyfinEntries } from './jellyfin/adapter.js';
 import { fetchNetflixEntries } from './netflix/adapter.js';
 import { buildImportPlan, type ImportPlan } from './plan.js';
@@ -84,6 +84,7 @@ export interface ImportRun {
 /** One entry per source: adding a source is a module plus a line here. */
 const ADAPTERS: Record<ImportSource, (options: FetchEntriesOptions) => Promise<FetchedEntries>> = {
   mal: fetchMalEntries,
+  'mal-browser': fetchMalBrowserEntries,
   anilist: fetchAniListEntries,
   letterboxd: fetchLetterboxdEntries,
   trakt: fetchTraktEntries,

@@ -28,6 +28,7 @@ import { JellyfinPicker } from './JellyfinPicker';
 /** i18n key per source id; the API's ids are strings, so an unknown one falls back. */
 const PLACEHOLDER_KEY = {
   mal: 'profile.import.choose.placeholder.mal',
+  'mal-browser': 'profile.import.choose.placeholder.mal',
   anilist: 'profile.import.choose.placeholder.anilist',
   letterboxd: 'profile.import.choose.placeholder.letterboxd',
   trakt: 'profile.import.choose.placeholder.trakt',
@@ -38,7 +39,7 @@ type PlaceholderKey =
   | 'profile.import.choose.placeholder.other';
 const PLACEHOLDER_BY_ID: Partial<Record<string, PlaceholderKey>> = PLACEHOLDER_KEY;
 
-function placeholderKey(id: string): PlaceholderKey {
+export function placeholderKey(id: string): PlaceholderKey {
   return PLACEHOLDER_BY_ID[id] ?? 'profile.import.choose.placeholder.other';
 }
 
@@ -214,7 +215,11 @@ function ChooseStep({
                 onChange={(event) => onProfile(event.target.value)}
               />
               <p className="-mt-2 text-xs leading-relaxed text-faint">
-                {t('profile.import.choose.fieldHint')}
+                {t(
+                  selected?.id === 'mal'
+                    ? 'profile.import.choose.malHint'
+                    : 'profile.import.choose.fieldHint',
+                )}
               </p>
             </>
           )}
@@ -266,7 +271,7 @@ function fileSource(id: string) {
 }
 
 /** An export read as text in the browser; the API reduces it to what the import needs. */
-function FilePicker({
+export function FilePicker({
   sourceId,
   files,
   onFiles,

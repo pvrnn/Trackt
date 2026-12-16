@@ -1,5 +1,5 @@
 import type { ExternalIds, LogStatus, MediaKind } from '@trackt/shared';
-import type { FetchLike, PageFetcher } from './http/fetch.js';
+import type { FetchLike, ImportFetchMode, PageFetcher } from './http/fetch.js';
 
 /**
  * Account imports: taking a user's list *off* another tracker and writing it
@@ -8,7 +8,15 @@ import type { FetchLike, PageFetcher } from './http/fetch.js';
  * row the catalog does not carry is reported, never invented.
  */
 export type ImportSource =
-  'mal' | 'anilist' | 'letterboxd' | 'trakt' | 'steam' | 'tvtime' | 'netflix' | 'jellyfin';
+  | 'mal'
+  | 'mal-browser'
+  | 'anilist'
+  | 'letterboxd'
+  | 'trakt'
+  | 'steam'
+  | 'tvtime'
+  | 'netflix'
+  | 'jellyfin';
 
 /** The media kinds an import can target — the catalog's own vocabulary, not a source's. */
 export type ImportKind = MediaKind;
@@ -129,6 +137,11 @@ export interface FetchEntriesOptions {
   requestSpacingMs?: number;
   /** Injected page transport for the scrape sources, so tests need no network. */
   fetcher?: PageFetcher;
+  /**
+   * Scrape sources: force the fetcher's mode instead of reading `IMPORT_FETCH_MODE`
+   * (`mal-browser` always goes through headless Chromium).
+   */
+  fetchMode?: ImportFetchMode;
   /** Scrape sources: read each work's own page for its provider ids. */
   enrichFilmPages?: boolean;
   /** Hard cap on those per-work requests (default 200). */

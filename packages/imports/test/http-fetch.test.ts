@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ImportError } from '../src/errors.js';
-import { createHttpFetcher, looksLikeChallenge, type TextFetchLike } from '../src/http/fetch.js';
+import {
+  createBrowserFetcher,
+  createHttpFetcher,
+  looksLikeChallenge,
+  type TextFetchLike,
+} from '../src/http/fetch.js';
 
 function fixture(name: string): string {
   return readFileSync(new URL(`./fixtures/letterboxd/${name}`, import.meta.url), 'utf8');
@@ -78,5 +83,78 @@ describe('looksLikeChallenge', () => {
     expect(looksLikeChallenge(200, fixture('films-page-1.html'))).toBe(false);
     expect(looksLikeChallenge(403, '<html><body>Forbidden</body></html>')).toBe(false);
     expect(looksLikeChallenge(500, 'Internal Server Error')).toBe(false);
+  });
+
+  it('recognises the AWS WAF challenge MyAnimeList serves at 202', () => {
+    const awsWaf =
+      '<html><head></head><body><script>window.awsWafCookieDomainList = []; ' +
+      'window.gokuProps = { "key":"AQIDAHjc…" };</script></body></html>';
+    expect(looksLikeChallenge(202, awsWaf)).toBe(true);
+    expect(looksLikeChallenge(403, awsWaf)).toBe(true);
+    // A 202 that is not the challenge page (a small JSON body, say) is not one.
+    expect(looksLikeChallenge(202, '[{"anime_id":1}]')).toBe(false);
+  });
+});
+
+/** A fake Chromium: `script` answers each navigation in order. */
+function fakeChromium(script: { status: number; contentType: string; body: string }[]) {
+  let navigations = 0;
+  const page = {
+    async goto() {
+      const next = script[Math.min(navigations, script.length - 1)]!;
+      navigations += 1;
+      return {
+        status: () => next.status,
+        headers: () => ({ 'content-type': next.contentType }),
+        text: async () => next.body,
+      };
+    },
+    async reload() {
+      return this.goto();
+    },
+    async waitForTimeout() {},
+    async content() {
+      const next = script[Math.min(navigations - 1, script.length - 1)]!;
+      return next.body;
+    },
+    async close() {},
+  };
+  const context = { newPage: async () => page, close: async () => undefined };
+  const browser = { newContext: async () => context, close: async () => undefined };
+  return {
+    chromium: { launch: async () => browser, connectOverCDP: async () => browser },
+    navigations: () => navigations,
+  };
+}
+
+describe('createBrowserFetcher', () => {
+  it('reloads past a passive challenge: the token cookie makes the same URL answer', async () => {
+    const awsWafChallenge =
+      '<html><body><script>window.awsWafCookieDomainList = []; window.gokuProps = {};</script></body></html>';
+    const { chromium, navigations } = fakeChromium([
+      { status: 202, contentType: 'text/html; charset=UTF-8', body: awsWafChallenge },
+      { status: 200, contentType: 'application/json; charset=UTF-8', body: '[{"anime_id":1}]' },
+    ]);
+    const fetcher = createBrowserFetcher({ chromium, timeoutMs: 1000 });
+    const page = await fetcher.get('https://myanimelist.net/animelist/Kyoma__/load.json');
+
+    expect(page).toEqual({ status: 200, body: '[{"anime_id":1}]' });
+    // goto + one reload.
+    expect(navigations()).toBe(2);
+    await fetcher.dispose();
+  });
+
+  it('gives up after a few reloads rather than import the challenge page forever', async () => {
+    const awsWafChallenge = '<html><body><script>window.gokuProps = {};</script></body></html>';
+    const { chromium, navigations } = fakeChromium([
+      { status: 202, contentType: 'text/html', body: awsWafChallenge },
+    ]);
+    const fetcher = createBrowserFetcher({ chromium, timeoutMs: 1000 });
+    const page = await fetcher.get('https://myanimelist.net/profile/Kyoma__');
+
+    expect(page.status).toBe(202);
+    // goto + three retries.
+    expect(navigations()).toBe(4);
+    await fetcher.dispose();
   });
 });

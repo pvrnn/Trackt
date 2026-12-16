@@ -33,6 +33,33 @@ const fetch = (favorites: { status?: number; body?: string }) =>
   });
 
 describe('fetchMalEntries', () => {
+  it.each([
+    'https://myanimelist.net/profile/Kyoma__',
+    'myanimelist.net/profile/Kyoma__',
+    'Kyoma__',
+  ])('uses the same provider endpoints for %s', async (profile) => {
+    const urls: string[] = [];
+    await fetchMalEntries({
+      profile,
+      credentials: {},
+      fetcher: {
+        async get(url) {
+          urls.push(url);
+          return {
+            status: 200,
+            body: url.endsWith('/favorites') ? fixture('favorites.html') : '[]',
+          };
+        },
+      },
+    });
+
+    expect(urls).toEqual([
+      'https://myanimelist.net/animelist/Kyoma__/load.json?status=7&offset=0',
+      'https://myanimelist.net/mangalist/Kyoma__/load.json?status=7&offset=0',
+      'https://myanimelist.net/profile/Kyoma__/favorites',
+    ]);
+  });
+
   it('flags the favourites the lists carry, and reports the ones they do not', async () => {
     const { entries, warnings } = await fetch({ body: fixture('favorites.html') });
 

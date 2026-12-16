@@ -49,6 +49,17 @@ export class MalError extends ImportError {
   }
 }
 
+function profileUsername(input: string): string {
+  const value = input.trim();
+  const profile =
+    /^(?:https?:\/\/)?(?:www\.)?myanimelist\.net\/profile\/([a-z0-9_-]+)\/?(?:[?#].*)?$/i.exec(
+      value,
+    );
+  if (profile?.[1]) return profile[1];
+  if (/^[a-z0-9_-]+$/i.test(value)) return value;
+  throw new MalError('Enter a MyAnimeList username or profile URL', 'not-found', null);
+}
+
 function sleep(ms: number): Promise<void> {
   return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
 }
@@ -88,8 +99,8 @@ export function createMalClient(options: MalClientOptions): MalClient {
     const response = await fetcher.get(url);
     if (looksLikeChallenge(response.status, response.body)) {
       throw new MalError(
-        `MyAnimeList answered with a Cloudflare challenge (${response.status}) — run the import ` +
-          `with IMPORT_FETCH_MODE=browser and a browser installed ` +
+        `MyAnimeList served a human-verification challenge (HTTP ${response.status}) — retry ` +
+          `with the mal-browser source (or IMPORT_FETCH_MODE=browser) and a browser installed ` +
           `(pnpm add -w playwright && pnpm exec playwright install chromium)`,
         'http',
         response.status,
@@ -129,7 +140,8 @@ export function createMalClient(options: MalClientOptions): MalClient {
     return rows.data.map(fromMangaRow);
   }
 
-  async function fetchList(kind: ImportKind, user: string): Promise<MalListRow[]> {
+  async function fetchList(kind: ImportKind, profile: string): Promise<MalListRow[]> {
+    const user = profileUsername(profile);
     const list = kind === 'anime' ? 'animelist' : 'mangalist';
     const rows: MalListRow[] = [];
     const seen = new Set<string>();
@@ -164,7 +176,8 @@ export function createMalClient(options: MalClientOptions): MalClient {
     );
   }
 
-  async function fetchFavorites(user: string): Promise<FavoritesPage> {
+  async function fetchFavorites(profile: string): Promise<FavoritesPage> {
+    const user = profileUsername(profile);
     const url = `${baseUrl}/profile/${encodeURIComponent(user)}/favorites`;
     return parseFavorites(await read(url, user));
   }

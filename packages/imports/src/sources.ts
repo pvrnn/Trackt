@@ -40,6 +40,20 @@ export const IMPORT_SOURCES: Record<ImportSource, ImportSourceDefinition> = {
     // work materialized from TMDB or an older seed has no MAL id to join on.
     titleFallback: true,
   },
+  // Same pages as `mal`, always read by headless Chromium — the variant to run
+  // when plain HTTP gets a challenge. The adapter forces `mode: 'browser'`, so
+  // the IMPORT_FETCH_MODE availability gate does not apply; what it needs is
+  // playwright installed, and a missing one fails the run with a `browser` error.
+  'mal-browser': {
+    id: 'mal-browser',
+    label: 'MyAnimeList (browser)',
+    kinds: ['anime', 'manga'],
+    joinKeys: ['mal'],
+    credential: null,
+    access: 'scrape',
+    browser: 'optional',
+    titleFallback: true,
+  },
   anilist: {
     id: 'anilist',
     label: 'AniList',
