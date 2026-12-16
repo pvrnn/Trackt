@@ -163,10 +163,11 @@
       "pick": "Depuis où ?",
       "field": "NOM D’UTILISATEUR",
       "fieldIdle": "Choisissez d’abord une source",
+      "malHint": "Entrez votre pseudo MyAnimeList ou l’adresse de votre profil. Vos listes doivent être publiques.",
       "fieldHint": "Le nom présent dans l’URL de votre profil, pas l’URL. Seuls les profils publics peuvent être lus.",
       "starting": "DÉMARRAGE…",
       "placeholder": {
-        "mal": "myanimelist.net/profile/pseudo",
+        "mal": "Pseudo ou myanimelist.net/profile/pseudo",
         "anilist": "anilist.co/user/pseudo",
         "letterboxd": "letterboxd.com/pseudo",
         "trakt": "trakt.tv/users/pseudo",

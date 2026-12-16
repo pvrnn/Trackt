@@ -214,7 +214,11 @@ function ChooseStep({
                 onChange={(event) => onProfile(event.target.value)}
               />
               <p className="-mt-2 text-xs leading-relaxed text-faint">
-                {t('profile.import.choose.fieldHint')}
+                {t(
+                  selected?.id === 'mal'
+                    ? 'profile.import.choose.malHint'
+                    : 'profile.import.choose.fieldHint',
+                )}
               </p>
             </>
           )}

@@ -163,10 +163,11 @@
       "pick": "Where from?",
       "field": "USERNAME",
       "fieldIdle": "Pick a source first",
+      "malHint": "Enter your MyAnimeList username or profile URL. Your lists must be public.",
       "fieldHint": "The name from your profile URL, not the URL itself. Only public profiles can be read.",
       "starting": "STARTING…",
       "placeholder": {
-        "mal": "myanimelist.net/profile/username",
+        "mal": "Username or myanimelist.net/profile/username",
         "anilist": "anilist.co/user/username",
         "letterboxd": "letterboxd.com/username",
         "trakt": "trakt.tv/users/username",
