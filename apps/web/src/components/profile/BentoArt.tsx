@@ -110,34 +110,52 @@ export function FavoriteArt({
 }) {
   const { t } = useTranslation();
   const ordered = [...profile.favorites].sort((a, b) => a.rank - b.rank);
-  const ranked = ordered.slice(0, width === 1 ? rows : width === 2 && rows === 1 ? 2 : 3);
-  if (width >= 3 && ordered.length) {
-    const limit = rows === 1 ? width : width * 2;
+  if (width > rows && ordered.length) {
+    const picks = ordered.slice(0, width * rows);
+    const columns = picks.length <= rows * 2 ? picks.length : 2;
     return (
-      <span className="flex size-full flex-col gap-[min(5cqmin,14px)] bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319] p-[min(8cqmin,20px)] text-left">
-        <span className="font-label text-[clamp(9px,6cqmin,13px)] font-bold tracking-label uppercase">
+      <span className="flex size-full flex-col gap-[min(5cqmin,14px)] bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319] p-[min(7cqmin,18px)] text-left">
+        <span className="bento-title">
           {t('profile.favourites.title')} · {ordered.length}
         </span>
         <span
-          className="grid min-h-0 flex-1 grid-flow-col gap-x-3 gap-y-2"
-          style={{
-            gridTemplateRows:
-              'repeat(' + Math.min(rows === 1 ? 2 : 4, ordered.length) + ',minmax(0,1fr))',
-            gridAutoColumns: 'minmax(0,1fr)',
-          }}
+          className="grid min-h-0 flex-1 auto-rows-fr gap-[min(3cqmin,10px)] [@container(width<480px)]:[--max-cols:2]"
+          style={{ gridTemplateColumns: `repeat(min(${columns},var(--max-cols,4)),minmax(0,1fr))` }}
         >
-          {ordered.slice(0, limit).map((entry) => (
-            <span key={entry.id} className="flex min-w-0 items-center gap-2">
-              <span className="aspect-2/3 h-full max-h-20 shrink-0 overflow-hidden rounded-md">
-                <Poster item={entry} />
-              </span>
-              <span className="flex min-w-0 flex-col gap-1">
-                <span className="flex items-center gap-1 font-label text-[clamp(9px,5cqmin,11px)] font-semibold text-muted">
-                  <KindIcon kind={entry.kind} className="size-3" />{' '}
-                  {t(`kind.singular.${entry.kind}`)} · #{entry.rank}
+          {picks.map((entry) => (
+            <span
+              key={entry.id}
+              className="[container-type:size] relative isolate overflow-hidden rounded-[min(4cqmin,16px)] bg-black/20 ring-1 ring-white/10"
+            >
+              {entry.coverUrl && (
+                <img
+                  alt=""
+                  src={entry.coverUrl}
+                  className="absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-xl"
+                />
+              )}
+              <span className="flex size-full items-center gap-[min(4cqw,14px)] bg-linear-to-t from-black/60 to-transparent p-[min(5cqmin,16px)] [@container(aspect-ratio<1.45)]:flex-col [@container(aspect-ratio<1.45)]:gap-[3cqh] [@container(aspect-ratio<1.45)]:text-center">
+                <span className="flex h-full shrink-0 items-center justify-center [@container(aspect-ratio<1.45)]:min-h-0 [@container(aspect-ratio<1.45)]:w-full [@container(aspect-ratio<1.45)]:flex-1">
+                  <span className="aspect-2/3 h-full max-h-[128cqw] overflow-hidden rounded-[min(5cqmin,10px)] shadow-[0_6px_18px_#0007] outline outline-white/15">
+                    <Poster item={entry} />
+                  </span>
                 </span>
-                <span className="truncate text-[clamp(11px,7cqmin,15px)] font-bold">
-                  {entry.title}
+                <span className="flex max-w-full min-w-0 flex-col gap-[min(2cqmin,6px)] leading-tight">
+                  <span className="flex items-center gap-1 font-label text-[clamp(9px,12cqmin,11px)] font-bold tracking-label text-white/85 uppercase [@container(aspect-ratio<1.45)]:justify-center">
+                    <KindIcon kind={entry.kind} className="size-3.5 shrink-0" />
+                    <span className="truncate">
+                      {t(`kind.singular.${entry.kind}`)} #{entry.rank}
+                      {entry.year && ' · ' + entry.year}
+                    </span>
+                  </span>
+                  <span className="line-clamp-1 text-[clamp(12px,min(7cqw,20cqh),21px)] font-bold [@container(height>110px)]:line-clamp-2">
+                    {entry.title}
+                  </span>
+                  {!!entry.genres?.length && (
+                    <span className="truncate text-[clamp(10px,4cqw,13px)] text-white/75 capitalize [@container(height<62px)]:hidden">
+                      {entry.genres.join(' · ')}
+                    </span>
+                  )}
                 </span>
               </span>
             </span>
@@ -146,6 +164,7 @@ export function FavoriteArt({
       </span>
     );
   }
+  const ranked = ordered.slice(0, width === 1 ? rows : 3);
   return (
     <span className="absolute inset-0 overflow-hidden bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319]">
       {ranked[0]?.coverUrl && (

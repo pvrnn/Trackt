@@ -39,6 +39,8 @@ export async function loadFavorites(db: Db, userId: string): Promise<FavoriteEnt
       kind: favorite.kind,
       title: media.title,
       coverUrl: media.coverUrl,
+      year: media.year,
+      genres: media.genres,
       position: favorite.position,
     })
     .from(favorite)
@@ -63,6 +65,8 @@ export async function loadFavorites(db: Db, userId: string): Promise<FavoriteEnt
         kind: row.kind,
         title: row.title,
         coverUrl: row.coverUrl,
+        year: row.year,
+        genres: row.genres.slice(0, 3),
         rank,
       };
     });
