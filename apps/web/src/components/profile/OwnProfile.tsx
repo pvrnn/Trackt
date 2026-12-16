@@ -237,15 +237,24 @@ function FriendsCard({
       as="section"
       id="friends"
       aria-labelledby="friends-heading"
-      className={clsx(profileCardClass, 'scroll-mt-24 gap-4')}
+      className={clsx(profileCardClass, 'scroll-mt-24 gap-3')}
     >
-      <div className="flex items-baseline gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         <h2 id="friends-heading" className={profileCardTitleClass}>
           {t('social.title')}
         </h2>
-        <span className="font-label text-xs font-semibold text-dim">{count}</span>
+        <span className="rounded-full bg-teal-300/15 px-2 py-0.5 font-label text-xs font-bold text-teal-200">
+          {count}
+        </span>
         <span className="flex-1" />
-        <button type="button" onClick={onOpen} className={actionClass}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className={clsx(
+            actionClass,
+            'rounded-full border border-white/15 bg-white/5 px-3 py-2 hover:bg-white/10',
+          )}
+        >
           <InlineIcon icon={Plus} />
           {t('social.addFriend')}
         </button>
@@ -253,19 +262,25 @@ function FriendsCard({
       {loading && count > 0 ? (
         <FriendRowsSkeleton count={Math.min(count, FRIENDS_SHOWN)} />
       ) : shown.length > 0 ? (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex grow flex-col gap-2">
           {shown.map((friend) => (
-            <li key={friend.id}>
+            <li key={friend.id} className="flex grow">
               <Link
                 to="/users/$username"
                 params={{ username: friend.username }}
-                className="flex min-w-0 items-center gap-3 hover:text-pink"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/6 bg-white/4 px-3 py-2 transition hover:bg-white/9 hover:text-pink"
               >
-                <Avatar name={friend.username} src={friend.image} size={32} className="size-9" />
+                <Avatar
+                  name={friend.username}
+                  src={friend.image}
+                  size={44}
+                  className="size-[clamp(34px,13cqmin,56px)]! ring-2 ring-white/15"
+                />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-sm font-semibold">{friend.name}</span>
-                  <span className="truncate text-xs text-dim">@{friend.username}</span>
+                  <span className="truncate text-xs text-muted">@{friend.username}</span>
                 </span>
+                <ArrowRight aria-hidden className="size-4 shrink-0 text-teal-200/75" />
               </Link>
             </li>
           ))}

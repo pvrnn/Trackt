@@ -55,7 +55,7 @@ export function TrophyWidget({
     </span>
   );
   return (
-    <span className="flex size-full flex-col justify-between gap-[2cqmin] bg-[radial-gradient(ellipse_at_bottom,#76335366,transparent_80%)] px-[min(7cqmin,20px)] py-[min(6cqmin,18px)]">
+    <span className="flex size-full flex-col justify-between gap-[2cqmin] bg-[radial-gradient(ellipse_at_bottom,#76335366,transparent_80%),radial-gradient(ellipse_at_top_right,#ffc67119,transparent_70%)] px-[min(7cqmin,20px)] py-[min(6cqmin,18px)]">
       <span className="flex items-center justify-between gap-1 font-label text-[clamp(9px,6cqmin,12px)] font-bold tracking-[0.07em] uppercase">
         <span className="truncate">{t('trophies.title')}</span>
         {summary && !tiny && (
@@ -100,7 +100,8 @@ export function TrophyWidget({
                 key={id}
                 className={clsx(
                   'flex min-h-0 min-w-0 flex-1 items-center',
-                  rows > 1 ? 'gap-[4cqmin] text-left' : 'flex-col gap-[1cqmin]',
+                  detailed && 'rounded-2xl border border-white/6 bg-white/4 px-[3cqmin]',
+                  rows > 1 ? 'gap-[3cqmin] text-left' : 'flex-col gap-[1cqmin]',
                 )}
               >
                 <Badge
@@ -111,23 +112,33 @@ export function TrophyWidget({
                     locked && 'opacity-45 grayscale',
                   )}
                 />
-                <span className="flex max-w-full min-w-0 flex-col gap-[min(1cqmin,3px)] leading-tight">
+                <span
+                  className={clsx(
+                    'flex max-w-full min-w-0 flex-col gap-[min(1cqmin,3px)] leading-tight',
+                    detailed &&
+                      'flex-1 @[330px]:grid @[330px]:grid-cols-[1fr_auto] @[330px]:items-center @[330px]:gap-x-2 [@container(height<335px)]:gap-0 [@container(height<335px)]:leading-none',
+                  )}
+                >
                   <span className="truncate text-[clamp(9px,7cqmin,15px)] font-bold">
                     {copy.name(def)}
                   </span>
                   <span
                     style={{ color: TIER_MATERIAL[def.tier].fg }}
-                    className="truncate font-label text-[clamp(8px,5.6cqmin,11px)] font-bold uppercase"
+                    className={clsx(
+                      'truncate font-label text-[clamp(8px,5.6cqmin,11px)] font-bold uppercase',
+                      detailed &&
+                        '@[330px]:rounded-full @[330px]:bg-black/20 @[330px]:px-2 @[330px]:py-1',
+                    )}
                   >
                     {locked ? t('trophies.locked') : tier + ' ' + t('trophies.ptsUnit')}
                   </span>
                   {detailed && (
-                    <span className="line-clamp-2 text-[clamp(10px,4cqh,13px)] text-muted">
+                    <span className="col-span-full line-clamp-1 text-[clamp(10px,4cqh,13px)] text-muted [@container(height>=370px)]:line-clamp-2">
                       {copy.description(def)}
                     </span>
                   )}
                   {detailed && entry && (
-                    <span className="truncate text-[clamp(9px,3.8cqh,11px)] text-dim">
+                    <span className="col-span-full truncate text-[clamp(9px,3.8cqh,11px)] text-dim">
                       {entry.unlockedAt ? copy.date(entry.unlockedAt) : copy.progress(entry)}
                       {wide && entry.unlockedAt && ' · ' + copy.sub(entry)}
                     </span>
@@ -146,7 +157,7 @@ export function TrophyWidget({
           )}
         >
           {points}
-          {wide && (
+          {(wide || detailed) && (
             <span className="h-1.5 min-w-6 flex-1 overflow-hidden rounded-full bg-white/10">
               <span
                 className="block h-full bg-prism"

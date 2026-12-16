@@ -67,7 +67,7 @@ export function ProfileBento({
     recent: t('profile.recent.title'),
     image: t('profile.bento.image'),
   };
-  function content(tile: GridTile) {
+  function content(tile: GridTile, embedded = false) {
     switch (tile.kind) {
       case 'taste':
         return (
@@ -109,7 +109,7 @@ export function ProfileBento({
           />
         );
       case 'timeline':
-        return <ProfileTimeline username={username} />;
+        return <ProfileTimeline username={username} fill={embedded} />;
       case 'recent':
         return (
           <RecentActivity
@@ -186,12 +186,28 @@ export function ProfileBento({
         return <NumberArt profile={profile} kind={tile.kind} label={labels[tile.kind]} />;
     }
   }
-  function previewCard(tile: GridTile) {
-    return detailed(tile) ? (
-      <div className="h-full [zoom:0.65] overflow-hidden p-3">{content(tile)}</div>
-    ) : (
-      art(tile)
+  function panel(tile: GridTile, preview = false) {
+    return (
+      <div
+        className={clsx(
+          'h-full bg-[radial-gradient(ellipse_at_100%_0%,var(--glow),transparent_78%),radial-gradient(ellipse_at_bottom_left,#7765ff1c,transparent_65%)]',
+          preview ? '[zoom:0.65] overflow-hidden' : 'scrollbar-thin overflow-y-auto',
+          tile.kind === 'friends' && '[--glow:#23968c55]',
+          tile.kind === 'taste' && '[--glow:#a353bc52]',
+          tile.kind === 'recent' && '[--glow:#b84b7845]',
+          tile.kind === 'timeline' && '[--glow:#486dd253]',
+          tile.kind === 'now' && '[--glow:#ec904442]',
+          tile.kind === 'friends' || tile.kind === 'taste'
+            ? '[&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-[clamp(12px,4cqmin,22px)]'
+            : 'p-[clamp(12px,4cqmin,22px)]',
+        )}
+      >
+        {content(tile, true)}
+      </div>
     );
+  }
+  function previewCard(tile: GridTile) {
+    return detailed(tile) ? panel(tile, true) : art(tile);
   }
   function display(tile: GridTile) {
     const name = labels[tile.kind];
@@ -201,22 +217,7 @@ export function ProfileBento({
       surface +
       ' cursor-pointer transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-pink';
     const body = art(tile);
-    if (detailed(tile)) {
-      const panel = tile.kind === 'friends' || tile.kind === 'taste';
-      return (
-        <div
-          className={clsx(
-            surface,
-            'scrollbar-thin overflow-y-auto!',
-            panel
-              ? '[&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0'
-              : 'p-4 sm:p-5',
-          )}
-        >
-          {content(tile)}
-        </div>
-      );
-    }
+    if (detailed(tile)) return <div className={surface}>{panel(tile)}</div>;
     if (tile.kind === 'nebula')
       return (
         <div className={surface}>

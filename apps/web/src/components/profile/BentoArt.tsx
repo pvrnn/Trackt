@@ -374,7 +374,7 @@ export function FriendsArt({
   const count = 'friendCount' in profile ? profile.friendCount : profile.stats.friendCount;
   if (people?.length && (width > 1 || rows > 1))
     return (
-      <span className="flex size-full flex-col justify-evenly gap-2 bg-linear-to-br from-teal-300/10 to-emerald-500/5 p-[8cqmin]">
+      <span className="flex size-full flex-col justify-evenly gap-2 bg-[radial-gradient(ellipse_at_top_right,#23968c66,transparent_80%),radial-gradient(ellipse_at_bottom_left,#7765ff25,transparent_70%)] p-[8cqmin]">
         <span className="text-left font-label text-[clamp(10px,6cqmin,14px)] font-semibold uppercase">
           {count} {t('social.friendLabel', { count })}
         </span>
@@ -386,7 +386,12 @@ export function FriendsArt({
                 'flex min-w-0 items-center gap-2 ' + (rows === 1 ? 'flex-col' : 'text-left')
               }
             >
-              <Avatar name={person.username} src={person.image} size={36} />
+              <Avatar
+                name={person.username}
+                src={person.image}
+                size={36}
+                className="size-[clamp(30px,26cqmin,52px)]! ring-2 ring-white/15"
+              />
               <span className="max-w-full min-w-0">
                 <span className="block truncate text-xs font-bold">{person.name}</span>
                 <span className="block truncate text-[11px] text-muted">@{person.username}</span>
@@ -397,8 +402,8 @@ export function FriendsArt({
       </span>
     );
   return (
-    <span className="flex size-full flex-col items-center justify-center gap-[7cqmin] bg-linear-to-br from-teal-300/10 to-emerald-500/5">
-      <span className="flex -space-x-[6cqmin]">
+    <span className="flex size-full flex-col items-center justify-center gap-[7cqmin] bg-[radial-gradient(ellipse_at_top_right,#23968c66,transparent_80%),radial-gradient(ellipse_at_bottom_left,#7765ff25,transparent_70%)]">
+      <span className="flex -space-x-[6cqmin] drop-shadow-lg [&>:nth-child(2)]:-translate-y-[4cqmin]">
         {people?.length ? (
           people
             .slice(0, 3)
@@ -408,7 +413,7 @@ export function FriendsArt({
                 name={friend.username}
                 src={friend.image}
                 size={48}
-                className="size-[28cqmin]! border-2 border-ink"
+                className="size-[30cqmin]! border-2 border-[#243339] ring-1 ring-white/20"
               />
             ))
         ) : (
