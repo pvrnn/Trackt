@@ -176,7 +176,7 @@ export function ProfileTimeline({ username, fill }: { username?: string; fill?: 
         className={clsx(
           'flex items-center justify-between gap-2',
           fill &&
-            'absolute inset-x-0 top-0 z-10 bg-linear-to-b from-[#1a1a2b]/90 to-transparent px-[min(5cqw,20px)] py-4',
+            'pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-[#1a1a2b]/80 to-transparent px-[min(5cqw,20px)] py-4 [&_a]:pointer-events-auto',
         )}
       >
         <h2 id="timeline-heading" className="bento-title">

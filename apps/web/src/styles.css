@@ -72,8 +72,7 @@
   }
 
   .favourite-shelf > li {
-    --poster-width: max(98px, (100% - 4 * var(--poster-gap)) / 5);
-    flex: 0 0 min(var(--poster-width), (100cqh - 28px) * 2 / 3);
+    flex: 0 0 calc((100cqh - 28px) * 2 / 3);
     min-width: 0;
     scroll-snap-align: start;
   }
@@ -90,7 +89,7 @@
 
   @container (height < 150px) {
     .favourite-shelf > li {
-      flex-basis: min(var(--poster-width), 65cqh);
+      flex-basis: 65cqh;
     }
 
     .favourite-shelf figcaption {

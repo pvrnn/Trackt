@@ -92,7 +92,7 @@ export function ProfileBento({
       case 'favorites':
         return (
           <Favourites
-            onExpand={embedded ? () => setOpen(tile) : undefined}
+            embedded={embedded}
             favorites={profile.favorites}
             own={own}
             emptyMessage={

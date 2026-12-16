@@ -1,3 +1,4 @@
+import { SocialLogo } from './SocialCard';
 import { ArrowRight, Plus, LayoutGrid } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -527,7 +528,12 @@ function EditProfileDialog({
             {SOCIAL_PLATFORM_KEYS.map((key) => (
               <label key={key} className="flex flex-col gap-1">
                 <span className="font-label text-[10px] tracking-label text-faint uppercase">
-                  {SOCIAL_PLATFORMS[key].label}
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="flex text-base">
+                      <SocialLogo platform={key} />
+                    </span>
+                    {SOCIAL_PLATFORMS[key].label}
+                  </span>
                 </span>
                 <input
                   type="text"

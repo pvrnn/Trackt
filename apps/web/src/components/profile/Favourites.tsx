@@ -1,4 +1,4 @@
-import { ArrowRight, Maximize2, Plus } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -25,14 +25,13 @@ export function Favourites({
   favorites,
   own,
   emptyMessage,
-  onExpand,
+  embedded = false,
 }: {
   favorites: FavoriteEntry[];
   own: boolean;
   emptyMessage: string;
-  onExpand?: () => void;
+  embedded?: boolean;
 }) {
-  const embedded = !!onExpand;
   const { t } = useTranslation();
   const labels = useLabels();
   const [tab, setTab] = useState<Tab>(TOP);
@@ -57,16 +56,6 @@ export function Favourites({
         <span className="font-label text-xs font-semibold tracking-[0.08em] text-dim">
           {t('profile.favourites.total', { count: favorites.length })}
         </span>
-      )}
-      {onExpand && (
-        <button
-          type="button"
-          className="ml-auto cursor-pointer self-center text-muted hover:text-fg"
-          aria-label={t('profile.favourites.title')}
-          onClick={onExpand}
-        >
-          <Maximize2 className="size-4" />
-        </button>
       )}
     </div>
   );
@@ -115,7 +104,7 @@ export function Favourites({
         className={clsx(
           'flex shrink-0 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-divider)] [&>button]:shrink-0',
           embedded
-            ? 'mb-[2cqh] scrollbar-none [&>button]:px-[min(1.4cqw,14px)] [&>button]:py-[3cqh] [&>button]:text-[clamp(10px,1.5cqw,12px)] [@container(height<240px)]:hidden'
+            ? 'mb-[2cqh] scrollbar-none [&>button]:px-[min(1.4cqw,14px)] [&>button]:py-[3cqh] [&>button]:text-[clamp(10px,1.5cqw,12px)] [@container(height<240px)]:mb-0 [@container(height<240px)]:[&>button]:py-1'
             : 'mb-3.5',
         )}
       >
@@ -150,7 +139,7 @@ export function Favourites({
         key={tab}
         className={
           embedded
-            ? 'favourite-shelf [container-type:size] scrollbar-none flex min-h-0 flex-1 snap-x items-center justify-start overflow-x-auto overflow-y-hidden'
+            ? 'favourite-shelf [container-type:size] flex scrollbar-thin min-h-0 flex-1 snap-x items-center justify-start overflow-x-auto overflow-y-hidden'
             : 'grid grid-cols-[repeat(auto-fill,minmax(min(42%,140px),1fr))] gap-3.5'
         }
       >

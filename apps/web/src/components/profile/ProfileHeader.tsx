@@ -1,3 +1,4 @@
+import { SocialLogo } from './SocialCard';
 import { ArrowUpRight } from 'lucide-react';
 
 import clsx from 'clsx';
@@ -70,7 +71,7 @@ export function ProfileHeader({
               SOCIAL_PLATFORM_KEYS.filter((key) => user.socialLinks[key]).map((key) =>
                 key === 'discord' ? (
                   <span key={key} className="max-w-full truncate normal-case select-all">
-                    Discord · {user.socialLinks.discord}
+                    <SocialLogo platform="discord" /> Discord · {user.socialLinks.discord}
                   </span>
                 ) : (
                   <a
@@ -80,7 +81,12 @@ export function ProfileHeader({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
                   >
-                    {SOCIAL_PLATFORMS[key].label}
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="flex text-base">
+                        <SocialLogo platform={key} />
+                      </span>
+                      {SOCIAL_PLATFORMS[key].label}
+                    </span>
                     <InlineIcon icon={ArrowUpRight} />
                   </a>
                 ),
