@@ -12,7 +12,13 @@ import { SectionHeading } from './ProfileSections';
 
 const NebulaCanvas = lazy(() => import('./NebulaCanvas'));
 
-export function ProfileNebula({ username }: { username: string }) {
+export function ProfileNebula({
+  username,
+  compact = false,
+}: {
+  username: string;
+  compact?: boolean;
+}) {
   const { t } = useTranslation();
   const labels = useLabels();
   const navigate = useNavigate();
@@ -42,6 +48,24 @@ export function ProfileNebula({ username }: { username: string }) {
       return next;
     });
 
+  if (compact)
+    return (
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_55%,#24163b,#0d0b15_75%)]">
+        {model && (
+          <Suspense fallback={<Bone className="size-full" />}>
+            <NebulaCanvas
+              model={model}
+              controls={false}
+              onOpen={(slug) => void navigate({ to: '/media/$slug', params: { slug } })}
+            />
+          </Suspense>
+        )}
+        <span className="pointer-events-none absolute top-3 left-3 font-label text-[clamp(9px,6cqmin,13px)] font-bold tracking-label uppercase">
+          {t('profile.nebula.title')}{' '}
+          {data && ' · ' + t('profile.bento.count', { count: data.total })}
+        </span>
+      </div>
+    );
   const hint =
     data && data.total > data.titles.length
       ? t('profile.nebula.capped', { shown: data.titles.length, total: data.total })

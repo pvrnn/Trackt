@@ -3,6 +3,9 @@ import {
   PROFILE_ROWS,
   PROFILE_METRICS,
   PROFILE_WIDTHS,
+  PROFILE_FORMATS,
+  widgetLimits,
+  type ProfileFormat,
   photoSizes,
   profileColumns,
   type ProfileTile,
@@ -44,6 +47,53 @@ export const profileLibrary = [
   widget('titles', 0, 0, 1, 1),
 ];
 
+export type TileCorner = 'nw' | 'ne' | 'sw' | 'se';
+
+export function photoFormat(width: number, height: number): ProfileFormat {
+  const ratio = width / height;
+  if (ratio >= 2.5)
+    return PROFILE_FORMATS.find(
+      (key) =>
+        photoSizes[key][1] === 1 &&
+        photoSizes[key][0] === Math.min(PROFILE_COLUMNS, Math.round(ratio)),
+    )!;
+  if (ratio >= 1.7) return width >= 1280 && height >= 640 ? 'largeLandscape' : 'landscape';
+  if (ratio >= 1.24) return 'photo';
+  if (ratio >= 0.8) return Math.min(width, height) >= 640 ? 'largeSquare' : 'square';
+  if (ratio >= 0.6) return 'vertical';
+  return ratio < 0.42 ? 'tall' : 'portrait';
+}
+
+// Keep the opposite corner fixed, including when a photo snaps to a supported ratio.
+export function resizeTile(tile: GridTile, corner: TileCorner, dx: number, dy: number): GridTile {
+  const { x, y, rows } = tile.position;
+  const col = profileColumns(tile);
+  const left = corner.endsWith('w'),
+    top = corner.startsWith('n');
+  const [maxWidth, maxHeight] = widgetLimits[tile.kind];
+  const roomX = Math.min(maxWidth, left ? x + col : PROFILE_COLUMNS - x);
+  const roomY = Math.min(maxHeight, top ? y + rows : PROFILE_ROWS - y);
+  let width = Math.max(1, Math.min(roomX, col + (left ? -dx : dx)));
+  let height = Math.max(1, Math.min(roomY, rows + (top ? -dy : dy)));
+  let next: ProfileTile;
+  if (tile.kind === 'image') {
+    let format = tile.format;
+    let distance = Infinity;
+    for (const key of PROFILE_FORMATS) {
+      const [w, h] = photoSizes[key];
+      if (w > roomX || h > roomY) continue;
+      const d = Math.hypot(w - width, h - height);
+      if (d < distance) {
+        distance = d;
+        format = key;
+      }
+    }
+    [width, height] = photoSizes[format];
+    next = { ...tile, format };
+  } else next = { ...tile, width: PROFILE_WIDTHS[width - 1]! };
+  return placeTile(next, left ? x + col - width : x, top ? y + rows - height : y, height);
+}
+
 function overlaps(a: GridTile, b: GridTile) {
   const p = a.position,
     q = b.position;
@@ -55,13 +105,19 @@ function overlaps(a: GridTile, b: GridTile) {
   );
 }
 export function placeTile(tile: ProfileTile, x: number, y: number, rows?: number): GridTile {
+  const [maxWidth, maxRows] = widgetLimits[tile.kind];
+  if (tile.kind !== 'image' && profileColumns(tile) > maxWidth)
+    tile = { ...tile, width: PROFILE_WIDTHS[maxWidth - 1]! };
   const height =
     tile.kind === 'image'
       ? photoSizes[tile.format][1]
-      : (rows ??
-        tile.position?.rows ??
-        profileLibrary.find((t) => t.kind === tile.kind)?.position.rows ??
-        1);
+      : Math.min(
+          maxRows,
+          rows ??
+            tile.position?.rows ??
+            profileLibrary.find((t) => t.kind === tile.kind)?.position.rows ??
+            1,
+        );
   return {
     ...tile,
     position: {
@@ -104,7 +160,10 @@ export function profileGrid(layout?: ProfileLayout, graph = true): ProfileGrid {
           ),
         };
   if (layout.tiles.every((tile): tile is GridTile => !!tile.position))
-    return { ...layout, tiles: layout.tiles };
+    return {
+      ...layout,
+      tiles: layout.tiles.map((tile) => placeTile(tile, tile.position.x, tile.position.y)),
+    };
   const migrated: ProfileTile[] = [];
   for (const tile of layout.tiles) {
     if (tile.kind === 'metrics') {

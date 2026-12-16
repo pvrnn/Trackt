@@ -5,16 +5,16 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
-import { dropTile, placeTile, type GridTile } from '@trackt/client';
-import { PROFILE_COLUMNS, PROFILE_ROWS, PROFILE_WIDTHS, profileColumns } from '@trackt/shared';
+import { dropTile, placeTile, resizeTile, type TileCorner, type GridTile } from '@trackt/client';
+import { PROFILE_COLUMNS, profileColumns } from '@trackt/shared';
 
 type Drag = {
   index: number;
   tile: GridTile;
-
   left: number;
   top: number;
   target: GridTile | null;
+  resizing: boolean;
 };
 export function useBentoDrag(
   board: RefObject<HTMLDivElement | null>,
@@ -28,7 +28,7 @@ export function useBentoDrag(
     event: ReactPointerEvent<HTMLButtonElement>,
     index: number,
     tile: GridTile,
-    mode: 'move' | 'resize' | 'library',
+    mode: 'move' | TileCorner | 'library',
   ) {
     if (!event.isPrimary || event.button !== 0 || !board.current || cleanup.current) return;
     const grid = board.current;
@@ -39,7 +39,7 @@ export function useBentoDrag(
     const gap = parseFloat(getComputedStyle(grid).columnGap);
     const dx = (initial.width + gap) / PROFILE_COLUMNS;
     const dy = parseFloat(getComputedStyle(grid).gridAutoRows) + gap;
-    const { x, y, rows } = tile.position;
+    const { x, y } = tile.position;
     const shiftX = mode === 'library' ? 0 : event.clientX - initial.left - x * dx;
     const shiftY = mode === 'library' ? 0 : event.clientY - initial.top - y * dy;
     let left = event.clientX,
@@ -57,13 +57,11 @@ export function useBentoDrag(
         top >= Math.max(view.top, area.top) - 6 &&
         top <= Math.min(view.bottom, area.bottom) + 6;
       target = null;
-      if (inside) {
+      if (inside || (mode !== 'move' && mode !== 'library')) {
         const col = Math.round((left - area.left - shiftX) / dx);
         const row = Math.round((top - area.top - shiftY) / dy);
-        if (mode === 'resize' && tile.kind !== 'image') {
-          const width = Math.min(PROFILE_COLUMNS - x, Math.max(1, profileColumns(tile) + col - x));
-          const height = Math.min(6, PROFILE_ROWS - y, Math.max(1, rows + row - y));
-          target = placeTile({ ...tile, width: PROFILE_WIDTHS[width - 1]! }, x, y, height);
+        if (mode !== 'library' && mode !== 'move') {
+          target = resizeTile(tile, mode, col - x, row - y);
         } else {
           target = placeTile(
             tile,
@@ -72,7 +70,7 @@ export function useBentoDrag(
           );
         }
       }
-      setDrag({ index, tile, left, top, target });
+      setDrag({ index, tile, left, top, target, resizing: mode !== 'move' && mode !== 'library' });
     }
     function scroll() {
       const rect = pane.getBoundingClientRect();
@@ -129,7 +127,15 @@ export function useBentoDrag(
         // Pointer capture sends the synthetic click back to the original library button.
         handle.addEventListener('click', suppress, { once: true, capture: true });
         window.setTimeout(() => handle.removeEventListener('click', suppress, true), 0);
-        if (target) commit(dropTile(tiles, index, target), index);
+        if (
+          target &&
+          (index === tiles.length ||
+            target.position.x !== x ||
+            target.position.y !== y ||
+            target.position.rows !== tile.position.rows ||
+            profileColumns(target) !== profileColumns(tile))
+        )
+          commit(dropTile(tiles, index, target), index);
       }
       stop();
     }

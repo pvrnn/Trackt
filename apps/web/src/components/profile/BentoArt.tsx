@@ -1,28 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, CheckCheck, Clapperboard, Film, Star, Orbit, Users } from 'lucide-react';
-import {
-  coverGradient,
-  recentTrophies,
-  TIER_MATERIAL,
-  nextUpTrophies,
-  useFlag,
-  useHistory,
-  useProfileGraph,
-  useTrophyCabinet,
-} from '@trackt/client';
-import { trophyDefinition, TROPHY_TIER_POINTS } from '@trackt/shared';
-import type {
-  ProfileSummary,
-  PublicProfile,
-  Friend,
-  PROFILE_METRICS,
-  TrophyId,
-} from '@trackt/shared';
+import { BookOpen, CheckCheck, Clapperboard, Film, Star, Users } from 'lucide-react';
+import { coverGradient, useHistory } from '@trackt/client';
+import type { ProfileSummary, PublicProfile, Friend, PROFILE_METRICS } from '@trackt/shared';
 import { useFormat } from '../../lib/format';
 import { KindIcon } from '../ui/KindIcon';
 import { Avatar } from '../ui/Avatar';
-import { Badge } from '../trophies/Badge';
 
 type Profile = ProfileSummary | PublicProfile;
 type Metric = (typeof PROFILE_METRICS)[number];
@@ -116,9 +99,53 @@ function Poster({ item }: { item: Profile['favorites'][number] | Profile['inProg
   );
 }
 
-export function FavoriteArt({ profile }: { profile: Profile }) {
+export function FavoriteArt({
+  profile,
+  width,
+  rows,
+}: {
+  profile: Profile;
+  width: number;
+  rows: number;
+}) {
   const { t } = useTranslation();
-  const ranked = [...profile.favorites].sort((a, b) => a.rank - b.rank).slice(0, 3);
+  const ordered = [...profile.favorites].sort((a, b) => a.rank - b.rank);
+  const ranked = ordered.slice(0, width === 1 ? rows : width === 2 && rows === 1 ? 2 : 3);
+  if (width >= 3 && ordered.length) {
+    const limit = rows === 1 ? width : width * 2;
+    return (
+      <span className="flex size-full flex-col gap-[min(5cqmin,14px)] bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319] p-[min(8cqmin,20px)] text-left">
+        <span className="font-label text-[clamp(9px,6cqmin,13px)] font-bold tracking-label uppercase">
+          {t('profile.favourites.title')} · {ordered.length}
+        </span>
+        <span
+          className="grid min-h-0 flex-1 grid-flow-col gap-x-3 gap-y-2"
+          style={{
+            gridTemplateRows:
+              'repeat(' + Math.min(rows === 1 ? 2 : 4, ordered.length) + ',minmax(0,1fr))',
+            gridAutoColumns: 'minmax(0,1fr)',
+          }}
+        >
+          {ordered.slice(0, limit).map((entry) => (
+            <span key={entry.id} className="flex min-w-0 items-center gap-2">
+              <span className="aspect-2/3 h-full max-h-20 shrink-0 overflow-hidden rounded-md">
+                <Poster item={entry} />
+              </span>
+              <span className="flex min-w-0 flex-col gap-1">
+                <span className="flex items-center gap-1 font-label text-[clamp(9px,5cqmin,11px)] font-semibold text-muted">
+                  <KindIcon kind={entry.kind} className="size-3" />{' '}
+                  {t(`kind.singular.${entry.kind}`)} · #{entry.rank}
+                </span>
+                <span className="truncate text-[clamp(11px,7cqmin,15px)] font-bold">
+                  {entry.title}
+                </span>
+              </span>
+            </span>
+          ))}
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="absolute inset-0 overflow-hidden bg-linear-to-br from-[#4d2944] via-[#291a38] to-[#141319]">
       {ranked[0]?.coverUrl && (
@@ -140,7 +167,7 @@ export function FavoriteArt({ profile }: { profile: Profile }) {
           return (
             <span
               key={entry.id}
-              className="absolute top-1/2 left-1/2 aspect-2/3 h-[min(63cqh,60cqw)] overflow-hidden rounded-[4cqmin] shadow-[0_12px_30px_#0009] outline outline-white/15 transition-transform duration-300 motion-safe:group-hover:scale-105"
+              className="absolute top-1/2 left-1/2 aspect-2/3 h-[min(63cqh,78cqw)] overflow-hidden rounded-[4cqmin] shadow-[0_12px_30px_#0009] outline outline-white/15 transition-transform duration-300 motion-safe:group-hover:scale-105"
               style={{
                 translate: 'calc(-50% + ' + shift + '%) -50%',
                 rotate: shift / 5 + 'deg',
@@ -160,9 +187,62 @@ export function FavoriteArt({ profile }: { profile: Profile }) {
     </span>
   );
 }
-export function NowArt({ profile }: { profile: Profile }) {
+export function NowArt({
+  profile,
+  width,
+  rows,
+}: {
+  profile: Profile;
+  width: number;
+  rows: number;
+}) {
   const { t } = useTranslation();
   const item = profile.inProgress[0];
+  if (item && width === 1) {
+    return (
+      <span className="absolute inset-0">
+        <Poster item={item} />
+        <span className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/65" />
+        <TileTitle>{t('profile.rightNow.title')}</TileTitle>
+        <span className="absolute inset-x-3 bottom-3 flex flex-col gap-1 text-left text-sm font-bold">
+          <span className="line-clamp-2">{item.title}</span>
+          {rows > 1 && (
+            <span className="flex items-center gap-1 text-xs">
+              <KindIcon kind={item.kind} />
+              {item.watched}
+              {item.total ? ' / ' + item.total : ''}
+            </span>
+          )}
+        </span>
+      </span>
+    );
+  }
+  if (width >= 3 && profile.inProgress.length > 1) {
+    return (
+      <>
+        <TileTitle>
+          {t('profile.rightNow.title')} · {profile.inProgressCount}
+        </TileTitle>
+        <span className="absolute inset-x-[4%] top-[25%] bottom-[8%] flex gap-[4%]">
+          {profile.inProgress.map((entry) => (
+            <span key={entry.id} className="flex min-w-0 flex-1 flex-col items-center gap-[3cqmin]">
+              <span className="aspect-2/3 h-[56%] overflow-hidden rounded-lg">
+                <Poster item={entry} />
+              </span>
+              <span className="block max-w-full truncate text-[min(7cqmin,3cqw)] font-bold">
+                {entry.title}
+              </span>
+              <span className="flex items-center gap-1 text-[min(6cqmin,2.7cqw)] text-muted">
+                <KindIcon kind={entry.kind} className="size-[6cqmin]" />
+                {entry.watched}
+                {entry.total ? ' / ' + entry.total : ''}
+              </span>
+            </span>
+          ))}
+        </span>
+      </>
+    );
+  }
   return (
     <span className="absolute inset-0 overflow-hidden bg-[#12151d]">
       {item?.coverUrl && (
@@ -216,7 +296,15 @@ export function NowArt({ profile }: { profile: Profile }) {
   );
 }
 
-export function TasteArt({ profile }: { profile: Profile }) {
+export function TasteArt({
+  profile,
+  width,
+  rows,
+}: {
+  profile: Profile;
+  width: number;
+  rows: number;
+}) {
   const { t } = useTranslation();
   const kinds = profile.taste.kinds;
   const total = kinds.reduce((s, k) => s + k.count, 0);
@@ -233,7 +321,12 @@ export function TasteArt({ profile }: { profile: Profile }) {
       {!total ? (
         <Empty />
       ) : (
-        <span className="flex size-full flex-col items-center justify-evenly gap-[5cqmin] bg-linear-to-t from-indigo-400/10 to-transparent pt-[17cqmin] pb-[6cqmin]">
+        <span
+          className={
+            'flex size-full items-center justify-evenly gap-[5cqmin] bg-linear-to-t from-indigo-400/10 to-transparent pt-[17cqmin] pb-[6cqmin] ' +
+            (width >= 2 ? 'px-[7cqmin]' : 'flex-col')
+          }
+        >
           <span className="relative grid size-[min(69cqmin,58cqh)] shrink-0 place-items-center">
             <span
               className="absolute inset-0 rounded-full"
@@ -246,27 +339,63 @@ export function TasteArt({ profile }: { profile: Profile }) {
               {total}
             </span>
           </span>
-          <span className="flex min-h-0 w-[80%] flex-col gap-[4cqmin] overflow-hidden">
-            {kinds.map(({ kind, count }) => (
-              <span
-                key={kind}
-                className="flex shrink-0 items-center gap-2 text-[clamp(9px,6cqmin,15px)] font-semibold"
-              >
-                <KindIcon kind={kind} className="size-[8cqmin]" />
-                <span className="truncate">{t(`kind.plural.${kind}`)}</span>
-                <span className="ml-auto text-muted">{Math.round((100 * count) / total)}%</span>
-              </span>
-            ))}
-          </span>
+          {(rows > 1 || width > 1) && (
+            <span className="flex min-h-0 w-[80%] flex-col gap-[3cqmin] overflow-hidden">
+              {kinds.slice(0, rows === 1 ? 4 : 6).map(({ kind, count }) => (
+                <span
+                  key={kind}
+                  className="flex shrink-0 items-center gap-2 text-[clamp(9px,6cqmin,15px)] font-semibold"
+                >
+                  <KindIcon kind={kind} className="size-[8cqmin]" />
+                  <span className="truncate">{t(`kind.plural.${kind}`)}</span>
+                  <span className="ml-auto text-muted">{Math.round((100 * count) / total)}%</span>
+                </span>
+              ))}
+            </span>
+          )}
         </span>
       )}
     </>
   );
 }
 
-export function FriendsArt({ profile, people }: { profile: Profile; people?: Friend[] }) {
+export function FriendsArt({
+  profile,
+  people,
+  width,
+  rows,
+}: {
+  profile: Profile;
+  people?: Friend[];
+  width: number;
+  rows: number;
+}) {
   const { t } = useTranslation();
   const count = 'friendCount' in profile ? profile.friendCount : profile.stats.friendCount;
+  if (people?.length && (width > 1 || rows > 1))
+    return (
+      <span className="flex size-full flex-col justify-evenly gap-2 bg-linear-to-br from-teal-300/10 to-emerald-500/5 p-[8cqmin]">
+        <span className="text-left font-label text-[clamp(10px,6cqmin,14px)] font-semibold uppercase">
+          {count} {t('social.friendLabel', { count })}
+        </span>
+        <span className={rows > 1 ? 'flex flex-col gap-[8cqmin]' : 'flex justify-evenly gap-2'}>
+          {people.slice(0, rows > 1 ? 4 : width + 1).map((person) => (
+            <span
+              key={person.id}
+              className={
+                'flex min-w-0 items-center gap-2 ' + (rows === 1 ? 'flex-col' : 'text-left')
+              }
+            >
+              <Avatar name={person.username} src={person.image} size={36} />
+              <span className="max-w-full min-w-0">
+                <span className="block truncate text-xs font-bold">{person.name}</span>
+                <span className="block truncate text-[11px] text-muted">@{person.username}</span>
+              </span>
+            </span>
+          ))}
+        </span>
+      </span>
+    );
   return (
     <span className="flex size-full flex-col items-center justify-center gap-[7cqmin] bg-linear-to-br from-teal-300/10 to-emerald-500/5">
       <span className="flex -space-x-[6cqmin]">
@@ -298,101 +427,6 @@ export function FriendsArt({ profile, people }: { profile: Profile; people?: Fri
         </span>
       )}
     </span>
-  );
-}
-
-export function TrophyArt({
-  badges,
-  points,
-  rank,
-  unlocked,
-  total,
-  locked = [],
-}: {
-  badges: TrophyId[];
-  points?: number;
-  rank?: number;
-  unlocked?: number;
-  total?: number;
-  locked?: TrophyId[];
-}) {
-  const { t } = useTranslation();
-  return (
-    <span className="flex size-full flex-col justify-between gap-[2cqmin] bg-[radial-gradient(ellipse_at_bottom,#76335366,transparent_80%)] px-[7cqmin] py-[6cqmin]">
-      <span className="flex items-center justify-between gap-2 font-label text-[clamp(9px,6cqmin,14px)] font-bold tracking-[0.07em] uppercase">
-        <span className="truncate">{t('trophies.title')}</span>
-        {unlocked !== undefined && (
-          <span className="shrink-0 text-muted">
-            {t('trophies.unlockedOfShort', { unlocked, total })}
-          </span>
-        )}
-      </span>
-      {badges.length ? (
-        <span className="flex min-h-0 flex-1 items-center justify-evenly">
-          {badges.map((id) => {
-            const { tier } = trophyDefinition(id);
-            const pending = locked.includes(id);
-            return (
-              <span key={id} className="flex w-[32%] flex-col items-center gap-[1cqmin]">
-                <Badge
-                  id={id}
-                  className={
-                    'mb-[1cqmin] block size-[min(31cqmin,23cqw)] drop-shadow-lg ' +
-                    (pending ? 'opacity-45 grayscale' : '')
-                  }
-                />
-                <span className="max-w-full truncate text-[clamp(9px,7cqmin,16px)] leading-tight font-bold">
-                  {t(`trophies.names.${id}`)}
-                </span>
-                <span
-                  style={{ color: TIER_MATERIAL[tier].fg }}
-                  className="max-w-full truncate font-label text-[clamp(8px,5.6cqmin,12px)] font-bold uppercase"
-                >
-                  {pending
-                    ? t('trophies.locked')
-                    : t('trophies.tierPoints', {
-                        tier: t(`trophies.tier.${tier}`),
-                        points: TROPHY_TIER_POINTS[tier],
-                      }) +
-                      ' ' +
-                      t('trophies.ptsUnit')}
-                </span>
-              </span>
-            );
-          })}
-        </span>
-      ) : (
-        <Empty />
-      )}
-      {points !== undefined && (
-        <span className="flex items-center justify-between gap-2 border-t border-white/10 pt-[3cqmin] font-label text-[clamp(9px,6cqmin,14px)] leading-tight font-bold uppercase">
-          <span className="shrink-0 text-pink-ink">
-            {points} {t('trophies.ptsUnit')}
-          </span>
-          {rank !== undefined && (
-            <span className="truncate">
-              #{rank} <span className="text-muted">{t('trophies.rankAmongFriends')}</span>
-            </span>
-          )}
-        </span>
-      )}
-    </span>
-  );
-}
-export function MyTrophyArt() {
-  const { data } = useTrophyCabinet();
-  if (!data) return null;
-  const earned = recentTrophies(data, 3).map((item) => item.id);
-  const locked = nextUpTrophies(data, 3 - earned.length).map((item) => item.id);
-  return (
-    <TrophyArt
-      badges={[...earned, ...locked]}
-      locked={locked}
-      points={data.points}
-      rank={data.friendsRank}
-      unlocked={data.unlocked}
-      total={data.total}
-    />
   );
 }
 
@@ -431,61 +465,5 @@ export function TimelineArt({ username }: { username?: string }) {
         ))}
       </span>
     </>
-  );
-}
-
-export function NebulaArt({ username }: { username: string }) {
-  const { t } = useTranslation();
-  const enabled = useFlag('profile.graph');
-  const { data } = useProfileGraph(username, { enabled });
-  const nodes = (data?.titles ?? []).slice(0, 72).map((title, i, list) => {
-    const r = Math.sqrt((i + 1) / list.length);
-    return { ...title, x: 160 + 134 * r * Math.cos(i * 2.4), y: 87 + 63 * r * Math.sin(i * 2.4) };
-  });
-  return (
-    <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_55%_55%,#442579,#17132c_60%,#0b0b12)]">
-      <TileTitle>
-        {t('profile.nebula.title')}
-        {data && ' · ' + t('profile.bento.count', { count: data.total })}
-      </TileTitle>
-      {!nodes.length ? (
-        <Orbit className="absolute top-1/3 left-1/3 size-1/3 text-violet-300" />
-      ) : (
-        <svg
-          className="absolute inset-x-0 top-[10%] h-[87%] w-full"
-          viewBox="0 0 320 160"
-          aria-hidden
-        >
-          {nodes.map((node, i) =>
-            nodes
-              .slice(0, i)
-              .filter((other) => other.genres.some((g) => node.genres.includes(g)))
-              .slice(-3)
-              .map((other) => (
-                <line
-                  key={node.id + other.id}
-                  x1={node.x}
-                  x2={other.x}
-                  y1={node.y}
-                  y2={other.y}
-                  stroke="#b09afe"
-                  opacity=".36"
-                  strokeWidth=".7"
-                />
-              )),
-          )}
-          {nodes.map((node) => (
-            <circle
-              key={node.id}
-              cx={node.x}
-              cy={node.y}
-              r={2 + Math.min(3, node.genres.length / 2)}
-              fill={`var(--color-kind-${node.kind})`}
-              style={{ filter: 'drop-shadow(0 0 4px #b8a2ff)' }}
-            />
-          ))}
-        </svg>
-      )}
-    </span>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { X, Maximize2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -10,9 +10,6 @@ import {
   NumberArt,
   TasteArt,
   TimelineArt,
-  NebulaArt,
-  MyTrophyArt,
-  TrophyArt,
   NowArt,
   TileTitle,
 } from './BentoArt';
@@ -20,7 +17,6 @@ import clsx from 'clsx';
 import { useFlag, profileGrid, type GridTile } from '@trackt/client';
 import {
   profileColumns,
-  TROPHIES,
   PROFILE_METRICS,
   type Friend,
   type PublicProfile,
@@ -29,6 +25,7 @@ import {
 import { BentoBuilder, type Editor } from './BentoBuilder';
 
 import { Favourites } from './Favourites';
+import { MyTrophyWidget, TrophyWidget } from './TrophyWidget';
 import { ProfileNebula } from './ProfileNebula';
 
 import { ProfileTimeline, RightNow, TasteCard, RecentActivity } from './ProfileSections';
@@ -124,39 +121,54 @@ export function ProfileBento({
     }
   }
 
+  function detailed(tile: GridTile) {
+    return (
+      tile.position.rows >= 2 &&
+      profileColumns(tile) >= 2 &&
+      (['timeline', 'recent', 'taste', 'now'].includes(tile.kind) ||
+        (tile.kind === 'friends' && own))
+    );
+  }
   function art(tile: GridTile) {
+    const size = { width: profileColumns(tile), rows: tile.position.rows };
     switch (tile.kind) {
       case 'image':
-        return <img src={tile.src} alt={tile.alt} className="size-full object-cover" />;
+        return (
+          <img
+            src={tile.src}
+            alt={tile.alt}
+            className={clsx(
+              'size-full',
+              size.width >= 3 && size.rows === 1
+                ? 'object-contain lg:object-cover'
+                : 'object-cover',
+            )}
+          />
+        );
       case 'favorites':
-        return <FavoriteArt profile={profile} />;
+        return <FavoriteArt profile={profile} {...size} />;
       case 'taste':
-        return <TasteArt profile={profile} />;
+        return <TasteArt profile={profile} {...size} />;
       case 'now':
-        return <NowArt profile={profile} />;
+        return <NowArt profile={profile} {...size} />;
       case 'nebula':
-        return <NebulaArt username={profile.user.username} />;
+        return <ProfileNebula username={profile.user.username} compact />;
       case 'timeline':
         return <TimelineArt username={username} />;
       case 'friends':
-        return <FriendsArt profile={profile} people={friendList} />;
+        return <FriendsArt profile={profile} people={friendList} {...size} />;
       case 'trophies':
         return own ? (
-          <MyTrophyArt />
+          <MyTrophyWidget {...size} />
         ) : (
-          <TrophyArt
-            badges={profile.badges ?? []}
-            points={profile.trophySummary?.points}
-            unlocked={profile.trophySummary?.unlocked}
-            total={TROPHIES.length}
-          />
+          <TrophyWidget {...size} badges={profile.badges ?? []} summary={profile.trophySummary} />
         );
       case 'recent':
         return (
           <>
             <TileTitle>{labels.recent}</TileTitle>
             <span className="absolute inset-x-[6%] top-[27%] flex flex-col gap-[6cqmin]">
-              {profile.activity.slice(0, 3).map((item, i) => (
+              {profile.activity.slice(0, Math.min(8, 3 * size.rows)).map((item, i) => (
                 <span
                   key={i}
                   className="flex items-center justify-between gap-2 text-[min(8cqmin,5cqw)] font-semibold"
@@ -174,6 +186,13 @@ export function ProfileBento({
         return <NumberArt profile={profile} kind={tile.kind} label={labels[tile.kind]} />;
     }
   }
+  function previewCard(tile: GridTile) {
+    return detailed(tile) ? (
+      <div className="h-full [zoom:0.65] overflow-hidden p-3">{content(tile)}</div>
+    ) : (
+      art(tile)
+    );
+  }
   function display(tile: GridTile) {
     const name = labels[tile.kind];
     const surface =
@@ -182,17 +201,35 @@ export function ProfileBento({
       surface +
       ' cursor-pointer transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-pink';
     const body = art(tile);
-    if (
-      (tile.kind === 'timeline' || tile.kind === 'recent') &&
-      tile.position.rows >= 2 &&
-      profileColumns(tile) >= 2
-    ) {
+    if (detailed(tile)) {
+      const panel = tile.kind === 'friends' || tile.kind === 'taste';
       return (
-        <div className={surface + ' scrollbar-thin overflow-y-auto! p-4 sm:p-5'}>
+        <div
+          className={clsx(
+            surface,
+            'scrollbar-thin overflow-y-auto!',
+            panel
+              ? '[&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0'
+              : 'p-4 sm:p-5',
+          )}
+        >
           {content(tile)}
         </div>
       );
     }
+    if (tile.kind === 'nebula')
+      return (
+        <div className={surface}>
+          {open?.kind !== 'nebula' && body}
+          <button
+            aria-label={t('profile.nebula.expand')}
+            className="absolute right-2 bottom-2 grid size-8 cursor-pointer place-items-center rounded-full border border-white/20 bg-ink/70 hover:text-pink"
+            onClick={() => setOpen(tile)}
+          >
+            <Maximize2 size={15} />
+          </button>
+        </div>
+      );
     if (tile.kind === 'image' || (!own && (tile.kind === 'friends' || tile.kind === 'trophies')))
       return <div className={surface}>{body}</div>;
     if (PROFILE_METRICS.some((metric) => metric === tile.kind))
@@ -250,7 +287,13 @@ export function ProfileBento({
   return (
     <>
       {editor ? (
-        <BentoBuilder graph={graph} editor={editor} labels={labels} render={art} board={board} />
+        <BentoBuilder
+          graph={graph}
+          editor={editor}
+          labels={labels}
+          render={previewCard}
+          board={board}
+        />
       ) : (
         board
       )}

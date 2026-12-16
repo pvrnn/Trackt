@@ -184,7 +184,7 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     const { user } = await getProfile();
     const position = { x: 1, y: 3, rows: 2 };
     const layout = {
-      tiles: [{ kind: 'completed', width: 'wide', position }],
+      tiles: [{ kind: 'trophies', width: 'wide', position }],
     };
     const save = (tiles: unknown) =>
       app.inject({
@@ -197,7 +197,10 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     for (const invalid of [
       [...layout.tiles, ...layout.tiles],
       [...layout.tiles, { kind: 'taste', width: 'small', position }],
-      [{ kind: 'completed', width: 'full', position }],
+      [{ kind: 'completed', width: 'wide', position }],
+      [{ kind: 'trophies', width: 'large', position }],
+      [{ kind: 'trophies', width: 'half', position: { ...position, rows: 3 } }],
+      [{ kind: 'timeline', width: 'full', position }],
       [{ kind: 'now', width: 'wide', position: { ...position, y: -1 } }],
       [{ kind: 'imports', width: 'full' }],
       [{ kind: 'image', src: 'https://example.com/image.jpg', alt: '', format: 'square' }],

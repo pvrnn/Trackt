@@ -278,7 +278,11 @@ export function TasteCard({
   }));
 
   return (
-    <GlassCard as="section" aria-labelledby="taste-heading" className={clsx(cardClass, 'gap-5.5')}>
+    <GlassCard
+      as="section"
+      aria-labelledby="taste-heading"
+      className={clsx(cardClass, 'gap-3 [&_li]:leading-tight')}
+    >
       <h2 id="taste-heading" className={cardTitleClass}>
         {t('profile.taste.title')}
       </h2>
@@ -312,9 +316,9 @@ export function TasteCard({
           </div>
 
           {taste.genres.length > 0 && (
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2">
               <h3 className={eyebrowClass}>{t('profile.taste.genres')}</h3>
-              <ul className="flex flex-col gap-2.5">
+              <ul className="flex flex-col gap-1.5">
                 {taste.genres.map((genre) => (
                   <li
                     key={genre.name}
@@ -336,7 +340,7 @@ export function TasteCard({
             </div>
           )}
 
-          <div className="flex flex-wrap items-baseline gap-3 pt-4.5 shadow-[inset_0_1px_0_var(--color-divider)]">
+          <div className="flex flex-wrap items-baseline gap-3 pt-2 shadow-[inset_0_1px_0_var(--color-divider)]">
             <span className="font-display text-[30px] leading-none">
               {meanRating !== null ? format.score(meanRating) : 'N/A'}
             </span>

@@ -111,7 +111,21 @@ export const PROFILE_WIDGETS = [
   'friends',
   'trophies',
 ] as const;
-export const PROFILE_FORMATS = ['square', 'landscape', 'portrait', 'banner'] as const;
+export const PROFILE_FORMATS = [
+  'square',
+  'largeSquare',
+  'portrait',
+  'tall',
+  'vertical',
+  'landscape',
+  'largeLandscape',
+  'photo',
+  'shortBanner',
+  'wideBanner',
+  'panorama',
+  'banner',
+] as const;
+export type ProfileFormat = (typeof PROFILE_FORMATS)[number];
 export const PROFILE_IMAGE_LIMIT = 4;
 export const PROFILE_IMAGE_LENGTH = 180000;
 export const PROFILE_COLUMNS = 6;
@@ -154,7 +168,33 @@ export const photoSizes = {
   landscape: [2, 1],
   portrait: [1, 2],
   banner: [6, 1],
-} as const;
+  largeSquare: [2, 2],
+  tall: [1, 3],
+  vertical: [2, 3],
+  largeLandscape: [4, 2],
+  photo: [3, 2],
+  shortBanner: [3, 1],
+  wideBanner: [4, 1],
+  panorama: [5, 1],
+} as const satisfies Record<ProfileFormat, readonly [number, number]>;
+
+export const widgetLimits = {
+  episodesThisYear: [1, 1],
+  chaptersThisYear: [1, 1],
+  titles: [1, 1],
+  completed: [1, 1],
+  meanRating: [1, 1],
+  trophies: [3, 2],
+  friends: [3, 2],
+  taste: [3, 2],
+  now: [3, 2],
+  favorites: [4, 2],
+  timeline: [6, 3],
+  recent: [3, 4],
+  nebula: [4, 3],
+  metrics: [6, 1],
+  image: [6, 3],
+} as const satisfies Record<ProfileTile['kind'], readonly [number, number]>;
 export function profileColumns(tile: ProfileTile) {
   return tile.kind === 'image'
     ? photoSizes[tile.format][0]
@@ -248,7 +288,12 @@ export type PublicProfile = z.infer<typeof PublicProfileSchema>;
 /** Editable profile fields (`PATCH /api/v1/me/profile`). Username is fixed. */
 export const UpdateProfileBodySchema = z
   .object({
-    layout: ProfileLayoutSchema,
+    layout: ProfileLayoutSchema.refine(({ tiles }) =>
+      tiles.every((tile) => {
+        const [width, height] = widgetLimits[tile.kind];
+        return profileColumns(tile) <= width && (tile.position?.rows ?? 1) <= height;
+      }),
+    ),
     name: z.string().trim().min(1).max(80),
     bio: z.string().trim().max(280).nullable(),
     /** Full replacement of the links map (sparse — omit a platform to unlink it). */

@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
@@ -12,7 +12,6 @@ import {
   GripVertical,
   ImagePlus,
   LayoutGrid,
-  Maximize2,
   Orbit,
   Pencil,
   Play,
@@ -28,6 +27,8 @@ import {
 } from 'lucide-react';
 import {
   PROFILE_FORMATS,
+  photoSizes,
+  widgetLimits,
   PROFILE_IMAGE_LIMIT,
   PROFILE_COLUMNS,
   PROFILE_ROWS,
@@ -79,6 +80,12 @@ const icons = {
 };
 const button =
   'inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-xl px-2.5 text-xs font-semibold text-muted transition hover:bg-white/8 hover:text-fg disabled:cursor-default disabled:opacity-40 aria-pressed:bg-pink/15 aria-pressed:text-pink-ink';
+const corners = {
+  nw: 'top-0 left-0 cursor-nwse-resize',
+  ne: 'top-0 right-0 cursor-nesw-resize',
+  sw: 'bottom-0 left-0 cursor-nesw-resize',
+  se: 'bottom-0 right-0 cursor-nwse-resize',
+} as const;
 const heading = 'font-label text-[11px] font-bold tracking-label text-dim uppercase';
 function location(tile: GridTile) {
   const { x, y, rows } = tile.position;
@@ -115,6 +122,7 @@ export function BentoBuilder({
   const grid = useRef<HTMLDivElement>(null);
   const busy = loading || editor.busy;
   const current = selected === null ? undefined : tiles[selected];
+  const [maxWidth, maxRows] = widgetLimits[current?.kind ?? 'titles'];
   const imageCount = tiles.filter((tile) => tile.kind === 'image').length;
   function change(next: ProfileGrid, index: number | null) {
     setUndo((history) => [...history.slice(-19), draft]);
@@ -131,6 +139,7 @@ export function BentoBuilder({
     change({ ...draft, tiles: next }, index);
   }
   const { drag, start } = useBentoDrag(grid, tiles, commit);
+  const previews = useMemo(() => tiles.map(render), [tiles, render]);
   function remove(i: number) {
     commit(
       tiles.filter((_, index) => index !== i),
@@ -157,8 +166,8 @@ export function BentoBuilder({
   async function upload(image: File) {
     setLoading(true);
     try {
-      const src = await photoSource(image);
-      const next = appendTile(tiles, { kind: 'image', src, alt: '', format: 'landscape' });
+      const { src, format } = await photoSource(image);
+      const next = appendTile(tiles, { kind: 'image', src, alt: '', format });
       commit(next, tiles.length);
       if (next) focusTile(tiles.length);
     } catch {
@@ -182,7 +191,7 @@ export function BentoBuilder({
   }
   const height = Math.min(
     PROFILE_ROWS,
-    Math.max(4, ...tiles.map((tile) => tile.position.y + tile.position.rows + 1)),
+    Math.max(4, ...tiles.map((tile) => tile.position.y + tile.position.rows + 2)),
   );
   const error = problem
     ? t(`profile.bento.${problem}`)
@@ -343,7 +352,7 @@ export function BentoBuilder({
                         >
                           {PROFILE_FORMATS.map((f) => (
                             <option key={f} value={f}>
-                              {t(`profile.bento.${f}`)}
+                              {photoSizes[f].join(' × ')}
                             </option>
                           ))}
                         </select>
@@ -363,6 +372,8 @@ export function BentoBuilder({
                           }
                         />
                       </>
+                    ) : maxWidth === 1 && maxRows === 1 ? (
+                      <span className="text-xs text-muted">1 × 1</span>
                     ) : (
                       <div className="flex gap-2">
                         <select
@@ -384,9 +395,9 @@ export function BentoBuilder({
                             )
                           }
                         >
-                          {PROFILE_WIDTHS.map((w) => (
+                          {PROFILE_WIDTHS.slice(0, maxWidth).map((w, i) => (
                             <option key={w} value={w}>
-                              {t(`profile.bento.${w}`)}
+                              {i + 1} × {current.position.rows}
                             </option>
                           ))}
                         </select>
@@ -410,7 +421,7 @@ export function BentoBuilder({
                             )
                           }
                         >
-                          {[1, 2, 3, 4, 5, 6].map((n) => (
+                          {[1, 2, 3, 4, 5, 6].slice(0, maxRows).map((n) => (
                             <option key={n} value={n}>
                               {t('profile.bento.rows', { count: n })}
                             </option>
@@ -500,6 +511,7 @@ export function BentoBuilder({
                     {tiles.map((tile, i) => {
                       const name = labels[tile.kind];
                       const Icon = icons[tile.kind];
+                      const flexible = widgetLimits[tile.kind].some((n) => n > 1);
                       return (
                         <div
                           key={tile.kind === 'image' ? i : tile.kind}
@@ -513,7 +525,7 @@ export function BentoBuilder({
                             drag?.index === i && 'opacity-35',
                           )}
                         >
-                          <div className="flex h-8 shrink-0 items-center gap-1 bg-white/4 pr-7 pl-1 text-[11px] font-semibold">
+                          <div className="flex h-8 shrink-0 items-center gap-1 bg-white/4 pr-10 pl-1 text-[11px] font-semibold">
                             <GripVertical size={14} className="shrink-0 text-dim" />
                             <Icon className="hidden text-pink-ink xl:block" size={15} />
                             <span className="truncate" title={name}>
@@ -527,7 +539,7 @@ export function BentoBuilder({
                               '[container-type:size] relative',
                             )}
                           >
-                            {render(tile)}
+                            {previews[i]}
                           </div>
                           <button
                             disabled={busy}
@@ -542,31 +554,47 @@ export function BentoBuilder({
                             disabled={busy}
                             aria-label={t('profile.bento.remove', { name })}
                             onClick={() => remove(i)}
-                            className="absolute top-0 right-0 grid size-8 cursor-pointer place-items-center rounded-lg text-muted hover:bg-pink/20 hover:text-pink md:size-9"
+                            className="absolute top-0 right-4 grid h-8 w-6 cursor-pointer place-items-center rounded-lg text-muted hover:bg-pink/20 hover:text-pink"
                           >
                             <X size={16} />
                           </button>
-                          {tile.kind !== 'image' && (
-                            <button
-                              disabled={busy}
-                              aria-label={t('profile.bento.resize', { name })}
-                              className="absolute right-0 bottom-0 grid size-7 cursor-nwse-resize touch-none place-items-center rounded-tl-xl bg-ink/80 text-muted hover:text-pink"
-                              onClick={() => select(i)}
-                              onPointerDown={(e) => start(e, i, tile, 'resize')}
-                            >
-                              <Maximize2 size={14} />
-                            </button>
-                          )}
+                          {flexible &&
+                            (Object.keys(corners) as (keyof typeof corners)[]).map((corner) => (
+                              <button
+                                key={corner}
+                                disabled={busy}
+                                tabIndex={-1}
+                                aria-label={
+                                  t('profile.bento.resize', { name }) + ' · ' + corner.toUpperCase()
+                                }
+                                className={clsx(
+                                  'absolute size-4 touch-none md:size-4.5',
+                                  corners[corner],
+                                )}
+                                onPointerDown={(e) => start(e, i, tile, corner)}
+                                onClick={() => select(i)}
+                              />
+                            ))}
                         </div>
                       );
                     })}
                     {drag?.target && (
                       <div
                         style={location(drag.target)}
-                        className="pointer-events-none z-10 grid place-items-center rounded-xl border-2 border-pink bg-pink/25 text-center font-semibold text-white backdrop-blur-xs"
+                        className="pointer-events-none relative z-10 grid place-items-center overflow-hidden rounded-xl border-2 border-pink bg-pink/25 text-center font-semibold text-white backdrop-blur-xs"
                       >
-                        {labels[drag.tile.kind]} · {profileColumns(drag.target)} ×{' '}
-                        {drag.target.position.rows}
+                        {drag.resizing && (
+                          <div
+                            inert
+                            className="[container-type:size] absolute inset-0 overflow-hidden bg-[#211f28]"
+                          >
+                            {render(drag.target)}
+                          </div>
+                        )}
+                        <span className="relative rounded-md bg-ink/85 px-2 py-1 text-xs">
+                          {labels[drag.tile.kind]} · {profileColumns(drag.target)} ×{' '}
+                          {drag.target.position.rows}
+                        </span>
                       </div>
                     )}
                   </div>

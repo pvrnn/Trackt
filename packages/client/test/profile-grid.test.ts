@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ProfileLayoutSchema } from '@trackt/shared';
+import {
+  ProfileLayoutSchema,
+  profileColumns,
+  photoSizes,
+  UpdateProfileBodySchema,
+} from '@trackt/shared';
 import {
   defaultLayout,
   dropTile,
+  resizeTile,
+  photoFormat,
   placeTile,
   profileGrid,
   appendTile,
@@ -10,6 +17,63 @@ import {
 } from '../src/profile-grid.js';
 
 describe('profile board', () => {
+  it.each([
+    ['nw', -1, -1, 2, 1],
+    ['ne', 1, -1, 3, 1],
+    ['sw', -1, 1, 2, 2],
+    ['se', 1, 1, 3, 2],
+  ] as const)('resizes from %s while anchoring the opposite corner', (corner, dx, dy, x, y) => {
+    const tile = placeTile({ kind: 'friends', width: 'small' }, 3, 2, 1);
+    const result = resizeTile(tile, corner, dx, dy);
+    expect(result.position).toEqual({ x, y, rows: 2 });
+    expect(profileColumns(result)).toBe(2);
+  });
+  it('expands inward at the right boundary without exceeding widget limits', () => {
+    const tile = placeTile({ kind: 'trophies', width: 'small' }, 5, 4, 1);
+    const resized = resizeTile(tile, 'nw', -8, -4);
+    expect(resized.position).toEqual({ x: 3, y: 3, rows: 2 });
+    expect(profileColumns(resized)).toBe(3);
+    expect(resizeTile(tile, 'se', 5, 0)).toEqual(tile);
+  });
+  it('normalizes previously saved oversize stats without losing the rest of the board', () => {
+    const layout = {
+      tiles: [
+        { kind: 'meanRating', width: 'wide', position: { x: 1, y: 2, rows: 3 } },
+        { kind: 'friends', width: 'small', position: { x: 5, y: 1, rows: 1 } },
+      ],
+    } as const;
+    const grid = profileGrid(ProfileLayoutSchema.parse(layout));
+    expect(UpdateProfileBodySchema.safeParse({ layout }).success).toBe(false);
+    expect(resizeTile(grid.tiles[0]!, 'se', 2, 2)).toMatchObject({
+      width: 'small',
+      position: { x: 1, y: 2, rows: 1 },
+    });
+    expect(grid.tiles[1]).toEqual(layout.tiles[1]);
+  });
+  it.each([
+    [512, 512, 1, 1],
+    [1024, 1024, 2, 2],
+    [800, 450, 2, 1],
+    [1920, 1080, 4, 2],
+    [640, 1100, 1, 2],
+    [1200, 1800, 2, 3],
+    [1500, 500, 3, 1],
+    [1600, 400, 4, 1],
+    [2000, 200, 6, 1],
+  ])('sizes a %i by %i upload from its source dimensions', (w, h, cols, rows) => {
+    expect(photoSizes[photoFormat(w, h)]).toEqual([cols, rows]);
+  });
+  it('resizes a square image from the left without moving its right edge', () => {
+    const tile = placeTile(
+      { kind: 'image', src: 'data:image/jpeg;base64,/9j/AAAA', alt: '', format: 'square' },
+      5,
+      1,
+    );
+    const result = resizeTile(tile, 'sw', -1, 1);
+    expect(result).toMatchObject({ format: 'largeSquare', position: { x: 4, y: 1, rows: 2 } });
+    expect(UpdateProfileBodySchema.safeParse({ layout: { tiles: [result] } }).success).toBe(true);
+  });
+
   it('fills the space with independent metrics when Nebula is disabled', () => {
     const board = profileGrid(undefined, false);
     expect(board.tiles.map((tile) => tile.kind)).not.toContain('nebula');
@@ -30,7 +94,7 @@ describe('profile board', () => {
   });
   it('keeps the chosen position through a resize that displaces several cards and a JSON round trip', () => {
     const { tiles } = defaultLayout;
-    const resized = placeTile({ kind: 'favorites', width: 'half' }, 2, 0, 3);
+    const resized = placeTile({ kind: 'favorites', width: 'half' }, 2, 0, 2);
     const moved = dropTile(tiles, 0, resized)!;
     expect(moved.map((t) => t.kind)).toEqual(tiles.map((t) => t.kind));
     const saved = ProfileLayoutSchema.parse(JSON.parse(JSON.stringify({ tiles: moved })));

@@ -379,6 +379,9 @@ export default function NebulaCanvas({
     // disc never goes edge-on.
     const orbit = new MapControls(camera, canvas);
     orbit.enableDamping = !reduced;
+    orbit.autoRotate = !controls && !reduced;
+    orbit.autoRotateSpeed = 0.65;
+    orbit.enableZoom = controls;
     orbit.dampingFactor = 0.1;
     orbit.screenSpacePanning = false;
     orbit.zoomToCursor = true;
@@ -556,7 +559,7 @@ export default function NebulaCanvas({
 
     // Hub labels and the hovered title's name: DOM, projected each frame.
     const hubLabels = stars.flatMap((star, i) => {
-      if (star.node.type !== 'genre') return [];
+      if (!controls || star.node.type !== 'genre') return [];
       const element = document.createElement('span');
       element.className =
         'absolute top-0 left-0 font-label text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-fg uppercase [text-shadow:0_0_6px_rgb(14_12_16)]';
@@ -607,7 +610,7 @@ export default function NebulaCanvas({
     const scratch = new Vector3();
 
     const homeEye = () => {
-      const distance = (radius * 0.95) / Math.tan(((FOV / 2) * Math.PI) / 180);
+      const distance = (radius * (controls ? 0.95 : 0.72)) / Math.tan(((FOV / 2) * Math.PI) / 180);
       const tall = width && height ? Math.max(1, height / width) : 1;
       return new Vector3(0, distance * 0.8 * tall, distance * 0.62 * tall);
     };
@@ -1029,7 +1032,7 @@ export default function NebulaCanvas({
       controlsRef.current = null;
       setPlaying(false);
     };
-  }, [model, ariaLabel]);
+  }, [model, ariaLabel, controls]);
 
   const surface =
     'cursor-pointer rounded-full border border-glass-border-strong bg-ink/70 text-muted backdrop-blur transition hover:border-pink hover:text-pink';
