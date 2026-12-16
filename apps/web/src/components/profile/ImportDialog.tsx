@@ -28,6 +28,7 @@ import { JellyfinPicker } from './JellyfinPicker';
 /** i18n key per source id; the API's ids are strings, so an unknown one falls back. */
 const PLACEHOLDER_KEY = {
   mal: 'profile.import.choose.placeholder.mal',
+  'mal-browser': 'profile.import.choose.placeholder.mal',
   anilist: 'profile.import.choose.placeholder.anilist',
   letterboxd: 'profile.import.choose.placeholder.letterboxd',
   trakt: 'profile.import.choose.placeholder.trakt',

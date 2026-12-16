@@ -425,6 +425,7 @@ describe('GET /v1/me/import/sources', () => {
     }[];
     expect(sources.map((source) => source.id)).toEqual([
       'mal',
+      'mal-browser',
       'anilist',
       'letterboxd',
       'trakt',
@@ -446,6 +447,14 @@ describe('GET /v1/me/import/sources', () => {
       requiresBrowser: true,
     });
     expect(byId.get('mal')?.reason).toBeUndefined();
+    // The browser variant forces the browser fetcher itself, so the
+    // IMPORT_FETCH_MODE gate does not apply to it and it stays available.
+    expect(byId.get('mal-browser')).toMatchObject({
+      available: true,
+      access: 'scrape',
+      requiresBrowser: true,
+    });
+    expect(byId.get('mal-browser')?.reason).toBeUndefined();
     expect(byId.get('trakt')?.reason).toContain('TRAKT_CLIENT_ID');
 
     // Steam is a keyed API with nothing to scrape, so a missing key is its only

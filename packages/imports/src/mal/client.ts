@@ -99,8 +99,8 @@ export function createMalClient(options: MalClientOptions): MalClient {
     const response = await fetcher.get(url);
     if (looksLikeChallenge(response.status, response.body)) {
       throw new MalError(
-        `MyAnimeList answered with a Cloudflare challenge (${response.status}) — run the import ` +
-          `with IMPORT_FETCH_MODE=browser and a browser installed ` +
+        `MyAnimeList served a human-verification challenge (HTTP ${response.status}) — retry ` +
+          `with the mal-browser source (or IMPORT_FETCH_MODE=browser) and a browser installed ` +
           `(pnpm add -w playwright && pnpm exec playwright install chromium)`,
         'http',
         response.status,

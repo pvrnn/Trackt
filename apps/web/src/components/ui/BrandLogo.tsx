@@ -94,6 +94,7 @@ export function BrandTile({ brand, className }: { brand: Brand; className?: stri
 
 const SOURCE_BRANDS: Partial<Record<string, Brand>> = {
   mal: 'myanimelist',
+  'mal-browser': 'myanimelist',
   anilist: 'anilist',
   letterboxd: 'letterboxd',
   trakt: 'trakt',

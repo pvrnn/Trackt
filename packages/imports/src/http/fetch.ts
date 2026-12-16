@@ -128,6 +128,11 @@ interface BrowserPage {
     url: string,
     options: { waitUntil: 'domcontentloaded'; timeout: number },
   ): Promise<BrowserResponse | null>;
+  reload(options: {
+    waitUntil: 'domcontentloaded';
+    timeout: number;
+  }): Promise<BrowserResponse | null>;
+  waitForTimeout(ms: number): Promise<void>;
   content(): Promise<string>;
   close(): Promise<void>;
 }
@@ -149,11 +154,17 @@ interface BrowserType {
 
 const BROWSER_INSTALL_HINT = 'pnpm add -w playwright && pnpm exec playwright install chromium';
 
+/** How long to let a challenge page's own JS run before reloading, and how many reloads to try. */
+const CHALLENGE_WAIT_MS = 3_000;
+const CHALLENGE_RETRIES = 3;
+
 export interface BrowserFetcherOptions {
   /** Attach to an already-running Chromium instead of launching one. */
   wsEndpoint?: string;
   userAgent?: string;
   timeoutMs?: number;
+  /** Injected browser driver, so tests need no playwright install. */
+  chromium?: BrowserType;
 }
 
 /**
@@ -174,16 +185,20 @@ export function createBrowserFetcher(options: BrowserFetcherOptions = {}): Dispo
 
   async function open(): Promise<{ browser: Browser; context: BrowserContext }> {
     let chromium: BrowserType;
-    try {
-      // A computed specifier keeps TypeScript from requiring the package to exist.
-      const moduleName = 'playwright';
-      ({ chromium } = (await import(moduleName)) as { chromium: BrowserType });
-    } catch {
-      throw new ImportError(
-        `this source needs a browser and playwright is not installed — run: ${BROWSER_INSTALL_HINT}`,
-        'browser',
-        null,
-      );
+    if (options.chromium) {
+      chromium = options.chromium;
+    } else {
+      try {
+        // A computed specifier keeps TypeScript from requiring the package to exist.
+        const moduleName = 'playwright';
+        ({ chromium } = (await import(moduleName)) as { chromium: BrowserType });
+      } catch {
+        throw new ImportError(
+          `this source needs a browser and playwright is not installed — run: ${BROWSER_INSTALL_HINT}`,
+          'browser',
+          null,
+        );
+      }
     }
     try {
       const browser = wsEndpoint
@@ -205,23 +220,47 @@ export function createBrowserFetcher(options: BrowserFetcherOptions = {}): Dispo
     return session;
   }
 
+  async function read(
+    page: BrowserPage,
+    response: BrowserResponse | null,
+  ): Promise<{ status: number; body: string }> {
+    const status = response?.status() ?? 0;
+    const contentType = response?.headers()['content-type'] ?? '';
+    // Chromium wraps a JSON body in its own viewer, so `content()` is markup
+    // around the payload. A scrape source that reads an endpoint wants the
+    // body it asked for, not the viewer.
+    if (response && /json/i.test(contentType)) {
+      return { status, body: await response.text() };
+    }
+    return { status, body: await page.content() };
+  }
+
   async function get(url: string): Promise<{ status: number; body: string }> {
     const { context } = await ensureSession();
     const page = await context.newPage();
     try {
-      const response = await page.goto(url, {
+      let response = await page.goto(url, {
         waitUntil: 'domcontentloaded',
         timeout: timeoutMs,
       });
-      const status = response?.status() ?? 0;
-      const contentType = response?.headers()['content-type'] ?? '';
-      // Chromium wraps a JSON body in its own viewer, so `content()` is markup
-      // around the payload. A scrape source that reads an endpoint wants the
-      // body it asked for, not the viewer.
-      if (response && /json/i.test(contentType)) {
-        return { status, body: await response.text() };
+      let current = await read(page, response);
+      // A passive challenge (AWS WAF at 202, Cloudflare at 403) is solved by the
+      // challenge page's own JS, which sets a token cookie; reloading the same URL
+      // afterwards is what gets the real answer. Wait for that JS, reload, and
+      // stop after a few tries rather than import the challenge page itself.
+      for (
+        let attempt = 0;
+        attempt < CHALLENGE_RETRIES &&
+        (current.status === 202 || looksLikeChallenge(current.status, current.body));
+        attempt++
+      ) {
+        await page.waitForTimeout(CHALLENGE_WAIT_MS);
+        response = await page
+          .reload({ waitUntil: 'domcontentloaded', timeout: timeoutMs })
+          .catch(() => null);
+        current = await read(page, response);
       }
-      return { status, body: await page.content() };
+      return current;
     } catch (error) {
       throw new ImportError(
         `the browser could not load ${url}: ${describe(error)}`,
@@ -245,16 +284,20 @@ export function createBrowserFetcher(options: BrowserFetcherOptions = {}): Dispo
 }
 
 const CHALLENGE_MARKERS = [/just a moment/i, /cf-chl/i, /attention required/i];
+// AWS WAF serves its passive challenge at 202, with this JS in the challenge page.
+const AWS_WAF_MARKER = /awsWafCookieDomainList|window\.gokuProps/;
 
 /**
- * Cloudflare's interstitial, recognised from the response alone. The short-body
- * rule exists because the real page is served at more than one size, and a
- * challenge that fits in 2 KB is never a Letterboxd page.
+ * A bot challenge, recognised from the response alone. The short-body rule exists
+ * because the real page is served at more than one size, and a challenge that fits
+ * in 2 KB is never a Letterboxd page. AWS WAF answers 202 where Cloudflare answers
+ * 403, so its marker is checked at that status too.
  */
 export function looksLikeChallenge(status: number, body: string): boolean {
   if (body.length < 2048 && /<title>\s*just a moment/i.test(body)) return true;
+  if (status === 202) return AWS_WAF_MARKER.test(body);
   if (status !== 403 && status !== 429) return false;
-  return CHALLENGE_MARKERS.some((marker) => marker.test(body));
+  return CHALLENGE_MARKERS.some((marker) => marker.test(body)) || AWS_WAF_MARKER.test(body);
 }
 
 export type ImportFetchMode = 'http' | 'browser' | 'fallback';

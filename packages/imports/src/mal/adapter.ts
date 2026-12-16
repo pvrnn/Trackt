@@ -29,6 +29,7 @@ export async function fetchMalEntries(options: FetchEntriesOptions): Promise<Fet
   const local = options.fetcher
     ? null
     : createImportFetcher({
+        ...(options.fetchMode ? { mode: options.fetchMode } : {}),
         ...(options.requestSpacingMs !== undefined
           ? { requestSpacingMs: options.requestSpacingMs }
           : {}),
@@ -115,4 +116,9 @@ export async function fetchMalEntries(options: FetchEntriesOptions): Promise<Fet
   } finally {
     await local?.dispose();
   }
+}
+
+/** The `mal-browser` source: identical pages, always fetched through the browser fetcher. */
+export function fetchMalBrowserEntries(options: FetchEntriesOptions): Promise<FetchedEntries> {
+  return fetchMalEntries({ ...options, fetchMode: 'browser' });
 }

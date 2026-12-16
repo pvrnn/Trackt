@@ -8,6 +8,7 @@ the MyAnimeList importer shipped in `@trackt/imports` (ROADMAP "Done").
 | Source | Access | Kinds | Identity we join on | Credential |
 | --- | --- | --- | --- | --- |
 | MyAnimeList | HTML pages + their `load.json` (scrape, browser optional) | anime, manga | `external_ids.mal`, else title+year | none |
+| MyAnimeList (browser) | same pages, always via headless Chromium (`mal-browser`; waits out the passive AWS WAF 202 challenge by reloading) | anime, manga | `external_ids.mal`, else title+year | none |
 | AniList | GraphQL, no auth | anime, manga | `external_ids.anilist` | none |
 | Letterboxd | HTML scrape | movie | `external_ids.tmdb` / `.imdb`, else title+year | none |
 | Trakt | API v2, `trakt-api-key` | movie, series (per season) | `external_ids.tmdb` (+ `season_number`) | `TRAKT_CLIENT_ID` |
