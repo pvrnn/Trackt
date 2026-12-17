@@ -1,4 +1,19 @@
 {
+  "roadmap": {
+    "pageTitle": "Roadmap · Trackt",
+    "intro": "See what’s planned, in progress, and already available in Trackt.",
+    "columns": {
+      "planned": "Planned",
+      "inProgress": "In progress",
+      "shipped": "Shipped"
+    },
+    "empty": "No items yet.",
+    "items": {
+      "profiles": "Customisable Bento profiles",
+      "onboarding": "Guided setup for new accounts",
+      "imports": "MyAnimeList imports"
+    }
+  },
   "common": {
     "all": "ALL",
     "cancel": "CANCEL",
@@ -50,7 +65,7 @@
     "history": "HISTORY",
     "trophies": "TROPHIES",
     "profile": "PROFILE",
-    "api": "API",
+    "roadmap": "Roadmap",
     "github": "GITHUB",
     "signIn": "SIGN IN",
     "menu": "Menu"
@@ -306,7 +321,6 @@
       "title": "Open by default",
       "body": "Years of history should not depend on one company staying alive. The code is public, your data leaves whenever you want, and anyone can run their own copy.",
       "github": "VIEW ON GITHUB",
-      "docs": "API DOCS",
       "source": {
         "k": "OPEN SOURCE",
         "v": "GPL-3.0, developed in the open on GitHub."
@@ -314,10 +328,6 @@
       "data": {
         "k": "YOUR DATA",
         "v": "Full export at any time, in an open format."
-      },
-      "api": {
-        "k": "PUBLIC API",
-        "v": "Everything the app does, documented from day one."
       },
       "selfHost": {
         "k": "SELF-HOST",

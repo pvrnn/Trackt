@@ -1,4 +1,19 @@
 {
+  "roadmap": {
+    "pageTitle": "Feuille de route · Trackt",
+    "intro": "Suivez les fonctionnalités prévues, en cours et déjà disponibles dans Trackt.",
+    "columns": {
+      "planned": "Prévu",
+      "inProgress": "En cours",
+      "shipped": "Disponible"
+    },
+    "empty": "Aucun élément pour le moment.",
+    "items": {
+      "profiles": "Profils Bento personnalisables",
+      "onboarding": "Configuration guidée des nouveaux comptes",
+      "imports": "Imports MyAnimeList"
+    }
+  },
   "common": {
     "all": "TOUT",
     "cancel": "ANNULER",
@@ -50,7 +65,7 @@
     "history": "HISTO",
     "trophies": "TROPHÉES",
     "profile": "PROFIL",
-    "api": "API",
+    "roadmap": "Feuille de route",
     "github": "GITHUB",
     "signIn": "CONNEXION",
     "menu": "Menu"
@@ -306,7 +321,6 @@
       "title": "Ouvert par défaut",
       "body": "Des années d’historique ne devraient pas dépendre de la survie d’une entreprise. Le code est public, vos données partent quand vous voulez, et chacun peut héberger sa propre copie.",
       "github": "VOIR SUR GITHUB",
-      "docs": "DOCS DE L’API",
       "source": {
         "k": "OPEN SOURCE",
         "v": "GPL-3.0, développé ouvertement sur GitHub."
@@ -314,10 +328,6 @@
       "data": {
         "k": "VOS DONNÉES",
         "v": "Export complet à tout moment, dans un format ouvert."
-      },
-      "api": {
-        "k": "API PUBLIQUE",
-        "v": "Tout ce que fait l’app, documenté dès le premier jour."
       },
       "selfHost": {
         "k": "AUTO-HÉBERGEMENT",

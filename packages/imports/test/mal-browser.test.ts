@@ -36,7 +36,7 @@ describe('the mal-browser source registration', () => {
     const definition = IMPORT_SOURCES['mal-browser'];
     expect(definition).toMatchObject({
       id: 'mal-browser',
-      label: 'MyAnimeList (browser)',
+      label: 'MyAnimeList',
       kinds: ['anime', 'manga'],
       joinKeys: ['mal'],
       credential: null,

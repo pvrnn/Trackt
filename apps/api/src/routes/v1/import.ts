@@ -184,15 +184,17 @@ export const importRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
 
-      const sources = (Object.keys(IMPORT_SOURCES) as ImportSource[]).map((id) => {
-        try {
-          credentialsFromEnv(app.deps.env, id);
-        } catch (error) {
-          if (error instanceof ImportError) return sourceStatus(id, app.deps.env, error.message);
-          throw error;
-        }
-        return sourceStatus(id, app.deps.env, null);
-      });
+      const sources = Object.values(IMPORT_SOURCES)
+        .filter((source) => !source.deprecated)
+        .map(({ id }) => {
+          try {
+            credentialsFromEnv(app.deps.env, id);
+          } catch (error) {
+            if (error instanceof ImportError) return sourceStatus(id, app.deps.env, error.message);
+            throw error;
+          }
+          return sourceStatus(id, app.deps.env, null);
+        });
 
       return { sources };
     },
