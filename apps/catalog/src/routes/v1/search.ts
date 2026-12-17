@@ -49,7 +49,14 @@ function matchSql(q: string, filters: MatchFilters) {
   return sql`deleted_at IS NULL
     AND (immutable_unaccent(lower(title)) % immutable_unaccent(lower(${q}))
          OR immutable_unaccent(lower(title)) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
-         OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%')
+         OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
+         OR (
+           immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) %>> immutable_unaccent(lower(${q}))
+           AND EXISTS (
+             SELECT 1 FROM unnest(synonyms) AS alias(title)
+             WHERE immutable_unaccent(lower(alias.title)) %>> immutable_unaccent(lower(${q}))
+           )
+         ))
     ${filterSql(filters)}`;
 }
 
@@ -74,6 +81,11 @@ function filterSql({ year, genres, status }: MatchFilters) {
     }`;
 }
 
+function aliasTextScoreSql(q: string) {
+  return sql`(SELECT max(strict_word_similarity(immutable_unaccent(lower(${q})), immutable_unaccent(lower(alias.title))))
+    FROM unnest(synonyms) AS alias(title))`;
+}
+
 /**
  * The relevance floor a reordering sort applies (`SEARCH_SORT_TEXT_FLOOR`),
  * spelled over the base row so the per-kind counts can apply it too: tier ≥ 2
@@ -85,7 +97,7 @@ function sortFloorSql(q: string, sort: SearchSort) {
     OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
     OR GREATEST(
          similarity(immutable_unaccent(lower(title)), immutable_unaccent(lower(${q}))),
-         similarity(immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))), immutable_unaccent(lower(${q})))
+         ${aliasTextScoreSql(q)}
        ) >= ${SEARCH_SORT_TEXT_FLOOR})`;
 }
 
@@ -141,7 +153,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
                   END) AS tier,
                  GREATEST(
                    similarity(immutable_unaccent(lower(title)), immutable_unaccent(lower(${q}))),
-                   similarity(immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))), immutable_unaccent(lower(${q})))
+                   ${aliasTextScoreSql(q)}
                  ) AS text_score,
                  (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END)::double precision AS format_class,
                  (CASE

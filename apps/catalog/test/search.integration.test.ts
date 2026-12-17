@@ -120,6 +120,27 @@ describe.runIf(available)('GET /v1/catalog/search (postgres)', () => {
     expect(results.map((r) => (r as { id: string }).id)).toContain(bebopId);
   });
 
+  it('finds and counts an alias with a missing space even with other aliases', async () => {
+    const id = 'e1d9e385-a7b9-55db-a7db-5caed68f6349';
+    await db.insert(catalogMedia).values({
+      id,
+      kind: 'anime',
+      title: 'The Anthem of the Heart',
+      synonyms: ['Kokoro ga Sakebitagatterun da.', 'Jun La voix du Coeur', 'El Himno del Corazón'],
+      year: 2015,
+      status: 'ended',
+      externalIds: { anilist: 20968 },
+    });
+
+    const query = 'q=Kokoro%20ga%20Sakebitagatterunda.';
+    for (const sort of ['relevance', 'newest']) {
+      const { results } = await search(`${query}&sort=${sort}`);
+      expect(results).toEqual([expect.objectContaining({ id })]);
+      const counts = await app.inject(`/v1/catalog/search/kinds?${query}&sort=${sort}`);
+      expect(counts.json()).toEqual({ kinds: { anime: 1 } });
+    }
+  });
+
   it('filters by kind', async () => {
     const { results } = await search('q=matrix&kind=anime');
     expect(results).toEqual([]);
