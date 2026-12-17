@@ -8,9 +8,9 @@
 #
 # This is the one image that ships a browser: playwright stays a root
 # devDependency, so every image's `--prod` install (monolith, catalog, …)
-# skips it, and the deps stage below adds it on top of the prod tree only here.
+# skips it, and the runtime stage installs it only in the worker image.
 
-FROM node:22-alpine AS base
+FROM node:22-bookworm-slim AS base
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
@@ -40,17 +40,6 @@ FROM manifests AS deps
 RUN --mount=type=cache,id=s/871449b5-4374-4764-9b4e-195367d589e4-/pnpm/store,target=/pnpm/store \
   CI=true pnpm install --store-dir /pnpm/store --prod --frozen-lockfile \
     --filter=trackt --filter='@trackt/worker...'
-# Browser for the scrape sources (MAL's AWS WAF challenge needs a real JS
-# context). npm --no-save adds playwright next to pnpm's tree without touching
-# the lockfile contract; the version is read from the root devDependency so the
-# image always matches the repo. Chromium and its system libraries install as
-# root here; the runtime stage reuses them as the node user.
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-RUN PW_VERSION=$(node -p "require('./package.json').devDependencies.playwright.replace(/^[^\\d]/, '')") \
-  && npm install --no-save --no-audit --no-fund --prefix /app "playwright@$PW_VERSION" \
-  && node /app/node_modules/playwright/cli.js install --with-deps chromium \
-  && chown -R node:node /ms-playwright
-
 FROM manifests AS build
 RUN --mount=type=cache,id=s/871449b5-4374-4764-9b4e-195367d589e4-/pnpm/store,target=/pnpm/store \
   pnpm install --store-dir /pnpm/store --frozen-lockfile \
@@ -67,8 +56,13 @@ FROM base AS runtime
 ENV NODE_ENV=production
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 COPY --from=build /app/package.json /app/pnpm-workspace.yaml ./
+# Keep npm out of pnpm's tree and install Chromium's system libraries in the runtime image.
+RUN PW_VERSION=$(node -p "require('./package.json').devDependencies.playwright.replace(/^[^\\d]/, '')") \
+  && npm install --no-save --no-audit --no-fund --prefix /opt/trackt-browser "playwright@$PW_VERSION" \
+  && node /opt/trackt-browser/node_modules/playwright/cli.js install --with-deps chromium \
+  && rm -rf /var/lib/apt/lists/*
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=deps /ms-playwright /ms-playwright
+RUN ln -s /opt/trackt-browser/node_modules/playwright ./node_modules/playwright
 COPY --from=build /app/packages/shared/package.json ./packages/shared/
 COPY --from=build /app/packages/shared/dist ./packages/shared/dist
 COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
