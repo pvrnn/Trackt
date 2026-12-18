@@ -146,3 +146,17 @@ export const SetProgressBodySchema = z.object({
   upTo: z.number().int().nonnegative().max(99999),
 });
 export type SetProgressBody = z.infer<typeof SetProgressBodySchema>;
+
+export const ImportLogPreviewSchema = z.object({
+  previousStatus: LogStatusSchema.nullable(),
+  status: LogStatusSchema,
+  total: z.number().nullable(),
+  checked: z.number(),
+  added: z.number(),
+  startedAt: z.string().nullable(),
+  finishedAt: z.string().nullable(),
+  score: z.number().nullable(),
+  favourite: z.boolean(),
+  notes: z.boolean(),
+  repeats: z.number().nullable(),
+});

@@ -7,6 +7,7 @@ import {
   coverGradient,
   useDebounced,
   useImportMatches,
+  useImportPreview,
   useImportSources,
   useMediaSearch,
   useResolveImportMatch,
@@ -19,7 +20,7 @@ import { useFormat } from '../../lib/format';
 import { useLabels } from '../../lib/labels';
 import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { FilterBar, FilterCell } from '../ui/FilterBar';
-import { kindDotClass } from '../ui/KindDot';
+import { KindIcon } from '../ui/KindIcon';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { InlineIcon } from '../ui/InlineIcon';
 
@@ -135,7 +136,7 @@ export function ImportMatches() {
         : null;
 
   return (
-    <main className="mx-auto flex max-w-[880px] flex-col gap-[22px] px-4 pt-12 pb-24 sm:px-6">
+    <main className="mx-auto flex max-w-[1100px] flex-col gap-[22px] px-4 pt-12 pb-24 sm:px-6">
       <Link
         to="/profile"
         className="inline-flex items-center gap-1.5 self-start font-label text-[11px] font-bold tracking-[0.08em] text-muted hover:text-pink"
@@ -157,12 +158,12 @@ export function ImportMatches() {
             </span>
           )}
         </div>
-        <p className="m-0 max-w-[62ch] text-[15px] leading-[1.55] text-muted">
+        <p className="m-0 max-w-[84ch] text-[15px] leading-[1.55] text-muted">
           {t('profile.import.matches.lede')}
         </p>
       </header>
 
-      {matches.length >= FILTER_FROM && (
+      {(matches.length >= FILTER_FROM || sourceFilter !== 'all' || kindFilter !== 'all') && (
         <FilterBar>
           <FilterCell
             label={t('profile.import.matches.filterSource')}
@@ -341,7 +342,7 @@ function MatchRow({
   ].filter(Boolean);
 
   const parts =
-    match.progress > 0 && match.status !== 'completed'
+    match.progress > 0 && match.kind !== 'movie' && match.kind !== 'game'
       ? t(
           match.kind === 'manga' || match.kind === 'webtoon'
             ? 'profile.import.matches.chapters'
@@ -349,16 +350,7 @@ function MatchRow({
           { count: match.progress },
         )
       : null;
-  const would = [
-    STATUS_KEYS.has(match.status as LogStatus)
-      ? labels.status(match.status as LogStatus).toUpperCase()
-      : match.status.toUpperCase(),
-    parts,
-    datedRange(match.startedAt, match.finishedAt, format.locale),
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
+  const dates = datedRange(match.startedAt, match.finishedAt, format.locale);
   const reason =
     match.outcome === 'tie'
       ? t('profile.import.matches.tie', { count: match.candidates.length })
@@ -367,48 +359,40 @@ function MatchRow({
   return (
     <article
       aria-label={match.title}
-      className="flex flex-wrap gap-x-[26px] gap-y-5 rounded-[18px] bg-white/5 p-[22px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]"
+      className="grid gap-4 rounded-[18px] border border-glass-border bg-white/5 p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6 md:p-5"
     >
-      <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          {brand && <BrandTile brand={brand} className="size-[22px] rounded-md" />}
-          <span className="font-label text-[10px] font-bold tracking-[0.1em] text-dim">
-            {t('profile.import.matches.wrote', { source: sourceName.toUpperCase() })}
-          </span>
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="flex items-center gap-2 font-label text-xs font-bold tracking-label text-muted uppercase">
+          {brand && <BrandTile brand={brand} className="size-6 rounded-md" />}
+          {t('profile.import.matches.wrote', { source: sourceName })}
         </div>
-        <div className="text-[21px] leading-[1.2] font-bold text-pretty">{match.title}</div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 font-label text-[11px] font-bold tracking-[0.08em] text-muted uppercase">
-          <span aria-hidden className={clsx('size-[7px] rounded-full', kindDotClass[match.kind])} />
-          <span>{labels.kindSingular(match.kind)}</span>
-          {extra.length > 0 && (
-            <span className="font-semibold text-dim">· {extra.join(' · ')}</span>
-          )}
+        <h2 className="text-[22px] leading-tight font-bold wrap-anywhere">{match.title}</h2>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <KindIcon kind={match.kind} />
+          {[labels.kindSingular(match.kind), ...extra].join(' · ')}
         </div>
-        <div className="mt-0.5 flex flex-col gap-1">
-          <span className="font-label text-[10px] font-bold tracking-[0.1em] text-dim">
-            {t('profile.import.matches.wouldLog')}
-          </span>
-          <span className="font-label text-xs font-bold tracking-[0.06em] uppercase">{would}</span>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
+          <Status status={match.status} />
+          {parts && <strong>{parts}</strong>}
+          {dates && <span className="text-muted">{dates}</span>}
         </div>
-        <span className="mt-1 inline-flex h-[26px] items-center self-start rounded-[7px] bg-white/6 px-2.5 font-label text-[10px] font-bold tracking-[0.08em] text-muted shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]">
-          {reason}
-        </span>
+        <p className="text-sm font-semibold text-amber-200">{reason}</p>
         {failed && (
           <p role="alert" className="m-0 text-sm text-red-400">
             {t('profile.import.matches.saveError')}
           </p>
         )}
-        <div className="flex-1" />
         <div className="flex flex-wrap gap-3.5">
           <button
             type="button"
             aria-expanded={searching}
             onClick={() => setSearching((value) => !value)}
             className={clsx(
-              'h-9 px-1 font-label text-[11px] font-bold tracking-[0.08em] hover:text-fg',
+              'flex h-9 items-center gap-2 rounded-lg bg-white/6 px-3 text-sm font-semibold hover:bg-white/10',
               searching ? 'text-[#e58cc4]' : 'text-[#cfc9d8]',
             )}
           >
+            <Search size={15} />
             {t('profile.import.matches.none')}
           </button>
           <button
@@ -421,19 +405,20 @@ function MatchRow({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-[999_1_380px] flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         {searching ? (
           <CatalogSearch
-            initial={match.title}
+            match={match}
             onCancel={() => setSearching(false)}
             onPick={(mediaId, title) => onAnswer({ action: 'pick', mediaId, title })}
           />
         ) : (
-          <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {match.candidates.map((candidate) => (
               <li key={candidate.id}>
                 <CandidateTile
                   candidate={candidate}
+                  progress={match.progress}
                   fallbackKind={match.kind}
                   onPick={() =>
                     onAnswer({
@@ -452,36 +437,136 @@ function MatchRow({
   );
 }
 
-/**
- * `22 DEC 24`, `05 JUN 19 → 02 JUL 19`: unlike History, nothing here groups by
- * year, and an import reaches back years.
- */
 function datedRange(startedAt: string | null, finishedAt: string | null, locale: string) {
   const day = (iso: string) =>
     new Intl.DateTimeFormat(locale, {
       day: '2-digit',
       month: 'short',
-      year: '2-digit',
+      year: 'numeric',
       timeZone: 'UTC',
     })
       .format(new Date(`${iso}T00:00:00Z`))
-      .replace(/\./g, '')
-      .toLocaleUpperCase(locale);
+      .replace(/\./g, '');
   if (!startedAt && !finishedAt) return null;
   if (!startedAt || !finishedAt || startedAt === finishedAt) return day((startedAt ?? finishedAt)!);
   return `${day(startedAt)} → ${day(finishedAt)}`;
 }
 
-function candidateTitle(candidate: ImportMatchCandidate): string {
+function candidateTitle(candidate: Pick<ImportMatchCandidate, 'title' | 'year'>): string {
   return candidate.year !== null ? `${candidate.title} (${candidate.year})` : candidate.title;
+}
+
+const colors: Record<LogStatus, string> = {
+  completed: 'text-emerald-300 bg-emerald-400/10',
+  in_progress: 'text-sky-300 bg-sky-400/10',
+  planned: 'text-violet-300 bg-violet-400/10',
+  paused: 'text-amber-200 bg-amber-400/10',
+  dropped: 'text-rose-300 bg-rose-400/10',
+};
+function Status({ status }: { status: string }) {
+  const labels = useLabels();
+  if (!STATUS_KEYS.has(status as LogStatus)) return <span>{status}</span>;
+  const key = status as LogStatus;
+  return (
+    <span className={clsx('inline-flex rounded-md px-2 py-1 text-xs font-bold', colors[key])}>
+      {labels.status(key)}
+    </span>
+  );
+}
+
+function LogImpact({
+  preview: p,
+  kind,
+  progress,
+  inLog,
+}: {
+  preview: ImportMatchCandidate['preview'];
+  kind: MediaKind;
+  progress: number;
+  inLog?: boolean;
+}) {
+  const { t } = useTranslation();
+  const labels = useLabels();
+  const { locale } = useFormat();
+
+  if (!p)
+    return (
+      <span className="text-sm text-muted">
+        {t(inLog ? 'profile.import.matches.inLog' : 'profile.import.matches.noPreview')}
+      </span>
+    );
+  const { previousStatus, status, total, checked, added } = p;
+  const count = checked + added;
+  const unit =
+    kind === 'manga' || kind === 'webtoon'
+      ? 'profile.import.matches.chapters'
+      : 'profile.import.matches.episodes';
+  const details = [
+    datedRange(p.startedAt, p.finishedAt, locale),
+    p.score !== null && '★ ' + p.score + '/10',
+    p.favourite && t('profile.import.matches.favourite'),
+    p.notes && t('profile.import.matches.notes'),
+    p.repeats && t('profile.import.matches.repeats', { n: p.repeats }),
+  ].filter(Boolean);
+  const unchanged = previousStatus === status && !added && !details.length;
+  return (
+    <>
+      <span className="flex flex-wrap items-center gap-1.5 text-sm">
+        <span className={previousStatus ? 'text-amber-200' : 'text-muted'}>
+          {t(
+            unchanged
+              ? 'profile.import.matches.unchanged'
+              : previousStatus
+                ? 'profile.import.matches.update'
+                : 'profile.import.matches.create',
+          )}
+        </span>
+        {previousStatus && previousStatus !== status && (
+          <>
+            {labels.status(previousStatus)} <ArrowRight size={14} />
+          </>
+        )}
+        <Status status={status} />
+      </span>
+      {kind !== 'movie' && kind !== 'game' && (
+        <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+          {total ? (
+            <>
+              {count === total && total > 1
+                ? t('profile.import.matches.full', { parts: t(unit, { count: total }) })
+                : count + ' / ' + t(unit, { count: total })}
+            </>
+          ) : (
+            t(unit, { count }) + ' · ' + t('profile.import.matches.unknown')
+          )}
+          {previousStatus && added > 0 && (
+            <strong className="text-emerald-300">
+              {t('profile.import.matches.added', { count: added })}
+            </strong>
+          )}
+          {!count && !previousStatus && (
+            <span className="text-muted">· {t('profile.import.matches.zero')}</span>
+          )}
+        </span>
+      )}
+      {total && progress > total && count === total && !unchanged ? (
+        <span className="text-sm text-amber-200">
+          {t('profile.import.matches.limit', { parts: t(unit, { count: total }) })}
+        </span>
+      ) : null}
+      {!!details.length && <span className="text-[13px] text-muted">{details.join(' · ')}</span>}
+    </>
+  );
 }
 
 function CandidateTile({
   candidate,
+  progress,
   fallbackKind,
   onPick,
 }: {
   candidate: ImportMatchCandidate;
+  progress: number;
   fallbackKind: MediaKind;
   onPick: () => void;
 }) {
@@ -493,51 +578,49 @@ function CandidateTile({
     <button
       type="button"
       onClick={onPick}
-      aria-label={t('profile.import.matches.candidate', {
-        title: candidate.title,
-        year: candidate.year ?? '—',
-        percent,
-      })}
-      className="group -m-2 flex w-[118px] flex-col gap-[7px] rounded-[14px] p-2 text-left transition-[background,box-shadow] duration-140 hover:bg-pink/10 hover:shadow-[inset_0_0_0_1px_rgb(217_107_176/0.6)] focus-visible:bg-pink/10 focus-visible:shadow-[inset_0_0_0_1px_rgb(217_107_176/0.6)] focus-visible:outline-none motion-reduce:transition-none"
+      className="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-glass-border bg-ink/40 p-2 text-left transition-colors hover:border-pink/70 hover:bg-pink/10 focus-visible:outline-pink sm:gap-4 sm:p-3"
     >
       <span
-        className="relative block aspect-[2/3] rounded-[9px] bg-cover bg-center shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14),0_10px_24px_-14px_rgb(0_0_0/0.9)] transition-transform duration-160 group-hover:-translate-y-[3px] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+        aria-hidden
+        className="aspect-[2/3] w-16 shrink-0 rounded-lg bg-cover bg-center sm:w-20"
         style={
           candidate.coverUrl
             ? { backgroundImage: `url(${candidate.coverUrl})` }
             : { background: coverGradient(kind, candidate.title) }
         }
-      >
-        {candidate.inLog && (
-          <span className="absolute inset-x-1.5 top-1.5 flex items-center justify-center gap-1 rounded-md bg-[#14101a] px-1.5 py-1 font-label text-[8px] font-bold tracking-[0.1em] whitespace-nowrap text-[#6fdcb2] shadow-[inset_0_0_0_1px_rgb(63_191_143/0.6)]">
-            <InlineIcon icon={Check} strokeWidth={3} />
-            {t('profile.import.matches.inLog')}
+      />
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span className="flex items-center gap-2 text-sm text-muted">
+            <KindIcon kind={kind} />
+            {labels.kindSingular(kind)}
+            {candidate.seasonNumber !== null && kind !== 'movie' && ` · S${candidate.seasonNumber}`}
+            {candidate.year !== null && (
+              <strong className="text-base text-fg">{candidate.year}</strong>
+            )}
           </span>
-        )}
-      </span>
-      <span className="flex items-baseline justify-between gap-1.5">
-        <span className="font-display text-xl leading-none">{candidate.year ?? '—'}</span>
-        <span
-          className={clsx(
-            'font-label text-[11px] font-bold',
-            percent >= 100 ? 'text-muted' : percent >= 70 ? 'text-[#e58cc4]' : 'text-dim',
-          )}
-        >
-          {percent}%
+          <span
+            className={clsx(
+              'flex items-center gap-1.5 text-xs font-semibold',
+              percent === 100
+                ? 'text-emerald-300'
+                : percent >= 70
+                  ? 'text-amber-200'
+                  : 'text-rose-300',
+            )}
+          >
+            {t('profile.import.matches.score')}{' '}
+            <strong className="text-xl leading-none tabular-nums">{percent}%</strong>
+          </span>
         </span>
-      </span>
-      <span className="line-clamp-2 text-[13px] leading-[1.25] font-semibold">
-        {candidate.title}
-      </span>
-      <span className="flex items-center gap-[5px] font-label text-[9px] font-bold tracking-[0.08em] text-muted uppercase">
-        <span aria-hidden className={clsx('size-1.5 rounded-full', kindDotClass[kind])} />
-        {labels.kindSingular(kind)}
-        {candidate.seasonNumber !== null && kind !== 'movie' && ` · S${candidate.seasonNumber}`}
-      </span>
-      <span aria-hidden className="h-[3px] overflow-hidden rounded-full bg-white/8">
-        <span
-          className="block h-full rounded-full bg-[linear-gradient(90deg,#d9a441,#d96bb0,#8b5cf6)]"
-          style={{ width: `${percent}%` }}
+        <strong className="text-base leading-tight wrap-anywhere sm:text-lg">
+          {candidate.title}
+        </strong>
+        <LogImpact
+          preview={candidate.preview}
+          inLog={candidate.inLog}
+          kind={kind}
+          progress={progress}
         />
       </span>
     </button>
@@ -546,20 +629,22 @@ function CandidateTile({
 
 /** "None of these": the instance's own search, right in the row. */
 function CatalogSearch({
-  initial,
+  match,
   onCancel,
   onPick,
 }: {
-  initial: string;
+  match: ImportMatch;
   onCancel: () => void;
   onPick: (mediaId: string, title: string) => void;
 }) {
   const { t } = useTranslation();
   const labels = useLabels();
-  const [query, setQuery] = useState(initial);
+  const [query, setQuery] = useState(match.title);
   const debounced = useDebounced(query, 300);
   const search = useMediaSearch(debounced);
   const results = search.results.slice(0, 6);
+  const [picked, setPicked] = useState<(typeof results)[number]>();
+  const preview = useImportPreview(match.id, picked?.id);
 
   return (
     <div className="flex flex-col gap-2">
@@ -568,7 +653,10 @@ function CatalogSearch({
         <input
           autoFocus
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setPicked(undefined);
+            setQuery(event.target.value);
+          }}
           placeholder={t('profile.import.matches.searchPlaceholder')}
           aria-label={t('profile.import.matches.searchPlaceholder')}
           className="min-w-0 flex-1 border-0 bg-transparent p-0 text-base text-fg outline-none"
@@ -586,13 +674,39 @@ function CatalogSearch({
           {t('profile.import.matches.noResult', { query: debounced })}
         </p>
       )}
+      {picked && (
+        <div aria-live="polite" className="flex flex-col gap-2 rounded-xl bg-ink/50 p-3">
+          <strong>
+            {picked.title} {picked.year}
+          </strong>
+          {preview.data ? (
+            <>
+              <LogImpact preview={preview.data} kind={picked.kind} progress={match.progress} />
+              <button
+                type="button"
+                className="rounded-lg bg-pink px-3 py-2 font-semibold text-ink"
+                onClick={() => onPick(picked.id, candidateTitle(picked))}
+              >
+                {t('profile.import.matches.confirm')}
+              </button>
+            </>
+          ) : (
+            <span>
+              {t(
+                preview.isError
+                  ? 'profile.import.matches.noPreview'
+                  : 'profile.import.matches.loading',
+              )}
+            </span>
+          )}
+        </div>
+      )}
       {results.map((result) => (
         <button
           key={result.id}
           type="button"
-          onClick={() =>
-            onPick(result.id, result.year ? `${result.title} (${result.year})` : result.title)
-          }
+          onClick={() => setPicked(result)}
+          aria-pressed={picked?.id === result.id}
           className="flex min-h-14 items-center gap-3 rounded-xl px-2.5 py-1.5 text-left hover:bg-pink/10 hover:shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)]"
         >
           <span
@@ -607,10 +721,7 @@ function CatalogSearch({
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="truncate text-[15px] font-semibold">{result.title}</span>
             <span className="flex items-center gap-[5px] font-label text-[10px] font-bold tracking-[0.08em] text-muted uppercase">
-              <span
-                aria-hidden
-                className={clsx('size-1.5 rounded-full', kindDotClass[result.kind])}
-              />
+              <KindIcon kind={result.kind} />
               {labels.kindSingular(result.kind)}
               {result.year !== null && ` · ${result.year}`}
               {result.seasonNumber !== null &&

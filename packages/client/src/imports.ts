@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MediaKindSchema } from '@trackt/shared';
+import { ImportLogPreviewSchema, MediaKindSchema } from '@trackt/shared';
 import { z } from 'zod';
 import { toError } from './http.js';
 import { invalidateTracking } from './media.js';
@@ -388,6 +388,7 @@ export const ImportMatchCandidateSchema = z.object({
   slug: z.string().nullable().default(null),
   coverUrl: z.string().nullable().default(null),
   seasonNumber: z.number().nullable().default(null),
+  preview: ImportLogPreviewSchema.nullable().catch(null).default(null),
   inLog: z.boolean().default(false),
 });
 export type ImportMatchCandidate = z.infer<typeof ImportMatchCandidateSchema>;
@@ -435,6 +436,20 @@ export function useImportMatches() {
   return useQuery({ queryKey: importMatchesKey, queryFn: fetchImportMatches, enabled: isAuthed });
 }
 
+export function useImportPreview(id: string, mediaId: string | undefined) {
+  return useQuery({
+    queryKey: [...importMatchesKey, id, mediaId],
+    enabled: useIsAuthed() && !!mediaId,
+    retry: false,
+    queryFn: async () => {
+      const response = await http().get(
+        `me/import/uncertain/${encodeURIComponent(id)}/preview/${encodeURIComponent(mediaId!)}`,
+      );
+      return ImportLogPreviewSchema.parse(await response.json());
+    },
+  });
+}
+
 export type ResolveImportMatchInput =
   { id: string; action: 'pick'; mediaId: string } | { id: string; action: 'skip' };
 
@@ -459,17 +474,16 @@ export async function resolveImportMatch(
   }
 }
 
-/**
- * The list is not refetched on success: the page folds an answered row in
- * place, and a refetch would pull it out from under its UNDO. What a pick wrote
- * is tracking data, so those views are invalidated.
- */
 export function useResolveImportMatch() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: resolveImportMatch,
     onSuccess: (_result, input) => {
-      if (input.action === 'pick') void invalidateTracking(queryClient);
+      if (input.action === 'pick') {
+        void invalidateTracking(queryClient);
+        // Other unresolved rows can target this same work.
+        void queryClient.invalidateQueries({ queryKey: importMatchesKey });
+      }
       void queryClient.invalidateQueries({ queryKey: notificationsKey });
     },
   });
