@@ -5,15 +5,12 @@ import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import swagger from '@fastify/swagger';
-import swaggerUi from '@fastify/swagger-ui';
 import {
-  jsonSchemaTransform,
   serializerCompiler,
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
-import { APP_VERSION, AVATAR_MAX_BYTES, type Env } from '@trackt/shared';
+import { AVATAR_MAX_BYTES, type Env } from '@trackt/shared';
 import type { Db } from '@trackt/db';
 import type { Auth } from './auth.js';
 import { errorHandler } from './lib/error-handler.js';
@@ -86,19 +83,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   mkdirSync(uploadsRoot, { recursive: true });
   await app.register(fastifyStatic, { root: uploadsRoot, prefix: '/uploads/' });
   await app.register(multipart, { limits: { fileSize: AVATAR_MAX_BYTES, files: 1 } });
-
-  await app.register(swagger, {
-    openapi: {
-      info: {
-        title: 'Trackt API',
-        description:
-          'Public REST API — data portability is the founding principle, so everything the app can do, the API can do.',
-        version: APP_VERSION,
-      },
-    },
-    transform: jsonSchemaTransform,
-  });
-  await app.register(swaggerUi, { routePrefix: '/docs' });
 
   await app.register(healthRoutes);
   if (deps.auth) mountAuth(app, deps.auth);

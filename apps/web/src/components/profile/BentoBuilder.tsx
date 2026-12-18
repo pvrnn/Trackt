@@ -331,6 +331,15 @@ export function BentoBuilder({
                         <X size={16} />
                       </button>
                     </div>
+                    <button
+                      type="button"
+                      className={clsx(button, 'self-start hover:text-pink')}
+                      onClick={() => remove(selected)}
+                      aria-label={t('profile.bento.remove', { name: labels[current.kind] })}
+                    >
+                      <Trash2 size={16} />{' '}
+                      {t('profile.bento.remove', { name: labels[current.kind] })}
+                    </button>
                     {current.kind === 'social' && (
                       <button className={button} onClick={editor.onEdit}>
                         <Pencil size={14} />
@@ -538,9 +547,8 @@ export function BentoBuilder({
                                 : 'fixed! z-30 scale-[1.025] rotate-1 shadow-2xl ring-2 ring-pink/70'),
                           )}
                         >
-                          <div className="flex h-8 shrink-0 items-center gap-1 bg-white/4 pr-10 pl-1 text-[11px] font-semibold">
-                            <GripVertical size={14} className="shrink-0 text-dim" />
-                            <Icon className="hidden text-pink-ink xl:block" size={15} />
+                          <div className="flex h-8 shrink-0 items-center gap-1.5 bg-white/4 px-2 text-[11px] font-semibold">
+                            <Icon className="shrink-0 text-pink-ink" size={15} />
                             <span className="truncate" title={name}>
                               {name}
                             </span>
@@ -563,14 +571,6 @@ export function BentoBuilder({
                             onKeyDown={(e) => keyboard(e, i, tile)}
                             className="absolute inset-x-0 top-0 h-9 cursor-grab touch-none rounded-xl focus-visible:ring-2 focus-visible:ring-inset active:cursor-grabbing [@media(pointer:fine)]:h-full"
                           />
-                          <button
-                            disabled={busy}
-                            aria-label={t('profile.bento.remove', { name })}
-                            onClick={() => remove(i)}
-                            className="absolute top-0 right-4 grid h-8 w-6 cursor-pointer place-items-center rounded-lg text-muted hover:bg-pink/20 hover:text-pink"
-                          >
-                            <X size={16} />
-                          </button>
                           {flexible &&
                             (Object.keys(corners) as (keyof typeof corners)[]).map((corner) => (
                               <button

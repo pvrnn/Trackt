@@ -9,15 +9,10 @@ import { Wordmark } from './Wordmark';
 
 const MotionLink = m.create(Link);
 
-/**
- * `routed` links go through the router; the rest are real page loads: `/docs`
- * is the API's own Scalar page (proxied in dev, see vite.config.ts), and GitHub
- * is off-site.
- */
 const links = [
   // News is public (ADR-0005), so signed-out visitors get a real link, not a teaser.
   { key: 'nav.news', href: '/news', routed: true, external: false },
-  { key: 'nav.api', href: '/docs', routed: false, external: false },
+  { key: 'nav.roadmap', href: '/roadmap', routed: true, external: false },
   { key: 'nav.github', href: 'https://github.com/pvrnn/Trackt', routed: false, external: true },
 ] as const;
 

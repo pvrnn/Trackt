@@ -74,6 +74,22 @@ describe('central catalog lookup', () => {
     expect(outcome.matches[0]?.hit.title).toBe('Donkey Skin');
   });
 
+  it('accepts a catalog alias with a missing space when the release year agrees', async () => {
+    const aliasHit = hit({
+      kind: 'anime',
+      title: 'The Anthem of the Heart',
+      synonyms: ['Kokoro ga Sakebitagatterun da.', 'Jun La voix du Coeur'],
+      year: 2015,
+    });
+    const outcome = await findCatalogMatches(
+      [entry({ kind: 'anime', title: 'Kokoro ga Sakebitagatterunda.', year: 2015 })],
+      { catalogUrl: 'http://catalog.test', fetchImpl: stub([() => ok([aliasHit])]), spacingMs: 0 },
+    );
+    expect(outcome.matches).toEqual([
+      expect.objectContaining({ hit: expect.objectContaining({ id: aliasHit.id }) }),
+    ]);
+  });
+
   it('finds a manga-list entry the catalog files as a webtoon', async () => {
     const asked: (string | null)[] = [];
     const fetchImpl = (async (url: URL) => {

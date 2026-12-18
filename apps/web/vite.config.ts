@@ -12,7 +12,6 @@ export default defineConfig({
       '/uploads': 'http://localhost:3001',
       '/healthz': 'http://localhost:3001',
       '/readyz': 'http://localhost:3001',
-      '/docs': 'http://localhost:3001',
     },
   },
   plugins: [tailwindcss(), tanstackStart(), react()],

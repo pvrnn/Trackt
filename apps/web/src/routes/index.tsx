@@ -1129,7 +1129,7 @@ function ChannelDemo() {
   );
 }
 
-const OPEN_ROWS = ['source', 'data', 'api', 'selfHost'] as const;
+const OPEN_ROWS = ['source', 'data', 'selfHost'] as const;
 
 function Open() {
   const { t } = useTranslation();
@@ -1144,17 +1144,6 @@ function Open() {
           <OutLink href={GITHUB_URL} brand="github">
             {t('marketing.open.github')}
           </OutLink>
-          <a
-            href="/docs"
-            className="group inline-flex items-center gap-1.5 px-2 py-3.5 font-label text-xs font-bold tracking-[0.08em] text-pink hover:brightness-115"
-          >
-            {t('marketing.open.docs')}
-            <ArrowRight
-              aria-hidden
-              className="size-3.5 transition group-hover:translate-x-0.5"
-              strokeWidth={2.6}
-            />
-          </a>
         </div>
       </div>
       <dl className="m-0 flex flex-col">

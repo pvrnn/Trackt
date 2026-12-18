@@ -286,6 +286,30 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
     });
   });
 
+  it('finds and counts a local alias with a missing space', async () => {
+    const id = canonicalMediaId('anime', 20968);
+    await db.insert(media).values({
+      id,
+      kind: 'anime',
+      title: 'The Anthem of the Heart',
+      slug: 'the-anthem-of-the-heart',
+      synonyms: ['Kokoro ga Sakebitagatterun da.', 'Jun La voix du Coeur', 'El Himno del Corazón'],
+      year: 2015,
+      source: 'provider',
+      moderation: 'verified',
+    });
+
+    try {
+      const query = 'q=Kokoro%20ga%20Sakebitagatterunda.&sort=newest';
+      const { results } = await search(query);
+      expect(results).toEqual([expect.objectContaining({ id })]);
+      const counts = await app.inject(`/api/v1/search/kinds?${query}`);
+      expect(counts.json()).toEqual({ kinds: { anime: 1 } });
+    } finally {
+      await db.delete(media).where(eq(media.id, id));
+    }
+  });
+
   it('matches synonyms (original-language titles)', async () => {
     const { results } = await search(`q=${encodeURIComponent('葬送のフリーレン')}`);
     expect(results.map((r) => (r as { title: string }).title)).toContain(

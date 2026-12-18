@@ -108,12 +108,8 @@ describe('api app', () => {
     expect(response.statusCode).toBe(503);
   });
 
-  it('serves the generated OpenAPI document', async () => {
-    const response = await app.inject({ method: 'GET', url: '/docs/json' });
-    expect(response.statusCode).toBe(200);
-    const doc = response.json();
-    expect(doc.info.title).toBe('Trackt API');
-    expect(doc.paths['/api/v1/search']).toBeDefined();
+  it.each(['/docs', '/docs/json', '/docs/yaml'])('does not expose %s', async (url) => {
+    expect((await app.inject({ method: 'GET', url })).statusCode).toBe(404);
   });
 
   it('rate-limits the showcase per client, but never the loopback SSR render', async () => {

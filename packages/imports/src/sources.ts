@@ -25,12 +25,14 @@ export interface ImportSourceDefinition {
   browser?: 'required' | 'optional';
   /** Last resort: strict normalised title + exact year, unique match only. */
   titleFallback: boolean;
+  deprecated?: true;
 }
 
 export const IMPORT_SOURCES: Record<ImportSource, ImportSourceDefinition> = {
   mal: {
     id: 'mal',
     label: 'MyAnimeList',
+    deprecated: true,
     kinds: ['anime', 'manga'],
     joinKeys: ['mal'],
     credential: null,
@@ -46,7 +48,7 @@ export const IMPORT_SOURCES: Record<ImportSource, ImportSourceDefinition> = {
   // playwright installed, and a missing one fails the run with a `browser` error.
   'mal-browser': {
     id: 'mal-browser',
-    label: 'MyAnimeList (browser)',
+    label: 'MyAnimeList',
     kinds: ['anime', 'manga'],
     joinKeys: ['mal'],
     credential: null,

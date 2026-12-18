@@ -65,7 +65,14 @@ function matchSql(q: string, filters: MediaFilters) {
   const { year } = filters;
   return sql`(immutable_unaccent(lower(title)) % immutable_unaccent(lower(${q}))
          OR immutable_unaccent(lower(title)) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
-         OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%')
+         OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
+         OR (
+           immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) %>> immutable_unaccent(lower(${q}))
+           AND EXISTS (
+             SELECT 1 FROM unnest(synonyms) AS alias(title)
+             WHERE immutable_unaccent(lower(alias.title)) %>> immutable_unaccent(lower(${q}))
+           )
+         ))
     AND (${year ?? null}::int IS NULL OR year = ${year ?? null}::int)
     ${mediaFilterSql(filters)}
     AND ${visibleMediaSql()}`;
@@ -92,6 +99,11 @@ export async function countLocalGenres(
   return new Map([...rows].map((row) => [row.genre as string, row.count as number]));
 }
 
+function aliasTextScoreSql(q: string) {
+  return sql`(SELECT max(strict_word_similarity(immutable_unaccent(lower(${q})), immutable_unaccent(lower(alias.title))))
+    FROM unnest(synonyms) AS alias(title))`;
+}
+
 /**
  * The relevance floor a reordering sort applies (`SEARCH_SORT_TEXT_FLOOR`),
  * spelled over the base row so the per-kind counts can apply it too: tier ≥ 2
@@ -103,7 +115,7 @@ function sortFloorSql(q: string, sort: SearchSort) {
     OR immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))) LIKE '%' || immutable_unaccent(lower(${q})) || '%'
     OR GREATEST(
          similarity(immutable_unaccent(lower(title)), immutable_unaccent(lower(${q}))),
-         similarity(immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))), immutable_unaccent(lower(${q})))
+         ${aliasTextScoreSql(q)}
        ) >= ${SEARCH_SORT_TEXT_FLOOR})`;
 }
 
@@ -144,7 +156,7 @@ export async function searchLocalMedia(
               END) AS tier,
              GREATEST(
                similarity(immutable_unaccent(lower(title)), immutable_unaccent(lower(${q}))),
-               similarity(immutable_unaccent(lower(immutable_array_to_string(synonyms, ' '))), immutable_unaccent(lower(${q})))
+               ${aliasTextScoreSql(q)}
              ) AS text_score,
              (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END)::double precision AS format_class,
              (CASE

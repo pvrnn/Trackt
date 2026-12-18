@@ -424,7 +424,6 @@ describe('GET /v1/me/import/sources', () => {
       kinds: string[];
     }[];
     expect(sources.map((source) => source.id)).toEqual([
-      'mal',
       'mal-browser',
       'anilist',
       'letterboxd',
@@ -439,14 +438,8 @@ describe('GET /v1/me/import/sources', () => {
     expect(byId.get('anilist')).toMatchObject({ available: true, requiresBrowser: false });
     expect(byId.get('anilist')?.reason).toBeUndefined();
 
-    // MAL needs no credential and answers plain HTTP; its browser path is an
-    // option, not a requirement.
-    expect(byId.get('mal')).toMatchObject({
-      available: true,
-      access: 'scrape',
-      requiresBrowser: true,
-    });
-    expect(byId.get('mal')?.reason).toBeUndefined();
+    expect(byId.has('mal')).toBe(false);
+    expect(byId.get('mal-browser')).toMatchObject({ label: 'MyAnimeList' });
     // The browser variant forces the browser fetcher itself, so the
     // IMPORT_FETCH_MODE gate does not apply to it and it stays available.
     expect(byId.get('mal-browser')).toMatchObject({
@@ -494,7 +487,7 @@ describe('GET /v1/me/import/sources', () => {
     const byId = new Map(sources.map((source) => [source.id, source]));
 
     expect(byId.get('letterboxd')).toMatchObject({ available: true });
-    expect(byId.get('mal')).toMatchObject({ available: true });
+    expect(byId.has('mal')).toBe(false);
     expect(byId.get('steam')).toMatchObject({ available: true });
     // The credential values never leave the process.
     expect(response.body).not.toContain('a-client-id');

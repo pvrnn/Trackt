@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TrophiesRouteImport } from './routes/trophies'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as ListsRouteImport } from './routes/lists'
@@ -39,6 +40,11 @@ const TrophiesRoute = TrophiesRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoadmapRoute = RoadmapRouteImport.update({
+  id: '/roadmap',
+  path: '/roadmap',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProfileRoute = ProfileRouteImport.update({
@@ -144,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
+  '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/trophies': typeof TrophiesRoute
   '/login': typeof AuthLoginRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
+  '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/trophies': typeof TrophiesRoute
   '/login': typeof AuthLoginRoute
@@ -190,6 +198,7 @@ export interface FileRoutesById {
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
+  '/roadmap': typeof RoadmapRoute
   '/search': typeof SearchRoute
   '/trophies': typeof TrophiesRoute
   '/_auth/login': typeof AuthLoginRoute
@@ -214,6 +223,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/news'
     | '/profile'
+    | '/roadmap'
     | '/search'
     | '/trophies'
     | '/login'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/news'
     | '/profile'
+    | '/roadmap'
     | '/search'
     | '/trophies'
     | '/login'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/lists'
     | '/news'
     | '/profile'
+    | '/roadmap'
     | '/search'
     | '/trophies'
     | '/_auth/login'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   ListsRoute: typeof ListsRoute
   NewsRoute: typeof NewsRoute
   ProfileRoute: typeof ProfileRoute
+  RoadmapRoute: typeof RoadmapRoute
   SearchRoute: typeof SearchRoute
   TrophiesRoute: typeof TrophiesRoute
   ImportMatchesRoute: typeof ImportMatchesRoute
@@ -309,6 +322,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roadmap': {
+      id: '/roadmap'
+      path: '/roadmap'
+      fullPath: '/roadmap'
+      preLoaderRoute: typeof RoadmapRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/profile': {
@@ -470,6 +490,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListsRoute: ListsRoute,
   NewsRoute: NewsRoute,
   ProfileRoute: ProfileRoute,
+  RoadmapRoute: RoadmapRoute,
   SearchRoute: SearchRoute,
   TrophiesRoute: TrophiesRoute,
   ImportMatchesRoute: ImportMatchesRoute,

@@ -10,7 +10,6 @@ import {
   Users,
   Sparkles,
   Download,
-  LockKeyhole,
 } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { FilePicker, placeholderKey } from '../profile/ImportDialog';
@@ -70,9 +69,7 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
   const startImport = useStartImport();
   const sources = useImportSources();
   const labels = useLabels();
-  const listed = [...(sources.data?.sources ?? [])].sort(
-    (a, b) => Number(b.available) - Number(a.available),
-  );
+  const listed = (sources.data?.sources ?? []).filter((source) => source.available);
   const active = listed.find((source) => source.id === sourceId);
   const reduce = useReducedMotion();
   const activeBrand = active && sourceBrand(active.id);
@@ -336,24 +333,20 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                           const queued = imports.has(source.id);
                           const Icon = queued
                             ? Check
-                            : !source.available
-                              ? LockKeyhole
-                              : source.access === 'file' && source.id !== 'jellyfin'
-                                ? Upload
-                                : ChevronRight;
+                            : source.access === 'file' && source.id !== 'jellyfin'
+                              ? Upload
+                              : ChevronRight;
                           return (
                             <li key={source.id}>
                               <button
                                 type="button"
-                                disabled={!source.available || queued}
+                                disabled={queued}
                                 onClick={() => choose(source.id)}
                                 className={clsx(
                                   'flex h-full w-full items-center gap-3 rounded-2xl border p-3 text-left transition',
                                   queued
                                     ? 'border-emerald-300/30 bg-emerald-300/5'
-                                    : source.available
-                                      ? 'cursor-pointer border-white/10 bg-white/5 hover:border-pink/60 hover:bg-white/10'
-                                      : 'border-white/5 bg-black/15 text-muted',
+                                    : 'cursor-pointer border-white/10 bg-white/5 hover:border-pink/60 hover:bg-white/10',
                                 )}
                               >
                                 {brand && (
@@ -367,17 +360,15 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                                   <span className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted">
                                     {queued
                                       ? t('onboarding.import.connected')
-                                      : !source.available
-                                        ? t('profile.import.sources.unavailable')
-                                        : source.kinds.map((kind) => (
-                                            <span
-                                              key={kind}
-                                              className="inline-flex items-center gap-1"
-                                            >
-                                              <KindIcon kind={kind} className="size-3.5" />
-                                              {labels.kindSingular(kind)}
-                                            </span>
-                                          ))}
+                                      : source.kinds.map((kind) => (
+                                          <span
+                                            key={kind}
+                                            className="inline-flex items-center gap-1"
+                                          >
+                                            <KindIcon kind={kind} className="size-3.5" />
+                                            {labels.kindSingular(kind)}
+                                          </span>
+                                        ))}
                                   </span>
                                 </span>
                                 <Icon

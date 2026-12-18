@@ -72,7 +72,9 @@ export function ImportDialog({
   const { t } = useTranslation();
   const sources = useImportSources();
   const startImport = useStartImport();
-  const [sourceId, setSourceId] = useState<string | null>(initialSource);
+  const [sourceId, setSourceId] = useState<string | null>(
+    initialSource === 'mal' ? 'mal-browser' : initialSource,
+  );
   const [profile, setProfile] = useState('');
   const [files, setFiles] = useState<ImportFileInput[]>([]);
   const [startError, setStartError] = useState<string | null>(null);
@@ -216,7 +218,7 @@ function ChooseStep({
               />
               <p className="-mt-2 text-xs leading-relaxed text-faint">
                 {t(
-                  selected?.id === 'mal'
+                  selected?.id === 'mal-browser'
                     ? 'profile.import.choose.malHint'
                     : 'profile.import.choose.fieldHint',
                 )}
