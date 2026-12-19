@@ -8,6 +8,7 @@ export type { AniListDate, AniListListEntry, AniListMedia } from './anilist/sche
 export {
   applyImportPlan,
   applyPickedEntry,
+  previewPickedEntry,
   type ApplyOptions,
   type ImportReport,
 } from './apply.js';

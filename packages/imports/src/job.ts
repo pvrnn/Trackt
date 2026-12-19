@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MediaKindSchema } from '@trackt/shared';
+import { ImportLogPreviewSchema, MediaKindSchema } from '@trackt/shared';
 import type { ImportReport } from './apply.js';
 import { ImportError, type ImportErrorKind } from './errors.js';
 import type { ImportRun } from './run.js';
@@ -203,6 +203,7 @@ export const UncertainCandidateSchema = z.object({
   coverUrl: z.string().nullable(),
   seasonNumber: z.number().int().nullable(),
   /** The viewer already logs this work: picking it merges. */
+  preview: ImportLogPreviewSchema.nullable(),
   inLog: z.boolean(),
 });
 

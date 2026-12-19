@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { importMatch, importRun, isUniqueViolation, type Db } from '@trackt/db';
-import { ApiErrorSchema, MediaKindSchema } from '@trackt/shared';
+import { ApiErrorSchema, ImportLogPreviewSchema, MediaKindSchema } from '@trackt/shared';
 import {
   IMPORT_SOURCES,
   ImportError,
@@ -15,6 +15,7 @@ import {
   ResolveMatchResultSchema,
   UncertainMatchListSchema,
   applyPickedEntry,
+  previewPickedEntry,
   credentialsFromEnv,
   importJobId,
   isFileSource,
@@ -24,7 +25,7 @@ import {
   type ImportJobResult,
   type ImportSource,
 } from '@trackt/imports';
-import { loadMatchMedia, loggedMediaIds, type CatalogAccess } from '../../lib/import-matches.js';
+import { loadMatchMedia, loadMatchLogs, type CatalogAccess } from '../../lib/import-matches.js';
 import { getSessionUser } from '../../lib/session.js';
 
 /**
@@ -416,7 +417,7 @@ export const importRoutes: FastifyPluginAsyncZod = async (app) => {
         rows.flatMap((row) => row.candidates.map((candidate) => candidate.id)),
         catalog,
       );
-      const logged = await loggedMediaIds(db, user.id, [...works.keys()]);
+      const logged = await loadMatchLogs(db, user.id, [...works.keys()]);
 
       return {
         matches: rows.map((row) => {
@@ -446,6 +447,13 @@ export const importRoutes: FastifyPluginAsyncZod = async (app) => {
                 slug: work?.slug ?? null,
                 coverUrl: work?.coverUrl ?? null,
                 seasonNumber: work?.seasonNumber ?? null,
+                preview: work
+                  ? previewPickedEntry(
+                      row.entry as unknown as ImportEntry,
+                      { ...work, matchedBy: 'title', matchScore: candidate.score },
+                      logged.get(work.id),
+                    )
+                  : null,
                 inLog: work ? logged.has(work.id) : false,
               };
             }),
@@ -453,6 +461,53 @@ export const importRoutes: FastifyPluginAsyncZod = async (app) => {
           };
         }),
       };
+    },
+  );
+
+  app.get(
+    '/me/import/uncertain/:id/preview/:mediaId',
+    {
+      schema: {
+        tags: ['imports'],
+        params: z.object({ id: z.uuid(), mediaId: z.uuid() }),
+        response: {
+          200: ImportLogPreviewSchema,
+          401: ApiErrorSchema,
+          404: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+      const user = await getSessionUser(app, request);
+      if (!user) return reply.status(401).send({ error: 'authentication required' });
+      const { id, mediaId } = request.params;
+      const [match] = await db
+        .select({ entry: importMatch.entry })
+        .from(importMatch)
+        .where(
+          and(
+            eq(importMatch.id, id),
+            eq(importMatch.userId, user.id),
+            isNull(importMatch.resolvedAt),
+          ),
+        );
+      if (!match) return reply.status(404).send({ error: 'match not found' });
+      const works = await loadMatchMedia(db, [mediaId], {
+        catalogUrl: app.deps.env.CATALOG_URL,
+        timeoutMs: app.deps.env.CATALOG_SEARCH_TIMEOUT_MS,
+        logger: request.log,
+      });
+      const work = works.get(mediaId);
+      if (!work) return reply.status(404).send({ error: 'media not found' });
+      const logs = await loadMatchLogs(db, user.id, [mediaId]);
+      return previewPickedEntry(
+        match.entry as unknown as ImportEntry,
+        { ...work, matchedBy: 'title', matchScore: null },
+        logs.get(mediaId),
+      );
     },
   );
 

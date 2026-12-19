@@ -1,10 +1,14 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, count, max } from 'drizzle-orm';
 import type { FastifyBaseLogger } from 'fastify';
 import {
   buildProviderMediaRow,
   canViewMedia,
   insertNewProviderMedia,
   media,
+  mediaPart,
+  progress,
+  favorite,
+  rating,
   userMedia,
   type Db,
 } from '@trackt/db';
@@ -68,16 +72,49 @@ export async function loadMatchMedia(
   return rows;
 }
 
-/** Of these media ids, the ones the viewer already logs. */
-export async function loggedMediaIds(
-  db: Db,
-  userId: string,
-  ids: readonly string[],
-): Promise<Set<string>> {
-  if (ids.length === 0) return new Set();
+export async function loadMatchLogs(db: Db, userId: string, ids: string[]) {
+  if (!ids.length) return new Map<string, never>();
+  const parts = db
+    .select({
+      id: mediaPart.mediaId,
+      checked: count().as('checked'),
+      furthest: max(mediaPart.number).as('furthest'),
+    })
+    .from(mediaPart)
+    .innerJoin(progress, eq(progress.partId, mediaPart.id))
+    .where(and(eq(progress.userId, userId), inArray(mediaPart.mediaId, ids)))
+    .groupBy(mediaPart.mediaId)
+    .as('parts');
   const rows = await db
-    .select({ mediaId: userMedia.mediaId })
+    .select({
+      log: userMedia,
+      checked: parts.checked,
+      furthest: parts.furthest,
+      score: rating.score,
+      pin: favorite.mediaId,
+    })
     .from(userMedia)
-    .where(and(eq(userMedia.userId, userId), inArray(userMedia.mediaId, [...ids])));
-  return new Set(rows.map((row) => row.mediaId));
+    .leftJoin(parts, eq(parts.id, userMedia.mediaId))
+    .leftJoin(
+      rating,
+      and(
+        eq(rating.userId, userId),
+        eq(rating.targetType, 'media'),
+        eq(rating.targetId, userMedia.mediaId),
+      ),
+    )
+    .leftJoin(favorite, and(eq(favorite.userId, userId), eq(favorite.mediaId, userMedia.mediaId)))
+    .where(and(eq(userMedia.userId, userId), inArray(userMedia.mediaId, ids)));
+  return new Map(
+    rows.map((row) => [
+      row.log.mediaId,
+      {
+        log: row.log,
+        checked: row.checked ?? 0,
+        furthest: Number(row.furthest ?? 0),
+        rated: row.score !== null,
+        favourite: !!row.pin,
+      },
+    ]),
+  );
 }

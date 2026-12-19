@@ -2,7 +2,18 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
-import { createDb, importMatch, media, runMigrations, userMedia, users, type Db } from '@trackt/db';
+import {
+  createDb,
+  importMatch,
+  media,
+  setProgressUpTo,
+  mediaPart,
+  progress,
+  runMigrations,
+  userMedia,
+  users,
+  type Db,
+} from '@trackt/db';
 import { loadEnv } from '@trackt/shared';
 import type { Auth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
@@ -150,8 +161,27 @@ describe.runIf(available)('import matches (postgres)', () => {
     const match = (await list()).find((row) => row.id === id)!;
     expect(match).toMatchObject({ title: 'Shaft', startedAt: '2019-07-25' });
     expect(match.candidates).toEqual([
-      expect.objectContaining({ id: shaft2019, kind: 'movie', inLog: false }),
-      expect.objectContaining({ id: shaft2000, kind: 'movie', inLog: true }),
+      expect.objectContaining({
+        id: shaft2019,
+        kind: 'movie',
+        inLog: false,
+        preview: expect.objectContaining({
+          previousStatus: null,
+          status: 'completed',
+          added: 0,
+          total: null,
+        }),
+      }),
+      expect.objectContaining({
+        id: shaft2000,
+        kind: 'movie',
+        inLog: true,
+        preview: expect.objectContaining({
+          previousStatus: 'planned',
+          status: 'completed',
+          added: 0,
+        }),
+      }),
     ]);
   });
 
@@ -204,6 +234,70 @@ describe.runIf(available)('import matches (postgres)', () => {
     expect(logged).toEqual([]);
     const [row] = await db.select().from(importMatch).where(eq(importMatch.id, id));
     expect(row?.resolvedAt).not.toBeNull();
+  });
+
+  it('previews partial and complete seasons, then writes only the missing episodes', async () => {
+    const id = await tie('A season', [{ id: witcher, title: 'The Witcher', year: 2019 }]);
+    const entry = {
+      source: 'netflix',
+      externalId: 'season',
+      title: 'The Witcher',
+      kind: 'series',
+      seasonNumber: 1,
+      year: null,
+      status: 'in_progress',
+      score: null,
+      progress: 3,
+      repeats: 0,
+      startedAt: null,
+      finishedAt: null,
+      notes: null,
+      favourite: false,
+      externalIds: {},
+      completesAtPartCount: { finishedAt: '2024-01-03' },
+    };
+    await db
+      .update(importMatch)
+      .set({ entry, kind: 'series', status: 'in_progress' })
+      .where(eq(importMatch.id, id));
+    await db.update(media).set({ partCount: 5 }).where(eq(media.id, witcher));
+    await db.insert(userMedia).values({ userId, mediaId: witcher, status: 'in_progress' });
+    await setProgressUpTo(db, userId, { id: witcher, kind: 'series', partCount: 5 }, 2);
+    const preview = () =>
+      app.inject({ method: 'GET', url: `/api/v1/me/import/uncertain/${id}/preview/${witcher}` });
+    expect((await preview()).json()).toMatchObject({
+      previousStatus: 'in_progress',
+      status: 'in_progress',
+      checked: 2,
+      added: 1,
+      total: 5,
+      finishedAt: null,
+    });
+    await db
+      .update(importMatch)
+      .set({ entry: { ...entry, progress: 6 } })
+      .where(eq(importMatch.id, id));
+    const impact = (await preview()).json();
+    expect(impact).toMatchObject({
+      status: 'completed',
+      checked: 2,
+      added: 3,
+      total: 5,
+      finishedAt: '2024-01-03',
+    });
+    expect((await list()).find((row) => row.id === id)!.candidates[0]).toMatchObject({
+      preview: impact,
+    });
+    expect((await answer(id, { action: 'pick', mediaId: witcher })).json()).toMatchObject({
+      outcome: 'merged',
+    });
+    const parts = await db
+      .select()
+      .from(progress)
+      .innerJoin(mediaPart, eq(mediaPart.id, progress.partId))
+      .where(and(eq(progress.userId, userId), eq(mediaPart.mediaId, witcher)));
+    expect(parts).toHaveLength(5);
+    expect((await preview()).statusCode).toBe(404);
   });
 
   it('answers 404 for a work that does not exist, and leaves the question open', async () => {

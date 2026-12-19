@@ -26,7 +26,7 @@ export function ImportNudge() {
   return (
     <Link
       to="/import/matches"
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-pink/12 px-4 py-1.5 font-label text-xs font-bold tracking-[0.08em] text-fg uppercase shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)] transition hover:bg-pink/20"
+      className="-my-6 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-pink/12 px-4 py-1.5 font-label text-xs font-bold tracking-[0.08em] text-fg uppercase shadow-[inset_0_0_0_1px_rgb(217_107_176/0.55)] transition hover:bg-pink/20"
     >
       {brand && <BrandTile brand={brand} className="size-[22px] rounded-md" />}
       <span>

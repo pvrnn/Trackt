@@ -14,9 +14,12 @@ type Drag = {
   floating: { left: number; top: number; width: number; height: number };
   target: GridTile | null;
   resizing: boolean;
+  overRemove: boolean;
 };
 export function useBentoDrag(
   board: RefObject<HTMLDivElement | null>,
+  removeZone: RefObject<HTMLButtonElement | null>,
+  remove: (index: number) => void,
   tiles: GridTile[],
   commit: (next: GridTile[] | null, index: number) => void,
 ) {
@@ -67,13 +70,24 @@ export function useBentoDrag(
           target = placeTile(tile, col, row);
         }
       }
+      const zone = removeZone.current?.getBoundingClientRect();
+      const overRemove =
+        !!zone &&
+        (mode === 'move' || mode === 'library') &&
+        index < tiles.length &&
+        left >= zone.left &&
+        left <= zone.right &&
+        top >= zone.top &&
+        top <= zone.bottom;
       setDrag({
+        overRemove,
         index,
         tile,
         floating: { left: left - shiftX, top: top - shiftY, width, height },
         target,
         resizing: mode !== 'move' && mode !== 'library',
       });
+      return overRemove;
     }
     function scroll() {
       const rect = pane.getBoundingClientRect();
@@ -126,11 +140,12 @@ export function useBentoDrag(
       if (active) {
         left = e.clientX;
         top = e.clientY;
-        draw();
+        const overRemove = draw();
         // Pointer capture sends the synthetic click back to the original library button.
         handle.addEventListener('click', suppress, { once: true, capture: true });
         window.setTimeout(() => handle.removeEventListener('click', suppress, true), 0);
-        if (
+        if (overRemove) remove(index);
+        else if (
           target &&
           (index === tiles.length ||
             target.position.x !== x ||

@@ -31,7 +31,7 @@ export function MarketingNav() {
       <div className="flex items-center gap-x-2 text-sm font-semibold tracking-btn sm:flex-wrap sm:gap-x-6 sm:gap-y-3">
         {links.map((link) => {
           const className =
-            'hidden items-center gap-1 whitespace-nowrap text-muted transition hover:text-pink sm:inline-flex';
+            'hidden items-center gap-1 whitespace-nowrap text-muted uppercase transition hover:text-pink sm:inline-flex';
           return link.routed ? (
             <Link key={link.key} to={link.href} className={className}>
               {t(link.key)}
@@ -66,7 +66,7 @@ export function MarketingNav() {
 }
 
 const MENU_ITEM =
-  'flex w-full cursor-pointer items-center gap-1 px-4 py-3 text-left text-sm font-semibold tracking-btn text-fg outline-none transition ' +
+  'flex w-full cursor-pointer items-center gap-1 px-4 py-3 text-left text-sm font-semibold tracking-btn text-fg uppercase outline-none transition ' +
   'data-[highlighted]:bg-pink-row data-[highlighted]:text-pink';
 
 /** Below `sm` the links don't fit on the one row the sticky bar can afford. */

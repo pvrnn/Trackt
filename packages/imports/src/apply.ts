@@ -69,6 +69,23 @@ async function furthestPart(db: Db, userId: string, mediaId: string): Promise<nu
   return Number(row?.furthest ?? 0);
 }
 
+function mergeFields(current: typeof userMedia.$inferSelect, entry: ImportEntry) {
+  const set: Partial<typeof userMedia.$inferInsert> = {};
+  if (STATUS_RANK[entry.status] > STATUS_RANK[current.status]) set.status = entry.status;
+  if (entry.repeats > current.repeats) set.repeats = entry.repeats;
+  const finish = current.finishedAt;
+  if (!current.startedAt && entry.startedAt && (!finish || entry.startedAt <= finish)) {
+    set.startedAt = entry.startedAt;
+  }
+  const start = set.startedAt ?? current.startedAt;
+  if (!finish && entry.finishedAt && (!start || entry.finishedAt >= start)) {
+    set.finishedAt = entry.finishedAt;
+  }
+  if (!current.notes && entry.notes) set.notes = entry.notes;
+
+  return set;
+}
+
 /**
  * Fold a source's row into a log the viewer already has, so importing a second
  * service adds what it knows without undoing the first or what was typed by hand.
@@ -91,19 +108,7 @@ async function mergeLogRow(
   const [current] = await db.select().from(userMedia).where(where);
   if (!current) return 'skipped';
 
-  const set: Partial<typeof userMedia.$inferInsert> = {};
-  if (STATUS_RANK[entry.status] > STATUS_RANK[current.status]) set.status = entry.status;
-  if (entry.repeats > current.repeats) set.repeats = entry.repeats;
-  const finish = current.finishedAt;
-  if (!current.startedAt && entry.startedAt && (!finish || entry.startedAt <= finish)) {
-    set.startedAt = entry.startedAt;
-  }
-  const start = set.startedAt ?? current.startedAt;
-  if (!finish && entry.finishedAt && (!start || entry.finishedAt >= start)) {
-    set.finishedAt = entry.finishedAt;
-  }
-  if (!current.notes && entry.notes) set.notes = entry.notes;
-
+  const set = mergeFields(current, entry);
   let changed = Object.keys(set).length > 0;
   if (changed) await db.update(userMedia).set(set).where(where);
 
@@ -283,14 +288,8 @@ export async function applyPickedEntry(
   target: ImportTarget,
 ): Promise<'created' | 'updated' | 'merged' | 'skipped'> {
   const loggedMediaIds = await findLoggedMediaIds(db, userId, [target.id]);
-  const [row] = buildImportPlan({
-    source: entry.source,
-    profile: '',
-    entries: [entry],
-    targets: new Map([[entryKey(entry), target]]),
-    loggedMediaIds,
-  }).rows;
-  return writeLogRow(db, userId, row!, false);
+  const row = pickedRow(entry, target, loggedMediaIds);
+  return writeLogRow(db, userId, row, false);
 }
 
 /**
@@ -349,4 +348,44 @@ export async function recordUncertainMatches(
       .onConflictDoNothing();
   }
   return rows.length;
+}
+
+function pickedRow(entry: ImportEntry, target: ImportTarget, loggedMediaIds: Set<string>) {
+  const [row] = buildImportPlan({
+    source: entry.source,
+    profile: '',
+    entries: [entry],
+    targets: new Map([[entryKey(entry), target]]),
+    loggedMediaIds,
+  }).rows;
+  return row!;
+}
+
+export function previewPickedEntry(
+  raw: ImportEntry,
+  target: ImportTarget,
+  existing?: {
+    log: typeof userMedia.$inferSelect;
+    checked: number;
+    furthest: number;
+    rated: boolean;
+    favourite: boolean;
+  },
+) {
+  const { entry, upTo } = pickedRow(raw, target, new Set(existing ? [target.id] : []));
+  const fields = existing ? mergeFields(existing.log, entry) : entry;
+  const checked = existing?.checked ?? 0;
+  return {
+    previousStatus: existing?.log.status ?? null,
+    status: fields.status ?? existing?.log.status ?? entry.status,
+    total: target.partCount && target.partCount > 0 ? target.partCount : null,
+    checked,
+    added: upTo > (existing?.furthest ?? 0) ? Math.max(0, upTo - checked) : 0,
+    startedAt: fields.startedAt ?? null,
+    finishedAt: fields.finishedAt ?? null,
+    score: existing?.rated ? null : (entry.score ?? null),
+    favourite: !!entry.favourite && !existing?.favourite,
+    notes: !!fields.notes,
+    repeats: fields.repeats || null,
+  };
 }
