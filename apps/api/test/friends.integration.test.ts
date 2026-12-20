@@ -1,9 +1,10 @@
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
-import { createDb, runMigrations, seedMedia, type Db } from '@trackt/db';
+import { createDb, runMigrations, seedMedia, users, friendship, type Db } from '@trackt/db';
 import {
   loadEnv,
+  FRIEND_REQUEST_PENDING_MAX,
   type FriendsOverview,
   type PublicProfile,
   type UserSearchResult,
@@ -250,17 +251,25 @@ describe.runIf(available)('friends (postgres)', () => {
 
   it('caps outgoing requests at FRIEND_REQUEST_PENDING_MAX', async () => {
     const alice = await signUp('alice');
-    // 50 is the cap; seed 50 outgoing requests via a raw insert (an HTTP round
-    // trip per target would sign up 50 accounts for one assertion).
-    const targets = await Promise.all(Array.from({ length: 50 }, (_, i) => signUp(`cap${i}`)));
-    for (const target of targets) {
-      await db.execute(sql`
-        INSERT INTO friendship (user_a_id, user_b_id, requested_by, status)
-        VALUES (LEAST(${alice.id}::uuid, ${target.id}::uuid),
-                GREATEST(${alice.id}::uuid, ${target.id}::uuid),
-                ${alice.id}::uuid, 'pending')
-      `);
-    }
+    // Only the sender needs a session. Seed the targets without password hashing.
+    const targets = await db
+      .insert(users)
+      .values(
+        Array.from({ length: FRIEND_REQUEST_PENDING_MAX }, (_, i) => ({
+          name: 'Pending request target',
+          email: `cap-${alice.id}-${i}@example.com`,
+          username: `cap${alice.id.replaceAll('-', '').slice(0, 14)}${i}`,
+        })),
+      )
+      .returning({ id: users.id });
+    await db.insert(friendship).values(
+      targets.map(({ id }) => ({
+        userAId: alice.id < id ? alice.id : id,
+        userBId: alice.id < id ? id : alice.id,
+        requestedBy: alice.id,
+        status: 'pending' as const,
+      })),
+    );
 
     const oneMore = await signUp('capOverflow');
     const capped = await sendRequest(alice.cookie, oneMore.username);
