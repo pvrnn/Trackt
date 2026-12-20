@@ -1,5 +1,7 @@
+import { discordLink, steamLink } from '@trackt/db';
+import { discordProfile, withoutLegacyDiscord } from './discord.js';
 import { APIError } from 'better-auth/api';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { profileLayouts, users } from '@trackt/db';
 import {
@@ -57,11 +59,16 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
           username: users.displayUsername,
           bio: users.bio,
           image: users.image,
+          discord: discordLink,
+          steam: steamLink,
           socialLinks: users.socialLinks,
+          hiddenSocialLinks: users.hiddenSocialLinks,
           layout: profileLayouts.layout,
           createdAt: users.createdAt,
         })
         .from(users)
+        .leftJoin(discordLink, eq(users.id, discordLink.userId))
+        .leftJoin(steamLink, eq(users.id, steamLink.userId))
         .leftJoin(profileLayouts, eq(users.id, profileLayouts.userId))
         .where(eq(users.id, user.id));
 
@@ -83,7 +90,16 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
           username: account?.username ?? user.name,
           bio: account?.bio ?? null,
           image: account?.image ?? null,
-          socialLinks: account?.socialLinks ?? {},
+          steam: account?.steam?.visible
+            ? {
+                steamId: account.steam.steamId,
+                name: account.steam.name,
+                avatarUrl: account.steam.avatarUrl,
+              }
+            : undefined,
+          discord: account?.discord?.visible ? discordProfile(account.discord) : undefined,
+          socialLinks: withoutLegacyDiscord(account?.socialLinks, !!account?.steam),
+          hiddenSocialLinks: withoutLegacyDiscord(account?.hiddenSocialLinks, !!account?.steam),
           joinedAt: (account?.createdAt ?? new Date()).toISOString(),
         },
         stats: { ...stats, friendCount, incomingRequestCount },
@@ -116,11 +132,22 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
 
-      const { layout, ...fields } = request.body;
+      const { layout, discordVisible, steamVisible, ...fields } = request.body;
       const hasFields = Object.keys(fields).length > 0;
-      if (!layout && !hasFields) return reply.status(400).send({ error: 'nothing to update' });
+      if (!layout && !hasFields && discordVisible === undefined && steamVisible === undefined)
+        return reply.status(400).send({ error: 'nothing to update' });
       await db.transaction(async (tx) => {
         if (hasFields) await tx.update(users).set(fields).where(eq(users.id, user.id));
+        if (steamVisible !== undefined)
+          await tx
+            .update(steamLink)
+            .set({ visible: steamVisible })
+            .where(eq(steamLink.userId, user.id));
+        if (discordVisible !== undefined)
+          await tx
+            .update(discordLink)
+            .set({ visible: discordVisible })
+            .where(and(eq(discordLink.userId, user.id), isNotNull(discordLink.oauthAccountId)));
         if (layout)
           await tx
             .insert(profileLayouts)

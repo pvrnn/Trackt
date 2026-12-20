@@ -1,3 +1,4 @@
+import { discordCallback } from './lib/discord-oauth.js';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
@@ -103,7 +104,7 @@ function mountAuth(app: FastifyInstance, auth: Auth): void {
         headers: toWebHeaders(request),
         body: request.body ? JSON.stringify(request.body) : undefined,
       });
-      const response = await auth.handler(webRequest);
+      const response = await discordCallback.run({}, () => auth.handler(webRequest));
       reply.status(response.status);
       response.headers.forEach((value, key) => reply.header(key, value));
       reply.send(response.body ? Buffer.from(await response.arrayBuffer()) : null);

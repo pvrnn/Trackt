@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm';
-import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { userRoleEnum } from './enums.js';
 
 /**
@@ -23,6 +32,10 @@ export const users = pgTable(
     bio: text('bio'),
     /** {"x": "https://x.com/…", "anilist": …} — platform keys from @trackt/shared SOCIAL_PLATFORMS. */
     socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
+    hiddenSocialLinks: jsonb('hidden_social_links')
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
     role: userRoleEnum('role').notNull().default('user'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { withTimezone: true })
@@ -80,7 +93,15 @@ export const accounts = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index('account_user_id_idx').on(t.userId)],
+  (t) => [
+    index('account_user_id_idx').on(t.userId),
+    uniqueIndex('discord_login_identity')
+      .on(t.accountId)
+      .where(sql`${t.providerId} = 'discord'`),
+    uniqueIndex('discord_login_owner')
+      .on(t.userId)
+      .where(sql`${t.providerId} = 'discord'`),
+  ],
 );
 
 export const verifications = pgTable('verification', {

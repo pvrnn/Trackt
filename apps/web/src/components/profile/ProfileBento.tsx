@@ -1,12 +1,14 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SocialCard } from './SocialCard';
+import { ProfileHeader } from './ProfileHeader';
 import { X, Maximize2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import * as Dialog from '@radix-ui/react-dialog';
 import {
   FavoriteArt,
+  LibraryArt,
   FriendsArt,
   NumberArt,
   TasteArt,
@@ -15,13 +17,14 @@ import {
   TileTitle,
 } from './BentoArt';
 import clsx from 'clsx';
-import { useFlag, profileGrid, type GridTile } from '@trackt/client';
+import { useFlag, fitSocialTile, ownProfileGrid, profileGrid, type GridTile } from '@trackt/client';
 import {
   profileColumns,
   PROFILE_METRICS,
   type Friend,
   type PublicProfile,
   type ProfileSummary,
+  type ProfileUser,
 } from '@trackt/shared';
 import { BentoBuilder, type Editor } from './BentoBuilder';
 
@@ -46,13 +49,22 @@ export function ProfileBento({
 }) {
   const { t } = useTranslation();
   const graph = useFlag('profile.graph');
-  const layout = editor?.draft ?? profileGrid(profile.layout, graph);
-  const tiles = layout.tiles.filter((tile) => graph || tile.kind !== 'nebula');
-  const [open, setOpen] = useState<GridTile | null>(null);
   const own = !('userId' in profile);
+  const baseLayout = editor?.draft ?? (own ? ownProfileGrid : profileGrid)(profile.layout, graph);
+  const layout = fitSocialTile(
+    baseLayout,
+    profile.user.socialLinks,
+    profile.user.discord,
+    profile.user.steam,
+  );
+  const tiles = layout.tiles.filter(
+    (tile) => (own || tile.kind !== 'library') && (graph || tile.kind !== 'nebula'),
+  );
+  const [open, setOpen] = useState<GridTile | null>(null);
   const username = own ? undefined : profile.user.username;
   const labels = {
     social: t('profile.edit.socialLinks'),
+    library: t('history.library.title'),
     favorites: t('profile.favourites.title'),
     metrics: t('profile.bento.metrics'),
     episodesThisYear: t('profile.stats.episodesThisYear'),
@@ -134,11 +146,13 @@ export function ProfileBento({
         (tile.kind === 'friends' && own))
     );
   }
-  function art(tile: GridTile) {
+  function art(tile: GridTile, user: ProfileUser = profile.user) {
     const size = { width: profileColumns(tile), rows: tile.position.rows };
     switch (tile.kind) {
+      case 'library':
+        return <LibraryArt profile={profile} compact={size.width === 1} />;
       case 'social':
-        return <SocialCard links={profile.user.socialLinks} />;
+        return <SocialCard steam={user.steam} discord={user.discord} links={user.socialLinks} />;
       case 'image':
         return (
           <img
@@ -217,18 +231,24 @@ export function ProfileBento({
       </div>
     );
   }
-  function previewCard(tile: GridTile) {
-    return detailed(tile) ? panel(tile, true) : art(tile);
+  function previewCard(tile: GridTile, user: ProfileUser) {
+    return detailed(tile) ? panel(tile, true) : art(tile, user);
   }
-  function display(tile: GridTile) {
+  function display(tile: GridTile, user: ProfileUser) {
     const name = labels[tile.kind];
     const surface =
-      'group relative block size-full overflow-hidden rounded-[clamp(16px,2vw,28px)] bg-[#201f26] text-fg shadow-[inset_0_1px_0_#ffffff17] [container-type:size]';
+      'group relative block size-full overflow-hidden [--tile-radius:clamp(16px,2vw,28px)] rounded-(--tile-radius) squircle bg-[#201f26] text-fg shadow-[inset_0_1px_0_#ffffff17] [container-type:size]';
     const active =
       surface +
       ' cursor-pointer transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-pink';
-    const body = art(tile);
+    const body = art(tile, user);
     if (detailed(tile)) return <div className={surface}>{panel(tile)}</div>;
+    if (tile.kind === 'library')
+      return (
+        <Link to="/library" className={active}>
+          {body}
+        </Link>
+      );
     if (tile.kind === 'nebula')
       return (
         <div className={surface}>
@@ -269,37 +289,39 @@ export function ProfileBento({
       </button>
     );
   }
-  const board = (
-    <div className="@container">
-      <div className="grid grid-flow-dense auto-rows-[calc((100cqw_-_12px)/2)] grid-cols-2 gap-3 sm:auto-rows-[calc((100cqw_-_24px)/3)] sm:grid-cols-3 lg:auto-rows-[calc((100cqw_-_60px)/6)] lg:grid-cols-6">
-        {[...tiles]
-          .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
-          .map((tile, i) => {
-            const { x, y, rows } = tile.position;
-            const width = profileColumns(tile);
-            return (
-              <div
-                key={tile.kind === 'image' ? i : tile.kind}
-                style={
-                  {
-                    '--col': x + 1 + ' / span ' + width,
-                    '--row': y + 1 + ' / span ' + rows,
-                  } as CSSProperties
-                }
-                className={clsx(
-                  'min-h-0 min-w-0 lg:col-(--col)! lg:row-(--row)!',
-                  width > 1 && 'col-span-2',
-                  width >= 3 && 'sm:col-span-3',
-                  rows > 1 && 'row-span-2',
-                )}
-              >
-                {display(tile)}
-              </div>
-            );
-          })}
+  function renderBoard(user: ProfileUser, boardTiles: GridTile[] = tiles) {
+    return (
+      <div className="@container">
+        <div className="grid grid-flow-dense auto-rows-[calc((100cqw_-_12px)/2)] grid-cols-2 gap-3 sm:auto-rows-[calc((100cqw_-_24px)/3)] sm:grid-cols-3 lg:auto-rows-[calc((100cqw_-_60px)/6)] lg:grid-cols-6">
+          {[...boardTiles]
+            .sort((a, b) => a.position.y - b.position.y || a.position.x - b.position.x)
+            .map((tile, i) => {
+              const { x, y, rows } = tile.position;
+              const width = profileColumns(tile);
+              return (
+                <div
+                  key={tile.kind === 'image' ? i : tile.kind}
+                  style={
+                    {
+                      '--col': x + 1 + ' / span ' + width,
+                      '--row': y + 1 + ' / span ' + rows,
+                    } as CSSProperties
+                  }
+                  className={clsx(
+                    'min-h-0 min-w-0 lg:col-(--col)! lg:row-(--row)!',
+                    width > 1 && 'col-span-2',
+                    width >= 3 && 'sm:col-span-3',
+                    rows > 1 && 'row-span-2',
+                  )}
+                >
+                  {display(tile, user)}
+                </div>
+              );
+            })}
+        </div>
       </div>
-    </div>
-  );
+    );
+  }
   return (
     <>
       {editor ? (
@@ -308,10 +330,24 @@ export function ProfileBento({
           editor={editor}
           labels={labels}
           render={previewCard}
-          board={board}
+          renderPreview={(user, draft) => (
+            <>
+              <ProfileHeader
+                user={user}
+                stats={profile.stats}
+                showLinks={!layout.tiles.some((tile) => tile.kind === 'social')}
+                friendsMeta={null}
+                action={null}
+              />
+              {renderBoard(
+                user,
+                draft.tiles.filter((tile) => graph || tile.kind !== 'nebula'),
+              )}
+            </>
+          )}
         />
       ) : (
-        board
+        renderBoard(profile.user)
       )}
       {open && (
         <Dialog.Root

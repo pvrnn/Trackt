@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, CheckCheck, Clapperboard, Film, Star, Users } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Library,
+  BookOpen,
+  CheckCheck,
+  Clapperboard,
+  Film,
+  Star,
+  Users,
+} from 'lucide-react';
 import { coverGradient, useHistory } from '@trackt/client';
 import type { ProfileSummary, PublicProfile, Friend, PROFILE_METRICS } from '@trackt/shared';
 import { useFormat } from '../../lib/format';
@@ -435,5 +444,69 @@ export function TimelineArt({ username }: { username?: string }) {
         ))}
       </span>
     </>
+  );
+}
+
+export function LibraryArt({ profile, compact }: { profile: Profile; compact: boolean }) {
+  const { t } = useTranslation();
+  const count = profile.taste.kinds.reduce((total, item) => total + item.count, 0);
+  const covers = [
+    ...new Set(
+      [...profile.inProgress, ...profile.favorites]
+        .map((item) => item.coverUrl)
+        .filter((cover): cover is string => !!cover),
+    ),
+  ].slice(0, 3);
+  return (
+    <span className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_75%_95%,#784688,transparent_72%),linear-gradient(125deg,#282341,#171627)]">
+      <span
+        aria-hidden
+        className={
+          compact
+            ? 'absolute inset-x-0 top-[9%] h-[38%]'
+            : 'absolute inset-y-[16%] right-[4%] w-[41%]'
+        }
+      >
+        {covers.length ? (
+          covers.map((cover, i) => {
+            const offset = i - (covers.length - 1) / 2;
+            return (
+              <img
+                key={cover}
+                src={cover}
+                alt=""
+                style={{
+                  left: 50 + offset * 20 + '%',
+                  rotate: offset * 12 + 'deg',
+                  top: Math.abs(offset) * 7 + '%',
+                  zIndex: 3 - Math.abs(offset) * 2,
+                }}
+                className="absolute aspect-[2/3] h-full -translate-x-1/2 rounded-[4cqmin] object-cover shadow-[0_3px_14px_#080515b3] ring-1 ring-white/25 transition-transform duration-300 motion-safe:group-hover:-translate-y-1"
+              />
+            );
+          })
+        ) : (
+          <Library className="mx-auto size-full text-violet-300/70" />
+        )}
+      </span>
+      <span
+        className={
+          compact
+            ? 'absolute inset-x-[5%] bottom-[7%] flex flex-col items-center gap-[3cqmin] text-center'
+            : 'absolute inset-y-0 left-[7%] flex w-[45%] flex-col justify-center gap-[6cqmin]'
+        }
+      >
+        <span className="font-heading text-[min(19cqmin,14cqw)] leading-none text-white uppercase [html:lang(fr)_&]:text-[min(15cqmin,11cqw)]">
+          {t('history.library.title')}
+        </span>
+        <span className="flex items-center gap-[3cqmin] font-label text-[clamp(10px,7cqmin,15px)] font-bold tracking-label text-violet-200">
+          {t('history.titles', { count })}
+          <ArrowUpRight
+            aria-hidden
+            className="size-[1.3em] transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+          />
+        </span>
+      </span>
+    </span>
   );
 }

@@ -3,6 +3,7 @@ import { adminFlagRoutes } from './admin/flags.js';
 import { captchaRoutes } from './captcha.js';
 import { feedbackRoutes } from './feedback.js';
 import { flagsRoutes } from './flags.js';
+import { steamRoutes } from './steam.js';
 import { discordRoutes } from './discord.js';
 import { friendRoutes } from './friends.js';
 import { historyRoutes } from './history.js';
@@ -37,4 +38,5 @@ export const v1Routes: FastifyPluginAsyncZod = async (app) => {
   await app.register(trophyRoutes);
   await app.register(userRoutes);
   await app.register(discordRoutes);
+  await app.register(steamRoutes);
 };

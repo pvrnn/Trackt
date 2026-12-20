@@ -15,6 +15,7 @@ import { Route as RoadmapRouteImport } from './routes/roadmap'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as ListsRouteImport } from './routes/lists'
+import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as HistoryRouteImport } from './routes/history'
@@ -60,6 +61,11 @@ const NewsRoute = NewsRouteImport.update({
 const ListsRoute = ListsRouteImport.update({
   id: '/lists',
   path: '/lists',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LandingRoute = LandingRouteImport.update({
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/landing': typeof LandingRoute
+  '/library': typeof LibraryRoute
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/landing': typeof LandingRoute
+  '/library': typeof LibraryRoute
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
@@ -195,6 +203,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/landing': typeof LandingRoute
+  '/library': typeof LibraryRoute
   '/lists': typeof ListsRoute
   '/news': typeof NewsRoute
   '/profile': typeof ProfileRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/landing'
+    | '/library'
     | '/lists'
     | '/news'
     | '/profile'
@@ -243,6 +253,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/landing'
+    | '/library'
     | '/lists'
     | '/news'
     | '/profile'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/home'
     | '/landing'
+    | '/library'
     | '/lists'
     | '/news'
     | '/profile'
@@ -292,6 +304,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   HomeRoute: typeof HomeRoute
   LandingRoute: typeof LandingRoute
+  LibraryRoute: typeof LibraryRoute
   ListsRoute: typeof ListsRoute
   NewsRoute: typeof NewsRoute
   ProfileRoute: typeof ProfileRoute
@@ -350,6 +363,13 @@ declare module '@tanstack/react-router' {
       path: '/lists'
       fullPath: '/lists'
       preLoaderRoute: typeof ListsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/landing': {
@@ -487,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   HomeRoute: HomeRoute,
   LandingRoute: LandingRoute,
+  LibraryRoute: LibraryRoute,
   ListsRoute: ListsRoute,
   NewsRoute: NewsRoute,
   ProfileRoute: ProfileRoute,

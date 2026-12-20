@@ -1,3 +1,5 @@
+import { syncSteamProfiles } from './routes/v1/steam.js';
+import { syncDiscordProfiles } from './lib/discord-oauth.js';
 import httpProxy from '@fastify/http-proxy';
 import { sql } from 'drizzle-orm';
 import { Redis } from 'ioredis';
@@ -72,6 +74,22 @@ async function main(): Promise<void> {
       httpMethods: ['DELETE', 'GET', 'HEAD', 'PATCH', 'POST', 'PUT'],
     });
     app.log.info(`proxying non-API routes to ${env.WEB_PROXY_UPSTREAM}`);
+  }
+
+  if (env.DISCORD_CLIENT_SECRET && env.DISCORD_APPLICATION_ID) {
+    const refresh = () =>
+      syncDiscordProfiles(db, auth, env).catch(() => app.log.warn('Discord sync failed'));
+    void refresh();
+    const timer = setInterval(refresh, 60_000);
+    app.addHook('onClose', async () => clearInterval(timer));
+  }
+
+  if (env.STEAM_API_KEY) {
+    const key = env.STEAM_API_KEY;
+    const refresh = () => syncSteamProfiles(db, key).catch(() => app.log.warn('Steam sync failed'));
+    void refresh();
+    const timer = setInterval(refresh, 3600000);
+    app.addHook('onClose', async () => clearInterval(timer));
   }
 
   const shutdown = async (signal: string) => {

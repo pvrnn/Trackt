@@ -1,7 +1,15 @@
 {
+  "deleteAccount": {
+    "title": "Supprimer mon compte",
+    "confirm": "Supprimer définitivement",
+    "warning": "Ton compte Trackt @{{username}}, ton historique, tes notes, tes listes et tes amitiés seront supprimés définitivement. Cette action est irréversible.",
+    "discord": "Reconnecte-toi avec Discord puis réessaie.",
+    "failed": "Vérifie ton mot de passe puis réessaie.",
+    "unavailable": "Impossible de charger ta méthode de connexion. Actualise la page puis réessaie."
+  },
   "bento": {
     "title": "Compose ton profil",
-    "identity": "Nom, photo et bio",
+    "identity": "Profil et liens sociaux",
     "shuffle": "Mélanger",
     "reset": "Modèle par défaut",
     "image": "Ajouter une image",
@@ -141,14 +149,19 @@
     "bioPlaceholder": "Regarde trop de néo-noir. Lit des webtoons dans le tram.",
     "socialLinks": "Réseaux sociaux",
     "handlePlaceholder": "@pseudo ou URL",
-    "unlinkHint": "Ces informations apparaissent sur ton profil. Vide un champ pour le retirer.",
+    "showLink": "Afficher {{platform}} sur mon profil",
+    "hideLink": "Masquer {{platform}} sur mon profil",
+    "manageLink": "Gérer {{platform}}",
+    "connect": "Connecter",
     "errors": {
       "photoTooBig": "Cette image dépasse 2 Mo. Choisissez-en une plus légère.",
       "nameRequired": "Le nom ne peut pas être vide.",
       "socialUrl": "Vérifie le pseudo ou le lien {{platform}}.",
       "photoFailed": "Vos informations sont enregistrées, mais la photo n’a pas été envoyée. Réessayez depuis MODIFIER LE PROFIL.",
       "saveFailed": "L’enregistrement a échoué. Réessayez."
-    }
+    },
+    "addLink": "Ajouter un lien social",
+    "removeLink": "Retirer {{platform}}"
   },
   "import": {
     "title": "Importer",

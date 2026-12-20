@@ -1,3 +1,4 @@
+import { discordHooks, discordProvider } from './lib/discord-oauth.js';
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { expo } from '@better-auth/expo';
 import { captcha, emailOTP, username } from 'better-auth/plugins';
@@ -94,6 +95,7 @@ export function baseAuthOptions(env: Env, mailer: Mailer = createMailer(env)) {
   return {
     baseURL: env.APP_URL,
     secret: env.AUTH_SECRET,
+    account: { encryptOAuthTokens: true, accountLinking: { disableImplicitLinking: true } },
     // In dev the browser origin is the Vite server (:3000), which proxies /api
     // to the API (:3001) without rewriting the Origin header.
     //
@@ -202,8 +204,11 @@ export function baseAuthOptions(env: Env, mailer: Mailer = createMailer(env)) {
 export function createAuth(db: Db, env: Env, mailer?: Mailer) {
   return betterAuth({
     ...baseAuthOptions(env, mailer),
+    socialProviders: discordProvider(env, db),
+    databaseHooks: discordHooks(db),
     database: drizzleAdapter(db, {
       provider: 'pg',
+      transaction: true,
       schema: {
         user: users,
         session: sessions,

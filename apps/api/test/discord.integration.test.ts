@@ -1,8 +1,9 @@
 import postgres from 'postgres';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { vi, afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import {
   createDb,
+  discordLink,
   discordLinkCode,
   hashLinkCode,
   issueLinkCode,
@@ -10,6 +11,7 @@ import {
   type Db,
 } from '@trackt/db';
 import { loadEnv, type DiscordLinkStatus } from '@trackt/shared';
+import { syncDiscordProfiles } from '../src/lib/discord-oauth.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 
@@ -95,18 +97,156 @@ describe.runIf(available)('discord linking (postgres)', () => {
 
   beforeAll(async () => {
     await runMigrations(TEST_DATABASE_URL);
-    db = createDb(TEST_DATABASE_URL, { max: 1 });
+    db = createDb(TEST_DATABASE_URL, { max: 2 });
     const env = loadEnv({
       NODE_ENV: 'test',
       LOG_LEVEL: 'error',
       AUTH_EMAIL_VERIFICATION: 'off',
       CATALOG_URL: '',
+      DISCORD_APPLICATION_ID: '12345',
+      DISCORD_CLIENT_SECRET: 'test-secret',
     });
     app = await buildApp({ env, db, auth: createAuth(db, env) });
   });
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('registers via Discord, publishes only on request, and syncs the linked identity', async () => {
+    const id = discordId();
+    const username = 'd' + id;
+    const profile = {
+      id,
+      username,
+      global_name: 'Alice',
+      email: username + '@example.com',
+      verified: true,
+      avatar: 'a_first',
+      discriminator: '0',
+    };
+    vi.stubGlobal('fetch', async (input: Request | string) => {
+      const url = input instanceof Request ? input.url : input;
+      if (String(url).endsWith('/oauth2/token'))
+        return Response.json({
+          access_token: 'token',
+          refresh_token: 'refresh',
+          expires_in: 3600,
+          token_type: 'Bearer',
+          scope: 'identify email',
+        });
+      if (decodeURIComponent(String(url)).endsWith('/users/@me')) return Response.json(profile);
+      throw new Error('unexpected OAuth request ' + url);
+    });
+    try {
+      const login = async (existingCookie?: string) => {
+        const start = await app.inject({
+          method: 'POST',
+          url: existingCookie ? '/api/auth/link-social' : '/api/auth/sign-in/social',
+          headers: { origin: app.deps.env.APP_URL, cookie: existingCookie ?? '' },
+          payload: {
+            provider: 'discord',
+            callbackURL: '/home',
+            newUserCallbackURL: '/home?onboarding=true',
+          },
+        });
+        const state = new URL(start.json().url).searchParams.get('state');
+        const callback = await app.inject({
+          url: '/api/auth/callback/discord?code=test&state=' + state,
+          cookies: Object.fromEntries(start.cookies.map((c) => [c.name, c.value])),
+        });
+        return callback;
+      };
+      profile.verified = false;
+      expect((await login()).headers.location).toContain('error=');
+      profile.verified = true;
+      const callback = await login();
+      expect(callback.headers.location).toContain('onboarding=true');
+      const cookie = callback.cookies.map((c) => c.name + '=' + c.value).join('; ');
+      expect((await status(cookie)).json().linked.profile).toMatchObject({
+        discordUsername: username,
+        displayName: 'Alice',
+        avatarUrl: expect.stringContaining('a_first.gif'),
+      });
+      const publicUser = async () =>
+        (await app.inject('/api/v1/users/' + username + '/profile')).json().user;
+      expect(await publicUser()).toMatchObject({
+        image: `https://cdn.discordapp.com/avatars/${id}/a_first.gif`,
+      });
+      expect((await publicUser()).discord).toBeUndefined();
+      const remove = await app.inject({
+        method: 'DELETE',
+        url: '/api/v1/me/avatar',
+        headers: { cookie },
+      });
+      expect(remove.statusCode).toBe(200);
+      const publish = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/discord',
+        headers: { cookie },
+        payload: { visible: true },
+      });
+      expect(publish.statusCode).toBe(200);
+      expect((await publicUser()).discord.discordUsername).toBe(username);
+      for (const discordVisible of [false, true]) {
+        const updated = await app.inject({
+          method: 'PATCH',
+          url: '/api/v1/me/profile',
+          headers: { cookie },
+          payload: { discordVisible },
+        });
+        expect(updated.statusCode).toBe(200);
+        expect(Boolean((await publicUser()).discord)).toBe(discordVisible);
+      }
+      profile.username = 'renamed';
+      profile.avatar = 'second';
+      await db
+        .update(discordLink)
+        .set({ syncedAt: new Date(0) })
+        .where(eq(discordLink.discordUserId, id));
+      await syncDiscordProfiles(db, app.deps.auth!, app.deps.env);
+      expect((await publicUser()).discord).toMatchObject({
+        discordUsername: 'renamed',
+        avatarUrl: expect.stringContaining('second.png'),
+      });
+      expect((await login()).headers.location).toBe('/home');
+      expect((await publicUser()).image).toBeNull();
+      expect((await status(cookie)).json().linked.canUnlink).toBe(false);
+
+      const existing = await signUp('existing');
+      const session = await app.inject({
+        url: '/api/auth/get-session',
+        headers: { cookie: existing },
+      });
+      profile.email = session.json().user.email;
+      profile.id = discordId();
+      expect((await login()).headers.location).toContain('error=');
+      expect((await login(existing)).headers.location).toBe('/home');
+      expect((await status(existing)).json().linked).toMatchObject({
+        canUnlink: true,
+        discordUserId: profile.id,
+      });
+      const unlink = await app.inject({
+        method: 'POST',
+        url: '/api/auth/unlink-account',
+        headers: { cookie: existing, origin: app.deps.env.APP_URL },
+        payload: { providerId: 'discord' },
+      });
+      expect(unlink.statusCode).toBe(200);
+      expect((await status(existing)).json()).toEqual({ linked: null });
+
+      const deletion = await app.inject({
+        method: 'POST',
+        url: '/api/auth/delete-user',
+        headers: { cookie, origin: app.deps.env.APP_URL },
+        payload: {},
+      });
+      expect(deletion.json()).toMatchObject({ success: true });
+      expect((await status(cookie)).statusCode).toBe(401);
+      expect((await app.inject('/api/v1/users/' + username + '/profile')).statusCode).toBe(404);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('previews, redeems once, and reports the link', async () => {

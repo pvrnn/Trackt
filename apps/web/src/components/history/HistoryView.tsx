@@ -30,8 +30,7 @@ import {
 import { InlineIcon } from '../ui/InlineIcon';
 
 /**
- * The year view (ADR-0007). Absorbs the ROADMAP's Library page: ALL TIME with
- * no kind or status filter is "everything I've ever tracked".
+ * The year view (ADR-0007) covers dated entries. The library includes undated titles.
  *
  * `planned` rows never reach this page: the server excludes anything with
  * neither date, and a watchlist is not a history, so the status filter offers

@@ -1,6 +1,8 @@
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import {
   HistoryPageSchema,
+  LibraryPageSchema,
+  type LibraryQuery,
   seasonOf,
   type HistoryEntry,
   type HistoryTotals,
@@ -222,4 +224,20 @@ export function groupEntries(
     group.entries.push(entry);
   }
   return groups;
+}
+
+export function useLibrary(filters: LibraryQuery, viewer: string | undefined) {
+  const enabled = useIsAuthed();
+  return useQuery({
+    queryKey: ['history', 'library', viewer, filters],
+    enabled: enabled && !!viewer,
+    queryFn: async ({ signal }) => {
+      const searchParams: Record<string, string> = {};
+      for (const [key, value] of Object.entries(filters))
+        if (value !== undefined) searchParams[key] = String(value);
+      return LibraryPageSchema.parse(
+        await http().get('me/library', { searchParams, signal }).json(),
+      );
+    },
+  });
 }

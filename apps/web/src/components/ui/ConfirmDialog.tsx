@@ -14,6 +14,8 @@ export function ConfirmDialog({
   title,
   confirmLabel,
   busy = false,
+  fields,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
   children,
@@ -21,6 +23,8 @@ export function ConfirmDialog({
   title: string;
   confirmLabel: string;
   busy?: boolean;
+  fields?: ReactNode;
+  confirmDisabled?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
   children: ReactNode;
@@ -46,7 +50,8 @@ export function ConfirmDialog({
             <AlertDialog.Description className="text-[15px] text-muted">
               {children}
             </AlertDialog.Description>
-            <div className="flex justify-end gap-3">
+            {fields}
+            <div className="flex flex-wrap justify-end gap-3">
               <AlertDialog.Cancel asChild>
                 <Button variant="ghost" disabled={busy}>
                   {t('common.cancel')}
@@ -54,7 +59,7 @@ export function ConfirmDialog({
               </AlertDialog.Cancel>
               {/* Not AlertDialog.Action: that closes on select, which would tear
                   the dialog down mid-request and lose the busy state. */}
-              <Button disabled={busy} onClick={onConfirm}>
+              <Button disabled={busy || confirmDisabled} onClick={onConfirm}>
                 {confirmLabel}
               </Button>
             </div>

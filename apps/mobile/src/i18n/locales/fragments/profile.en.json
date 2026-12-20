@@ -91,6 +91,7 @@
   "changeServer": "Change server",
   "deleteAccount": "Delete account",
   "deleteAccountSheet": {
+    "discord": "Sign in again with Discord before deleting your account.",
     "title": "Delete account",
     "body": "This deletes your account on this instance and everything on it — your logs, check-ins, ratings, favourites, lists and friendships. It cannot be undone, and nothing here is kept after it.",
     "password": "Password",

@@ -9,3 +9,4 @@ export * from './flags.js';
 export * from './imports.js';
 export * from './trophies.js';
 export * from './notifications.js';
+export * from './steam.js';

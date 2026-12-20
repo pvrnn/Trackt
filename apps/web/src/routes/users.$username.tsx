@@ -73,7 +73,7 @@ function PublicProfile({ username, signedIn }: { username: string; signedIn: boo
   ) : (
     <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
       <ProfileHeader
-        showLinks={!profile.layout?.tiles.some((tile) => tile.kind === 'social')}
+        showLinks={profile.layout?.tiles.every((tile) => tile.kind !== 'social') ?? false}
         user={profile.user}
         stats={profile.stats}
         friendsMeta={

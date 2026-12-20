@@ -1,3 +1,4 @@
+import { DiscordBadge } from '../../../src/components/Discord';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFlag, useLists, useProfileSummary } from '@trackt/client';
 import { useTranslation } from 'react-i18next';
@@ -94,6 +95,7 @@ export default function ProfileTab() {
             ) : null
           }
         />
+        {data?.user.discord && <DiscordBadge profile={data?.user.discord} />}
         {data?.user.bio ? <Text style={[type.body, styles.bio]}>{data.user.bio}</Text> : null}
 
         <QueryState

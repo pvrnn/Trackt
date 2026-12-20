@@ -2,6 +2,9 @@ import { sql, type SQL } from 'drizzle-orm';
 import { visibleMediaSql, type Db } from '@trackt/db';
 import {
   HISTORY_SESSION_GAP_DAYS,
+  HISTORY_PAGE_LIMIT,
+  type LibraryQuery,
+  type LibraryPage,
   PART_KIND_BY_MEDIA,
   encodeHistoryCursor,
   type HistoryCursor,
@@ -29,8 +32,7 @@ import { loadYearCheckinCounts } from './me.js';
  * finished in January 2026 therefore appears only under 2026 — the intended
  * reading, and the reason the rows show a full range rather than a single date.
  *
- * Rows where both dates are NULL are excluded. After the backfill that is
- * `planned` and nothing else, which is correct: a watchlist is not a history.
+ * Rows without dates are available in the library only.
  */
 
 /** The window the year filter narrows to, as an inclusive ISO date pair. */
@@ -232,4 +234,52 @@ async function loadSessions(
     sessions.set(id, list);
   }
   return sessions;
+}
+
+export async function loadLibrary(
+  db: Db,
+  userId: string,
+  query: LibraryQuery,
+): Promise<LibraryPage> {
+  const scope = sql`FROM user_media um JOIN media m ON m.id=um.media_id
+    WHERE um.user_id=${userId} AND ${visibleMediaSql(sql.raw('m.'))}
+    AND ${kindSql(query.kind)} AND ${statusSql(query.status)}
+    ${query.dates ? sql`AND um.started_at IS NULL AND um.finished_at IS NULL` : sql``}`;
+  const order = {
+    added: sql`entry.created_at`,
+    score: sql`r.score`,
+    status: sql`entry.status`,
+    name: sql`lower(entry.title)`,
+    kind: sql`entry.kind`,
+    started: sql`entry.started_at`,
+    finished: sql`entry.finished_at`,
+  }[query.sort];
+  const direction = query.direction === 'asc' ? sql`ASC` : sql`DESC`;
+  const [rows, counts] = await Promise.all([
+    db.execute(sql`
+      SELECT entry.*, r.score FROM (
+        SELECT m.id, m.slug, m.kind, m.title, m.cover_url, um.status, um.created_at,
+               um.started_at,um.finished_at ${scope}
+      ) entry
+      LEFT JOIN rating r ON r.user_id=${userId} AND r.target_type='media' AND r.target_id=entry.id
+      ORDER BY ${order} ${direction} NULLS LAST, entry.created_at DESC, entry.id DESC
+      LIMIT ${HISTORY_PAGE_LIMIT} OFFSET ${(query.page - 1) * HISTORY_PAGE_LIMIT}
+    `),
+    db.execute(sql`SELECT count(*)::int AS total ${scope}`),
+  ]);
+  return {
+    total: Number(counts[0]!.total),
+    entries: rows.map((row) => ({
+      id: row.id as string,
+      slug: row.slug as string,
+      title: row.title as string,
+      kind: row.kind as MediaKind,
+      coverUrl: row.cover_url as string | null,
+      status: row.status as HistoryEntry['status'],
+      startedAt: row.started_at as string | null,
+      finishedAt: row.finished_at as string | null,
+      addedAt: new Date(row.created_at as string).toISOString(),
+      score: row.score === null ? null : Number(row.score),
+    })),
+  };
 }

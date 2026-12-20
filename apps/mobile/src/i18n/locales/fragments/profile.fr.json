@@ -91,6 +91,7 @@
   "changeServer": "Changer de serveur",
   "deleteAccount": "Supprimer le compte",
   "deleteAccountSheet": {
+    "discord": "Reconnecte-toi avec Discord avant de supprimer ton compte.",
     "title": "Supprimer le compte",
     "body": "Cela supprime votre compte sur cette instance et tout ce qu'il contient — journaux, check-ins, notes, favoris, listes et amitiés. Irréversible, rien n'est conservé.",
     "password": "Mot de passe",

@@ -1,6 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
-import { users } from './auth.js';
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { accounts, users } from './auth.js';
 import { mediaKindEnum, rsvpResponseEnum, watchPartyStatusEnum } from './enums.js';
 import { media } from './media.js';
 
@@ -38,7 +47,11 @@ export const discordLink = pgTable('discord_link', {
     .primaryKey()
     .references(() => users.id, { onDelete: 'cascade' }),
   discordUserId: text('discord_user_id').notNull().unique(),
-  /** As it was when linked; for display only, Discord names change. */
+  oauthAccountId: uuid('oauth_account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+  displayName: text('display_name'),
+  avatarUrl: text('avatar_url'),
+  visible: boolean('visible').notNull().default(false),
+  syncedAt: timestamp('synced_at', { withTimezone: true }),
   discordUsername: text('discord_username').notNull(),
   linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
 });

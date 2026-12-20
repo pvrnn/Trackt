@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -26,6 +26,17 @@ export const link: Command = {
   async execute(interaction, { db, env }) {
     const linked = await findLinkedUser(db, interaction.user.id);
     if (linked) {
+      const [login] = await db
+        .select({ id: discordLink.oauthAccountId })
+        .from(discordLink)
+        .where(eq(discordLink.userId, linked.userId));
+      if (login?.id) {
+        await interaction.reply({
+          content: `You're signed in with Discord as **@${linked.username}**. Manage this login from your Trackt profile.`,
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
       await interaction.reply({
         content: `You're linked to Trackt account **@${linked.username}**.`,
         components: [
@@ -61,7 +72,7 @@ export const link: Command = {
 async function removeLink(db: Parameters<Command['execute']>[1]['db'], discordUserId: string) {
   const removed = await db
     .delete(discordLink)
-    .where(eq(discordLink.discordUserId, discordUserId))
+    .where(and(eq(discordLink.discordUserId, discordUserId), isNull(discordLink.oauthAccountId)))
     .returning({ userId: discordLink.userId });
   return removed.length > 0;
 }
@@ -74,7 +85,9 @@ export const unlink: Command = {
   async execute(interaction, { db }) {
     const removed = await removeLink(db, interaction.user.id);
     await interaction.reply({
-      content: removed ? 'Unlinked from Trackt.' : "You weren't linked to a Trackt account.",
+      content: removed
+        ? 'Unlinked from Trackt.'
+        : 'No bot-only link found. Manage Discord login from your Trackt profile.',
       flags: MessageFlags.Ephemeral,
     });
   },
