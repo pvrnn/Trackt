@@ -102,6 +102,14 @@ describe('profile board', () => {
     expect(result.position).toEqual({ x, y, rows: 2 });
     expect(profileColumns(result)).toBe(2);
   });
+  it('keeps at least two cells for favourites while preserving the opposite corner', () => {
+    const square = placeTile({ kind: 'favorites', width: 'wide' }, 3, 1, 2);
+    const horizontal = resizeTile(square, 'nw', 1, 1);
+    expect(horizontal).toMatchObject({ width: 'wide', position: { x: 3, y: 2, rows: 1 } });
+    const vertical = resizeTile(square, 'se', -1, 0);
+    expect(vertical).toMatchObject({ width: 'small', position: { x: 3, y: 1, rows: 2 } });
+    expect(resizeTile(vertical, 'nw', 0, 1)).toEqual(vertical);
+  });
   it('expands inward at the right boundary without exceeding widget limits', () => {
     const tile = placeTile({ kind: 'trophies', width: 'small' }, 5, 4, 1);
     const resized = resizeTile(tile, 'nw', -8, -4);

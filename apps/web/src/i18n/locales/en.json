@@ -9,6 +9,9 @@
     },
     "empty": "No items yet.",
     "items": {
+      "recommendations": "Personalised recommendations based on your library",
+      "discordBot": "Discord bot",
+      "recommendationChat": "AI chat to ask what to watch in your own words",
       "profiles": "Customisable Bento profiles",
       "onboarding": "Guided setup for new accounts",
       "imports": "MyAnimeList imports"

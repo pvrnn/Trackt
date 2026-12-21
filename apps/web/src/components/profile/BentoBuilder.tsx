@@ -484,7 +484,15 @@ export function BentoBuilder({
                               }
                             >
                               {PROFILE_WIDTHS.slice(0, maxWidth).map((w, i) => (
-                                <option key={w} value={w}>
+                                <option
+                                  key={w}
+                                  value={w}
+                                  disabled={
+                                    current.kind === 'favorites' &&
+                                    i === 0 &&
+                                    current.position.rows === 1
+                                  }
+                                >
                                   {i + 1} × {current.position.rows}
                                 </option>
                               ))}
@@ -512,7 +520,15 @@ export function BentoBuilder({
                               }
                             >
                               {[1, 2, 3, 4, 5, 6].slice(0, maxRows).map((n) => (
-                                <option key={n} value={n}>
+                                <option
+                                  key={n}
+                                  value={n}
+                                  disabled={
+                                    current.kind === 'favorites' &&
+                                    n === 1 &&
+                                    current.width === 'small'
+                                  }
+                                >
                                   {maxWidth === 1
                                     ? `1 × ${n}`
                                     : t('profile.bento.rows', { count: n })}

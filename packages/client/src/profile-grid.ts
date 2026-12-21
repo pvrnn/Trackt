@@ -81,6 +81,10 @@ export function resizeTile(tile: GridTile, corner: TileCorner, dx: number, dy: n
   const roomY = Math.min(maxHeight, top ? y + rows : PROFILE_ROWS - y);
   let width = Math.max(1, Math.min(roomX, col + (left ? -dx : dx)));
   let height = Math.max(1, Math.min(roomY, rows + (top ? -dy : dy)));
+  if (tile.kind === 'favorites' && width === 1 && height === 1) {
+    if (col >= 2) width = 2;
+    else height = 2;
+  }
   let next: ProfileTile;
   if (tile.kind === 'image') {
     let format = tile.format;

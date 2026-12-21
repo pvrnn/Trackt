@@ -1,9 +1,10 @@
 import { ArrowRight, Plus } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type FavoriteEntry, type MediaKind } from '@trackt/shared';
+import { useDragScroll } from '../../lib/use-drag-scroll';
 import { useLabels } from '../../lib/labels';
 import { CoverCard } from '../media/CoverCard';
 import { GlassCard } from '../ui/GlassCard';
@@ -114,15 +115,24 @@ export function Favourites({
             <button
               key={item.key}
               type="button"
+              title={embedded ? item.label : undefined}
               aria-pressed={on}
               onClick={() => pick(item.key)}
               className={clsx(
+                embedded &&
+                  'whitespace-nowrap [@container(width<560px)]:flex-1 [@container(width<560px)]:justify-center [@container(width<560px)]:gap-1',
                 'relative flex cursor-pointer items-center gap-2 px-3.5 py-3.25 font-label text-xs font-bold tracking-[0.08em] uppercase transition hover:text-fg',
                 on ? 'text-fg' : 'text-muted',
               )}
             >
               {item.key !== TOP && <KindIcon kind={item.key} className="size-4 shrink-0" />}
-              <span>{item.label}</span>
+              <span
+                className={
+                  embedded && item.key !== TOP ? '[@container(width<560px)]:sr-only' : undefined
+                }
+              >
+                {item.label}
+              </span>
               {item.count !== null && <span className="font-medium text-dim">{item.count}</span>}
               <span
                 aria-hidden
@@ -135,14 +145,7 @@ export function Favourites({
           );
         })}
       </div>
-      <ul
-        key={tab}
-        className={
-          embedded
-            ? 'favourite-shelf [container-type:size] flex scrollbar-thin min-h-0 flex-1 snap-x items-start justify-start overflow-x-auto overflow-y-hidden'
-            : 'grid grid-cols-[repeat(auto-fill,minmax(min(42%,140px),1fr))] gap-3.5'
-        }
-      >
+      <FavouriteShelf key={tab} embedded={embedded}>
         {row.map(({ entry, eyebrow }) => (
           <li key={entry.id} className={embedded ? undefined : 'min-w-0'}>
             <Link to="/media/$slug" params={{ slug: entry.slug }} className="group/cover block">
@@ -175,7 +178,7 @@ export function Favourites({
             </Tooltip>
           </li>
         )}
-      </ul>
+      </FavouriteShelf>
       {!embedded && hidden > 0 && (
         <button
           type="button"
@@ -189,5 +192,22 @@ export function Favourites({
         </button>
       )}
     </section>
+  );
+}
+
+function FavouriteShelf({ embedded, children }: { embedded: boolean; children: ReactNode }) {
+  const scroller = useRef<HTMLUListElement>(null);
+  useDragScroll(scroller);
+  return (
+    <ul
+      ref={embedded ? scroller : undefined}
+      className={
+        embedded
+          ? 'favourite-shelf [container-type:size] flex scrollbar-thin min-h-0 flex-1 cursor-grab items-start justify-start overflow-x-auto overflow-y-hidden select-none data-dragging:cursor-grabbing pointer-coarse:snap-x data-dragging:[&_*]:cursor-grabbing [&_a]:cursor-grab'
+          : 'grid grid-cols-[repeat(auto-fill,minmax(min(42%,140px),1fr))] gap-3.5'
+      }
+    >
+      {children}
+    </ul>
   );
 }

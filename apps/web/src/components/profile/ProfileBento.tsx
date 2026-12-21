@@ -137,8 +137,7 @@ export function ProfileBento({
   }
 
   function detailed(tile: GridTile) {
-    if (tile.kind === 'favorites')
-      return profileColumns(tile) > tile.position.rows && profile.favorites.length > 0;
+    if (tile.kind === 'favorites') return profileColumns(tile) >= 2 && profile.favorites.length > 0;
     return (
       tile.position.rows >= 2 &&
       profileColumns(tile) >= 2 &&
@@ -208,15 +207,12 @@ export function ProfileBento({
     }
   }
   function panel(tile: GridTile, preview = false) {
-    if (tile.kind === 'favorites')
-      return (
-        <div className="h-full bg-[#121116] p-[clamp(8px,5cqmin,20px)]">{content(tile, true)}</div>
-      );
     return (
       <div
         className={clsx(
           'h-full bg-[radial-gradient(ellipse_at_100%_0%,var(--glow),transparent_78%),radial-gradient(ellipse_at_bottom_left,#7765ff1c,transparent_65%)] [&_h2]:bento-title',
           preview ? '[zoom:0.65] overflow-hidden' : 'scrollbar-thin overflow-y-auto',
+          tile.kind === 'favorites' && '[--glow:#d7498e50]',
           tile.kind === 'friends' && '[--glow:#23968c55]',
           tile.kind === 'taste' && '[--glow:#a353bc52]',
           tile.kind === 'recent' && '[--glow:#b84b7845]',
