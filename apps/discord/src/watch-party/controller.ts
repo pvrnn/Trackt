@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
   ChannelType,
   DiscordAPIError,
@@ -94,15 +94,26 @@ export async function openVoiceChannel(client: Client, ctx: BotContext, row: Par
   if (!view) return;
 
   const voice = await guild.channels.create({
-    name: `🍿 ${itemLabel(view)}`.slice(0, 100),
+    name: `🍿 ${view.media.title}`.slice(0, 100),
     type: ChannelType.GuildVoice,
     parent: categoryOf(guild, row.channelId),
     reason: 'Trackt watch party',
   });
-  await ctx.db
+  const [opened] = await ctx.db
     .update(discordWatchParty)
     .set({ voiceChannelId: voice.id, remindedAt: new Date() })
-    .where(eq(discordWatchParty.id, row.id));
+    .where(
+      and(
+        eq(discordWatchParty.id, row.id),
+        isNull(discordWatchParty.voiceChannelId),
+        inArray(discordWatchParty.status, ['scheduled', 'live']),
+      ),
+    )
+    .returning({ id: discordWatchParty.id });
+  if (!opened) {
+    await voice.delete('Watch party already opened or cancelled');
+    return;
+  }
 
   const invited = await ctx.db
     .select({ id: discordWatchPartyRsvp.discordUserId, response: discordWatchPartyRsvp.response })
@@ -113,7 +124,7 @@ export async function openVoiceChannel(client: Client, ctx: BotContext, row: Par
   await say(
     client,
     row,
-    `🍿 **${view.media.title}** starts <t:${when}:R> — join <#${voice.id}>. ${ping.map((id) => `<@${id}>`).join(' ')}`.trim(),
+    `🍿 **${view.media.title}** ${row.scheduledAt.getTime() > Date.now() ? `starts <t:${when}:R>` : 'is ready'} — join <#${voice.id}>. ${ping.map((id) => `<@${id}>`).join(' ')}`.trim(),
     ping,
   );
   await refreshAnnouncement(client, ctx, row.id);
@@ -144,29 +155,39 @@ async function membersInVoice(client: Client, row: PartyRow): Promise<string[]> 
 
 /**
  * Mark the current item watched for linked members in voice, once per item,
- * and say who got it.
+ * without publishing members’ account links.
  */
 export async function creditCurrentItem(client: Client, ctx: BotContext, row: PartyRow) {
-  const claimed = await claimCredit(ctx.db, row, new Date());
-  if (!claimed) return;
-  const present = await membersInVoice(client, claimed);
-  const { credited, unlinked } = await creditWatchers(ctx.db, claimed, present);
-  const view = await loadPartyView(ctx.db, claimed);
+  const present = await membersInVoice(client, row);
+  const result = await ctx.db.transaction(async (tx) => {
+    const claimed = await claimCredit(tx, row, new Date());
+    if (!claimed) return null;
+    const going = await tx
+      .select({ id: discordWatchPartyRsvp.discordUserId })
+      .from(discordWatchPartyRsvp)
+      .where(
+        and(eq(discordWatchPartyRsvp.partyId, row.id), eq(discordWatchPartyRsvp.response, 'going')),
+      );
+    const participants = new Set(going.map(({ id }) => id));
+    return creditWatchers(
+      tx,
+      claimed,
+      present.filter((id) => participants.has(id)),
+    );
+  });
+  if (!result) return;
+  const { credited, unlinked } = result;
+  const view = await loadPartyView(ctx.db, row);
   const label = view ? itemLabel(view) : 'it';
-  const lines: string[] = [];
-  if (credited.length > 0) {
-    lines.push(
-      `✅ Marked **${label}** watched on Trackt for ${credited.map((id) => `<@${id}>`).join(', ')}.`,
-    );
-  } else if (present.length === 0) {
-    lines.push(`Nobody was in the voice channel for **${label}**, so nothing was marked watched.`);
-  }
-  if (unlinked.length > 0) {
-    lines.push(
-      `${unlinked.map((id) => `<@${id}>`).join(', ')} ${unlinked.length === 1 ? "isn't" : "aren't"} linked — \`/link\` to get credit next time.`,
-    );
-  }
-  if (lines.length > 0) await say(client, claimed, lines.join('\n'));
+  const lines = [
+    credited.length
+      ? `✅ Marked **${label}** watched on Trackt for ${credited.length} ${credited.length === 1 ? 'participant' : 'participants'}.`
+      : `No watch history updated for **${label}**.`,
+  ];
+  if (unlinked.length) lines.push('Use `/connect` before the next episode to sync your history.');
+  await say(client, row, lines.join('\n')).catch((error: unknown) =>
+    ctx.logger.warn({ err: error, party: row.id }, 'could not post watch party summary'),
+  );
 }
 
 async function tickParty(client: Client, ctx: BotContext, row: PartyRow, now: Date) {

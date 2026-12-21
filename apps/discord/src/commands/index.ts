@@ -8,7 +8,7 @@ import type {
   UserContextMenuCommandInteraction,
 } from 'discord.js';
 import type { BotContext } from '../context.js';
-import { link, linkComponents, unlink } from './link.js';
+import { connect, link, linkComponents, unlink } from './link.js';
 import { newsfeed, newsfeedComponents } from './newsfeed.js';
 import { ping } from './ping.js';
 import { profile, profileContextMenu } from './profile.js';
@@ -45,7 +45,7 @@ export interface ComponentHandler {
 export type ComponentRegistry = ReadonlyMap<string, ComponentHandler>;
 
 export const commands: CommandRegistry = new Map(
-  [ping, newsfeed, link, unlink, profile, watchparty].map((command) => [
+  [ping, newsfeed, connect, link, unlink, profile, watchparty].map((command) => [
     command.data.name,
     command,
   ]),

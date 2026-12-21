@@ -21,7 +21,11 @@ type MediaRow = typeof media.$inferSelect;
  * missing start date is filled in — `setWhere` keeps the statement a no-op for
  * the overwhelmingly common case, so a check-in stays one cheap upsert.
  */
-export async function startLog(db: Db, userId: string, mediaId: string): Promise<void> {
+export async function startLog(
+  db: Omit<Db, '$client'>,
+  userId: string,
+  mediaId: string,
+): Promise<void> {
   await db
     .insert(userMedia)
     .values({ userId, mediaId, status: 'in_progress', startedAt: sql`CURRENT_DATE` })
@@ -74,7 +78,7 @@ function updateDates(status: LogStatus): { startedAt: SQL | null; finishedAt: SQ
 
 /** Set a log's status, stamping its dates (ADR-0007) and sweeping progress to match. */
 export async function setLogStatus(
-  db: Db,
+  db: Omit<Db, '$client'>,
   userId: string,
   row: MediaRow,
   status: LogStatus,
@@ -97,7 +101,7 @@ export async function setLogStatus(
  * without parts and numbers past `partCount`.
  */
 export async function checkInPart(
-  db: Db,
+  db: Omit<Db, '$client'>,
   userId: string,
   row: MediaRow,
   number: number,

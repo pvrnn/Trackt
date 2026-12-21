@@ -167,7 +167,7 @@ export async function setRsvp(
 }
 
 async function transition(
-  db: Db,
+  db: Omit<Db, '$client'>,
   id: string,
   set: PgUpdateSetSource<typeof discordWatchParty>,
   ...conditions: Parameters<typeof and>
@@ -232,7 +232,7 @@ export function cancelParty(db: Db, id: string, now: Date) {
 }
 
 /** Claim the right to credit the current item; null if it was already claimed or has moved on. */
-export function claimCredit(db: Db, row: PartyRow, now: Date) {
+export function claimCredit(db: Omit<Db, '$client'>, row: PartyRow, now: Date) {
   return transition(
     db,
     row.id,
@@ -287,7 +287,7 @@ export interface CreditResult {
  * writes are.
  */
 export async function creditWatchers(
-  db: Db,
+  db: Omit<Db, '$client'>,
   row: PartyRow,
   discordUserIds: string[],
 ): Promise<CreditResult> {

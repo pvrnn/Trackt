@@ -298,7 +298,12 @@ export const watchpartyComponents: ComponentHandler = {
     if (!interaction.isButton()) return;
     const [, action, id, arg] = interaction.customId.split(':');
     const row = id ? await loadParty(ctx.db, id) : null;
-    if (!action || !row) {
+    if (
+      !action ||
+      !row ||
+      row.guildId !== interaction.guildId ||
+      row.channelId !== interaction.channelId
+    ) {
       await interaction.reply({
         content: 'This watch party no longer exists.',
         flags: MessageFlags.Ephemeral,
@@ -357,15 +362,16 @@ export const watchpartyComponents: ComponentHandler = {
         return;
       case 'end':
         await interaction.reply({
-          content: 'Did everyone in voice finish it?',
+          content:
+            'Mark this item watched for linked participants who joined and are still in voice?',
           components: [
             new ActionRowBuilder<ButtonBuilder>().addComponents(
               new ButtonBuilder()
-                .setCustomId(`${WP_PREFIX}:end-credit:${row.id}`)
+                .setCustomId(`${WP_PREFIX}:end-credit:${row.id}:${row.itemStartedAt?.getTime()}`)
                 .setLabel('Finished — mark watched')
                 .setStyle(ButtonStyle.Success),
               new ButtonBuilder()
-                .setCustomId(`${WP_PREFIX}:end-stop:${row.id}`)
+                .setCustomId(`${WP_PREFIX}:end-stop:${row.id}:${row.itemStartedAt?.getTime()}`)
                 .setLabel('Stop without marking')
                 .setStyle(ButtonStyle.Secondary),
             ),
@@ -375,6 +381,13 @@ export const watchpartyComponents: ComponentHandler = {
         return;
       case 'end-credit':
       case 'end-stop':
+        if (row.status !== 'live' || arg !== String(row.itemStartedAt?.getTime())) {
+          await interaction.update({
+            content: 'This confirmation expired. Use the current watch party controls.',
+            components: [],
+          });
+          return;
+        }
         await interaction.update({ content: 'Ending the watch party…', components: [] });
         if (action === 'end-credit') await creditCurrentItem(client, ctx, row);
         await endParty(ctx.db, row.id, now);

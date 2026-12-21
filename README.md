@@ -62,6 +62,19 @@ No `.env` needed in development — every variable has a dev default (see `packa
 | `pnpm db:migrate`                              | apply migrations to `DATABASE_URL`                     |
 | `pnpm db:seed`                                 | insert the dev fixture catalog (idempotent)            |
 
+### Discord bot in development
+
+With the API and web app running, set `DISCORD_APPLICATION_ID` and `DISCORD_BOT_TOKEN` in the ignored `apps/discord/.env`. Use the bot token from the Discord Developer Portal. Keep the OAuth client secret in the API configuration. Leave `DISCORD_GUILD_ID` unset for global commands. For a test server only, set it to the server ID before registration.
+
+```sh
+pnpm --filter @trackt/discord register-commands
+pnpm --filter @trackt/discord dev
+```
+
+Invite the app with the `bot` and `applications.commands` scopes. Watch parties use View Channels, Send Messages, Embed Links, Read Message History and Manage Channels for temporary voice rooms. The default `APP_URL` points to localhost, so members on other devices need a reachable instance URL for the web links.
+
+Run `/connect` privately through the bot's ephemeral reply. Use `/watchparty create`, select a title, enter `now` or a scheduled time, and press **Start** when playback begins. Supply a duration in minutes if the catalog lacks one. The host is enrolled automatically. Other viewers choose **Join**. Trackt checks who is in the party voice room when the timer expires, the host advances, or the host confirms completion. Only enrolled, linked viewers present then receive a check-in. **Stop without marking** ends the party without adding a check-in.
+
 ## Repository layout
 
 ```

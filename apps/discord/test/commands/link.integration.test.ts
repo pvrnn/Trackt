@@ -4,6 +4,7 @@ import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDb, redeemLinkCode, runMigrations, users, type Db } from '@trackt/db';
 import { loadEnv } from '@trackt/shared';
+import { commands } from '../../src/commands/index.js';
 import { link, unlink } from '../../src/commands/link.js';
 import type { BotContext } from '../../src/context.js';
 import { findLinkedUser } from '../../src/linking.js';
@@ -51,7 +52,7 @@ describe.runIf(TEST_DATABASE_URL)('/link and /unlink (postgres)', () => {
   it('hands out a private one-time link, then reports the link once redeemed', async () => {
     const discordUserId = `${Date.now()}`;
     const first = fakeCommand(discordUserId);
-    await link.execute(first as unknown as ChatInputCommandInteraction, ctx);
+    await commands.get('connect')!.execute(first as unknown as ChatInputCommandInteraction, ctx);
 
     const reply = lastReply(first);
     expect(reply.flags).toBe(MessageFlags.Ephemeral);
