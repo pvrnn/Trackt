@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip · Trackt</title>
+<style>
+@font-face{font-family:Anton;src:url('ANTON_SRC')}
+@font-face{font-family:Archivo;src:url('ARCHIVO_SRC');font-weight:100 900}
+*{box-sizing:border-box}
+body{font:500 15px Archivo,sans-serif;color:#f0edf4;background:#100f12;margin:0;overflow:hidden;--size:min(95vw,76dvh);--line:#ffffff20;--glass:#ffffff08;--accent:#ffa5d3}
+#sky,main,.stars,.mist{position:absolute;inset:0;pointer-events:none}
+main{isolation:isolate;display:grid;place-items:center;pointer-events:auto}
+#sky{background:linear-gradient(160deg,#1d1b1e,#100f12 64%,#181619)}
+#sky:before{content:'';position:absolute;inset:0;background:url('SKY_SRC') center center/cover;opacity:0;transition:opacity .55s}
+.stars{background:url('STARS_SRC') repeat;opacity:.63}
+.mist{background:radial-gradient(ellipse at 42% 42%,#c6538124,transparent 36%),radial-gradient(ellipse at 60% 55%,#7248e52b,transparent 42%);transition:opacity .5s}
+.day{color:#1a1933;--line:#19123338;--glass:#fff3;--accent:#721546}
+.day #sky:before{opacity:1}
+.day .mist{opacity:0}
+.day .stars{opacity:.36}
+header,footer{position:absolute;z-index:3;display:flex;align-items:center}
+header{top:0;left:0;right:0;padding:clamp(16px,3vw,40px) 4%;gap:16px}
+strong{font:400 29px/1 Anton,sans-serif;letter-spacing:.02em;color:transparent;background:linear-gradient(90deg,#d9a441,#d96bb0,#8b5cf6);background-clip:text}
+.day strong{color:inherit}
+header span{font-size:15px;letter-spacing:.025em;font-weight:650;padding-left:16px;border-left:1px solid var(--line);margin-right:auto}
+button{color:inherit;font:inherit;background:transparent;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;transition:background .16s, color .16s}
+button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:hover{background:var(--glass)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+header button{width:42px;height:42px;border-radius:50%;background:var(--glass);border:1px solid var(--line)}
+header button+button{margin-left:-8px}
+.day .sun,body:not(.day) .moon,.paused .pause,body:not(.paused) .play{display:none}
+#frame{position:relative;display:grid;place-items:center;width:var(--size);height:var(--size);transform:translateY(-3dvh);touch-action:none;cursor:grab}
+#frame:active{cursor:grabbing}
+#frame:before{position:absolute;content:'';width:54%;height:4%;bottom:6%;border-radius:100%;background:#0009;filter:blur(16px);opacity:.68}
+.day #frame:before{background:#62244f69}
+canvas{position:absolute;width:100%;height:100%;z-index:1}
+footer{bottom:clamp(14px,5dvh,60px);flex-direction:column;gap:16px}
+nav{display:flex;gap:4px;padding:5px;border:1px solid var(--line);background:#201c25df;box-shadow:0 10px 40px #0002,inset 0 1px #ffffff0f;border-radius:22px;corner-shape:superellipse(1.3);color:#c6c1ce}
+nav button{padding:0 19px;height:44px;border-radius:17px;corner-shape:superellipse(1.3);font-size:14px;font-weight:600;white-space:nowrap}
+nav button[aria-pressed=true]{background:#ffdfef;color:#301629}
+small{font-size:13px;font-weight:500;opacity:.7;display:flex;align-items:center;gap:8px}
+.day small{background:#18142cbd;color:white;opacity:1;padding:5px 12px;border-radius:14px}
+small svg{width:16px;height:16px}
+#fallback{max-width:90%;position:absolute}
+.art header,.art footer,.art #frame:before{display:none}
+.art #frame{transform:none;width:100vmin;height:100vmin}
+.alpha #sky,.alpha .stars,.alpha .mist{display:none}
+.alpha{background:transparent}
+@media(max-width:600px){
+ body{--size:min(100vw,69dvh)}
+ header{padding:20px;gap:12px}
+ header span{padding-left:12px}
+ nav{width:94vw;gap:1px}
+ nav button{flex:1;flex-direction:column;gap:4px;height:54px;font-size:12px;padding:0 4px}
+ footer{bottom:max(28px,6dvh)}
+}
+@media(max-height:570px){small{display:none}header{padding:14px 3%}footer{bottom:10px}nav button{height:34px}body{--size:min(95vw,73dvh)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body>
+<main>
+<div id="sky"></div><div class="mist"></div><div class="stars"></div>
+<header><strong>TRACKT</strong><span>Pip</span>
+<button id="theme" title="Changer de ciel" aria-label="Afficher le ciel de la page d’accueil" aria-pressed="false">
+<svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+<svg class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg>
+</button>
+<button id="toggle" aria-label="Pause" title="Pause"><svg class="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></svg><svg class="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4l13 8-13 8z"/></svg></button>
+</header>
+<div id="frame">
+<canvas tabindex="0" aria-label="Pip en 3D. Glissez ou utilisez les flèches pour tourner. Double-cliquez ou appuyez sur Entrée pour recentrer."></canvas>
+<img id="fallback" hidden alt="Pip, petite étoile rose et violette accompagnée d’une étincelle dorée">
+</div>
+<footer>
+<small><svg viewBox="0 0 24 24"><path d="M8 5C3 6 1 8 1 11s5 6 11 6 11-2 11-6c0-3-3-5-7-6M9 14l3 3-3 3"/></svg>Glisse pour faire tourner Pip</small>
+<nav aria-label="Expression de Pip">
+<button aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 13Q12 11 12 3Q13 11 21 13Q13 14 12 22Q11 14 4 13ZM19 2v5m-2.5-2.5h5"/></svg>Repos</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Écoute</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>Recherche</button>
+<button aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .9-5.2 5 1.4 7-6.2-3.5-6.2 3.5 1.4-7-5.2-5 7-.9Z"/></svg>Trouvé !</button>
+</nav>
+</footer>
+</main>
+<script>MAIN_SRC</script>
+</body>
+</html>
