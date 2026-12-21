@@ -138,6 +138,7 @@ export const PROFILE_WIDGETS = [
   'friends',
   'social',
   'library',
+  'pip',
   'trophies',
 ] as const;
 export const PROFILE_FORMATS = [
@@ -215,6 +216,7 @@ export const widgetLimits = {
   meanRating: [1, 1],
   social: [1, 2],
   library: [2, 1],
+  pip: [2, 2],
   trophies: [3, 2],
   friends: [3, 2],
   taste: [3, 2],

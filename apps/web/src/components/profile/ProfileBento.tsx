@@ -1,5 +1,6 @@
 import type { ReactNode, CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Pip } from '../pip/Pip';
 import { SocialCard } from './SocialCard';
 import { ProfileHeader } from './ProfileHeader';
 import { X, Maximize2 } from 'lucide-react';
@@ -63,6 +64,7 @@ export function ProfileBento({
   const [open, setOpen] = useState<GridTile | null>(null);
   const username = own ? undefined : profile.user.username;
   const labels = {
+    pip: 'Pip',
     social: t('profile.edit.socialLinks'),
     library: t('history.library.title'),
     favorites: t('profile.favourites.title'),
@@ -148,6 +150,15 @@ export function ProfileBento({
   function art(tile: GridTile, user: ProfileUser = profile.user) {
     const size = { width: profileColumns(tile), rows: tile.position.rows };
     switch (tile.kind) {
+      case 'pip':
+        return (
+          <span className="absolute inset-0 flex flex-col items-center justify-center bg-[url('/stardust.svg'),radial-gradient(ellipse_at_55%_30%,#7152a4,#362453_54%,#19172e)] bg-cover">
+            <Pip className="w-[78cqmin] drop-shadow-[0_6px_12px_#160d3380]" still={!!editor} />
+            <span className="flex items-center gap-[4cqmin] font-label text-[clamp(11px,8cqmin,20px)] font-bold tracking-btn uppercase">
+              {own ? t('home.picks.widget') : 'Pip'}
+            </span>
+          </span>
+        );
       case 'library':
         return <LibraryArt profile={profile} compact={size.width === 1} />;
       case 'social':
@@ -239,6 +250,15 @@ export function ProfileBento({
       ' cursor-pointer transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-pink';
     const body = art(tile, user);
     if (detailed(tile)) return <div className={surface}>{panel(tile)}</div>;
+    if (tile.kind === 'pip') {
+      return own ? (
+        <Link to="/recommendations" className={active}>
+          {body}
+        </Link>
+      ) : (
+        <div className={surface}>{body}</div>
+      );
+    }
     if (tile.kind === 'library')
       return (
         <Link to="/library" className={active}>

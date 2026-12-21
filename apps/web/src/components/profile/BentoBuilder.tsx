@@ -6,6 +6,7 @@ import {
   Activity,
   AtSign,
   BarChart3,
+  Bot,
   ChartGantt,
   Check,
   Trash2,
@@ -67,6 +68,7 @@ export type Editor = {
 const icons = {
   social: AtSign,
   library: Library,
+  pip: Bot,
   metrics: BarChart3,
   episodesThisYear: Play,
   chaptersThisYear: BarChart3,

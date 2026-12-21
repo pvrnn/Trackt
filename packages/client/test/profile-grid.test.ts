@@ -32,6 +32,7 @@ describe('profile board', () => {
           y: 0,
         });
       }
+      expect(own.tiles.find((tile) => tile.kind === 'pip')?.position).toMatchObject({ x: 1, y: 0 });
       expect(own.tiles.find((tile) => tile.kind === 'library')?.position).toMatchObject({
         x: 0,
         y: 0,
@@ -54,6 +55,19 @@ describe('profile board', () => {
       expect(ownProfileGrid({ ...older, libraryHidden: true }, graph).tiles).toEqual(older.tiles);
     },
   );
+
+  it('keeps Pip optional on customised boards and saves its resized position', () => {
+    const original = ownProfileGrid();
+    const without = original.tiles.filter((tile) => tile.kind !== 'pip');
+    expect(ownProfileGrid({ tiles: without }).tiles).toEqual(without);
+    const tiles = appendTile(without, { kind: 'pip', width: 'wide' })!;
+    const expanded = resizeTile(tiles.at(-1)!, 'se', 3, 3);
+    expect(profileColumns(expanded)).toBe(2);
+    expect(expanded.position.rows).toBe(2);
+    tiles[tiles.length - 1] = expanded;
+    const saved = UpdateProfileBodySchema.parse({ layout: { tiles } }).layout;
+    expect(ownProfileGrid(saved).tiles).toEqual(tiles);
+  });
 
   it('round-trips an optional social links widget through the saved layout', () => {
     const tiles = appendTile(

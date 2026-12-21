@@ -47,6 +47,7 @@ export const defaultLayout: ProfileGrid = {
 };
 export const profileLibrary = [
   libraryTile,
+  widget('pip', 0, 0, 1, 1),
   ...defaultLayout.tiles,
   widget('chaptersThisYear', 0, 0, 1, 1),
   widget('completed', 0, 0, 1, 1),
@@ -235,7 +236,7 @@ export function ownProfileGrid(layout?: ProfileLayout, graph = true): ProfileGri
       tiles: grid.tiles.flatMap((tile) => {
         switch (tile.kind) {
           case 'now':
-            return [libraryTile];
+            return [widget('library', 0, 0, 1, 1), widget('pip', 1, 0, 1, 1)];
           case 'trophies':
             return [widget('now', 0, 2, 2, 1), widget('trophies', 2, 2, 2, 1)];
           case 'friends':

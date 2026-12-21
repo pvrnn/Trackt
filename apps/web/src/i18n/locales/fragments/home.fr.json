@@ -81,6 +81,11 @@
     "failed": "Mistral est indisponible. Réessayez dans un instant.",
     "loading": "Recherche en cours…",
     "back": "Accueil",
-    "refine": "Affiner la recherche…"
+    "refine": "Affiner la recherche…",
+    "widget": "Demander à Pip",
+    "mystery": "Une enquête qui fait sourire",
+    "timeTravel": "Un voyage dans le temps",
+    "family": "Une aventure à partager en famille",
+    "thinking": "Pip cherche des idées…"
   }
 }

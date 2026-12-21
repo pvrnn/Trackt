@@ -16,6 +16,7 @@ import { ImportNudge } from '../components/imports/ImportNudge';
 import { UpNextCard, UpNextCardSkeleton } from '../components/media/UpNextCard';
 import { NewsWidget } from '../components/news/NewsWidget';
 import { OnboardingDialog } from '../components/onboarding/OnboardingDialog';
+import { Pip } from '../components/pip/Pip';
 import { Avatar } from '../components/ui/Avatar';
 import { AddFriendDialog } from '../components/social/AddFriendDialog';
 import { DiscoverPoster } from '../components/search/DiscoverPoster';
@@ -218,7 +219,10 @@ function PicksShelf() {
   return (
     <section>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className={heading}>{t('home.picks.title')}</h2>
+        <h2 className={heading + ' flex items-center gap-1'}>
+          {t('home.picks.title')}
+          <Pip className="size-11 sm:size-12" />
+        </h2>
         <Link to="/recommendations" className={action}>
           {t('home.picks.more')}
           <InlineIcon icon={ArrowRight} />
