@@ -119,3 +119,20 @@ export const ApiErrorSchema = z.object({
   error: z.string(),
 });
 export type ApiError = z.infer<typeof ApiErrorSchema>;
+
+export const PicksSchema = z.object({
+  chatEnabled: z.boolean(),
+  shelves: z.array(
+    z.object({
+      kind: MediaKindSchema,
+      genre: z.string().nullable(),
+      items: z.array(SearchResultSchema),
+    }),
+  ),
+});
+export type Picks = z.infer<typeof PicksSchema>;
+
+export const PicksChatSchema = z.object({
+  messages: z.array(z.string().trim().min(1).max(600)).min(1).max(6),
+});
+export const PicksAnswerSchema = z.array(SearchResultSchema.extend({ reason: z.string() }));

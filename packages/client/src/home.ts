@@ -1,13 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   HomeSummarySchema,
+  PicksSchema,
+  PicksAnswerSchema,
+  type Picks,
   trackingVerbLabel,
   type ActivityEntry,
   type HomeSummary,
   type UpNextEntry,
 } from '@trackt/shared';
 import { toError } from './http.js';
-import { http, useIsAuthed } from './runtime.js';
+import { http, useIsAuthed, useViewerId } from './runtime.js';
 
 /** Fetch the authenticated home dashboard summary. */
 export async function fetchHomeSummary(): Promise<HomeSummary> {
@@ -66,4 +69,28 @@ export function relativeTime(iso: string, now = Date.now()): string {
   const days = Math.round(hours / 24);
   if (days < 7) return `${days}D`;
   return `${Math.round(days / 7)}W`;
+}
+
+export function usePicks() {
+  const viewer = useViewerId();
+  return useQuery({
+    queryKey: ['home', 'picks', viewer],
+    enabled: !!viewer,
+    staleTime: 300_000,
+    queryFn: async () => PicksSchema.parse(await http().get('me/picks').json()),
+  });
+}
+
+export async function askForPicks(messages: string[]) {
+  return PicksAnswerSchema.parse(
+    await http().post('me/picks/chat', { json: { messages }, timeout: 55000, retry: 0 }).json(),
+  );
+}
+
+export function previewPicks({ shelves }: Picks) {
+  return Array.from({ length: 4 }, (_, i) =>
+    shelves.filter((s) => !s.genre).flatMap(({ items }) => (items[i] ? [items[i]] : [])),
+  )
+    .flat()
+    .slice(0, 4);
 }
