@@ -80,5 +80,35 @@
       "stalled": "RIEN DEPUIS LONGTEMPS"
     },
     "hint": "FAITES DÉFILER OU UTILISEZ ‹ › POUR VOUS DÉPLACER DANS LE TEMPS"
+  },
+  "library": {
+    "clear": "Effacer les filtres",
+    "title": "Ma bibliothèque",
+    "added": "Date d’ajout",
+    "score": "Ma note",
+    "status": "Statut",
+    "dates": "Dates",
+    "all": "Toutes",
+    "missing": "Sans dates",
+    "sort": "Trier par",
+    "newest": "Plus récents",
+    "oldest": "Plus anciens",
+    "highest": "Meilleures notes",
+    "lowest": "Notes les plus basses",
+    "reverse": "Inverser le tri",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "error": "Chargement de la bibliothèque impossible.",
+    "retry": "Réessayer",
+    "page": "Page {{page}} sur {{pages}}",
+    "columns": "Colonnes",
+    "name": "Titre",
+    "kind": "Type",
+    "started": "Début",
+    "finished": "Fin",
+    "up": "Monter {{column}}",
+    "down": "Descendre {{column}}",
+    "reset": "Réinitialiser les colonnes",
+    "storageError": "Impossible d’enregistrer les préférences dans ce navigateur."
   }
 }

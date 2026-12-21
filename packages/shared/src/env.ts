@@ -100,6 +100,7 @@ const RawEnvSchema = z.object({
   /** Set inside the monolith container: the API proxies non-API routes to the web SSR server. */
   WEB_PROXY_UPSTREAM: z.url().optional(),
   DISCORD_BOT_TOKEN: optionalString,
+  DISCORD_CLIENT_SECRET: optionalString,
   DISCORD_APPLICATION_ID: optionalString,
   /** Registers slash commands on one guild (instant) instead of globally; for development. */
   DISCORD_GUILD_ID: optionalString,
@@ -183,6 +184,7 @@ const HINTS: Record<string, string> = {
   APP_URL: 'the public URL of this instance, e.g. https://trackt.example.com',
   DISCORD_BOT_TOKEN:
     'optional — enables the Discord bot; Bot → Token at https://discord.com/developers/applications',
+  DISCORD_CLIENT_SECRET: 'optional, with DISCORD_APPLICATION_ID for Discord login',
   DISCORD_APPLICATION_ID:
     'optional — needed to register slash commands; General Information → Application ID',
   FEATURE_FLAGS:
@@ -252,6 +254,7 @@ export interface Env {
   S3_SECRET_ACCESS_KEY?: string | undefined;
   WEB_PROXY_UPSTREAM?: string | undefined;
   DISCORD_BOT_TOKEN?: string | undefined;
+  DISCORD_CLIENT_SECRET?: string | undefined;
   DISCORD_APPLICATION_ID?: string | undefined;
   DISCORD_GUILD_ID?: string | undefined;
   RESEND_API_KEY?: string | undefined;

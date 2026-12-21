@@ -10,7 +10,8 @@ export const Route = createFileRoute('/roadmap')({
   component: RoadmapPage,
 });
 
-type RoadmapItem = 'profiles' | 'onboarding' | 'imports';
+type RoadmapItem =
+  'recommendations' | 'discordBot' | 'recommendationChat' | 'profiles' | 'onboarding' | 'imports';
 
 const columns = [
   { status: 'planned', icon: Circle, colour: 'text-violet-300' },
@@ -19,7 +20,7 @@ const columns = [
 ] as const;
 
 const roadmap: Record<(typeof columns)[number]['status'], readonly RoadmapItem[]> = {
-  planned: [],
+  planned: ['recommendations', 'discordBot', 'recommendationChat'],
   inProgress: [],
   shipped: ['profiles', 'onboarding', 'imports'],
 };

@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "hidden_social_links" jsonb DEFAULT '{}'::jsonb NOT NULL;

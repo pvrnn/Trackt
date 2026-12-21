@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useMemo, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import {
@@ -13,8 +13,8 @@ import {
   GripVertical,
   ImagePlus,
   LayoutGrid,
+  Library,
   Orbit,
-  Pencil,
   Play,
   Plus,
   RotateCcw,
@@ -39,8 +39,9 @@ import {
 } from '@trackt/shared';
 import {
   appendTile,
+  fitSocialTile,
   profileLibrary,
-  profileGrid,
+  ownProfileGrid,
   dropTile,
   packGrid,
   placeTile,
@@ -51,19 +52,21 @@ import { Modal, ModalTitle } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { photoSource } from './bento-photo';
 import { useBentoDrag } from './use-bento-drag';
+import { useProfileIdentity } from './ProfileIdentity';
+import type { ProfileSummary, ProfileUser } from '@trackt/shared';
 
 export type Editor = {
   draft: ProfileGrid;
   setDraft: (next: ProfileGrid) => void;
-  onEdit: () => void;
+  user: ProfileSummary['user'];
   cancel: () => void;
-  save: () => void;
+  save: (layout: ProfileGrid, persist: (layout: ProfileGrid) => Promise<void>) => void;
   busy: boolean;
-  error: boolean;
 };
 
 const icons = {
   social: AtSign,
+  library: Library,
   metrics: BarChart3,
   episodesThisYear: Play,
   chaptersThisYear: BarChart3,
@@ -102,21 +105,31 @@ export function BentoBuilder({
   editor,
   labels,
   render,
-  board,
+  renderPreview,
 }: {
   graph: boolean;
   editor: Editor;
   labels: Record<ProfileTile['kind'], string>;
-  render: (tile: GridTile) => ReactNode;
-  board: ReactNode;
+  render: (tile: GridTile, user: ProfileUser) => ReactNode;
+  renderPreview: (user: ProfileUser, layout: ProfileGrid) => ReactNode;
 }) {
   const { t } = useTranslation();
   const library = profileLibrary.filter((tile) => graph || tile.kind !== 'nebula');
-  const { draft, setDraft } = editor;
-  const { tiles } = draft;
   const [selected, select] = useState<number | null>(null);
+  const socialIndex = editor.draft.tiles.findIndex((tile) => tile.kind === 'social');
+  const socialOpen = selected === socialIndex;
+  const identity = useProfileIdentity(editor.user);
+  const { setDraft } = editor;
+  const draft = fitSocialTile(
+    editor.draft,
+    identity.user.socialLinks,
+    identity.user.discord,
+    identity.user.steam,
+  );
+  const { tiles } = draft;
   const [slot, setSlot] = useState<number | null>(null);
   const [preview, setPreview] = useState(false);
+  const settings = useRef<HTMLDivElement>(null);
   const [undo, setUndo] = useState<ProfileGrid[]>([]);
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<'badImage' | 'noRoom' | null>(null);
@@ -143,7 +156,9 @@ export function BentoBuilder({
   const removeZone = useRef<HTMLButtonElement>(null);
   const { drag, start } = useBentoDrag(grid, removeZone, remove, tiles, commit);
   const moving = drag && !drag.resizing && drag.index < tiles.length ? drag.tile : null;
-  const previews = useMemo(() => tiles.map(render), [tiles, render]);
+  useEffect(() => {
+    if (selected !== null) settings.current?.scrollTo({ top: 0 });
+  }, [selected]);
   function remove(i: number) {
     commit(
       tiles.filter((_, index) => index !== i),
@@ -197,11 +212,7 @@ export function BentoBuilder({
     PROFILE_ROWS,
     Math.max(4, ...tiles.map((tile) => tile.position.y + tile.position.rows + 2)),
   );
-  const error = problem
-    ? t(`profile.bento.${problem}`)
-    : editor.error
-      ? t('profile.bento.error')
-      : null;
+  const error = problem ? t(`profile.bento.${problem}`) : identity.error;
   return (
     <Dialog.Root
       open
@@ -225,8 +236,10 @@ export function BentoBuilder({
             <div className="flex items-center gap-1">
               <button
                 className={button}
-                disabled={busy || !tiles.length}
-                onClick={() => setPreview(!preview)}
+                disabled={busy}
+                onClick={() => {
+                  setPreview(!preview);
+                }}
               >
                 {preview ? <LayoutGrid size={16} /> : <Eye size={16} />}
                 {t(preview ? 'profile.bento.build' : 'profile.bento.preview')}
@@ -234,7 +247,24 @@ export function BentoBuilder({
               <button className={button} disabled={busy} onClick={editor.cancel}>
                 {t('common.cancel')}
               </button>
-              <Button className="min-h-10" disabled={busy || !tiles.length} onClick={editor.save}>
+              <Button
+                className="min-h-10"
+                disabled={busy || !tiles.length}
+                onClick={() =>
+                  editor.save(draft, async (layout) => {
+                    try {
+                      await identity.save({
+                        ...layout,
+                        libraryHidden: !layout.tiles.some((tile) => tile.kind === 'library'),
+                      });
+                    } catch (error) {
+                      setPreview(false);
+                      select(socialIndex);
+                      throw error;
+                    }
+                  })
+                }
+              >
                 <Check size={16} />
                 {t(busy ? 'common.saving' : 'common.save')}
               </Button>
@@ -247,24 +277,27 @@ export function BentoBuilder({
           )}
           {preview ? (
             <div className="overflow-auto">
-              <div className="mx-auto max-w-[1360px] px-4 py-8 sm:px-10">{board}</div>
+              <div className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 py-8 sm:px-10">
+                {renderPreview(identity.user, draft)}
+              </div>
             </div>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col md:flex-row">
               <fieldset
                 disabled={busy}
-                className="flex max-h-[34dvh] min-w-0 flex-col border-glass-border bg-white/2 md:max-h-none md:w-70 md:shrink-0 md:border-r"
+                className="flex max-h-[34dvh] min-w-0 flex-col border-glass-border bg-white/2 md:max-h-none md:w-76 md:shrink-0 md:border-r"
               >
                 <button
+                  hidden={!drag && (!current || current.kind === 'social')}
                   ref={removeZone}
                   type="button"
                   disabled={!current || !!drag}
                   onClick={() => selected !== null && remove(selected)}
                   className={clsx(
-                    'relative z-40 mx-3 mt-2 flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-sm font-bold transition-colors md:mx-5 md:mt-5 md:min-h-20 md:flex-col',
+                    'relative z-40 mx-3 mt-2 flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl border-2 px-3 py-2 text-sm font-bold transition-colors md:mx-5 md:mt-5 md:min-h-10',
                     drag?.overRemove
                       ? 'border-pink bg-pink text-ink ring-4 ring-pink/25'
-                      : 'border-dashed border-pink/50 bg-pink/10 text-pink-ink enabled:cursor-pointer enabled:hover:border-pink enabled:hover:bg-pink/20',
+                      : 'border-dashed border-white/15 text-muted enabled:cursor-pointer enabled:hover:border-pink enabled:hover:bg-pink/20',
                   )}
                 >
                   <Trash2 size={22} className="shrink-0" />
@@ -276,13 +309,12 @@ export function BentoBuilder({
                         : t('profile.bento.dropRemove')}
                   </span>
                 </button>
-                <div className="flex min-h-0 flex-col gap-3 overflow-y-auto p-3 md:gap-5 md:p-5">
+                <div
+                  ref={settings}
+                  className="flex min-h-0 [scrollbar-gutter:stable] flex-col gap-3 overflow-y-auto p-3 [overflow-anchor:none] motion-safe:scroll-smooth md:gap-5 md:p-5"
+                >
                   <div className="flex items-center justify-between">
                     <h3 className={heading}>{t('profile.bento.library')}</h3>
-                    <button className={button} onClick={editor.onEdit}>
-                      <Pencil size={14} />
-                      {t('profile.bento.identity')}
-                    </button>
                   </div>
                   <div className="flex shrink-0 gap-1.5 overflow-x-auto md:grid md:grid-cols-1 md:overflow-visible">
                     {library.map((tile) => {
@@ -343,8 +375,34 @@ export function BentoBuilder({
                       {labels.image} · {imageCount}/{PROFILE_IMAGE_LIMIT}
                     </button>
                   </div>
-                  {current && selected !== null ? (
-                    <div className="order-first flex flex-col gap-2 border-b border-glass-border pb-3">
+                  <div
+                    inert={!socialOpen}
+                    className={clsx(
+                      'order-first grid shrink-0 transition-[grid-template-rows,opacity,margin] duration-300 ease-out motion-reduce:transition-none',
+                      socialOpen
+                        ? 'grid-rows-[1fr] opacity-100'
+                        : '-mb-3 grid-rows-[0fr] opacity-0 md:-mb-5',
+                    )}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="flex flex-col gap-3 border-b border-glass-border pb-4">
+                        <div className="flex items-center gap-2">
+                          <AtSign size={17} className="text-pink-ink" />
+                          <strong className="flex-1">{labels.social}</strong>
+                          <button
+                            className={button}
+                            onClick={() => select(null)}
+                            aria-label={t('profile.bento.deselect')}
+                          >
+                            <X size={16} />
+                          </button>
+                        </div>
+                        {identity.social}
+                      </div>
+                    </div>
+                  </div>
+                  {!socialOpen && current && selected !== null ? (
+                    <div className="order-first flex shrink-0 flex-col gap-2 border-b border-glass-border pb-3">
                       <div className="flex items-center justify-between">
                         <strong>{labels[current.kind]}</strong>
                         <button
@@ -355,12 +413,7 @@ export function BentoBuilder({
                           <X size={16} />
                         </button>
                       </div>
-                      {current.kind === 'social' && (
-                        <button className={button} onClick={editor.onEdit}>
-                          <Pencil size={14} />
-                          {t('profile.edit.socialLinks')}
-                        </button>
-                      )}
+
                       {current.kind === 'image' ? (
                         <>
                           <select
@@ -404,61 +457,85 @@ export function BentoBuilder({
                             }
                           />
                         </>
-                      ) : maxWidth === 1 && maxRows === 1 ? (
-                        <span className="text-xs text-muted">1 × 1</span>
+                      ) : current.kind === 'social' || (maxWidth === 1 && maxRows === 1) ? (
+                        <span className="text-xs text-muted">
+                          {profileColumns(current)} × {current.position.rows}
+                        </span>
                       ) : (
                         <div className="flex gap-2">
-                          <select
-                            className="min-w-0 flex-1 rounded-lg bg-ink p-2 text-sm"
-                            aria-label={t('profile.bento.width')}
-                            value={current.width}
-                            onChange={(e) =>
-                              commit(
-                                dropTile(
-                                  tiles,
-                                  selected,
-                                  placeTile(
-                                    { ...current, width: e.target.value as typeof current.width },
-                                    current.position.x,
-                                    current.position.y,
+                          {maxWidth > 1 && (
+                            <select
+                              className="min-w-0 flex-1 rounded-lg bg-ink p-2 text-sm"
+                              aria-label={t('profile.bento.width')}
+                              value={current.width}
+                              onChange={(e) =>
+                                commit(
+                                  dropTile(
+                                    tiles,
+                                    selected,
+                                    placeTile(
+                                      { ...current, width: e.target.value as typeof current.width },
+                                      current.position.x,
+                                      current.position.y,
+                                    ),
                                   ),
-                                ),
-                                selected,
-                              )
-                            }
-                          >
-                            {PROFILE_WIDTHS.slice(0, maxWidth).map((w, i) => (
-                              <option key={w} value={w}>
-                                {i + 1} × {current.position.rows}
-                              </option>
-                            ))}
-                          </select>
-                          <select
-                            aria-label={t('profile.bento.height')}
-                            className="rounded-lg bg-ink p-2 text-sm"
-                            value={current.position.rows}
-                            onChange={(e) =>
-                              commit(
-                                dropTile(
-                                  tiles,
                                   selected,
-                                  placeTile(
-                                    current,
-                                    current.position.x,
-                                    current.position.y,
-                                    Number(e.target.value),
+                                )
+                              }
+                            >
+                              {PROFILE_WIDTHS.slice(0, maxWidth).map((w, i) => (
+                                <option
+                                  key={w}
+                                  value={w}
+                                  disabled={
+                                    current.kind === 'favorites' &&
+                                    i === 0 &&
+                                    current.position.rows === 1
+                                  }
+                                >
+                                  {i + 1} × {current.position.rows}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                          {maxRows > 1 && (
+                            <select
+                              aria-label={t('profile.bento.height')}
+                              className="rounded-lg bg-ink p-2 text-sm"
+                              value={current.position.rows}
+                              onChange={(e) =>
+                                commit(
+                                  dropTile(
+                                    tiles,
+                                    selected,
+                                    placeTile(
+                                      current,
+                                      current.position.x,
+                                      current.position.y,
+                                      Number(e.target.value),
+                                    ),
                                   ),
-                                ),
-                                selected,
-                              )
-                            }
-                          >
-                            {[1, 2, 3, 4, 5, 6].slice(0, maxRows).map((n) => (
-                              <option key={n} value={n}>
-                                {t('profile.bento.rows', { count: n })}
-                              </option>
-                            ))}
-                          </select>
+                                  selected,
+                                )
+                              }
+                            >
+                              {[1, 2, 3, 4, 5, 6].slice(0, maxRows).map((n) => (
+                                <option
+                                  key={n}
+                                  value={n}
+                                  disabled={
+                                    current.kind === 'favorites' &&
+                                    n === 1 &&
+                                    current.width === 'small'
+                                  }
+                                >
+                                  {maxWidth === 1
+                                    ? `1 × ${n}`
+                                    : t('profile.bento.rows', { count: n })}
+                                </option>
+                              ))}
+                            </select>
+                          )}
                         </div>
                       )}
                     </div>
@@ -495,7 +572,7 @@ export function BentoBuilder({
                   </button>
                   <button
                     className={button}
-                    onClick={() => change(profileGrid(undefined, graph), null)}
+                    onClick={() => change(ownProfileGrid(undefined, graph), null)}
                   >
                     <RotateCcw size={14} />
                     {t('profile.bento.reset')}
@@ -509,7 +586,8 @@ export function BentoBuilder({
                     {t('profile.bento.clear')}
                   </button>
                 </fieldset>
-                <div className="@container min-h-0 flex-1 overflow-auto overscroll-contain bg-[radial-gradient(circle,#ffffff14_1px,transparent_1px)] bg-size-[16px_16px] p-2 md:p-6">
+                <div className="@container min-h-0 flex-1 overflow-auto overscroll-contain bg-[radial-gradient(circle,#ffffff14_1px,transparent_1px)] bg-size-[16px_16px] p-2 motion-safe:scroll-smooth md:p-6">
+                  <div className="sticky left-0 mb-4">{identity.header}</div>
                   <div
                     ref={grid}
                     className="relative mx-auto grid max-w-[1110px] min-w-[654px] auto-rows-[clamp(99px,calc((100cqw_-_50px)/6),176.66px)] grid-cols-6 gap-2.5 select-none"
@@ -544,7 +622,8 @@ export function BentoBuilder({
                     {tiles.map((tile, i) => {
                       const name = labels[tile.kind];
                       const Icon = icons[tile.kind];
-                      const flexible = widgetLimits[tile.kind].some((n) => n > 1);
+                      const flexible =
+                        tile.kind !== 'social' && widgetLimits[tile.kind].some((n) => n > 1);
                       return (
                         <div
                           key={tile.kind === 'image' ? i : tile.kind}
@@ -553,7 +632,7 @@ export function BentoBuilder({
                             drag?.index === i && !drag.resizing ? drag.floating : location(tile)
                           }
                           className={clsx(
-                            'group relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border bg-[#211f28] shadow-lg md:rounded-2xl',
+                            'group relative isolate flex min-h-0 min-w-0 flex-col overflow-hidden rounded-card border bg-[#211f28] shadow-lg squircle',
                             selected === i
                               ? 'border-pink ring-1 ring-pink'
                               : 'border-white/15 hover:border-pink/75',
@@ -576,7 +655,7 @@ export function BentoBuilder({
                               '[container-type:size] relative',
                             )}
                           >
-                            {previews[i]}
+                            {render(tile, identity.user)}
                           </div>
                           <button
                             disabled={busy}
@@ -585,7 +664,12 @@ export function BentoBuilder({
                             onPointerDown={(e) => start(e, i, tile, 'move')}
                             onClick={() => select(i)}
                             onKeyDown={(e) => keyboard(e, i, tile)}
-                            className="absolute inset-x-0 top-0 h-9 cursor-grab touch-none rounded-xl focus-visible:ring-2 focus-visible:ring-inset active:cursor-grabbing [@media(pointer:fine)]:h-full"
+                            className={clsx(
+                              'absolute inset-x-0 top-0 cursor-grab rounded-xl focus-visible:ring-2 focus-visible:ring-inset active:cursor-grabbing',
+                              tile.kind === 'social'
+                                ? 'h-full touch-pan-y'
+                                : 'h-9 touch-none [@media(pointer:fine)]:h-full',
+                            )}
                           />
                           <button
                             type="button"
@@ -626,7 +710,7 @@ export function BentoBuilder({
                             inert
                             className="[container-type:size] absolute inset-0 overflow-hidden bg-[#211f28]"
                           >
-                            {render(drag.target)}
+                            {render(drag.target, identity.user)}
                           </div>
                         )}
                         <span className="relative rounded-md bg-ink/85 px-2 py-1 text-xs">
@@ -676,10 +760,10 @@ export function BentoBuilder({
           {drag && drag.index === tiles.length && (
             <div
               inert
-              className="[container-type:size] pointer-events-none fixed z-30 rotate-1 overflow-hidden rounded-2xl bg-[#211f28] shadow-2xl ring-2 ring-pink/70"
+              className="[container-type:size] pointer-events-none fixed z-30 rotate-1 overflow-hidden rounded-card bg-[#211f28] shadow-2xl ring-2 ring-pink/70 squircle"
               style={drag.floating}
             >
-              {render(drag.tile)}
+              {render(drag.tile, identity.user)}
             </div>
           )}
         </Dialog.Content>

@@ -438,7 +438,7 @@ export function HistoryTimeline({
                 to="/media/$slug"
                 params={{ slug: entry.slug }}
                 title={`${entry.title} · ${meta}`}
-                className="group absolute flex justify-end text-fg transition-[filter] hover:z-[2] hover:text-fg hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink motion-reduce:transition-none"
+                className="group/entry absolute flex justify-end text-fg transition-[filter] hover:z-[2] hover:text-fg hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink motion-reduce:transition-none"
                 style={{
                   left: item.x,
                   width: item.width,
@@ -469,7 +469,7 @@ export function HistoryTimeline({
                     <span
                       className={clsx(
                         mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
-                        'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+                        'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover/entry:underline',
                         item.compact && 'truncate',
                       )}
                     >
@@ -615,7 +615,7 @@ function TimelineGroup({
     <Popover.Root>
       <Popover.Trigger
         title={`${count} · ${date}`}
-        className="group absolute flex cursor-pointer justify-end text-left text-fg transition-[filter] hover:z-[2] hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink data-[state=open]:z-[2] motion-reduce:transition-none"
+        className="group/entry absolute flex cursor-pointer justify-end text-left text-fg transition-[filter] hover:z-[2] hover:brightness-125 focus-visible:z-[2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink data-[state=open]:z-[2] motion-reduce:transition-none"
         style={{ ...style, flexDirection: up ? 'column' : 'column-reverse' }}
       >
         <span className="sticky left-3 flex max-w-full items-center gap-[9px] self-start">
@@ -640,7 +640,7 @@ function TimelineGroup({
             <span
               className={clsx(
                 mini ? 'text-xs sm:text-[11px]' : 'text-[13px]',
-                'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover:underline',
+                'leading-[1.2] font-semibold whitespace-nowrap underline-offset-[3px] group-hover/entry:underline',
               )}
             >
               {count}

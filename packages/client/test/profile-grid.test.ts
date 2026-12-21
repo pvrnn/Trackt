@@ -7,6 +7,7 @@ import {
 } from '@trackt/shared';
 import {
   defaultLayout,
+  ownProfileGrid,
   dropTile,
   resizeTile,
   photoFormat,
@@ -14,13 +15,81 @@ import {
   profileGrid,
   appendTile,
   packGrid,
+  fitSocialTile,
 } from '../src/profile-grid.js';
 
 describe('profile board', () => {
+  it.each([true, false])(
+    'keeps social and the private library at the top of new boards (graph %s)',
+    (graph) => {
+      const own = ownProfileGrid(undefined, graph);
+      const visitor = profileGrid(undefined, graph);
+      expect(visitor.tiles.some((tile) => tile.kind === 'library')).toBe(false);
+      for (const layout of [own, visitor]) {
+        expect(UpdateProfileBodySchema.safeParse({ layout }).success).toBe(true);
+        expect(layout.tiles.find((tile) => tile.kind === 'social')?.position).toMatchObject({
+          x: 2,
+          y: 0,
+        });
+      }
+      expect(own.tiles.find((tile) => tile.kind === 'library')?.position).toMatchObject({
+        x: 0,
+        y: 0,
+      });
+    },
+  );
+
+  it.each([true, false])(
+    'adds the private library without moving existing widgets (graph %s)',
+    (graph) => {
+      const older = profileGrid(undefined, graph);
+      const own = ownProfileGrid(older, graph);
+      expect(own.tiles.slice(0, -1)).toEqual(older.tiles);
+      const tile = own.tiles.at(-1)!;
+      expect(tile.kind).toBe('library');
+      expect(profileColumns(tile)).toBe(2);
+      expect(profileColumns(resizeTile(tile, 'se', 4, 4))).toBe(2);
+      const saved = UpdateProfileBodySchema.parse({ layout: own }).layout;
+      expect(ownProfileGrid(saved, graph).tiles).toEqual(own.tiles);
+      expect(ownProfileGrid({ ...older, libraryHidden: true }, graph).tiles).toEqual(older.tiles);
+    },
+  );
+
   it('round-trips an optional social links widget through the saved layout', () => {
-    const tiles = appendTile(defaultLayout.tiles, { kind: 'social', width: 'wide' });
+    const tiles = appendTile(
+      defaultLayout.tiles.filter((tile) => tile.kind !== 'social'),
+      { kind: 'social', width: 'wide' },
+    );
     const saved = UpdateProfileBodySchema.parse({ layout: { tiles } });
     expect(profileGrid(saved.layout).tiles).toEqual(tiles);
+    const social = profileGrid(saved.layout).tiles.find((tile) => tile.kind === 'social')!;
+    expect(profileColumns(social)).toBe(1);
+    expect(social.position.rows).toBe(1);
+  });
+  it('fits the social tile to its visible links, including a connected Discord profile', () => {
+    const layout = ownProfileGrid();
+    const three = {
+      steam: 'https://steamcommunity.com/id/paul',
+      reddit: 'https://www.reddit.com/user/paul',
+      bluesky: 'https://bsky.app/profile/paul',
+    };
+    const four = { ...three, x: 'https://x.com/paul' };
+    expect(fitSocialTile(layout, three)).toBe(layout);
+    const grown = fitSocialTile(layout, four);
+    const social = grown.tiles.find((tile) => tile.kind === 'social')!;
+    expect(profileColumns(social)).toBe(1);
+    expect(social.position.rows).toBe(2);
+    expect(UpdateProfileBodySchema.safeParse({ layout: grown }).success).toBe(true);
+    expect(
+      fitSocialTile(grown, three).tiles.find((tile) => tile.kind === 'social')!.position.rows,
+    ).toBe(1);
+    const withDiscord = fitSocialTile(layout, three, {
+      discordUserId: '123',
+      discordUsername: 'paul',
+      displayName: 'Paul',
+      avatarUrl: 'https://example.com/avatar.png',
+    });
+    expect(withDiscord.tiles.find((tile) => tile.kind === 'social')!.position.rows).toBe(2);
   });
   it.each([
     ['nw', -1, -1, 2, 1],
@@ -32,6 +101,14 @@ describe('profile board', () => {
     const result = resizeTile(tile, corner, dx, dy);
     expect(result.position).toEqual({ x, y, rows: 2 });
     expect(profileColumns(result)).toBe(2);
+  });
+  it('keeps at least two cells for favourites while preserving the opposite corner', () => {
+    const square = placeTile({ kind: 'favorites', width: 'wide' }, 3, 1, 2);
+    const horizontal = resizeTile(square, 'nw', 1, 1);
+    expect(horizontal).toMatchObject({ width: 'wide', position: { x: 3, y: 2, rows: 1 } });
+    const vertical = resizeTile(square, 'se', -1, 0);
+    expect(vertical).toMatchObject({ width: 'small', position: { x: 3, y: 1, rows: 2 } });
+    expect(resizeTile(vertical, 'nw', 0, 1)).toEqual(vertical);
   });
   it('expands inward at the right boundary without exceeding widget limits', () => {
     const tile = placeTile({ kind: 'trophies', width: 'small' }, 5, 4, 1);

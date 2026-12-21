@@ -64,11 +64,13 @@ export async function redeemLinkCode(db: Db, userId: string, code: string) {
       )
       .returning();
     if (!pending) return null;
-    await tx
-      .delete(discordLink)
-      .where(
-        or(eq(discordLink.userId, userId), eq(discordLink.discordUserId, pending.discordUserId)),
-      );
+    const matches = or(
+      eq(discordLink.userId, userId),
+      eq(discordLink.discordUserId, pending.discordUserId),
+    );
+    const links = await tx.select().from(discordLink).where(matches).for('update');
+    if (links.some((link) => link.oauthAccountId)) return null;
+    await tx.delete(discordLink).where(matches);
     const [link] = await tx
       .insert(discordLink)
       .values({

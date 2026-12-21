@@ -1,3 +1,4 @@
+import { DiscordSettings } from './Discord';
 import { removeAvatar, updateProfile, uploadAvatar } from '@trackt/client';
 import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES, type ProfileUser } from '@trackt/shared';
 import { Image } from 'expo-image';
@@ -33,12 +34,6 @@ const AVATAR_SIZE = 88;
 /**
  * Edit the viewer's profile: photo, display name, bio (`PATCH /me/profile`,
  * `POST|DELETE /me/avatar`). The username is fixed, as on web.
- *
- * Social links are not here, because the app does not show them anywhere yet —
- * a form that edits fields the reader can't see is a worse gap than the one it
- * closes. `UpdateProfileBody` is a partial, so omitting the key leaves whatever
- * was set on web untouched; that is what makes leaving it out safe rather than
- * destructive.
  */
 export function EditProfileSheet({
   user,
@@ -174,6 +169,7 @@ export function EditProfileSheet({
         </View>
       </View>
 
+      <DiscordSettings />
       <Field
         label={t('profile.edit.displayName')}
         value={name}

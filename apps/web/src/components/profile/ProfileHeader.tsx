@@ -1,11 +1,11 @@
-import { SocialLogo } from './SocialCard';
+import { DiscordBadge, SteamBadge, SocialLogo } from './SocialCard';
 import { ArrowUpRight } from 'lucide-react';
 
 import clsx from 'clsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  SOCIAL_PLATFORM_KEYS,
+  MANUAL_SOCIAL_KEYS,
   SOCIAL_PLATFORMS,
   type ProfileStats,
   type ProfileUser,
@@ -67,30 +67,28 @@ export function ProfileHeader({
                 {t('profile.header.streak', { count: stats.dayStreak })}
               </span>
             )}
+            {showLinks && user.discord && <DiscordBadge profile={user.discord} />}
+            {showLinks && user.steam && <SteamBadge profile={user.steam} />}
             {showLinks &&
-              SOCIAL_PLATFORM_KEYS.filter((key) => user.socialLinks[key]).map((key) =>
-                key === 'discord' ? (
-                  <span key={key} className="max-w-full truncate normal-case select-all">
-                    <SocialLogo platform="discord" /> Discord · {user.socialLinks.discord}
-                  </span>
-                ) : (
-                  <a
-                    key={key}
-                    href={user.socialLinks[key]}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="flex text-base">
-                        <SocialLogo platform={key} />
-                      </span>
-                      {SOCIAL_PLATFORMS[key].label}
+              MANUAL_SOCIAL_KEYS.filter(
+                (key) => user.socialLinks[key] && !(key === 'steam' && user.steam),
+              ).map((key) => (
+                <a
+                  key={key}
+                  href={user.socialLinks[key]}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-full border border-glass-border bg-glass px-3 py-1 transition squircle hover:border-pink hover:text-pink"
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="flex text-base">
+                      <SocialLogo platform={key} />
                     </span>
-                    <InlineIcon icon={ArrowUpRight} />
-                  </a>
-                ),
-              )}
+                    {SOCIAL_PLATFORMS[key].label}
+                  </span>
+                  <InlineIcon icon={ArrowUpRight} />
+                </a>
+              ))}
           </div>
         </div>
         <div className="flex flex-wrap items-start gap-2.5">

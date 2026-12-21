@@ -80,5 +80,35 @@
       "stalled": "NO CHECK-IN LATELY"
     },
     "hint": "SCROLL SIDEWAYS OR USE ‹ › TO MOVE THROUGH TIME"
+  },
+  "library": {
+    "clear": "Clear filters",
+    "title": "My library",
+    "added": "Date added",
+    "score": "My score",
+    "status": "Status",
+    "dates": "Dates",
+    "all": "All",
+    "missing": "Undated",
+    "sort": "Sort by",
+    "newest": "Newest first",
+    "oldest": "Oldest first",
+    "highest": "Highest first",
+    "lowest": "Lowest first",
+    "reverse": "Reverse order",
+    "previous": "Previous",
+    "next": "Next",
+    "error": "Could not load your library.",
+    "retry": "Try again",
+    "page": "Page {{page}} of {{pages}}",
+    "columns": "Columns",
+    "name": "Title",
+    "kind": "Kind",
+    "started": "Started",
+    "finished": "Finished",
+    "up": "Move {{column}} up",
+    "down": "Move {{column}} down",
+    "reset": "Reset columns",
+    "storageError": "Preferences could not be saved in this browser."
   }
 }

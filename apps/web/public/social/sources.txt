@@ -1,0 +1,11 @@
+Profile icons are trademarks of their respective owners.
+
+steam: https://upload.wikimedia.org/wikipedia/commons/8/83/Steam_icon_logo.svg
+anilist: https://anilist.co/img/icons/apple-touch-icon.png
+myanimelist: https://cdn.myanimelist.net/images/favicon.svg
+instagram: https://static.cdninstagram.com/rsrc.php/yw/r/icwX0xAk0pz.webp
+letterboxd: https://a.ltrbxd.com/logos/letterboxd-mac-icon.png
+reddit: https://www.redditstatic.com/shreddit/assets/favicon/192x192.png
+discord: https://cdn.prod.website-files.com/6257adef93867e50d84d30e2/62fddf0fde45a8baedcc7ee5_847541504914fd33810e70a0ea73177e%20(2)-1.png
+x: https://abs.twimg.com/responsive-web/client-web/icon-ios.77d25eba.png
+bluesky: https://web-cdn.bsky.app/static/apple-touch-icon.png

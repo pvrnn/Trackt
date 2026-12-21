@@ -1,11 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   ApiErrorSchema,
+  LibraryPageSchema,
+  LibraryQuerySchema,
   HistoryPageSchema,
   HistoryQuerySchema,
   decodeHistoryCursor,
 } from '@trackt/shared';
-import { loadHistory } from '../../lib/history.js';
+import { loadHistory, loadLibrary } from '../../lib/history.js';
 import { getSessionUser } from '../../lib/session.js';
 
 /**
@@ -14,6 +16,24 @@ import { getSessionUser } from '../../lib/session.js';
  * serves someone else's (`GET /v1/users/:username/history`).
  */
 export const historyRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    '/me/library',
+    {
+      schema: {
+        tags: ['tracking'],
+        querystring: LibraryQuerySchema,
+        response: { 200: LibraryPageSchema, 401: ApiErrorSchema, 503: ApiErrorSchema },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+      const user = await getSessionUser(app, request);
+      if (!user) return reply.status(401).send({ error: 'authentication required' });
+      return loadLibrary(db, user.id, request.query);
+    },
+  );
+
   app.get(
     '/me/history',
     {

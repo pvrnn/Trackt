@@ -1,3 +1,4 @@
+import { DiscordAction } from '../../src/components/Discord';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -162,6 +163,7 @@ export default function Register() {
           onPress={() => void submit()}
           busy={submitting}
         />
+        <DiscordAction mode="register" />
       </GlassCard>
 
       <PrismButton

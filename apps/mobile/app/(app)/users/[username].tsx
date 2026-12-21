@@ -1,3 +1,4 @@
+import { DiscordBadge } from '../../../src/components/Discord';
 import { relativeTime, usePublicProfile } from '@trackt/client';
 import { useLabels } from '../../../src/lib/labels';
 import { useTranslation } from 'react-i18next';
@@ -72,6 +73,7 @@ export default function PublicProfileScreen() {
           friendCount={profile.friendCount}
           dayStreak={profile.stats.dayStreak}
         />
+        {profile.user.discord && <DiscordBadge profile={profile.user.discord} />}
         {profile.user.bio ? <Text style={[type.body, styles.bio]}>{profile.user.bio}</Text> : null}
         {relationship ? (
           <Text style={[type.eyebrow, styles.relationship]}>{relationship}</Text>

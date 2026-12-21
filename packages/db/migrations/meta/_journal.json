@@ -232,6 +232,27 @@
       "when": 1797368145881,
       "tag": "0032_aspiring_absorbing_man",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797680562435,
+      "tag": "0033_late_toad",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797690101578,
+      "tag": "0034_lame_lady_ursula",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797781429310,
+      "tag": "0035_thick_ultimo",
+      "breakpoints": true
     }
   ]
 }

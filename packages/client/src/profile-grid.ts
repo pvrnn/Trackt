@@ -2,6 +2,10 @@ import {
   PROFILE_COLUMNS,
   PROFILE_ROWS,
   PROFILE_METRICS,
+  visibleSocialPlatforms,
+  type DiscordProfile,
+  type SteamProfile,
+  type SocialLinks,
   PROFILE_WIDTHS,
   PROFILE_FORMATS,
   widgetLimits,
@@ -25,23 +29,25 @@ function widget(
   return { kind, width: PROFILE_WIDTHS[width - 1]!, position: { x, y, rows } };
 }
 
+const libraryTile = widget('library', 0, 0, 2, 1);
 export const defaultLayout: ProfileGrid = {
   tiles: [
-    widget('favorites', 0, 0, 2, 2),
-    widget('episodesThisYear', 2, 0, 1, 1),
-    widget('now', 3, 0, 2, 1),
+    widget('favorites', 3, 0, 2, 2),
+    widget('now', 0, 0, 2, 1),
+    widget('social', 2, 0, 1, 1),
     widget('taste', 5, 0, 1, 2),
-    widget('nebula', 2, 1, 2, 1),
-    widget('meanRating', 4, 1, 1, 1),
+    widget('nebula', 0, 1, 2, 1),
+    widget('meanRating', 2, 1, 1, 1),
     widget('trophies', 0, 2, 3, 1),
-    widget('friends', 3, 2, 1, 1),
-    widget('recent', 4, 2, 2, 3),
+    widget('friends', 3, 2, 2, 1),
+    widget('episodesThisYear', 5, 2, 1, 1),
     widget('timeline', 0, 3, 4, 2),
+    widget('recent', 4, 3, 2, 2),
   ],
 };
 export const profileLibrary = [
+  libraryTile,
   ...defaultLayout.tiles,
-  widget('social', 0, 0, 2, 2),
   widget('chaptersThisYear', 0, 0, 1, 1),
   widget('completed', 0, 0, 1, 1),
   widget('titles', 0, 0, 1, 1),
@@ -75,6 +81,10 @@ export function resizeTile(tile: GridTile, corner: TileCorner, dx: number, dy: n
   const roomY = Math.min(maxHeight, top ? y + rows : PROFILE_ROWS - y);
   let width = Math.max(1, Math.min(roomX, col + (left ? -dx : dx)));
   let height = Math.max(1, Math.min(roomY, rows + (top ? -dy : dy)));
+  if (tile.kind === 'favorites' && width === 1 && height === 1) {
+    if (col >= 2) width = 2;
+    else height = 2;
+  }
   let next: ProfileTile;
   if (tile.kind === 'image') {
     let format = tile.format;
@@ -155,7 +165,7 @@ export function profileGrid(layout?: ProfileLayout, graph = true): ProfileGrid {
       : {
           tiles: defaultLayout.tiles.flatMap((tile) =>
             tile.kind === 'nebula'
-              ? [widget('chaptersThisYear', 2, 1, 1, 1), widget('completed', 3, 1, 1, 1)]
+              ? [widget('chaptersThisYear', 0, 1, 1, 1), widget('completed', 1, 1, 1, 1)]
               : [tile],
           ),
         };
@@ -192,7 +202,53 @@ export function dropTile(tiles: GridTile[], index: number, target: GridTile): Gr
   }
   return result;
 }
+
+export function fitSocialTile(
+  layout: ProfileGrid,
+  links: SocialLinks,
+  discord?: DiscordProfile,
+  steam?: SteamProfile,
+): ProfileGrid {
+  const index = layout.tiles.findIndex((tile) => tile.kind === 'social');
+  if (index < 0) return layout;
+  const rows = visibleSocialPlatforms(links, discord, steam).length > 3 ? 2 : 1;
+  const tile = layout.tiles[index]!;
+  if (tile.position.rows === rows) return layout;
+  const tiles = dropTile(
+    layout.tiles,
+    index,
+    placeTile(tile, tile.position.x, tile.position.y, rows),
+  );
+  return tiles ? { ...layout, tiles } : layout;
+}
+
 export function appendTile(tiles: GridTile[], tile: ProfileTile) {
   const next = vacant(tiles, tile);
   return next ? [...tiles, next] : null;
+}
+
+// Older layouts predate the private library shortcut. Respect an explicit removal.
+export function ownProfileGrid(layout?: ProfileLayout, graph = true): ProfileGrid {
+  const grid = profileGrid(layout, graph);
+  if (!layout) {
+    return {
+      tiles: grid.tiles.flatMap((tile) => {
+        switch (tile.kind) {
+          case 'now':
+            return [libraryTile];
+          case 'trophies':
+            return [widget('now', 0, 2, 2, 1), widget('trophies', 2, 2, 2, 1)];
+          case 'friends':
+            return [widget('friends', 4, 2, 1, 1)];
+          default:
+            return [tile];
+        }
+      }),
+    };
+  }
+  if (layout.libraryHidden || grid.tiles.some((tile) => tile.kind === 'library')) return grid;
+  const tiles =
+    appendTile(grid.tiles, libraryTile) ??
+    appendTile(grid.tiles, { kind: 'library', width: 'small' });
+  return tiles ? { ...grid, tiles } : grid;
 }

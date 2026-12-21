@@ -1,3 +1,5 @@
+import { discordLink, steamLink } from '@trackt/db';
+import { discordProfile, withoutLegacyDiscord } from './discord.js';
 import { desc, eq, and, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -91,11 +93,15 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
           username: users.displayUsername,
           bio: users.bio,
           image: users.image,
+          discord: discordLink,
+          steam: steamLink,
           socialLinks: users.socialLinks,
           layout: profileLayouts.layout,
           createdAt: users.createdAt,
         })
         .from(users)
+        .leftJoin(discordLink, eq(users.id, discordLink.userId))
+        .leftJoin(steamLink, eq(users.id, steamLink.userId))
         .leftJoin(profileLayouts, eq(users.id, profileLayouts.userId))
         .where(eq(users.username, request.params.username.toLowerCase()));
       if (!account) return reply.status(404).send({ error: 'user not found' });
@@ -148,7 +154,15 @@ export const userRoutes: FastifyPluginAsyncZod = async (app) => {
           username: account.username ?? account.name,
           bio: account.bio,
           image: account.image,
-          socialLinks: account.socialLinks,
+          steam: account?.steam?.visible
+            ? {
+                steamId: account.steam.steamId,
+                name: account.steam.name,
+                avatarUrl: account.steam.avatarUrl,
+              }
+            : undefined,
+          discord: account?.discord?.visible ? discordProfile(account.discord) : undefined,
+          socialLinks: withoutLegacyDiscord(account.socialLinks, !!account.steam),
           joinedAt: account.createdAt.toISOString(),
         },
         stats,

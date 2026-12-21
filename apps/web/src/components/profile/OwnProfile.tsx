@@ -1,31 +1,19 @@
-import { SocialLogo } from './SocialCard';
+import { authClient } from '../../lib/auth-client';
 import { ArrowRight, Plus, LayoutGrid } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
-import {
-  AVATAR_MAX_BYTES,
-  AVATAR_MIME_TYPES,
-  normalizeSocialLink,
-  SOCIAL_PLATFORM_KEYS,
-  SOCIAL_PLATFORMS,
-  type Friend,
-  type ProfileLayout,
-  type ProfileSummary,
-  type SocialLinks,
-  type SocialPlatform,
-  type UpdateProfileBody,
-} from '@trackt/shared';
+import { type Friend } from '@trackt/shared';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { AddFriendDialog } from '../social/AddFriendDialog';
 import { TrophiesCard } from '../trophies/TrophiesCard';
 import { Avatar } from '../ui/Avatar';
+import { Input } from '../ui/Input';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { Button } from '../ui/Button';
 import { GlassCard } from '../ui/GlassCard';
-import { Input } from '../ui/Input';
-import { Modal, ModalTitle } from '../ui/Modal';
 import { Tooltip } from '../ui/Tooltip';
 import { useLabels } from '../../lib/labels';
 import { ProfileBento } from './ProfileBento';
@@ -37,15 +25,13 @@ import { ProfileHeader } from './ProfileHeader';
 import { FriendRowsSkeleton, ProfileSkeleton } from './ProfileSkeleton';
 import { profileCardClass, profileCardTitleClass } from './ProfileSections';
 import {
-  profileGrid,
+  ownProfileGrid,
   type ProfileGrid,
   useFlag,
+  deleteAccount,
+  discordLinkKey,
   useDiscordLink,
   useFriends,
-  useUnlinkDiscord,
-  removeAvatar,
-  updateProfile,
-  uploadAvatar,
   useProfileSummary,
 } from '@trackt/client';
 import { InlineIcon } from '../ui/InlineIcon';
@@ -62,27 +48,27 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
   const labels = useLabels();
   const { data: summary, isError: loadError } = useProfileSummary();
   const { data: friendsOverview, isLoading: friendsLoading } = useFriends();
-  const [editing, setEditing] = useState(false);
   const [addingFriend, setAddingFriend] = useState(false);
   const [sendingFeedback, setSendingFeedback] = useState(false);
   /** `false` when closed; otherwise the source to open on, or null for the list. */
   const [importing, setImporting] = useState<string | null | false>(false);
 
-  /** After an edit: re-pull the summary and the session (nav name/avatar). */
-  const applyEdits = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['profile'] });
-    onSessionChange();
-  };
-
   const [draft, setDraft] = useState<ProfileGrid | null>(null);
   const saveLayout = useMutation({
-    mutationFn: (layout: ProfileLayout) => updateProfile({ layout }),
+    mutationFn: ({
+      layout,
+      persist,
+    }: {
+      layout: ProfileGrid;
+      persist: (layout: ProfileGrid) => Promise<void>;
+    }) => persist(layout),
     onSuccess: async () => {
       await Promise.all(
-        ['profile', 'public-profile'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
+        [['profile'], ['public-profile'], ['steam-link'], discordLinkKey].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
         ),
       );
+      onSessionChange();
       setDraft(null);
     },
   });
@@ -100,7 +86,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
     <>
       <main className="mx-auto flex max-w-[1360px] flex-col gap-6 px-4 pt-5 pb-20 sm:px-10">
         <ProfileHeader
-          showLinks={!summary.layout?.tiles.some((tile) => tile.kind === 'social')}
+          showLinks={summary.layout?.tiles.every((tile) => tile.kind !== 'social') ?? false}
           user={summary.user}
           stats={summary.stats}
           friendsMeta={
@@ -114,7 +100,7 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               disabled={!!draft}
               onClick={() => {
                 saveLayout.reset();
-                setDraft(profileGrid(summary.layout, graph));
+                setDraft(ownProfileGrid(summary.layout, graph));
               }}
             >
               <LayoutGrid size={16} />
@@ -140,11 +126,10 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               ? {
                   draft,
                   setDraft,
-                  onEdit: () => setEditing(true),
+                  user: summary.user,
                   cancel: () => setDraft(null),
-                  save: () => saveLayout.mutate(draft),
+                  save: (layout, persist) => saveLayout.mutate({ layout, persist }),
                   busy: saveLayout.isPending,
-                  error: saveLayout.isError,
                 }
               : undefined
           }
@@ -164,7 +149,6 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
               </span>
             </Tooltip>
           </div>
-          <DiscordLinkRow />
           <div className="flex flex-wrap gap-2.5 px-1.5">
             <button
               type="button"
@@ -173,16 +157,10 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
             >
               {t('profile.action.feedback')}
             </button>
+            <DeleteAccountButton username={summary.user.username} />
           </div>
         </aside>
       </main>
-      {editing && (
-        <EditProfileDialog
-          user={summary.user}
-          onClose={() => setEditing(false)}
-          onSaved={applyEdits}
-        />
-      )}
       {addingFriend && <AddFriendDialog onClose={() => setAddingFriend(false)} />}
       {sendingFeedback && <FeedbackDialog onClose={() => setSendingFeedback(false)} />}
       {importing !== false && (
@@ -192,24 +170,75 @@ export function OwnProfile({ onSessionChange }: { onSessionChange: () => void })
   );
 }
 
-/** Shown only once linked: linking starts from `/link` in Discord, never from here. */
-function DiscordLinkRow() {
+function DeleteAccountButton({ username }: { username: string }) {
   const { t } = useTranslation();
-  const { data } = useDiscordLink();
-  const unlink = useUnlinkDiscord();
-  if (!data?.linked) return null;
+  const { data, isError } = useDiscordLink();
+  const discordOnly = data?.linked?.canUnlink === false;
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const deletion = useMutation({
+    mutationFn: async () => {
+      if (!discordOnly) return deleteAccount(password);
+      const { data: result, error } = await authClient.deleteUser({});
+      if (error || !result?.success) throw new Error('Account deletion failed');
+    },
+    onSuccess: () => window.location.replace('/login'),
+  });
+  const busy = deletion.isPending || deletion.isSuccess;
+  function cancel() {
+    if (busy) return;
+    deletion.reset();
+    setPassword('');
+    setOpen(false);
+  }
   return (
-    <div className="flex items-center justify-between gap-3 px-1.5 py-1">
-      <span className="font-label text-[11px] font-semibold tracking-[0.08em] text-dim">
-        {t('profile.discord.label')}
-      </span>
-      <span className="min-w-0 flex-1 truncate text-right text-sm text-fg">
-        @{data.linked.discordUsername}
-      </span>
-      <Button variant="ghost" onClick={() => unlink.mutate()} disabled={unlink.isPending}>
-        {t('profile.discord.unlink')}
-      </Button>
-    </div>
+    <>
+      <button
+        type="button"
+        className="cursor-pointer rounded-full px-3 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-400/10 hover:text-red-200"
+        onClick={() => setOpen(true)}
+      >
+        {t('profile.deleteAccount.title')}
+      </button>
+      {open && (
+        <ConfirmDialog
+          title={t('profile.deleteAccount.title')}
+          confirmLabel={t('profile.deleteAccount.confirm')}
+          busy={busy}
+          confirmDisabled={!data || (!discordOnly && !password)}
+          onCancel={cancel}
+          onConfirm={() => deletion.mutate()}
+          fields={
+            <>
+              {data && !discordOnly && (
+                <Input
+                  label={t('auth.fields.password')}
+                  name="current-password"
+                  type="password"
+                  autoComplete="current-password"
+                  disabled={busy}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+              )}
+              {(isError || deletion.isError) && (
+                <p role="alert" className="text-sm text-red-300">
+                  {t(
+                    isError
+                      ? 'profile.deleteAccount.unavailable'
+                      : discordOnly
+                        ? 'profile.deleteAccount.discord'
+                        : 'profile.deleteAccount.failed',
+                  )}
+                </p>
+              )}
+            </>
+          }
+        >
+          {t('profile.deleteAccount.warning', { username })}
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 
@@ -317,260 +346,5 @@ function FriendsCard({
         </div>
       )}
     </GlassCard>
-  );
-}
-
-/**
- * What happens to the avatar when the form is saved. Nothing touches the
- * server until SAVE: a picked file is only previewed locally, so CANCEL
- * genuinely cancels (the old flow uploaded on pick and made CANCEL a lie).
- */
-type AvatarChange =
-  { kind: 'keep' } | { kind: 'replace'; file: File; previewUrl: string } | { kind: 'remove' };
-
-/** Distinguishes the photo-upload half of a save from a failed field save. */
-class PhotoUploadError extends Error {}
-
-/** Edit dialog: avatar upload/remove, display name, bio. Username stays fixed. */
-function EditProfileDialog({
-  user,
-  onClose,
-  onSaved,
-}: {
-  user: ProfileSummary['user'];
-  onClose: () => void;
-  onSaved: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const [name, setName] = useState(user.name);
-  const [bio, setBio] = useState(user.bio ?? '');
-  const [avatar, setAvatar] = useState<AvatarChange>({ kind: 'keep' });
-  const [links, setLinks] = useState<Record<SocialPlatform, string>>(
-    () =>
-      Object.fromEntries(
-        SOCIAL_PLATFORM_KEYS.map((key) => [key, user.socialLinks[key] ?? '']),
-      ) as Record<SocialPlatform, string>,
-  );
-  const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const image =
-    avatar.kind === 'replace' ? avatar.previewUrl : avatar.kind === 'remove' ? null : user.image;
-
-  const discardPreview = (current: AvatarChange) => {
-    if (current.kind === 'replace') URL.revokeObjectURL(current.previewUrl);
-  };
-
-  // Release the last preview's object URL when the dialog unmounts. Tracked in
-  // an effect rather than assigned during render: a render-phase ref write is
-  // the one React's concurrent rules single out, and a discarded render would
-  // leave the ref pointing at a URL nothing revokes.
-  const avatarRef = useRef(avatar);
-  useEffect(() => {
-    avatarRef.current = avatar;
-  }, [avatar]);
-  useEffect(() => () => discardPreview(avatarRef.current), []);
-
-  const profileSave = useMutation({
-    /**
-     * Fields first, photo second. The upload is the step that actually fails
-     * (2MB limit, slow connections), and running it first left the avatar
-     * changed on the server while the dialog still showed an error and a
-     * CANCEL button, the "CANCEL is a lie" state `AvatarChange` exists to
-     * prevent. This ordering keeps the failure and the unsaved thing the same
-     * thing, and the message below names which half didn't land.
-     */
-    mutationFn: async ({ body, change }: { body: UpdateProfileBody; change: AvatarChange }) => {
-      await updateProfile(body);
-      if (change.kind === 'replace') {
-        try {
-          await uploadAvatar(change.file);
-        } catch {
-          throw new PhotoUploadError();
-        }
-      } else if (change.kind === 'remove' && user.image) await removeAvatar();
-    },
-    onSuccess: async () => {
-      await onSaved();
-      onClose();
-    },
-    onError: (saveError) =>
-      setError(
-        t(
-          saveError instanceof PhotoUploadError
-            ? 'profile.edit.errors.photoFailed'
-            : 'profile.edit.errors.saveFailed',
-        ),
-      ),
-  });
-
-  const busy = profileSave.isPending;
-
-  const pickAvatar = (file: File | undefined) => {
-    if (fileRef.current) fileRef.current.value = '';
-    if (!file) return;
-    if (file.size > AVATAR_MAX_BYTES) {
-      setError(t('profile.edit.errors.photoTooBig'));
-      return;
-    }
-    setError(null);
-    setAvatar((current) => {
-      discardPreview(current);
-      return { kind: 'replace', file, previewUrl: URL.createObjectURL(file) };
-    });
-  };
-
-  const removePhoto = () => {
-    setError(null);
-    setAvatar((current) => {
-      discardPreview(current);
-      // Removing a just-picked file falls back to the saved photo; removing
-      // the saved photo marks it for deletion on save.
-      return current.kind === 'replace' && user.image ? { kind: 'keep' } : { kind: 'remove' };
-    });
-  };
-
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) {
-      setError(t('profile.edit.errors.nameRequired'));
-      return;
-    }
-    const socialLinks: SocialLinks = {};
-    for (const key of SOCIAL_PLATFORM_KEYS) {
-      if (!links[key].trim()) continue;
-      const url = normalizeSocialLink(key, links[key]);
-      if (!url) {
-        setError(t('profile.edit.errors.socialUrl', { platform: SOCIAL_PLATFORMS[key].label }));
-        return;
-      }
-      socialLinks[key] = url;
-    }
-    setError(null);
-    profileSave.mutate({
-      body: { name: name.trim(), bio: bio.trim() || null, socialLinks },
-      change: avatar,
-    });
-  };
-
-  return (
-    <Modal onClose={onClose}>
-      <form onSubmit={save} className="flex flex-col gap-5">
-        <ModalTitle>{t('profile.edit.title')}</ModalTitle>
-
-        <div className="flex items-center gap-5">
-          <Avatar name={user.username} src={image} size={120} className="size-20 text-2xl" />
-          <div className="flex flex-col gap-2">
-            <input
-              ref={fileRef}
-              type="file"
-              accept={AVATAR_MIME_TYPES.join(',')}
-              aria-label={t('profile.edit.photoInput')}
-              className="hidden"
-              onChange={(event) => pickAvatar(event.target.files?.[0])}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              {image ? t('profile.edit.changePhoto') : t('profile.edit.uploadPhoto')}
-            </Button>
-            {image && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={removePhoto}
-                className="cursor-pointer text-left text-[13px] text-dim transition hover:text-pink"
-              >
-                {avatar.kind === 'replace'
-                  ? t('profile.edit.discardPhoto')
-                  : t('profile.edit.removePhoto')}
-              </button>
-            )}
-            <p className="text-xs text-faint">{t('profile.edit.photoHint')}</p>
-          </div>
-        </div>
-
-        <Input
-          label={t('profile.edit.displayName')}
-          name="displayName"
-          value={name}
-          maxLength={80}
-          onChange={(event) => setName(event.target.value)}
-          required
-        />
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="bio"
-            className="font-label text-xs font-semibold tracking-label text-dim uppercase"
-          >
-            {t('profile.edit.bio')}
-          </label>
-          <textarea
-            id="bio"
-            rows={3}
-            maxLength={280}
-            value={bio}
-            placeholder={t('profile.edit.bioPlaceholder')}
-            onChange={(event) => setBio(event.target.value)}
-            className="resize-none rounded-cover border border-white/12 bg-white/6 px-[18px] py-3.5 font-sans text-base text-fg transition-colors outline-none squircle placeholder:text-faint focus:border-pink/60 sm:text-[15px]"
-          />
-          <p className="text-right text-xs text-faint">{bio.length}/280</p>
-        </div>
-
-        <fieldset className="flex flex-col gap-2.5">
-          <legend className="mb-1.5 font-label text-xs font-semibold tracking-label text-dim uppercase">
-            {t('profile.edit.socialLinks')}
-          </legend>
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {SOCIAL_PLATFORM_KEYS.map((key) => (
-              <label key={key} className="flex flex-col gap-1">
-                <span className="font-label text-[10px] tracking-label text-faint uppercase">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="flex text-base">
-                      <SocialLogo platform={key} />
-                    </span>
-                    {SOCIAL_PLATFORMS[key].label}
-                  </span>
-                </span>
-                <input
-                  type="text"
-                  value={links[key]}
-                  placeholder={
-                    key === 'discord'
-                      ? '@username'
-                      : SOCIAL_PLATFORMS[key].base
-                        ? t('profile.edit.handlePlaceholder')
-                        : 'https://…'
-                  }
-                  onChange={(event) =>
-                    setLinks((current) => ({ ...current, [key]: event.target.value }))
-                  }
-                  className="rounded-cover border border-white/12 bg-white/6 px-3 py-2 font-sans text-base text-fg transition-colors outline-none squircle placeholder:text-faint focus:border-pink/60 sm:text-[13px]"
-                />
-              </label>
-            ))}
-          </div>
-          <p className="text-xs text-faint">{t('profile.edit.unlinkHint')}</p>
-        </fieldset>
-
-        {error && (
-          <p role="alert" className="text-sm text-red-400">
-            {error}
-          </p>
-        )}
-
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={onClose} disabled={busy}>
-            {t('common.cancel')}
-          </Button>
-          <Button type="submit" disabled={busy}>
-            {busy ? t('common.saving') : t('common.save')}
-          </Button>
-        </div>
-      </form>
-    </Modal>
   );
 }

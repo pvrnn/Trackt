@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  DiscordConfigSchema,
   DiscordLinkCodePreviewSchema,
   DiscordLinkStatusSchema,
   type DiscordLinkCodePreview,
@@ -11,6 +12,30 @@ import { http, useIsAuthed } from './runtime.js';
 /** Discord account linking: the redeem half of the bot's `/link` handshake. */
 
 export const discordLinkKey = ['discord-link'] as const;
+
+export function useDiscordEnabled() {
+  const { data } = useQuery({
+    queryKey: ['discord-config'],
+    retry: false,
+    staleTime: 0,
+    queryFn: async () => DiscordConfigSchema.parse(await http().get('discord/config').json()),
+  });
+  return data?.enabled ?? false;
+}
+
+export function useDiscordVisibility() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (visible: boolean) =>
+      DiscordLinkStatusSchema.parse(await http().patch('me/discord', { json: { visible } }).json()),
+    onSuccess: async (status) => {
+      client.setQueryData(discordLinkKey, status);
+      await Promise.all(
+        ['profile', 'public-profile'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+      );
+    },
+  });
+}
 
 export function useDiscordLink() {
   const isAuthed = useIsAuthed();

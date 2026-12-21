@@ -5,8 +5,7 @@ import { LogStatusSchema, MediaKindSchema } from './media.js';
  * The History contract (ADR-0007): the viewer's own tracked works, filed under
  * the day they were finished — or started, when they aren't.
  *
- * The page this serves absorbs the ROADMAP's Library item: `?year` omitted is
- * "everything I've ever tracked", filterable by kind and status.
+ * Undated entries are available through the library.
  */
 
 /**
@@ -156,3 +155,39 @@ export function decodeHistoryCursor(raw: string): HistoryCursor | null {
   });
   return parsed.success ? parsed.data : null;
 }
+
+export const LIBRARY_SORTS = [
+  'added',
+  'score',
+  'status',
+  'name',
+  'kind',
+  'started',
+  'finished',
+] as const;
+export const LibraryQuerySchema = z.object({
+  kind: MediaKindSchema.optional(),
+  status: LogStatusSchema.optional(),
+  dates: z.literal('missing').optional(),
+  sort: z.enum(LIBRARY_SORTS).default('added'),
+  direction: z.enum(['asc', 'desc']).default('desc'),
+  page: z.coerce.number().int().min(1).max(1000000).default(1),
+});
+export type LibraryQuery = z.infer<typeof LibraryQuerySchema>;
+export const LibraryPageSchema = z.object({
+  entries: z.array(
+    HistoryEntrySchema.pick({
+      id: true,
+      slug: true,
+      title: true,
+      coverUrl: true,
+      kind: true,
+      status: true,
+      score: true,
+      startedAt: true,
+      finishedAt: true,
+    }).extend({ addedAt: z.iso.datetime() }),
+  ),
+  total: z.number().int().nonnegative(),
+});
+export type LibraryPage = z.infer<typeof LibraryPageSchema>;

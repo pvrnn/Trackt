@@ -1,3 +1,8 @@
+import { useDiscordEnabled } from '@trackt/client';
+import { authClient } from '../../lib/auth-client';
+import { SocialLogo } from '../profile/SocialCard';
+import { Button } from '../ui/Button';
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useReducedMotion } from 'motion/react';
 import clsx from 'clsx';
@@ -93,6 +98,7 @@ export function AuthLayout({
                 </Swap>
               </h1>
               <ModeTabs mode={mode} />
+              <DiscordLogin mode={mode} redirect={redirect} />
               <FormTrack mode={mode} redirect={redirect} />
             </>
           )}
@@ -262,5 +268,51 @@ function AuthBackdrop({ mode }: { mode: Exclude<AuthMode, 'verify'> }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function DiscordLogin({ mode, redirect }: { mode: AuthMode; redirect?: string | undefined }) {
+  const enabled = useDiscordEnabled();
+  const { t } = useTranslation();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!enabled) return null;
+  async function login() {
+    setPending(true);
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'discord',
+        callbackURL: redirect ?? '/home',
+        newUserCallbackURL: '/home?onboarding=true',
+        errorCallbackURL: '/' + mode + '?discordError=1',
+      });
+      setFailed(Boolean(error));
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <>
+      <Button
+        variant="secondary"
+        disabled={pending}
+        onClick={() => void login()}
+        className="w-full py-3.5"
+      >
+        <span className="flex text-xl">
+          <SocialLogo platform="discord" />
+        </span>
+        {t(mode === 'register' ? 'auth.discordRegister' : 'auth.discordLogin')}
+      </Button>
+      {(failed ||
+        (typeof window !== 'undefined' &&
+          new URLSearchParams(window.location.search).has('discordError'))) && (
+        <p role="alert" className="text-sm text-red-400">
+          {t('auth.discordError')}
+        </p>
+      )}
+    </>
   );
 }

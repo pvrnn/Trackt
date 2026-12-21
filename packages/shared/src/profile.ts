@@ -1,3 +1,4 @@
+import { DiscordProfileSchema, type DiscordProfile } from './discord.js';
 import { TrophyIdSchema } from './trophies.js';
 import { z } from 'zod';
 import { FriendStateSchema } from './friends.js';
@@ -42,32 +43,35 @@ export const SOCIAL_PLATFORMS = {
 export type SocialPlatform = keyof typeof SOCIAL_PLATFORMS;
 export const SOCIAL_PLATFORM_KEYS = Object.keys(SOCIAL_PLATFORMS) as SocialPlatform[];
 
-const discordTag = z
-  .string()
-  .trim()
-  .min(1)
-  .max(64)
-  .regex(/^[^\s/:]+$/);
+export const MANUAL_SOCIAL_KEYS = SOCIAL_PLATFORM_KEYS.filter((key) => key !== 'discord');
 const socialUrl = z.url({ protocol: /^https$/ }).max(200);
-export const SocialLinksSchema = z
-  .partialRecord(
-    z.enum(SOCIAL_PLATFORM_KEYS as [SocialPlatform, ...SocialPlatform[]]),
-    z.string().max(200),
-  )
-  .refine((links) =>
-    SOCIAL_PLATFORM_KEYS.every((key) => {
-      const value = links[key];
-      return (
-        value === undefined || (key === 'discord' ? discordTag : socialUrl).safeParse(value).success
-      );
-    }),
-  );
+export const SocialLinksSchema = z.partialRecord(z.enum(MANUAL_SOCIAL_KEYS), socialUrl);
 export type SocialLinks = z.infer<typeof SocialLinksSchema>;
+
+export const SteamProfileSchema = z.object({
+  steamId: z.string().regex(/^\d{17}$/),
+  name: z.string(),
+  avatarUrl: z.url({ protocol: /^https$/ }),
+});
+export type SteamProfile = z.infer<typeof SteamProfileSchema>;
+export const SteamStatusSchema = z.object({
+  enabled: z.boolean(),
+  linked: SteamProfileSchema.extend({ visible: z.boolean() }).nullable(),
+});
+export function visibleSocialPlatforms(
+  links: SocialLinks,
+  discord?: DiscordProfile,
+  steam?: SteamProfile,
+) {
+  return SOCIAL_PLATFORM_KEYS.filter((key) =>
+    key === 'discord' ? discord : key === 'steam' ? steam || links[key] : links[key],
+  );
+}
 
 export function normalizeSocialLink(platform: SocialPlatform, input: string): string | null {
   const value = input.trim();
   if (!value) return null;
-  if (platform === 'discord') return discordTag.safeParse(value).data ?? null;
+  if (platform === 'discord') return null;
   if (socialUrl.safeParse(value).success) return value;
   const base = SOCIAL_PLATFORMS[platform].base;
   if (!base) return null;
@@ -83,6 +87,8 @@ export const ProfileUserSchema = z.object({
   username: z.string(),
   bio: z.string().nullable(),
   image: z.string().nullable(),
+  discord: DiscordProfileSchema.optional(),
+  steam: SteamProfileSchema.optional(),
   socialLinks: SocialLinksSchema,
   joinedAt: z.iso.datetime(),
 });
@@ -131,6 +137,7 @@ export const PROFILE_WIDGETS = [
   'recent',
   'friends',
   'social',
+  'library',
   'trophies',
 ] as const;
 export const PROFILE_FORMATS = [
@@ -206,7 +213,8 @@ export const widgetLimits = {
   titles: [1, 1],
   completed: [1, 1],
   meanRating: [1, 1],
-  social: [3, 2],
+  social: [1, 2],
+  library: [2, 1],
   trophies: [3, 2],
   friends: [3, 2],
   taste: [3, 2],
@@ -249,6 +257,7 @@ export const ProfileLayoutSchema = z
       .array(ProfileTileSchema)
       .min(1)
       .max(PROFILE_WIDGETS.length + PROFILE_IMAGE_LIMIT),
+    libraryHidden: z.boolean().optional(),
     metrics: z.array(z.enum(PROFILE_METRICS)).min(1).max(PROFILE_METRICS.length).optional(),
   })
   .refine(({ tiles, metrics }) => {
@@ -274,7 +283,7 @@ const ProfileBodyFields = {
 };
 
 export const ProfileSummarySchema = z.object({
-  user: ProfileUserSchema,
+  user: ProfileUserSchema.extend({ hiddenSocialLinks: SocialLinksSchema.optional() }),
   stats: ProfileStatsSchema.extend({
     friendCount: z.number().int().nonnegative(),
     incomingRequestCount: z.number().int().nonnegative(),
@@ -321,6 +330,9 @@ export const UpdateProfileBodySchema = z
     bio: z.string().trim().max(280).nullable(),
     /** Full replacement of the links map (sparse — omit a platform to unlink it). */
     socialLinks: SocialLinksSchema,
+    hiddenSocialLinks: SocialLinksSchema,
+    discordVisible: z.boolean(),
+    steamVisible: z.boolean(),
   })
   .partial();
 export type UpdateProfileBody = z.infer<typeof UpdateProfileBodySchema>;

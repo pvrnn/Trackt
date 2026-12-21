@@ -7,9 +7,23 @@ export const DISCORD_LINK_CODE_TTL_MS = 10 * 60 * 1000;
 /** 32 random bytes, base64url. */
 export const DiscordLinkCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
+export const DiscordProfileSchema = z.object({
+  discordUserId: z.string().regex(/^\d+$/),
+  discordUsername: z.string(),
+  displayName: z.string().nullable(),
+  avatarUrl: z.url(),
+});
+export type DiscordProfile = z.infer<typeof DiscordProfileSchema>;
+
+export const DiscordConfigSchema = z.object({ enabled: z.boolean() });
+export const DiscordVisibilitySchema = z.object({ visible: z.boolean() });
+
 export const DiscordLinkSchema = z.object({
   discordUserId: z.string(),
   discordUsername: z.string(),
+  profile: DiscordProfileSchema.optional(),
+  visible: z.boolean().optional(),
+  canUnlink: z.boolean().optional(),
   linkedAt: z.iso.datetime(),
 });
 export type DiscordLink = z.infer<typeof DiscordLinkSchema>;

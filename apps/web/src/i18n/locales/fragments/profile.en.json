@@ -1,7 +1,15 @@
 {
+  "deleteAccount": {
+    "title": "Delete account",
+    "confirm": "Delete permanently",
+    "warning": "This permanently deletes your Trackt account @{{username}}, including your history, ratings, lists and friendships. You cannot undo this.",
+    "discord": "Sign in again with Discord and retry.",
+    "failed": "Check your password and try again.",
+    "unavailable": "Could not load your sign-in method. Refresh the page and try again."
+  },
   "bento": {
     "title": "Build your profile",
-    "identity": "Name, photo & bio",
+    "identity": "Profile details & links",
     "shuffle": "Shuffle",
     "reset": "Default layout",
     "image": "Add image",
@@ -141,14 +149,19 @@
     "bioPlaceholder": "Watches too much neo-noir. Reads webtoons on the tram.",
     "socialLinks": "Social links",
     "handlePlaceholder": "@handle or URL",
-    "unlinkHint": "These details appear on your profile. Clear a field to remove it.",
+    "showLink": "Show {{platform}} on my profile",
+    "hideLink": "Hide {{platform}} from my profile",
+    "manageLink": "Manage {{platform}}",
+    "connect": "Connect",
     "errors": {
       "photoTooBig": "That image is over 2MB. Pick a smaller one.",
       "nameRequired": "Name can’t be empty.",
       "socialUrl": "Check the {{platform}} handle or URL.",
       "photoFailed": "Your details saved, but the photo didn’t upload. Try again from EDIT PROFILE.",
       "saveFailed": "Saving failed. Try again."
-    }
+    },
+    "addLink": "Add social link",
+    "removeLink": "Remove {{platform}}"
   },
   "import": {
     "title": "Import",

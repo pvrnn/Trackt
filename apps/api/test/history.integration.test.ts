@@ -12,7 +12,13 @@ import {
   userMedia,
   type Db,
 } from '@trackt/db';
-import { canonicalMediaId, encodeHistoryCursor, loadEnv, type HistoryPage } from '@trackt/shared';
+import {
+  canonicalMediaId,
+  encodeHistoryCursor,
+  loadEnv,
+  type HistoryPage,
+  LibraryPageSchema,
+} from '@trackt/shared';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 
@@ -183,6 +189,57 @@ describe.runIf(available)('me/history (postgres)', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('lists undated titles privately, with filters and global ordering', async () => {
+    const url = '/api/v1/me/library';
+    expect((await app.inject(url)).statusCode).toBe(401);
+    async function library(query = '') {
+      const res = await app.inject({ url: url + query, headers: { cookie } });
+      expect(res.statusCode, res.body).toBe(200);
+      return LibraryPageSchema.parse(res.json());
+    }
+    await log(onePieceId, 'completed', null, null);
+    try {
+      await db.insert(rating).values([
+        { userId, targetId: onePieceId, targetType: 'media', score: '8.5' },
+        { userId, targetId: bebopId, targetType: 'media', score: '7.0' },
+      ]);
+      const page = await library();
+      expect(page.total).toBe(4);
+      expect(page.entries.map((e) => e.addedAt)).toEqual(
+        page.entries
+          .map((e) => e.addedAt)
+          .sort()
+          .reverse(),
+      );
+      const missing = await library('?dates=missing&kind=manga&status=completed');
+      expect(missing.entries).toMatchObject([
+        { id: onePieceId, startedAt: null, finishedAt: null, score: 8.5 },
+      ]);
+      expect((await library('?sort=score')).entries.map((e) => e.score)).toEqual([
+        8.5,
+        7,
+        null,
+        null,
+      ]);
+      expect((await library('?sort=score&direction=asc')).entries.map((e) => e.score)).toEqual([
+        7,
+        8.5,
+        null,
+        null,
+      ]);
+      expect((await library('?sort=status&direction=asc')).entries[0]?.status).toBe('in_progress');
+      expect((await library('?sort=name&direction=asc')).entries[0]?.id).toBe(bebopId);
+      expect((await library('?sort=kind&direction=asc')).entries[0]?.kind).toBe('movie');
+      expect((await library('?sort=started&direction=asc')).entries.at(-1)?.id).toBe(onePieceId);
+      expect((await library('?sort=finished')).entries[0]?.id).toBe(matrixId);
+      expect((await history()).entries.some((e) => e.id === onePieceId)).toBe(false);
+    } finally {
+      await db.delete(rating).where(eq(rating.userId, userId));
+      await log(onePieceId, 'planned', null, null);
+    }
+    expect((await library('?status=planned')).entries).toMatchObject([{ id: onePieceId }]);
   });
 
   it('files a work spanning New Year under its finish year only', async () => {

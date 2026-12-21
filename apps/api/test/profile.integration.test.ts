@@ -253,15 +253,41 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect(blankName.statusCode).toBe(400);
   });
 
+  it('ignores legacy Discord handles and rejects manual Discord updates', async () => {
+    const { username } = (await getProfile()).user;
+    await db
+      .update(users)
+      .set({
+        socialLinks: { discord: 'fake#1234', steam: 'https://steamcommunity.com/id/test' },
+        hiddenSocialLinks: { discord: 'hidden#1234' },
+      })
+      .where(eq(users.username, username));
+    const owner = (await getProfile()).user;
+    expect(owner.socialLinks).toEqual({ steam: 'https://steamcommunity.com/id/test' });
+    expect(owner.hiddenSocialLinks).toEqual({});
+    const visitor = await app.inject('/api/v1/users/' + username + '/profile');
+    expect(visitor.statusCode).toBe(200);
+    expect(visitor.json().user.socialLinks).toEqual(owner.socialLinks);
+    for (const field of ['socialLinks', 'hiddenSocialLinks']) {
+      const response = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/profile',
+        headers: { cookie },
+        payload: { [field]: { discord: 'fake#1234' } },
+      });
+      expect(response.statusCode).toBe(400);
+    }
+  });
+
   it('stores, replaces, and validates social links', async () => {
     const set = await app.inject({
       method: 'PATCH',
       url: '/api/v1/me/profile',
       headers: { cookie },
       payload: {
+        hiddenSocialLinks: { website: 'https://private.example.com' },
         socialLinks: {
           x: 'https://x.com/tracktester',
-          discord: 'tracktester#1234',
           steam: 'https://steamcommunity.com/id/tracktester',
           reddit: 'https://www.reddit.com/user/tracktester',
           anilist: 'https://anilist.co/user/tracktester',
@@ -271,11 +297,16 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
     expect(set.statusCode).toBe(200);
     expect((await getProfile()).user.socialLinks).toEqual({
       x: 'https://x.com/tracktester',
-      discord: 'tracktester#1234',
       steam: 'https://steamcommunity.com/id/tracktester',
       reddit: 'https://www.reddit.com/user/tracktester',
       anilist: 'https://anilist.co/user/tracktester',
     });
+
+    const owner = (await getProfile()).user;
+    expect(owner.hiddenSocialLinks).toEqual({ website: 'https://private.example.com' });
+    const visitor = await app.inject('/api/v1/users/' + owner.username + '/profile');
+    expect(visitor.statusCode).toBe(200);
+    expect(visitor.body).not.toContain('private.example.com');
 
     // Full replacement: omitting a platform unlinks it.
     await app.inject({
