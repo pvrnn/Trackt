@@ -1,0 +1,214 @@
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { media, type Db } from '@trackt/db';
+import type { MediaKind, LogStatus } from '@trackt/shared';
+
+interface Signal extends Record<string, unknown> {
+  id: string;
+  kind: MediaKind;
+  title: string;
+  genres: string[];
+  metadata: Record<string, unknown>;
+  externalIds: Record<string, string | number>;
+  seasonNumber: number | null;
+  status: LogStatus | null;
+  score: number | null;
+  favorite: boolean;
+  repeats: number;
+  age: number;
+}
+
+export async function history(db: Db, userId: string) {
+  return db.execute<Signal>(sql`
+    WITH watched AS (
+      SELECT mp.media_id, max(p.watched_at) AS last_seen
+      FROM progress p JOIN media_part mp ON mp.id = p.part_id
+      WHERE p.user_id = ${userId} GROUP BY mp.media_id
+    ), known AS (
+      SELECT media_id FROM user_media WHERE user_id = ${userId}
+      UNION SELECT media_id FROM favorite WHERE user_id = ${userId}
+      UNION SELECT target_id FROM rating WHERE user_id = ${userId} AND target_type = 'media'
+      UNION SELECT media_id FROM watched
+    )
+    SELECT m.id, m.title, m.kind, m.genres, u.status, coalesce(u.repeats, 0) AS repeats,
+      m.metadata, m.external_ids AS "externalIds", m.season_number AS "seasonNumber",
+      r.score::float AS score, f.media_id IS NOT NULL AS favorite,
+      CURRENT_DATE - coalesce(greatest(w.last_seen::date, u.finished_at), u.started_at,
+        u.updated_at::date, r.updated_at::date, CURRENT_DATE) AS age
+    FROM known k JOIN media m ON m.id = k.media_id
+    LEFT JOIN watched w ON w.media_id = m.id
+    LEFT JOIN user_media u ON u.media_id = m.id AND u.user_id = ${userId}
+    LEFT JOIN favorite f ON f.media_id = m.id AND f.user_id = ${userId}
+    LEFT JOIN rating r ON r.target_id = m.id AND r.target_type = 'media' AND r.user_id = ${userId}
+    WHERE m.deleted_at IS NULL AND m.moderation = 'verified'
+    ORDER BY age, m.id
+  `);
+}
+
+interface Profile {
+  kind: MediaKind;
+  weight: number;
+  genres: Map<string, number>;
+  credits: Map<string, number>;
+  tags: Map<string, number>;
+}
+
+function names(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((name): name is string => typeof name === 'string' && !!name)
+    : [];
+}
+
+function contributors(metadata: Signal['metadata']) {
+  const people = ['directors', 'studios', 'writers', 'creators', 'authors'].flatMap((key) =>
+    names(metadata[key]),
+  );
+  if (Array.isArray(metadata.credits)) {
+    for (const entry of metadata.credits) {
+      if (entry && typeof entry.name === 'string') people.push(entry.name);
+    }
+  }
+  return [...new Set(people)];
+}
+
+function tags(metadata: Signal['metadata']) {
+  return names(metadata.tags)
+    .slice(0, 10)
+    .map((tag) => tag.toLowerCase());
+}
+
+const statusWeight: Record<LogStatus, number> = {
+  dropped: -2,
+  completed: 2,
+  paused: 0.25,
+  in_progress: 1,
+  planned: 0,
+};
+
+export function tastes(rows: Signal[]) {
+  const kinds = new Map<MediaKind, Profile>();
+  for (const row of rows) {
+    if (row.status === 'planned' && !row.favorite && row.score === null) continue;
+    const profile = kinds.get(row.kind) ?? {
+      kind: row.kind,
+      weight: 0,
+      genres: new Map<string, number>(),
+      credits: new Map<string, number>(),
+      tags: new Map<string, number>(),
+    };
+    const base = row.status ? statusWeight[row.status] : 1;
+    // The recency bonus halves every 60 days, leaving long-term taste intact.
+    const value =
+      (base +
+        (row.favorite ? 4 : 0) +
+        Math.min(row.repeats, 3) +
+        (row.score === null ? 0 : row.score - 6)) *
+      (1 + 2 ** (-Math.max(0, row.age) / 60));
+    profile.weight += Math.max(0, value);
+    for (const genre of row.genres)
+      profile.genres.set(
+        genre,
+        (profile.genres.get(genre) ?? 0) + value / Math.sqrt(row.genres.length),
+      );
+    for (const tag of tags(row.metadata)) {
+      profile.tags.set(tag, (profile.tags.get(tag) ?? 0) + value);
+    }
+    for (const name of contributors(row.metadata)) {
+      profile.credits.set(name, (profile.credits.get(name) ?? 0) + value);
+    }
+    kinds.set(row.kind, profile);
+  }
+  return [...kinds.values()]
+    .filter((p) => p.weight > 0)
+    .sort((a, b) => b.weight - a.weight)
+    .map((profile) => ({
+      ...profile,
+      preferred: [...profile.genres]
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([g]) => g),
+    }));
+}
+
+export async function rankedShelf(
+  db: Db,
+  profile: ReturnType<typeof tastes>[number],
+  popular: string[],
+  known: Signal[],
+  boosts: Map<string, number>,
+  sequels: Set<string>,
+) {
+  const { kind, genres, preferred, credits } = profile;
+  const knownTitles = known.map((r) => r.title);
+  const relatedIds = [...boosts.keys()];
+  const next = [...sequels];
+  const matches = preferred.length
+    ? sql`${media.genres} && ARRAY[${sql.join(
+        preferred.map((g) => sql`${g}`),
+        sql`,`,
+      )}]::text[]`
+    : sql`(0=1)`;
+  const rows = await db
+    .select({
+      id: media.id,
+      slug: media.slug,
+      title: media.title,
+      kind: media.kind,
+      year: media.year,
+      coverUrl: media.coverUrl,
+      seasonNumber: media.seasonNumber,
+      status: media.status,
+      genres: media.genres,
+      metadata: media.metadata,
+    })
+    .from(media)
+    .where(
+      and(
+        eq(media.kind, kind),
+        eq(media.moderation, 'verified'),
+        isNull(media.deletedAt),
+        known.length ? sql`${media.id} NOT IN ${known.map((r) => r.id)}` : undefined,
+        sql`((coalesce(${media.seasonNumber},1)<=1 ${known.length ? sql`AND ${media.title} NOT IN ${knownTitles}` : sql``})
+        ${next.length ? sql`OR ${media.id} IN ${next}` : sql``})`,
+        sql`NOT EXISTS (SELECT 1 FROM unnest(${media.genres}) g WHERE lower(g) IN ('ecchi','hentai'))`,
+      ),
+    )
+    .orderBy(
+      desc(relatedIds.length ? sql`${media.id} IN ${relatedIds}` : sql`(0=1)`),
+      desc(popular.length ? sql`${media.id} IN ${popular}` : sql`(0=1)`),
+      desc(matches),
+      desc(sql`${media.coverUrl} IS NOT NULL`),
+      sql`${media.year} DESC NULLS LAST`,
+      media.id,
+    )
+    .limit(300);
+  const popularity = new Map(popular.map((id, i) => [id, 1 / (1 + i)]));
+  const ranked = rows.map((item) => {
+    const affinity =
+      item.genres.reduce((n, g) => n + (genres.get(g) ?? 0), 0) /
+      Math.sqrt(item.genres.length || 1);
+    const people = contributors(item.metadata);
+    const creators =
+      people.reduce((n, name) => n + (credits.get(name) ?? 0), 0) / Math.sqrt(people.length || 1);
+    const themes = tags(item.metadata);
+    const thematic =
+      themes.reduce((n, tag) => n + (profile.tags.get(tag) ?? 0), 0) /
+      Math.sqrt(themes.length || 1);
+    const audience = Number(item.metadata.providerPopularity ?? item.metadata.ratingCount);
+    const reach =
+      Number.isFinite(audience) && audience > 0 ? Math.min(1, Math.log10(1 + audience) / 6) : 0;
+
+    return {
+      item,
+      score:
+        affinity +
+        creators +
+        thematic +
+        reach +
+        (boosts.get(item.id) ?? 0) +
+        (item.coverUrl ? 1 : 0) +
+        (popularity.get(item.id) ?? 0),
+    };
+  });
+  return ranked.sort((a, b) => b.score - a.score).map(({ item }) => item);
+}

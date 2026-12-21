@@ -64,5 +64,23 @@
   "year": "Votre année",
   "episodesThisYear": "Épisodes",
   "chaptersThisYear": "Chapitres",
-  "completedThisYear": "Terminés"
+  "completedThisYear": "Terminés",
+  "picks": {
+    "title": "Pour vous",
+    "more": "Toutes les recommandations",
+    "empty": "Suivez ou notez un premier titre pour personnaliser cette sélection.",
+    "error": "Recommandations indisponibles.",
+    "all": "Tous",
+    "ask": "Une envie précise ?",
+    "placeholder": "Ex. Un thriller psychologique sans violence graphique…",
+    "send": "Envoyer",
+    "reset": "Nouvelle conversation",
+    "privacy": "Vos six derniers messages et les types de médias actifs sont envoyés à Mistral.",
+    "disabled": "Le chat est désactivé sur cette instance.",
+    "noMatch": "Aucun titre inédit trouvé. Essayez de préciser votre envie.",
+    "failed": "Mistral est indisponible. Réessayez dans un instant.",
+    "loading": "Recherche en cours…",
+    "back": "Accueil",
+    "refine": "Affiner la recherche…"
+  }
 }

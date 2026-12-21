@@ -62,6 +62,7 @@ const RawEnvSchema = z.object({
    * details are public, so one key covers every viewer of the instance.
    */
   STEAM_API_KEY: optionalString,
+  RECOMMENDATIONS_MISTRAL_API_KEY: optionalString,
   /**
    * How the scrape sources (Letterboxd, MyAnimeList) fetch pages: `http`
    * (default), `browser` (always through Playwright) or `fallback` (plain HTTP,
@@ -239,6 +240,7 @@ export interface Env {
   TRAKT_CLIENT_ID?: string | undefined;
   /** Steam Web API key; unset disables the Steam import source. */
   STEAM_API_KEY?: string | undefined;
+  RECOMMENDATIONS_MISTRAL_API_KEY?: string | undefined;
   /** Chosen transport for the scrape sources; unset means `http` (the fetcher's own default). */
   IMPORT_FETCH_MODE?: 'http' | 'browser' | 'fallback' | undefined;
   PLAYWRIGHT_WS_ENDPOINT?: string | undefined;

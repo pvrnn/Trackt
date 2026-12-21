@@ -1,8 +1,14 @@
 import postgres from 'postgres';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createDb, media, runMigrations, seedMedia, type Db } from '@trackt/db';
-import { canonicalMediaId, loadEnv, type HomeSummary } from '@trackt/shared';
+import {
+  canonicalSeriesSeasonId,
+  canonicalMediaId,
+  loadEnv,
+  type Picks,
+  type HomeSummary,
+} from '@trackt/shared';
 import { sendFriendRequest, removeFriendship } from '../src/lib/friends.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
@@ -103,6 +109,25 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     expect(response.statusCode).toBe(401);
   });
 
+  it('keeps recommendations private and waits for history', async () => {
+    const url = '/api/v1/me/picks';
+    expect((await app.inject({ url })).statusCode).toBe(401);
+    expect((await app.inject({ url, headers: { cookie } })).json()).toEqual({
+      chatEnabled: false,
+      shelves: [],
+    });
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url: url + '/chat',
+          headers: { cookie },
+          payload: { messages: ['Space adventure'] },
+        })
+      ).statusCode,
+    ).toBe(503);
+  });
+
   it('starts empty for a fresh account', async () => {
     const summary = await getSummary();
     expect(summary).toEqual({
@@ -154,6 +179,17 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
 
     const summary = await getSummary();
 
+    const recs = await app.inject({ url: '/api/v1/me/picks', headers: { cookie } });
+    expect(recs.statusCode).toBe(200);
+    const { shelves } = recs.json<Picks>();
+    expect(shelves.length).toBeGreaterThan(0);
+    for (const shelf of shelves) {
+      expect(['movie', 'anime', 'manga']).toContain(shelf.kind);
+      for (const item of shelf.items) {
+        expect(item.kind).toBe(shelf.kind);
+        expect([bebopId, berserkId, matrixId]).not.toContain(item.id);
+      }
+    }
     expect(summary.upNext).toHaveLength(2);
     const bebopNext = summary.upNext.find((entry) => entry.id === bebopId);
     expect(bebopNext).toMatchObject({ next: 3, total: 26, partKind: 'episode' });
@@ -194,6 +230,50 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     expect(
       summary.activity.find((entry) => entry.verb === 'rated' && entry.title === 'The Matrix'),
     ).toMatchObject({ kind: 'movie' });
+  });
+
+  it('resolves chat titles against the catalog and filters known or unsupported suggestions', async () => {
+    const titles = ['Interstellar', 'The Matrix', 'Invented Movie', 'Interstellar'].map(
+      (title) => ({ kind: 'movie', title, reason: 'Space' }),
+    );
+    titles.push({ kind: 'webtoon', title: 'Solo Leveling', reason: 'Adventure' });
+    const mock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({
+        choices: [
+          {
+            message: {
+              content: [
+                { type: 'thinking', thinking: [{ type: 'text', text: 'not part of the answer' }] },
+                { type: 'text', text: JSON.stringify({ titles }) },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    app.deps.env.RECOMMENDATIONS_MISTRAL_API_KEY = 'test';
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/v1/me/picks/chat',
+        headers: { cookie },
+        payload: { messages: ['Space', 'More drama'] },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual([
+        expect.objectContaining({ title: 'Interstellar', reason: 'Space' }),
+      ]);
+      const request = mock.mock.calls[0]?.[1];
+      expect(request?.headers).toMatchObject({ Authorization: 'Bearer test' });
+      expect(JSON.parse(String(request?.body))).toMatchObject({
+        model: 'mistral-5-nano',
+        reasoning_effort: 'high',
+      });
+      expect(request?.body).not.toContain('The Matrix');
+    } finally {
+      delete app.deps.env.RECOMMENDATIONS_MISTRAL_API_KEY;
+      mock.mockRestore();
+    }
   });
 
   it('collapses a binge into one activity entry instead of one per part', async () => {
@@ -254,6 +334,25 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     } finally {
       await db.update(media).set({ deletedAt: null }).where(eq(media.id, bebopId));
     }
+  });
+  it('only unlocks the next season after completion and hides it once tracked', async () => {
+    const first = canonicalSeriesSeasonId(95396, 1);
+    const second = canonicalSeriesSeasonId(95396, 2);
+    async function seriesPicks() {
+      const result = await app.inject({ url: '/api/v1/me/picks', headers: { cookie } });
+      expect(result.statusCode).toBe(200);
+      return result
+        .json<Picks>()
+        .shelves.filter((s) => s.kind === 'series')
+        .flatMap((s) => s.items.map((item) => item.id));
+    }
+    await track('PUT', `/api/v1/media/${first}/log`, { status: 'in_progress' });
+    await track('PUT', `/api/v1/media/${first}/rating`, { score: 9 });
+    expect(await seriesPicks()).not.toContain(second);
+    await track('PUT', `/api/v1/media/${first}/log`, { status: 'completed' });
+    expect(await seriesPicks()).toContain(second);
+    await track('PUT', `/api/v1/media/${second}/log`, { status: 'planned' });
+    expect(await seriesPicks()).not.toContain(second);
   });
 });
 

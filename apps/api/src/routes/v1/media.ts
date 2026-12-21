@@ -31,6 +31,7 @@ import {
   type SearchResult,
   type ViewerState,
 } from '@trackt/shared';
+import { picksRoutes } from './picks.js';
 import { loadRelations } from '../../lib/relations.js';
 import { ShowcaseCache } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
@@ -444,6 +445,34 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         { err: error },
         'central catalog showcase refresh failed, serving the last batch',
       ),
+  });
+
+  await app.register(picksRoutes, {
+    neighbours: async (db, row) => {
+      const options = { timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS, logger: app.log };
+      const [relations, recommended] = await Promise.all([
+        loadRelations(db, app.deps.env.CATALOG_URL, row, options),
+        loadRecommended(db, app.deps.env.CATALOG_URL, row, {
+          ...options,
+          exclude: new Set(),
+          cache: recommendationsCache,
+        }),
+      ]);
+      return { relations, recommended };
+    },
+    popular: async (db, kind, genre) => {
+      const shelf = await catalogShowcase(
+        db,
+        app.deps.env.CATALOG_URL,
+        { kind, genres: genre ? [genre] : undefined, offset: 0 },
+        {
+          timeoutMs: app.deps.env.CATALOG_SEARCH_TIMEOUT_MS,
+          logger: app.log,
+          cache: showcaseCache,
+        },
+      );
+      return shelf?.results.map((item) => item.id) ?? [];
+    },
   });
 
   /**

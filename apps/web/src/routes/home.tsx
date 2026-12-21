@@ -26,6 +26,8 @@ import { useLabels } from '../lib/labels';
 import {
   relativeTime,
   useShowcase,
+  usePicks,
+  previewPicks,
   useFriends,
   coverGradient,
   upNextPartKey,
@@ -188,6 +190,7 @@ function HomePage() {
               <ImportNudge />
               <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-12">
                 <div className="flex min-w-0 flex-col gap-9">
+                  <PicksShelf />
                   <DiscoverShelf summary={summary} />
                   <NewsWidget mediaIds={summary.inProgress.map((entry) => entry.id)} />
                 </div>
@@ -207,6 +210,32 @@ function HomePage() {
 const heading = 'font-heading text-[30px] leading-none uppercase';
 const action =
   'inline-flex min-h-10 items-center gap-1.5 font-label text-xs font-bold tracking-btn text-pink-ink hover:text-white';
+
+function PicksShelf() {
+  const { t } = useTranslation();
+  const { data, isPending, isError } = usePicks();
+  const items = data ? previewPicks(data) : [];
+  return (
+    <section>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className={heading}>{t('home.picks.title')}</h2>
+        <Link to="/recommendations" className={action}>
+          {t('home.picks.more')}
+          <InlineIcon icon={ArrowRight} />
+        </Link>
+      </div>
+      {!items.length && !isPending ? (
+        <p className="text-sm text-muted">{t(isError ? 'home.picks.error' : 'home.picks.empty')}</p>
+      ) : (
+        <div className="grid auto-cols-[38%] grid-flow-col gap-3 overflow-x-auto pt-1 pb-3 sm:grid-flow-row sm:grid-cols-4 sm:overflow-visible">
+          {isPending
+            ? Array.from({ length: 4 }, (_, i) => <Bone key={i} className="aspect-2/3" />)
+            : items.map((item) => <DiscoverPoster key={item.id} item={item} />)}
+        </div>
+      )}
+    </section>
+  );
+}
 
 function DiscoverShelf({ summary }: { summary: HomeSummary }) {
   const { t } = useTranslation();

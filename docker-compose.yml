@@ -38,6 +38,7 @@ services:
       FLAG_COUNTRY_HEADER: ${FLAG_COUNTRY_HEADER:-}
       FLAG_COUNTRY: ${FLAG_COUNTRY:-}
       TMDB_API_KEY: ${TMDB_API_KEY:-}
+      RECOMMENDATIONS_MISTRAL_API_KEY: ${RECOMMENDATIONS_MISTRAL_API_KEY:-}
       # Imports (PRD §6): TRAKT_CLIENT_ID and STEAM_API_KEY enable those two
       # sources (MyAnimeList and AniList need no credential), IMPORT_FETCH_MODE
       # opts the scrape sources into a browser (not installed in this image —

@@ -27,6 +27,7 @@
         "PORT",
         "LOG_LEVEL",
         "TMDB_API_KEY",
+        "RECOMMENDATIONS_MISTRAL_API_KEY",
         "TRAKT_CLIENT_ID",
         "STEAM_API_KEY",
         "IMPORT_FETCH_MODE",
