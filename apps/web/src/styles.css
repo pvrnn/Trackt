@@ -929,6 +929,72 @@
 .horizon nav a:hover {
   opacity: 0.78;
 }
+.landing-pip {
+  width: 96px;
+  margin: -36px auto 0;
+}
+@media (min-width: 860px) {
+  .landing-pip {
+    position: absolute;
+    top: min(390px, calc(130px + 14vw));
+    right: clamp(2vw, calc(20vw - 155px), 7vw);
+    width: clamp(110px, 13vw, 218px);
+    margin: 0;
+    z-index: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-pip > span {
+    animation: pip-drift 9s ease-in-out infinite;
+  }
+  @keyframes pip-drift {
+    0%,
+    100% {
+      transform: translate(0, 0) rotate(0);
+    }
+    30% {
+      transform: translate(-12%, -6%) rotate(-5deg);
+    }
+    70% {
+      transform: translate(9%, 5%) rotate(4deg);
+    }
+  }
+}
+@media (min-width: 1480px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .landing-pip {
+      position: fixed;
+      transform-origin: right center;
+      animation: pip-flight linear both;
+      animation-timeline: scroll(root);
+    }
+    @keyframes pip-flight {
+      0% {
+        top: min(390px, calc(130px + 14vw));
+      }
+      14% {
+        top: 24vh;
+        right: 1vw;
+        transform: scale(0.38) rotate(8deg);
+      }
+      45% {
+        top: 55vh;
+        right: 0.6vw;
+        transform: scale(0.4) rotate(-8deg);
+      }
+      78% {
+        top: 15vh;
+        right: 1vw;
+        transform: scale(0.36) rotate(6deg);
+      }
+      100% {
+        top: 46vh;
+        right: 0.7vw;
+        transform: scale(0.4);
+      }
+    }
+  }
+}
 .horizon-copy {
   padding-top: clamp(36px, 5vw, 110px);
 }

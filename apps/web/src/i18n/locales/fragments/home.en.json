@@ -81,6 +81,11 @@
     "failed": "Mistral is unavailable. Try again shortly.",
     "loading": "Searching…",
     "back": "Home",
-    "refine": "Refine your search…"
+    "refine": "Refine your search…",
+    "widget": "Ask Pip",
+    "mystery": "A lighthearted mystery",
+    "timeTravel": "A time travel story",
+    "family": "An adventure for the whole family",
+    "thinking": "Pip is looking for ideas…"
   }
 }

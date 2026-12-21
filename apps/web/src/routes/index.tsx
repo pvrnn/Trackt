@@ -28,6 +28,7 @@ import { TrophyShelf } from '../components/trophies/TrophyShelf';
 import { useTrophyCopy } from '../components/trophies/copy';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { MarketingFooter } from '../components/layout/MarketingFooter';
+import { Pip } from '../components/pip/Pip';
 import { MarketingNav } from '../components/layout/MarketingNav';
 import { art } from '../components/marketing/CoverWall';
 import { BrandMark, BrandTile, brandTitle, type Brand } from '../components/ui/BrandLogo';
@@ -218,6 +219,9 @@ function Hero() {
     <header className="horizon text-center">
       <MarketingNav />
       <div className="horizon-copy px-5">
+        <div className="landing-pip pointer-events-none">
+          <Pip className="w-full drop-shadow-[0_12px_14px_#45375d45]" />
+        </div>
         <h1 className="font-display uppercase">{t('marketing.hero.title')}</h1>
         <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-snug font-medium text-balance sm:text-xl">
           {t('marketing.hero.body')}
