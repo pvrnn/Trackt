@@ -20,7 +20,7 @@ async function showProfile(interaction: CommandInteraction, target: User, ctx: B
     await interaction.reply({
       content:
         target.id === interaction.user.id
-          ? 'Link your Trackt account first with `/link`.'
+          ? 'Link your Trackt account first with `/connect`.'
           : `<@${target.id}> hasn't linked a Trackt account.`,
       flags: MessageFlags.Ephemeral,
       allowedMentions: { parse: [] },

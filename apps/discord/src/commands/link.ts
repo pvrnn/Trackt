@@ -1,5 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import {
+  type ButtonInteraction,
+  type ChatInputCommandInteraction,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
@@ -7,6 +9,7 @@ import {
   SlashCommandBuilder,
 } from 'discord.js';
 import { discordLink, issueLinkCode } from '@trackt/db';
+import type { BotContext } from '../context.js';
 import { findLinkedUser } from '../linking.js';
 import { instanceUrl } from '../lib/urls.js';
 import type { Command, ComponentHandler } from './index.js';
@@ -18,55 +21,65 @@ const PREFIX = 'link';
  * issued for: that is the Discord half of the proof, and the signed-in
  * redemption on the web is the Trackt half.
  */
-export const link: Command = {
-  data: new SlashCommandBuilder()
-    .setName('link')
-    .setDescription('Link your Discord account to your Trackt account')
-    .toJSON(),
-  async execute(interaction, { db, env }) {
-    const linked = await findLinkedUser(db, interaction.user.id);
-    if (linked) {
-      const [login] = await db
-        .select({ id: discordLink.oauthAccountId })
-        .from(discordLink)
-        .where(eq(discordLink.userId, linked.userId));
-      if (login?.id) {
-        await interaction.reply({
-          content: `You're signed in with Discord as **@${linked.username}**. Manage this login from your Trackt profile.`,
-          flags: MessageFlags.Ephemeral,
-        });
-        return;
-      }
+async function connectAccount(
+  interaction: ChatInputCommandInteraction | ButtonInteraction,
+  { db, env }: BotContext,
+) {
+  const linked = await findLinkedUser(db, interaction.user.id);
+  if (linked) {
+    const [login] = await db
+      .select({ id: discordLink.oauthAccountId })
+      .from(discordLink)
+      .where(eq(discordLink.userId, linked.userId));
+    if (login?.id) {
       await interaction.reply({
-        content: `You're linked to Trackt account **@${linked.username}**.`,
-        components: [
-          new ActionRowBuilder<ButtonBuilder>().addComponents(
-            new ButtonBuilder()
-              .setCustomId(`${PREFIX}:unlink`)
-              .setLabel('Unlink')
-              .setStyle(ButtonStyle.Danger),
-          ),
-        ],
+        content: `You're signed in with Discord as **@${linked.username}**. Manage this login from your Trackt profile.`,
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
-
-    const { code, expiresAt } = await issueLinkCode(db, {
-      discordUserId: interaction.user.id,
-      discordUsername: interaction.user.username,
-    });
-    const url = instanceUrl(`/link/discord?code=${code}`, env.APP_URL);
     await interaction.reply({
-      content: `Open this link while signed in to Trackt to finish linking. It works once and expires <t:${Math.floor(expiresAt.getTime() / 1000)}:R>. Don't share it.`,
+      content: `You're linked to Trackt account **@${linked.username}**.`,
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
-          new ButtonBuilder().setLabel('Link on Trackt').setStyle(ButtonStyle.Link).setURL(url),
+          new ButtonBuilder()
+            .setCustomId(`${PREFIX}:unlink`)
+            .setLabel('Unlink')
+            .setStyle(ButtonStyle.Danger),
         ),
       ],
       flags: MessageFlags.Ephemeral,
     });
-  },
+    return;
+  }
+
+  const { code, expiresAt } = await issueLinkCode(db, {
+    discordUserId: interaction.user.id,
+    discordUsername: interaction.user.username,
+  });
+  const url = instanceUrl(`/link/discord?code=${code}`, env.APP_URL);
+  await interaction.reply({
+    content: `Open this link while signed in to Trackt to finish linking. It works once and expires <t:${Math.floor(expiresAt.getTime() / 1000)}:R>. Don't share it.`,
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder().setLabel('Link on Trackt').setStyle(ButtonStyle.Link).setURL(url),
+      ),
+    ],
+    flags: MessageFlags.Ephemeral,
+  });
+}
+
+export const connect: Command = {
+  data: new SlashCommandBuilder()
+    .setName('connect')
+    .setDescription('Connect Trackt to sync your watch parties or check your connection')
+    .toJSON(),
+  execute: connectAccount,
+};
+
+export const link: Command = {
+  data: { ...connect.data, name: 'link', description: 'Alias for /connect' },
+  execute: connectAccount,
 };
 
 async function removeLink(db: Parameters<Command['execute']>[1]['db'], discordUserId: string) {
@@ -95,9 +108,17 @@ export const unlink: Command = {
 
 export const linkComponents: ComponentHandler = {
   prefix: PREFIX,
-  async handle(interaction, { db }) {
+  async handle(interaction, ctx) {
+    if (interaction.isButton() && interaction.customId === 'link:connect')
+      return connectAccount(interaction, ctx);
+    const { db } = ctx;
     if (!interaction.isButton() || interaction.customId !== `${PREFIX}:unlink`) return;
-    await removeLink(db, interaction.user.id);
-    await interaction.update({ content: 'Unlinked from Trackt.', components: [] });
+    const removed = await removeLink(db, interaction.user.id);
+    await interaction.update({
+      content: removed
+        ? 'Unlinked from Trackt.'
+        : 'No bot-only link found. Check /connect for your current status.',
+      components: [],
+    });
   },
 };

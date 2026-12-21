@@ -131,18 +131,24 @@ export function renderParty(view: PartyView, appUrl: string, now: Date) {
       { name: `✅ Going (${going.length})`, value: mentions(going) },
       { name: `🤔 Maybe (${maybe.length})`, value: mentions(maybe) },
       { name: '❌ Declined', value: String(declined.length), inline: true },
-    )
-    .setFooter({ text: 'Trackt watch party · linked members in voice get it marked watched' });
+    );
   const cover = embeddableUrl(view.media.coverUrl, appUrl);
   if (cover) embed.setThumbnail(cover);
 
   const components: ActionRowBuilder<ButtonBuilder>[] = [];
   if (view.status === 'scheduled' || view.status === 'live') {
+    embed.setFooter({
+      text: 'Select Join and be in voice at the end to sync with Trackt · /connect',
+    });
     components.push(
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         button(view.id, 'rsvp', 'Join', ButtonStyle.Success, 'going'),
         button(view.id, 'rsvp', 'Maybe', ButtonStyle.Secondary, 'maybe'),
         button(view.id, 'rsvp', 'Decline', ButtonStyle.Secondary, 'declined'),
+        new ButtonBuilder()
+          .setCustomId('link:connect')
+          .setLabel('Connect Trackt')
+          .setStyle(ButtonStyle.Secondary),
       ),
     );
   }

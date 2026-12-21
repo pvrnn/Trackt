@@ -63,6 +63,7 @@ describe('renderParty', () => {
       `wp:rsvp:${ID}:going`,
       `wp:rsvp:${ID}:maybe`,
       `wp:rsvp:${ID}:declined`,
+      'link:connect',
       `wp:start:${ID}`,
       `wp:cancel:${ID}`,
     ]);
@@ -82,7 +83,7 @@ describe('renderParty', () => {
     expect(description).toContain('▶️ Live · 30:00 / 47:00');
     expect(description).toContain('Ends <t:1790801220:R>');
     expect(description).toContain('🔊 Join <#999>');
-    expect(customIds(rendered).slice(3)).toEqual([
+    expect(customIds(rendered).slice(4)).toEqual([
       `wp:pause:${ID}`,
       `wp:next:${ID}`,
       `wp:end:${ID}`,
@@ -133,7 +134,7 @@ describe('renderParty', () => {
       now,
     );
     expect(rendered.embeds[0]!.toJSON().description).toContain('⏸ Paused · 10:00 / 47:00');
-    expect(customIds(rendered).slice(3)).toEqual([`wp:resume:${ID}`, `wp:end:${ID}`]);
+    expect(customIds(rendered).slice(4)).toEqual([`wp:resume:${ID}`, `wp:end:${ID}`]);
   });
 
   it('drops every control once over', () => {

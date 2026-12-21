@@ -34,7 +34,7 @@ function chunked<T>(items: T[], size = BULK_CHUNK): T[][] {
  * the only control that issues it is one whose meaning is a *position*.
  */
 export async function setProgressUpTo(
-  db: Db,
+  db: Omit<Db, '$client'>,
   userId: string,
   row: ProgressMediaRow,
   upTo: number,
@@ -95,7 +95,7 @@ export async function setProgressUpTo(
  * Clearing is destructive and has no undo: `planned` discards existing check-ins.
  */
 export async function setAllProgress(
-  db: Db,
+  db: Omit<Db, '$client'>,
   userId: string,
   row: ProgressMediaRow,
   watched: boolean,
