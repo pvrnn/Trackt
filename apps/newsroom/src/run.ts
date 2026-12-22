@@ -330,23 +330,23 @@ async function fileStory(
 
   const materials: Material[] = [];
   for (const candidate of story.candidates) {
-    const text = await traced(
+    const material = await traced(
       ctx.runId,
       'newsroom.extract',
       {
         'newsroom.source.name': candidate.source.name,
       },
       async (span) => {
-        const text = await extract(ctx, candidate);
-        span.setAttribute('newsroom.characters', text?.length ?? 0);
-        return text;
+        const material = await extract(ctx, candidate);
+        span.setAttribute('newsroom.characters', material?.text.length ?? 0);
+        return material;
       },
     );
     ctx.log.info(
-      { url: candidate.item.url, chars: text?.length ?? 0, usable: text !== null },
+      { url: candidate.item.url, chars: material?.text.length ?? 0, usable: material !== null },
       'source text',
     );
-    if (text) materials.push({ candidate, text });
+    if (material) materials.push(material);
   }
   const unusable = story.candidates.filter(
     (candidate) => !materials.some((material) => material.candidate === candidate),

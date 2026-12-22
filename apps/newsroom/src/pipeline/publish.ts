@@ -1,3 +1,4 @@
+import { splitNewsVideo, withNewsVideo } from '@trackt/shared';
 import type { NewsAdminArticle, NewsArticleUpdate, NewsDraft, NewsMediaRole } from '@trackt/shared';
 import type { RunContext } from '../context.js';
 import type { LinkedWork } from './resolve.js';
@@ -8,16 +9,20 @@ export function buildDraft(
   materials: Material[],
   works: LinkedWork[],
 ): NewsDraft {
-  const subject = works.find((work) => work.role === 'subject') ?? works[0];
-  const art = subject?.bannerUrl ?? subject?.coverUrl ?? null;
+  const ordered = [...works].sort(
+    (a, b) => Number(b.role === 'subject') - Number(a.role === 'subject'),
+  );
+  const art = ordered
+    .flatMap((work) => [work.bannerUrl, work.coverUrl])
+    .find((url) => url && /^https:\/\//i.test(url));
   return {
     title: article.title.trim(),
     dek: article.dek.trim() || null,
-    body: article.body.trim(),
+    body: withNewsVideo(article.body.trim(), materials.find((m) => m.videoId)?.videoId),
     topic: article.topic,
     kinds: article.kinds,
     // Only the work's own catalog art: no hotlinking of third-party images.
-    coverUrl: art && /^https:\/\//.test(art) ? art : null,
+    coverUrl: art ?? null,
     sources: materials.map(({ candidate }) => ({
       url: candidate.item.url,
       outlet: candidate.source.name,
@@ -58,7 +63,9 @@ export function buildFollowUp(
   return {
     title: draft.title,
     dek: draft.dek,
-    body: draft.body,
+    body: splitNewsVideo(draft.body).videoId
+      ? draft.body
+      : withNewsVideo(draft.body, splitNewsVideo(existing.body).videoId),
     topic: draft.topic,
     kinds: [...new Set([...existing.kinds, ...draft.kinds])],
     ...(existing.coverUrl === null && draft.coverUrl ? { coverUrl: draft.coverUrl } : {}),

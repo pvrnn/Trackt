@@ -26,7 +26,9 @@ export function startTelemetry(log: Log) {
           runId: span.attributes['newsroom.run.id'],
           operation: span.name,
           durationMs: Math.round(seconds * 1000 + nanos / 1e6),
-          attributes: span.attributes,
+          attributes: Object.fromEntries(
+            Object.entries(span.attributes).filter(([key]) => !key.startsWith('newsroom.content.')),
+          ),
         };
         if (span.status.code === SpanStatusCode.ERROR) log.warn(fields, 'span failed');
         else log.info(fields, 'span finished');

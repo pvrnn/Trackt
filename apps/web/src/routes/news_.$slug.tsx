@@ -1,9 +1,9 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useEffect } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { HTTPError } from 'ky';
-import type { NewsLinkedWork } from '@trackt/shared';
+import { NewsArt } from '../components/news/NewsArt';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { MarketingNav } from '../components/layout/MarketingNav';
@@ -14,7 +14,8 @@ import { useOptionalSession } from '../lib/auth-client';
 import { useFormat } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import { titleFromSlug } from '../lib/title-from-slug';
-import { coverGradient, useNewsArticle } from '@trackt/client';
+import { splitNewsVideo } from '@trackt/shared';
+import { useNewsArticle } from '@trackt/client';
 import { InlineIcon } from '../components/ui/InlineIcon';
 
 /**
@@ -49,6 +50,7 @@ function ArticlePage() {
 
   if (isPending) return <div className="min-h-screen bg-ink" />;
 
+  const { body, videoId } = splitNewsVideo(article?.body ?? '');
   const notFound = error instanceof HTTPError && error.response.status === 404;
 
   return (
@@ -75,44 +77,53 @@ function ArticlePage() {
             </p>
           ) : (
             <>
-              <div
-                className="relative flex h-[220px] items-end overflow-hidden rounded-card p-6"
-                style={
-                  article.coverUrl
-                    ? { backgroundImage: `url(${article.coverUrl})`, backgroundSize: 'cover' }
-                    : { background: coverGradient(article.kinds[0] ?? 'movie', article.title) }
-                }
-              >
-                <span
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-b from-transparent to-ink/80"
-                />
-                <div className="relative flex flex-col gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-pink-selected px-2.5 py-0.5 font-label text-[10px] font-bold tracking-label text-pink">
-                      {labels.topic(article.topic)}
-                    </span>
-                    {article.kinds.map((kind) => (
-                      <KindDot key={kind} kind={kind} showLabel />
-                    ))}
-                    <time
-                      dateTime={article.publishedAt}
-                      className="font-label text-[11px] tracking-label text-dim"
-                    >
-                      · {format.newsDate(article.publishedAt)}
-                    </time>
-                  </div>
-                  <h1 className="font-heading text-[40px] leading-[1.05] text-white uppercase">
-                    {article.title}
-                  </h1>
+              <header className="flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-pink-selected px-2.5 py-0.5 font-label text-[10px] font-bold tracking-label text-pink">
+                    {labels.topic(article.topic)}
+                  </span>
+                  {article.kinds.map((kind) => (
+                    <KindDot key={kind} kind={kind} showLabel />
+                  ))}
+                  <time
+                    dateTime={article.publishedAt}
+                    className="font-label text-[11px] tracking-label text-dim"
+                  >
+                    · {format.newsDate(article.publishedAt)}
+                  </time>
                 </div>
-              </div>
+                <h1 className="font-heading text-[clamp(2rem,6vw,3rem)] leading-[1.09] text-balance uppercase">
+                  {article.title}
+                </h1>
+                {article.dek && <p className="text-lg leading-relaxed text-fg/85">{article.dek}</p>}
+              </header>
 
-              {article.dek && <p className="text-[17px] leading-[1.6] text-fg">{article.dek}</p>}
+              {videoId ? (
+                <figure className="flex flex-col gap-2">
+                  <iframe
+                    title={article.title}
+                    className="aspect-video w-full rounded-card bg-black"
+                    src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="encrypted-media; picture-in-picture; fullscreen"
+                    allowFullScreen
+                  />
+                  <a
+                    className="inline-flex items-center gap-1 self-end text-sm text-pink hover:underline"
+                    href={`https://www.youtube.com/watch?v=${videoId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t('news.article.watchVideo')} <ArrowUpRight aria-hidden size={15} />
+                  </a>
+                </figure>
+              ) : (
+                <div className="overflow-hidden rounded-card">
+                  <NewsArt key={article.id} article={article} works={article.media} large />
+                </div>
+              )}
 
-              <Markdown body={article.body} />
-
-              {article.media.length > 0 && <LinkedWorks works={article.media} />}
+              <Markdown body={body} works={article.media} />
 
               <section className="flex flex-col gap-3 border-t border-divider pt-6">
                 <h2 className="font-label text-xs font-semibold tracking-label text-dim">
@@ -143,49 +154,6 @@ function ArticlePage() {
         </main>
       </div>
     </div>
-  );
-}
-
-/**
- * Works the story is about. Every chip routes to a real local media page: the
- * API resolved each one against this instance's `media` table on the way out,
- * materializing anything it had never seen (ADR-0005), so there are no chips
- * here that lead nowhere.
- */
-function LinkedWorks({ works }: { works: NewsLinkedWork[] }) {
-  const { t } = useTranslation();
-  return (
-    <section className="flex flex-col gap-3 border-t border-divider pt-6">
-      <h2 className="font-label text-xs font-semibold tracking-label text-dim">
-        {t('news.article.linkedWorks')}
-      </h2>
-      <ul className="flex flex-wrap gap-2.5">
-        {works.map((work) => (
-          <li key={`${work.id}-${work.role}`}>
-            <Link
-              to="/media/$slug"
-              params={{ slug: work.slug }}
-              className="flex items-center gap-2.5 rounded-full border border-glass-border-strong bg-glass py-2 pr-4 pl-2 transition hover:border-pink"
-            >
-              <span
-                aria-hidden
-                className="size-7 shrink-0 rounded-full bg-cover bg-center"
-                style={
-                  work.coverUrl
-                    ? { backgroundImage: `url(${work.coverUrl})` }
-                    : { background: coverGradient(work.kind, work.title) }
-                }
-              />
-              <span className="text-sm font-semibold">{work.title}</span>
-              {work.year !== null && (
-                <span className="font-label text-[11px] tracking-label text-dim">{work.year}</span>
-              )}
-              <KindDot kind={work.kind} />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

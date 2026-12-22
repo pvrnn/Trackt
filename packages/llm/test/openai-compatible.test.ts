@@ -231,13 +231,29 @@ describe('OpenAiCompatibleClient', () => {
       fetchImpl: asFetch(fetchImpl),
     });
 
+    const onCompletion = vi.fn();
     const result = await client.completeJson({
+      onCompletion,
       system: 's',
       user: 'u',
       schema: TestSchema,
       schemaName: 'Test',
     });
 
+    expect(onCompletion.mock.calls.map(([exchange]) => exchange)).toEqual([
+      {
+        system: 's',
+        user: requestBody(fetchImpl, 0).messages[1]?.content,
+        output: 'not json at all',
+        repair: false,
+      },
+      {
+        system: 's',
+        user: requestBody(fetchImpl, 1).messages[1]?.content,
+        output: JSON.stringify({ answer: 'fixed' }),
+        repair: true,
+      },
+    ]);
     expect(result.value).toEqual({ answer: 'fixed' });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(requestBody(fetchImpl, 1).messages[1]?.content).toContain(

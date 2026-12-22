@@ -37,6 +37,7 @@ const RawNewsroomEnvSchema = z.object({
   NEWSROOM_STEAM_MIN_RATING_COUNT: z.coerce.number().int().min(0).default(500),
   /** Games released this year or later are watched whatever their rating count. */
   NEWSROOM_STEAM_FROM_YEAR: z.coerce.number().int().min(1970).optional(),
+  NEWSROOM_TRACE_CONTENT: flag(false),
   NEWSROOM_RECORD_DIR: z.string().optional(),
   /** Unset: run once and exit, for an outside scheduler. Set: run in a loop. */
   NEWSROOM_INTERVAL_MINUTES: z.coerce.number().positive().optional(),
@@ -58,6 +59,7 @@ export interface NewsroomEnv {
   steamIntervalHours: number;
   steamMinRatingCount: number;
   steamFromYear: number;
+  traceContent: boolean;
   recordDir: string | undefined;
   intervalMinutes: number | undefined;
   userAgent: string;
@@ -100,6 +102,7 @@ export function loadNewsroomEnv(
     steamIntervalHours: raw.NEWSROOM_STEAM_INTERVAL_HOURS,
     steamMinRatingCount: raw.NEWSROOM_STEAM_MIN_RATING_COUNT,
     steamFromYear: raw.NEWSROOM_STEAM_FROM_YEAR ?? now.getUTCFullYear(),
+    traceContent: raw.NEWSROOM_TRACE_CONTENT,
     recordDir: raw.NEWSROOM_RECORD_DIR || undefined,
     intervalMinutes: raw.NEWSROOM_INTERVAL_MINUTES,
     userAgent: raw.NEWSROOM_USER_AGENT,

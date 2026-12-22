@@ -1,5 +1,16 @@
 import { Fragment, type ReactNode } from 'react';
-import { parseMarkdown, type InlineToken, type MarkdownBlock } from '@trackt/client';
+import { Link } from '@tanstack/react-router';
+import { ArrowUpRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { NewsLinkedWork } from '@trackt/shared';
+import { KindDot } from '../ui/KindDot';
+import { NewsArt } from './NewsArt';
+import {
+  parseMarkdown,
+  newsWorkPlacements,
+  type InlineToken,
+  type MarkdownBlock,
+} from '@trackt/client';
 
 /**
  * The web half of the article renderer (ADR-0005).
@@ -73,7 +84,7 @@ function renderBlock(block: MarkdownBlock, key: string): ReactNode {
     }
     case 'paragraph':
       return (
-        <p key={key} className="text-[15px] leading-[1.75] text-muted">
+        <p key={key} className="text-base leading-[1.75] text-fg/85">
           {renderInline(block.content, key)}
         </p>
       );
@@ -82,7 +93,7 @@ function renderBlock(block: MarkdownBlock, key: string): ReactNode {
       return (
         <Tag
           key={key}
-          className={`flex list-outside flex-col gap-2 pl-5 text-[15px] leading-[1.75] text-muted ${
+          className={`flex list-outside flex-col gap-2 pl-5 text-base leading-[1.75] text-fg/85 ${
             block.ordered ? 'list-decimal' : 'list-disc'
           }`}
         >
@@ -104,10 +115,45 @@ function renderBlock(block: MarkdownBlock, key: string): ReactNode {
   }
 }
 
-export function Markdown({ body }: { body: string }) {
+export function Markdown({ body, works }: { body: string; works: NewsLinkedWork[] }) {
+  const { t } = useTranslation();
+  const blocks = parseMarkdown(body);
+  const placements = newsWorkPlacements(blocks, works);
   return (
-    <div className="flex flex-col gap-4">
-      {parseMarkdown(body).map((block, index) => renderBlock(block, `b-${index}`))}
+    <div className="flex flex-col gap-5">
+      {blocks.map((block, index) => (
+        <Fragment key={index}>
+          {renderBlock(block, `b-${index}`)}
+          {placements.get(index)?.map((work) => (
+            <Link
+              key={work.id}
+              to="/media/$slug"
+              params={{ slug: work.slug }}
+              className="group flex items-center gap-4 rounded-2xl border border-glass-border bg-glass p-2.5 pr-5 transition hover:border-pink/60 hover:bg-white/10"
+            >
+              <div className="w-16 shrink-0 overflow-hidden rounded-lg">
+                <NewsArt
+                  article={{ title: work.title, kinds: [work.kind], coverUrl: work.coverUrl }}
+                  compact
+                />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="flex items-center gap-2 text-xs text-muted">
+                  <KindDot kind={work.kind} showLabel />
+                  {work.year && `· ${work.year}`}
+                </span>
+                <span className="text-lg leading-tight font-bold">{work.title}</span>
+                <span className="text-sm text-pink-ink">{t('news.article.viewWork')}</span>
+              </div>
+              <ArrowUpRight
+                aria-hidden
+                size={20}
+                className="shrink-0 text-muted group-hover:text-pink-ink"
+              />
+            </Link>
+          ))}
+        </Fragment>
+      ))}
     </div>
   );
 }

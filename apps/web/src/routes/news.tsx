@@ -1,6 +1,6 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MEDIA_KINDS, type MediaKind, type NewsArticleSummary } from '@trackt/shared';
 import { AppNav } from '../components/layout/AppNav';
@@ -13,6 +13,7 @@ import { Masonry } from '../components/ui/Masonry';
 import { SkeletonRegion } from '../components/ui/Skeleton';
 import { useOptionalSession } from '../lib/auth-client';
 import { useLibraryNews, useNewsFeed } from '@trackt/client';
+import { useLoadMoreSentinel } from '../lib/use-load-more-sentinel';
 import { InlineIcon } from '../components/ui/InlineIcon';
 
 export interface NewsSearchParams {
@@ -21,16 +22,9 @@ export interface NewsSearchParams {
   to?: string;
   /** `library` narrows the page to stories about titles the viewer tracks. */
   show?: 'library';
-  /** 1-based page of Latest; absent is the first. */
-  page?: number;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-function asPage(value: unknown): number | undefined {
-  const page = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
-  return Number.isInteger(page) && page > 1 ? page : undefined;
-}
 
 function asDate(value: unknown): string | undefined {
   return typeof value === 'string' && ISO_DATE.test(value) ? value : undefined;
@@ -43,7 +37,6 @@ export const Route = createFileRoute('/news')({
     from: asDate(search.from),
     to: asDate(search.to),
     show: search.show === 'library' ? 'library' : undefined,
-    page: asPage(search.page),
   }),
   component: NewsPage,
 });
@@ -55,35 +48,14 @@ const RANGES = [
   { value: 'month', days: 30 },
 ] as const;
 
-/** Stories per page of Latest, as the design pages them. */
 const PAGE_SIZE = 12;
-/** Placeholder keys: `coverHeightFor` turns each into a stable, varied cover. */
-const SKELETON_CARDS = Array.from({ length: 8 }, (_, index) => `skeleton-${index}`);
-
-/** The design's three cover heights, picked per story so the masonry has shapes to pack. */
-const COVER_HEIGHTS = [130, 180, 240] as const;
-
-function coverHeightFor(id: string): number {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return COVER_HEIGHTS[Math.abs(hash) % COVER_HEIGHTS.length] ?? 180;
-}
+const SKELETON_CARDS = Array.from({ length: 8 }, (_, index) => String(index));
 
 /** Pre-measurement height: the cover, the meta row and padding, then wrapped text. */
 function estimateCardHeight(article: NewsArticleSummary): number {
   const title = Math.ceil(article.title.length / 32) * 20;
   const dek = article.dek ? 8 + Math.ceil(article.dek.length / 42) * 20 : 0;
-  return coverHeightFor(article.id) + 88 + title + dek;
-}
-
-/** 1 … 4 5 6 … 12: the ends, the current page and its neighbours. */
-function pageList(current: number, count: number): (number | 'gap')[] {
-  const pages: (number | 'gap')[] = [];
-  for (let page = 1; page <= count; page += 1) {
-    if (page === 1 || page === count || Math.abs(page - current) <= 1) pages.push(page);
-    else if (pages.at(-1) !== 'gap') pages.push('gap');
-  }
-  return pages;
+  return 180 + 88 + title + dek;
 }
 
 function isoDaysAgo(days: number): string {
@@ -95,7 +67,7 @@ function isoDaysAgo(days: number): string {
 function NewsPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { t } = useTranslation();
-  const { kind, from, to, show, page = 1 } = Route.useSearch();
+  const { kind, from, to, show } = Route.useSearch();
   const { isPending, navUser } = useOptionalSession();
   const feed = useNewsFeed({ kinds: kind ? [kind] : undefined, from, to, limit: PAGE_SIZE });
   const tracked = useLibraryNews(kind, from, to);
@@ -103,27 +75,17 @@ function NewsPage() {
   const libraryOnly = Boolean(navUser) && show === 'library';
   const libraryIdSet = new Set(library.map((article) => article.id));
 
-  // Without counts (an older catalog) the pager knows the pages it has walked
-  // and whether another follows.
-  const pageCount = feed.facets
-    ? Math.max(1, Math.ceil(feed.facets.total / PAGE_SIZE))
-    : feed.pages.length + (feed.hasMore ? 1 : 0);
-  const { loadPages } = feed;
-  useEffect(() => loadPages(page), [loadPages, page]);
-  const pageArticles = feed.pages[page - 1];
-  const latest = (pageArticles ?? []).filter((article) => !libraryIdSet.has(article.id));
-  const walking = !feed.isLoading && !pageArticles && (feed.isLoadingMore || feed.hasMore);
-  const pastEnd = !feed.isLoading && !pageArticles && !walking && page > 1;
+  const latest = feed.articles.filter((article) => !libraryIdSet.has(article.id));
+  const sentinel = useRef<HTMLDivElement>(null);
+  useLoadMoreSentinel(
+    sentinel,
+    !isPending && !libraryOnly && feed.hasMore && !feed.isError && !feed.isRefreshing,
+    `${feed.articles.length}:${feed.isLoadingMore}`,
+    feed.loadMore,
+  );
 
-  const latestRef = useRef<HTMLElement>(null);
-  const goToPage = (next: number) => {
-    navigate({ search: (previous) => ({ ...previous, page: next > 1 ? next : undefined }) });
-    latestRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  // Every filter is a new feed, so it starts again from its first page.
   const setSearch = (patch: Partial<NewsSearchParams>) => {
-    navigate({ search: (previous) => ({ ...previous, ...patch, page: undefined }) });
+    navigate({ search: (previous) => ({ ...previous, ...patch }) });
   };
 
   const preset = RANGES.find((range) => from === isoDaysAgo(range.days) && !to);
@@ -249,126 +211,52 @@ function NewsPage() {
               library.length === 0 && <EmptyFeed filtered={filtered} library />
             )
           ) : (
-            <section ref={latestRef} className="flex scroll-mt-24 flex-col gap-4">
-              <div className="flex items-baseline justify-between gap-4">
-                <h2 className="font-heading text-[32px] uppercase">{t('news.latest')}</h2>
-                {feed.facets && pageArticles && pageArticles.length > 0 && (
-                  <span className="font-label text-xs font-semibold tracking-label text-dim">
-                    {t('news.range', {
-                      from: (page - 1) * PAGE_SIZE + 1,
-                      to: (page - 1) * PAGE_SIZE + pageArticles.length,
-                      count: feed.facets.total,
-                    })}
-                  </span>
-                )}
-              </div>
-
-              {feed.isLoading || walking ? (
-                <SkeletonRegion label={walking ? t('news.loadingMore') : t('news.loadingFeed')}>
-                  <Masonry
-                    items={SKELETON_CARDS}
-                    itemKey={(id) => id}
-                    estimate={(id) => coverHeightFor(id) + 150}
-                  >
-                    {(id) => <NewsCardSkeleton coverHeight={coverHeightFor(id)} />}
+            <section className="flex flex-col gap-4">
+              <h2 className="font-heading text-[32px] uppercase">{t('news.latest')}</h2>
+              {feed.isLoading ? (
+                <SkeletonRegion label={t('news.loadingFeed')}>
+                  <Masonry items={SKELETON_CARDS} itemKey={(id) => id} estimate={() => 330}>
+                    {() => <NewsCardSkeleton />}
                   </Masonry>
                 </SkeletonRegion>
-              ) : feed.isError ? (
-                <p role="alert" className="text-[15px] text-red-400">
-                  {t('news.feedError')}
-                </p>
-              ) : pastEnd ? (
-                <EmptyFeed filtered />
-              ) : latest.length === 0 && pageCount <= 1 ? (
-                <EmptyFeed filtered={filtered} />
-              ) : (
+              ) : latest.length ? (
                 <Masonry
                   items={latest}
                   itemKey={(article) => article.id}
                   estimate={estimateCardHeight}
                 >
-                  {(article) => (
-                    <NewsCard article={article} coverHeight={coverHeightFor(article.id)} />
-                  )}
+                  {(article) => <NewsCard article={article} />}
                 </Masonry>
-              )}
-
-              {pageCount > 1 && (
-                <Pager
-                  page={page}
-                  count={pageCount}
-                  known={Boolean(feed.facets)}
-                  onPage={goToPage}
-                />
+              ) : !feed.isError && !feed.hasMore && !library.length ? (
+                <EmptyFeed filtered={filtered} />
+              ) : null}
+              {feed.isError ? (
+                <p role="alert" className="text-sm text-red-400">
+                  {t('news.feedError')}{' '}
+                  <button
+                    type="button"
+                    className="cursor-pointer underline"
+                    onClick={feed.hasMore ? feed.loadMore : feed.refresh}
+                  >
+                    {t('news.retry')}
+                  </button>
+                </p>
+              ) : (
+                <>
+                  <div ref={sentinel} aria-hidden="true" className="h-px" />
+                  <p
+                    role="status"
+                    className="min-h-5 text-center font-label text-xs tracking-label text-dim"
+                  >
+                    {feed.isLoadingMore ? t('news.loadingMore') : ''}
+                  </p>
+                </>
               )}
             </section>
           )}
         </main>
       </div>
     </div>
-  );
-}
-
-/**
- * ← PREV, the page numbers, NEXT →. Without a total the numbers stop at the
- * furthest page the feed has reached, plus the one after it.
- */
-function Pager({
-  page,
-  count,
-  known,
-  onPage,
-}: {
-  page: number;
-  count: number;
-  known: boolean;
-  onPage: (page: number) => void;
-}) {
-  const { t } = useTranslation();
-  const step =
-    'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 font-label text-xs font-bold tracking-label text-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14)] transition hover:text-pink disabled:cursor-default disabled:opacity-40 disabled:hover:text-muted';
-  return (
-    <nav
-      aria-label={t('news.pager.label')}
-      className="mt-4 flex flex-wrap items-center justify-center gap-1.5"
-    >
-      <button type="button" className={step} disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        <InlineIcon icon={ArrowLeft} />
-        {t('news.pager.prev')}
-      </button>
-      {(known ? pageList(page, count) : Array.from({ length: count }, (_, index) => index + 1)).map(
-        (entry, index) =>
-          entry === 'gap' ? (
-            <span key={`gap-${index}`} aria-hidden className="w-6 text-center text-dim">
-              …
-            </span>
-          ) : (
-            <button
-              key={entry}
-              type="button"
-              aria-label={t('news.pager.page', { page: entry })}
-              aria-current={entry === page ? 'page' : undefined}
-              onClick={() => onPage(entry)}
-              className={
-                entry === page
-                  ? 'size-9 cursor-pointer rounded-lg bg-pink-selected font-label text-xs font-bold text-pink shadow-[inset_0_0_0_1px_rgb(217_107_176_/_0.6)]'
-                  : 'size-9 cursor-pointer rounded-lg font-label text-xs font-bold text-muted transition hover:text-pink'
-              }
-            >
-              {entry}
-            </button>
-          ),
-      )}
-      <button
-        type="button"
-        className={step}
-        disabled={page >= count}
-        onClick={() => onPage(page + 1)}
-      >
-        {t('news.pager.next')}
-        <InlineIcon icon={ArrowRight} />
-      </button>
-    </nav>
   );
 }
 

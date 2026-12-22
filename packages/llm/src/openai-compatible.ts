@@ -123,9 +123,10 @@ export class OpenAiCompatibleClient implements LlmClient {
           : JSON_MODE_LADDER;
 
     for (const [index, mode] of modesToTry.entries()) {
+      const extras = this.buildJsonModeExtras(mode, req);
       let raw: ChatResult;
       try {
-        raw = await this.chat(req, this.buildJsonModeExtras(mode, req));
+        raw = await this.chat(req, extras);
       } catch (error) {
         // Only a probe that the provider rejected moves down the ladder: an auth failure or a
         // timeout would fail every rung the same way, and hide its own status behind the ladder.
@@ -135,7 +136,7 @@ export class OpenAiCompatibleClient implements LlmClient {
       }
 
       if (this.jsonMode === 'auto') this.resolvedJsonMode = mode;
-      return this.parseJsonWithRepair(req, raw, mode);
+      return this.parseJsonWithRepair(req, raw, extras);
     }
     throw new LlmError('openai-compatible', 'no JSON mode to try');
   }
@@ -169,7 +170,7 @@ export class OpenAiCompatibleClient implements LlmClient {
   private async parseJsonWithRepair<T>(
     req: LlmJsonRequest<T>,
     raw: ChatResult,
-    mode: ResolvedJsonMode,
+    extras: JsonModeExtras,
   ): Promise<LlmResult<T>> {
     const attempt = (text: string): { ok: true; value: T } | { ok: false; error: string } => {
       let candidate: unknown;
@@ -190,24 +191,32 @@ export class OpenAiCompatibleClient implements LlmClient {
       );
 
     const rawContent = raw.content ?? '';
+    const observe = (output: string, user: string, repair: boolean) => {
+      if (!req.onCompletion) return;
+      const suffix = extras.promptSuffix ?? '';
+      req.onCompletion({ system: req.system, user: user + suffix, output, repair });
+    };
+    observe(rawContent, req.user, false);
     const first = attempt(rawContent);
     if (first.ok) return { value: first.value, usage: raw.usage, model: raw.model };
     // A repair has the same budget, so a truncated answer would only be truncated again.
     if (raw.truncated) throw truncationError();
 
+    const repairUser = `${req.user}\n\nYour previous response was invalid: ${first.error}\n\nPrevious response:\n${rawContent}\n\nReply again with only the corrected JSON, matching the schema.`;
     const repaired = await this.chat(
       {
         system: req.system,
-        user: `${req.user}\n\nYour previous response was invalid: ${first.error}\n\nPrevious response:\n${rawContent}\n\nReply again with only the corrected JSON, matching the schema.`,
+        user: repairUser,
         maxOutputTokens: req.maxOutputTokens,
         extraBody: req.extraBody,
       },
-      this.buildJsonModeExtras(mode, req),
+      extras,
     );
     const usage = {
       inputTokens: raw.usage.inputTokens + repaired.usage.inputTokens,
       outputTokens: raw.usage.outputTokens + repaired.usage.outputTokens,
     };
+    observe(repaired.content ?? '', repairUser, true);
     const second = attempt(repaired.content ?? '');
     if (second.ok) return { value: second.value, usage, model: repaired.model };
     if (repaired.truncated) throw truncationError();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NewsAdminArticle, NewsDraft } from '@trackt/shared';
 import { followUpCandidates } from '../src/pipeline/followup.js';
-import { buildFollowUp } from '../src/pipeline/publish.js';
+import { buildDraft, buildFollowUp } from '../src/pipeline/publish.js';
 import type { LinkedWork } from '../src/pipeline/resolve.js';
 
 const SHOW = '11111111-1111-5111-8111-111111111111';
@@ -108,5 +108,23 @@ describe('buildFollowUp', () => {
   it('publishes an earlier draft only when auto-publish is on', () => {
     expect(buildFollowUp(article({ status: 'draft' }), draft, true).status).toBe('published');
     expect(buildFollowUp(article({ status: 'draft' }), draft, false).status).toBeUndefined();
+  });
+});
+
+describe('draft artwork', () => {
+  it('tries another work when the main artwork is missing or unusable', () => {
+    const works = [
+      { id: SHOW, role: 'subject', bannerUrl: 'http://img.test/old.jpg', coverUrl: null },
+      { id: OTHER, role: 'mentioned', bannerUrl: null, coverUrl: 'https://img.test/other.jpg' },
+    ] as LinkedWork[];
+    const story = {
+      title: 'A new season',
+      dek: '',
+      body: '',
+      topic: 'renewal' as const,
+      kinds: [],
+    };
+    expect(buildDraft(story, [], works).coverUrl).toBe('https://img.test/other.jpg');
+    expect(buildDraft(story, [], works.slice(0, 1)).coverUrl).toBeNull();
   });
 });

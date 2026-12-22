@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { NewsArticleSummary } from '@trackt/shared';
-import { mergeNewsLists } from '../src/news.js';
+import type { NewsArticleSummary, NewsLinkedWork } from '@trackt/shared';
+import { parseMarkdown } from '../src/markdown.js';
+import { mergeNewsLists, newsWorkPlacements } from '../src/news.js';
 
 const article = (id: string, publishedAt: string): NewsArticleSummary => ({
   id,
@@ -35,5 +36,26 @@ describe('mergeNewsLists', () => {
   it('stops at the limit', () => {
     const list = [1, 2, 3, 4].map((n) => article(a(n), `2026-0${n}-01T00:00:00.000Z`));
     expect(mergeNewsLists([list], 2).map((item) => item.id)).toEqual([a(4), a(3)]);
+  });
+});
+
+describe('news work placement', () => {
+  it('keeps credits together at the first matching paragraph, preferring the subject', () => {
+    const blocks = parseMarkdown(
+      '## The announcement\n\nA date is set.\n\n**Neon** Harbor returns.\n\nNeon Harbor airs weekly.',
+    );
+    const subject: NewsLinkedWork = {
+      id: a(1),
+      title: 'Neon Harbor',
+      kind: 'series',
+      year: 2025,
+      slug: 'neon',
+      role: 'subject',
+      coverUrl: null,
+    };
+    const mentioned = { ...subject, role: 'mentioned' as const };
+    const original = { ...mentioned, id: a(2), kind: 'manga' as const };
+    const placements = newsWorkPlacements(blocks, [mentioned, original, subject]);
+    expect([...placements]).toEqual([[2, [subject, original]]]);
   });
 });

@@ -1,34 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import type { NewsArticleSummary } from '@trackt/shared';
-import { coverGradient } from '@trackt/client';
+import { NewsArt } from './NewsArt';
 import { useFormat } from '../../lib/format';
 import { useLabels } from '../../lib/labels';
 import { KindDot } from '../ui/KindDot';
 import { Bone } from '../ui/Skeleton';
 
-/**
- * One story in the feed (mockup `News.dc.html`).
- *
- * Two deliberate deviations from the mockup. Its per-topic tag colours would
- * need nine new palette entries, and AURA PRISM's token set is final
- * (docs/design/README.md), so the tag takes the existing selected-chip treatment
- * and the colour variety comes from the per-kind dots, which are tokens we
- * already have. And its `＋ PLAN TO WATCH` button is absent: acting on a work
- * needs the viewer's tracking state for it, which a feed summary does not carry,
- * and a button that only looks like it works is worse than no button. The
- * headline links through to the article, which links to the work.
- */
-export function NewsCard({
-  article,
-  coverHeight = 180,
-}: {
-  article: NewsArticleSummary;
-  /** The feed varies it so the masonry has something to pack. */
-  coverHeight?: number;
-}) {
+export function NewsCard({ article }: { article: NewsArticleSummary }) {
   const labels = useLabels();
   const format = useFormat();
-  const coverKind = article.kinds[0];
   return (
     <article className="overflow-hidden rounded-card border border-glass-border bg-glass">
       {/* The artwork stays clean: real covers carry their own lettering and can
@@ -38,17 +18,10 @@ export function NewsCard({
         params={{ slug: article.slug }}
         aria-hidden
         tabIndex={-1}
-        className="block bg-cover bg-center"
-        style={{
-          height: coverHeight,
-          ...(article.coverUrl
-            ? { backgroundImage: `url(${article.coverUrl})` }
-            : // No cover art yet (sourcing is a later phase): the generated
-              // gradient placeholder the plan calls for, seeded like every other
-              // cover in the app so it is stable across renders.
-              { background: coverGradient(coverKind ?? 'movie', article.title) }),
-        }}
-      />
+        className="block"
+      >
+        <NewsArt key={article.id} article={article} />
+      </Link>
 
       <div className="flex flex-col gap-2 px-4.5 py-4">
         <div className="flex flex-wrap items-center gap-2">
@@ -77,11 +50,10 @@ export function NewsCard({
   );
 }
 
-/** A `NewsCard` still loading, at the cover height the feed would give it. */
-export function NewsCardSkeleton({ coverHeight = 180 }: { coverHeight?: number }) {
+export function NewsCardSkeleton() {
   return (
     <div aria-hidden className="overflow-hidden rounded-card border border-glass-border bg-glass">
-      <Bone className="rounded-none" style={{ height: coverHeight }} />
+      <Bone className="h-[180px] rounded-none" />
       <div className="flex flex-col gap-2.5 px-4.5 py-4">
         <div className="flex items-center gap-2">
           <Bone className="h-4.5 w-16 rounded-full" />

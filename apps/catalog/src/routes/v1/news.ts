@@ -28,7 +28,16 @@ import {
  */
 
 /** Columns a feed card needs — deliberately not `body`, which a 20-item page would multiply. */
-const SUMMARY_COLUMNS = sql`a.id, a.slug, a.title, a.dek, a.topic, a.kinds, a.cover_url, a.published_at`;
+const SUMMARY_COLUMNS = sql`a.id, a.slug, a.title, a.dek, a.topic, a.kinds,
+  COALESCE(a.cover_url, (
+    SELECT art.url
+    FROM news_article_media link
+    JOIN catalog_media work ON work.id = link.media_id AND work.deleted_at IS NULL
+    CROSS JOIN LATERAL (VALUES (work.banner_url, 1), (work.cover_url, 2)) art(url, priority)
+    WHERE link.article_id = a.id AND art.url ~* '^https://'
+    ORDER BY (link.role = 'subject') DESC, art.priority, work.id
+    LIMIT 1
+  )) AS cover_url, a.published_at`;
 
 /** The predicate that makes a row public. Repeated on every route on purpose. */
 const PUBLISHED = sql`a.status = 'published' AND a.published_at IS NOT NULL AND a.published_at <= now()`;

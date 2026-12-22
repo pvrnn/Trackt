@@ -14,6 +14,7 @@ export interface Log {
 
 export type RunConfig = Pick<
   NewsroomEnv,
+  | 'traceContent'
   | 'dryRun'
   | 'autoPublish'
   | 'followUpDays'

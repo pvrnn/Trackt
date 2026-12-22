@@ -12,6 +12,7 @@ describe('loadNewsroomEnv', () => {
     const env = loadNewsroomEnv({ CATALOG_ADMIN_TOKEN: TOKEN }, new Date('2026-12-08T00:00:00Z'));
     expect(env).toMatchObject({
       catalogUrl: 'http://localhost:3002',
+      traceContent: false,
       dryRun: false,
       autoPublish: true,
       followUpDays: 3,
@@ -28,9 +29,11 @@ describe('loadNewsroomEnv', () => {
     const env = loadNewsroomEnv({
       CATALOG_ADMIN_TOKEN: TOKEN,
       CATALOG_URL: 'https://catalog.example.test/',
+      NEWSROOM_TRACE_CONTENT: 'true',
       NEWSROOM_DRY_RUN: 'true',
     });
     expect(env.catalogUrl).toBe('https://catalog.example.test');
+    expect(env.traceContent).toBe(true);
     expect(env.dryRun).toBe(true);
   });
 

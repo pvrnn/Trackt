@@ -12,8 +12,8 @@ project-operated, like `apps/catalog`: self-hosted instances never run it.
 | Step | File | Model | What it does |
 | --- | --- | --- | --- |
 | Ingest | `pipeline/ingest.ts` | — | Polls each enabled source (conditional GET for feeds; Steam at most every `NEWSROOM_STEAM_INTERVAL_HOURS`) and files new entries in the catalog's ledger. The ledger's primary key is the dedup. |
-| Cluster | `pipeline/cluster.ts` | 1 call per 100 entries | From headlines and the first 500 characters only: groups entries reporting the same event, drops what is not news, rates each story's importance 1–5, and names the works it is about. |
-| Extract | `pipeline/extract.ts` | — | The text to write from. Feed text of 500+ characters is used as is; a teaser means the article page is fetched (only URLs from a registered feed, only where `robots.txt` allows) and reduced to plain text with Readability. |
+| Cluster | `pipeline/cluster.ts` | 1 call per 100 entries (8 with Mistral 5 Nano) | From headlines and the first 500 characters only: groups entries reporting the same event, drops what is not news, rates each story's importance 1–5, and names the works it is about. |
+| Extract | `pipeline/extract.ts` | — | The text to write from. Feed text of 1,000+ characters or usable Steam text is read directly. Shorter teasers trigger a page fetch (only URLs from a registered feed, only where `robots.txt` allows) and extraction with Readability. Each source contributes up to 9,000 characters within a shared 12,000-character writing budget. |
 | Resolve | `pipeline/resolve.ts` | — | Links the story to catalog works by exact title or synonym match; works that share a title (a remake) need the year, or stay unlinked. Steam posts are linked to the game they were polled for. A work the catalog lacks stays unlinked. |
 | Follow-up | `pipeline/followup.ts` | 1 call, only when a recent article shares a subject work or names one the catalog lacks | Decides whether the story is a development of an article from the last `NEWSROOM_FOLLOW_UP_DAYS`. |
 | Write | `pipeline/write.ts` | 1–2 calls per story | Writes the title, dek and body (for a follow-up, the whole earlier article revised), then runs `checks.ts`. A draft that fails gets one retry with the failures listed; failing twice, nothing is filed. |
@@ -39,7 +39,7 @@ offers new services no config-as-code):
 | Restart policy | never |
 | `CATALOG_URL` | `https://${{catalog.RAILWAY_PUBLIC_DOMAIN}}` |
 | `CATALOG_ADMIN_TOKEN` | `${{catalog.CATALOG_ADMIN_TOKEN}}` |
-| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | the model endpoint, as in `.env.example` |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_JSON_MODE`, `LLM_EXTRA_BODY` | the model endpoint and generation settings, as in `.env.example` |
 | `NODE_ENV`, `LOG_LEVEL` | `production`, `info` |
 
 Leave `NEWSROOM_INTERVAL_MINUTES` unset there: the cron is the loop. A run that finds no
@@ -105,9 +105,14 @@ Set `OTEL_SDK_DISABLED=true` to disable tracing. The default service name is
 and do not change publication or cron success. The agent flushes before exit
 and after each iteration in loop mode.
 
-Spans exclude source text, request URLs, prompts, completions and raw error
-messages. Existing editorial logs, catalog history and optional JSONL recordings
-are separate and can contain article content. Restrict access accordingly.
+By default, spans exclude prompts, source text and completions. Set
+`NEWSROOM_TRACE_CONTENT=true` only with a trusted collector. Expand **Tags** on
+a `chat <model>` span in Jaeger to inspect `newsroom.content.system`, `input`
+(including extracted sources), `output` (before validation), `checks` and
+`retry_instructions` under the same prefix. Schema repairs have separate
+`newsroom.content.repair.input` and `.output` tags. Editorial retries have their
+own chat spans. These tags are excluded from span summary logs. Limit access
+and retention for traces, editorial logs and optional JSONL recordings.
 
 For a local trace viewer, run the following from the repository root, then
 run the agent against your **development** catalog with the settings below.
@@ -115,6 +120,7 @@ run the agent against your **development** catalog with the settings below.
 ```sh
 docker compose -f docker-compose.dev.yml up -d jaeger
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export NEWSROOM_TRACE_CONTENT=true
 ```
 
 Open [Jaeger](http://localhost:16686), select `trackt-newsroom` and search for
@@ -184,8 +190,8 @@ before publishing.
 Each model step has a fixed frame in code (output contract, house rules) and an instruction
 in `apps/newsroom/prompts/<step>/<id>.json`. The bundle whose `models` glob matches `LLM_MODEL`
 most specifically wins; `default.json` matches everything and must always exist. To tune for
-one model family, add a bundle such as `prompts/write/deepseek.json` with
-`"models": ["deepseek*"]`.
+one model family, add a bundle such as `prompts/write/mistral.json` with
+`"models": ["mistral-5-nano*"]`.
 
 ## Guardrails (`src/checks.ts`)
 

@@ -96,6 +96,7 @@ describe.runIf(available)('news (postgres)', () => {
         partCount: 10,
         seasonNumber: 2,
         externalIds: { tmdb: 4242 },
+        coverUrl: 'https://art.test/series.jpg',
       },
       {
         id: animeId,
@@ -108,6 +109,7 @@ describe.runIf(available)('news (postgres)', () => {
         partCount: 24,
         seasonNumber: 1,
         externalIds: { anilist: 9001 },
+        bannerUrl: 'https://art.test/anime.jpg',
       },
       {
         id: tombstonedId,
@@ -311,6 +313,21 @@ describe.runIf(available)('news (postgres)', () => {
 
       const articles = (await feed()).articles;
       expect(articles.map((article) => article.slug)).toEqual([body.slug]);
+    });
+
+    it('fills missing news art from a live subject before a mention and keeps custom covers', async () => {
+      const { body } = await createDraft({
+        media: [
+          { id: animeId, role: 'mentioned' },
+          { id: seriesId, role: 'subject' },
+        ],
+      });
+      await publish(body.id);
+      expect((await feed()).articles[0]?.coverUrl).toBe('https://art.test/series.jpg');
+      const detail = await app.inject({ method: 'GET', url: `/v1/news/${body.slug}` });
+      expect(detail.json().coverUrl).toBe('https://art.test/series.jpg');
+      await publish(body.id, { coverUrl: 'https://art.test/custom.jpg' });
+      expect((await feed()).articles[0]?.coverUrl).toBe('https://art.test/custom.jpg');
     });
 
     it('keeps the original publishedAt when an article is unpublished and republished', async () => {
@@ -575,6 +592,7 @@ describe.runIf(available)('news (postgres)', () => {
         partCount: 10,
         seasonNumber: 2,
         externalIds: { tmdb: 4242 },
+        coverUrl: 'https://art.test/series.jpg',
       });
       expect(article.media.map((work) => work.role).sort()).toEqual(['mentioned', 'subject']);
     });
