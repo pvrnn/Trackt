@@ -1,3 +1,5 @@
+import type { Span } from '@opentelemetry/api';
+import { traced } from '../telemetry.js';
 import { NEWS_ITEM_CONTENT_MAX, type NewsSource, type NewsSourceItemInput } from '@trackt/shared';
 import type { RunContext } from '../context.js';
 import { parseFeed } from '../sources/rss.js';
@@ -17,19 +19,41 @@ export async function ingest(ctx: RunContext): Promise<number> {
   let created = 0;
   for (const source of sources) {
     try {
-      const items = isSteamSource(source.feedUrl)
-        ? await readSteam(ctx, source)
-        : await readFeed(ctx, source);
-      if (items === null) continue;
-      const added = items.length > 0 ? await ctx.admin.addItems(items) : [];
-      created += added.length;
-      for (const item of added) {
-        ctx.log.info(
-          { source: source.name, title: item.title, url: item.url, publishedAt: item.publishedAt },
-          'entry ingested',
-        );
-      }
-      ctx.log.info({ source: source.name, seen: items.length, new: added.length }, 'source read');
+      created += await traced(
+        ctx.runId,
+        'newsroom.source',
+        {
+          'newsroom.source.id': source.id,
+          'newsroom.source.name': source.name,
+        },
+        async (span) => {
+          const items = isSteamSource(source.feedUrl)
+            ? await readSteam(ctx, source, span)
+            : await readFeed(ctx, source, span);
+          if (items === null) return 0;
+          const added = items.length > 0 ? await ctx.admin.addItems(items) : [];
+          span.setAttributes({
+            'newsroom.source.seen': items.length,
+            'newsroom.source.new': added.length,
+          });
+          for (const item of added) {
+            ctx.log.info(
+              {
+                source: source.name,
+                title: item.title,
+                url: item.url,
+                publishedAt: item.publishedAt,
+              },
+              'entry ingested',
+            );
+          }
+          ctx.log.info(
+            { source: source.name, seen: items.length, new: added.length },
+            'source read',
+          );
+          return added.length;
+        },
+      );
     } catch (error) {
       ctx.log.warn({ source: source.name, err: String(error) }, 'source failed; skipped this run');
     }
@@ -62,6 +86,7 @@ function toItem(
 async function readFeed(
   ctx: RunContext,
   source: NewsSource,
+  span: Span,
 ): Promise<NewsSourceItemInput[] | null> {
   const headers: Record<string, string> = {
     accept: 'application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.5',
@@ -70,6 +95,7 @@ async function readFeed(
   if (source.lastModified) headers['if-modified-since'] = source.lastModified;
 
   const response = await ctx.web.get(source.feedUrl, headers);
+  span.setAttribute('http.response.status_code', response.status);
   const polledAt = ctx.now().toISOString();
   if (response.status === 304) {
     await ctx.admin.updateSource(source.id, { lastPolledAt: polledAt });
@@ -97,12 +123,14 @@ async function readFeed(
 async function readSteam(
   ctx: RunContext,
   source: NewsSource,
+  span: Span,
 ): Promise<NewsSourceItemInput[] | null> {
   const due =
     !source.lastPolledAt ||
     ctx.now().getTime() - new Date(source.lastPolledAt).getTime() >=
       ctx.config.steamIntervalHours * HOUR_MS;
   if (!due) {
+    span.setAttribute('newsroom.source.skipped', true);
     ctx.log.info(
       { source: source.name, lastPolledAt: source.lastPolledAt },
       'Steam not due this run',
@@ -138,6 +166,7 @@ async function readSteam(
       );
     }
   }
+  span.setAttributes({ 'newsroom.steam.games': games.length, 'newsroom.steam.failures': failures });
   if (games.length > 0 && failures > games.length / 2) {
     throw new Error(`${failures} of ${games.length} Steam games failed`);
   }

@@ -9,6 +9,13 @@
 # defaults from packages/shared/src/env.ts — no .env needed.
 
 services:
+  jaeger:
+    profiles: [telemetry]
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - '127.0.0.1:4318:4318'
+      - '127.0.0.1:16686:16686'
+
   postgres:
     image: postgres:16-alpine
     environment:
