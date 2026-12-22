@@ -1,12 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import clsx from 'clsx';
 import type { mountPip, PipPose } from './scene';
 
+export type PipHandle = { greet: () => void };
+
 export function Pip({
+  ref,
   pose = 'Idle',
   className,
   still = false,
 }: {
+  ref?: Ref<PipHandle>;
   pose?: PipPose;
   className: string;
   still?: boolean;
@@ -14,6 +18,16 @@ export function Pip({
   const host = useRef<HTMLSpanElement>(null);
   const scene = useRef<Awaited<ReturnType<typeof mountPip>> | null>(null);
   const current = useRef(pose);
+  useImperativeHandle(
+    ref,
+    () => ({
+      greet() {
+        if (scene.current) scene.current.greet();
+        else host.current?.animate({ filter: ['brightness(1.25)', 'brightness(1)'] }, 350);
+      },
+    }),
+    [],
+  );
   useEffect(() => {
     current.current = pose;
     scene.current?.play(pose);

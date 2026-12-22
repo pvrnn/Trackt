@@ -245,6 +245,7 @@
   },
   "marketing": {
     "hero": {
+      "greetPip": "Dire bonjour à Pip",
       "title": "Tout suivre.",
       "body": "Films, séries, anime, mangas, webtoons et jeux au même endroit. Suivez votre progression et les découvertes de vos amis.",
       "start": "Commencer gratuitement",
