@@ -1,3 +1,5 @@
+import type { Span } from '@opentelemetry/api';
+import { traced } from './telemetry.js';
 import type {
   NewsAdminArticle,
   NewsSourceItemRef,
@@ -51,6 +53,19 @@ const RECENT_LIMIT = 100;
  * run is recorded in the catalog's history at its start and at its end.
  */
 export async function runOnce(ctx: RunContext): Promise<RunReport> {
+  return traced(
+    ctx.runId,
+    'newsroom.run',
+    {
+      'newsroom.dry_run': ctx.config.dryRun,
+      'newsroom.auto_publish': ctx.config.autoPublish,
+      'gen_ai.request.model': ctx.model,
+    },
+    (span) => executeRun(ctx, span),
+  );
+}
+
+async function executeRun(ctx: RunContext, span: Span): Promise<RunReport> {
   const started = Date.now();
   const report: RunReport = {
     summary: {
@@ -90,7 +105,9 @@ export async function runOnce(ctx: RunContext): Promise<RunReport> {
   let recorded = false;
   if (!dryRun) {
     try {
-      await ctx.admin.startRun({ id: ctx.runId, model: ctx.model, dryRun });
+      await traced(ctx.runId, 'newsroom.history.start', {}, () =>
+        ctx.admin.startRun({ id: ctx.runId, model: ctx.model, dryRun }),
+      );
       recorded = true;
     } catch (error) {
       ctx.log.warn({ err: String(error) }, 'run history unavailable; the run goes on unrecorded');
@@ -104,6 +121,15 @@ export async function runOnce(ctx: RunContext): Promise<RunReport> {
     failure = error;
   }
 
+  const { usage, ...counts } = report.summary;
+  for (const [key, count] of Object.entries(counts))
+    span.setAttribute('newsroom.count.' + key, count);
+  span.setAttributes({
+    'newsroom.model.calls': usage.calls,
+    'newsroom.input_tokens': usage.inputTokens,
+    'newsroom.output_tokens': usage.outputTokens,
+    'newsroom.history.started': recorded,
+  });
   const durationMs = Date.now() - started;
   if (failure) {
     ctx.log.error({ err: failure, ...report.summary, durationMs }, 'run failed');
@@ -112,12 +138,14 @@ export async function runOnce(ctx: RunContext): Promise<RunReport> {
   }
   if (recorded) {
     try {
-      await ctx.admin.finishRun(ctx.runId, {
-        status: failure ? 'failed' : 'succeeded',
-        summary: { ...report.summary, durationMs },
-        stories: report.stories.slice(0, 200),
-        error: failure ? String(failure).slice(0, 4000) : null,
-      });
+      await traced(ctx.runId, 'newsroom.history.finish', {}, () =>
+        ctx.admin.finishRun(ctx.runId, {
+          status: failure ? 'failed' : 'succeeded',
+          summary: { ...report.summary, durationMs },
+          stories: report.stories.slice(0, 200),
+          error: failure ? String(failure).slice(0, 4000) : null,
+        }),
+      );
     } catch (error) {
       ctx.log.warn({ err: String(error) }, 'could not record the end of the run');
     }
@@ -143,14 +171,18 @@ async function bootstrapSources(ctx: RunContext): Promise<void> {
 async function pipeline(ctx: RunContext, report: RunReport): Promise<void> {
   const { summary } = report;
   const usage = summary.usage;
-  await bootstrapSources(ctx);
-  summary.ingested = await ingest(ctx);
+  summary.ingested = await traced(ctx.runId, 'newsroom.ingest', {}, async () => {
+    await bootstrapSources(ctx);
+    return ingest(ctx);
+  });
 
   const sources = await ctx.admin.listSources();
   const enabled = new Map(sources.filter((source) => source.enabled).map((s) => [s.id, s]));
-  const items = (await ctx.admin.listItems('pending', PENDING_LIMIT)).filter((item) =>
-    enabled.has(item.sourceId),
-  );
+  const items = (
+    await traced(ctx.runId, 'newsroom.pending', {}, () =>
+      ctx.admin.listItems('pending', PENDING_LIMIT),
+    )
+  ).filter((item) => enabled.has(item.sourceId));
   summary.pending = items.length;
   ctx.log.info({ pending: items.length }, 'pending entries');
 
@@ -184,7 +216,12 @@ async function pipeline(ctx: RunContext, report: RunReport): Promise<void> {
   await skip(ctx, stale, 'too old');
   if (candidates.length === 0) return;
 
-  const { stories, notNews } = await cluster(ctx, usage, candidates);
+  const { stories, notNews } = await traced(
+    ctx.runId,
+    'newsroom.cluster',
+    { 'newsroom.candidates': candidates.length },
+    () => cluster(ctx, usage, candidates),
+  );
   summary.notNews = notNews.length;
   await skip(ctx, notNews, 'not news');
 
@@ -228,7 +265,28 @@ async function pipeline(ctx: RunContext, report: RunReport): Promise<void> {
     const storyStarted = Date.now();
     let result: NewsroomStoryOutcome;
     try {
-      result = await fileStory(ctx, usage, story, recent);
+      result = await traced(
+        ctx.runId,
+        'newsroom.story',
+        {
+          'newsroom.topic': story.topic,
+          'newsroom.importance': story.importance,
+          'newsroom.sources': story.candidates.map((c) => c.source.name),
+        },
+        async (span) => {
+          const outcome = await fileStory(ctx, usage, story, recent);
+          span.setAttributes({
+            'newsroom.outcome': outcome.outcome,
+            'newsroom.article.published': outcome.published,
+            'newsroom.article.id': outcome.articleId ?? undefined,
+            'newsroom.article.slug': outcome.slug ?? undefined,
+            'newsroom.works_updated': outcome.workUpdates.length,
+          });
+          if (outcome.outcome === 'rejected')
+            span.setAttribute('newsroom.rejection', outcome.title ? 'checks' : 'no_usable_source');
+          return outcome;
+        },
+      );
     } catch (error) {
       result = outcome(story, 'failed', { reason: String(error).slice(0, 2000) });
       ctx.log.error(
@@ -272,7 +330,18 @@ async function fileStory(
 
   const materials: Material[] = [];
   for (const candidate of story.candidates) {
-    const text = await extract(ctx, candidate);
+    const text = await traced(
+      ctx.runId,
+      'newsroom.extract',
+      {
+        'newsroom.source.name': candidate.source.name,
+      },
+      async (span) => {
+        const text = await extract(ctx, candidate);
+        span.setAttribute('newsroom.characters', text?.length ?? 0);
+        return text;
+      },
+    );
     ctx.log.info(
       { url: candidate.item.url, chars: text?.length ?? 0, usable: text !== null },
       'source text',
@@ -287,7 +356,7 @@ async function fileStory(
     return outcome(story, 'rejected', { reason: 'no source had usable text' });
   }
 
-  const works = await resolveWorks(ctx, story);
+  const works = await traced(ctx.runId, 'newsroom.resolve', {}, () => resolveWorks(ctx, story));
   ctx.log.info(
     {
       linked: works.map(({ id, title, kind, role }) => ({ id, title, kind, role })),
@@ -338,9 +407,12 @@ async function fileStory(
   }
 
   const draft = buildDraft(article, materials, works);
-  const filed = followUp
-    ? await fileFollowUp(ctx, followUp.article, draft)
-    : await fileArticle(ctx, draft);
+  const filed = await traced(
+    ctx.runId,
+    'newsroom.file',
+    { 'newsroom.follow_up': !!followUp, 'newsroom.works': works.length },
+    () => (followUp ? fileFollowUp(ctx, followUp.article, draft) : fileArticle(ctx, draft)),
+  );
   if (filed.article) {
     // A later story in this run can follow up on what was just written.
     const index = recent.findIndex((entry) => entry.id === filed.article!.id);
@@ -351,7 +423,11 @@ async function fileStory(
   let workUpdates: NewsroomStoryOutcome['workUpdates'] = [];
   if (ctx.config.updateWorks) {
     try {
-      workUpdates = (await updateWorks(ctx, usage, materials, works)).applied;
+      workUpdates = (
+        await traced(ctx.runId, 'newsroom.update_works', {}, () =>
+          updateWorks(ctx, usage, materials, works),
+        )
+      ).applied;
     } catch (error) {
       ctx.log.warn({ err: String(error) }, 'work updates failed; the article stands');
     }
@@ -375,7 +451,11 @@ async function recentArticles(ctx: RunContext): Promise<NewsAdminArticle[]> {
   try {
     const articles: NewsAdminArticle[] = [];
     for (const status of statuses) {
-      articles.push(...(await ctx.admin.listArticles(status, RECENT_LIMIT)));
+      articles.push(
+        ...(await traced(ctx.runId, 'newsroom.recent', { 'newsroom.status': status }, () =>
+          ctx.admin.listArticles(status, RECENT_LIMIT),
+        )),
+      );
     }
     const recent = articles
       .filter((article) => new Date(article.updatedAt).getTime() >= cutoff)

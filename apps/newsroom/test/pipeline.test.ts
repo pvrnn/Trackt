@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { trace, context, propagation, type Attributes } from '@opentelemetry/api';
+import { LlmError } from '@trackt/llm';
+import { startTelemetry, modelFetch } from '../src/telemetry.js';
+import { describe, expect, it, vi } from 'vitest';
 import type { LlmClient, LlmJsonRequest, LlmResult } from '@trackt/llm';
 import type {
   CatalogMediaFactsUpdate,
@@ -734,5 +737,75 @@ describe('runOnce', () => {
     };
     await expect(runOnce(ctx)).rejects.toThrow('catalog down');
     expect(catalog.runs[0]).toMatchObject({ status: 'failed', error: 'Error: catalog down' });
+  });
+});
+
+describe('newsroom telemetry', () => {
+  it('correlates sources, editorial retries and failures without exporting article content', async () => {
+    const { ctx } = await setup({ copyTitle: true });
+    const rows: Array<Record<string, unknown>> = [];
+    const capture = (row: object) => {
+      rows.push({ ...row });
+    };
+    vi.stubEnv('OTEL_SDK_DISABLED', 'false');
+    vi.stubEnv('OTEL_EXPORTER_OTLP_ENDPOINT', undefined);
+    vi.stubEnv('OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', undefined);
+    const provider = startTelemetry({ ...silent, info: capture, warn: capture });
+    try {
+      await runOnce(ctx);
+      const root = rows.find((row) => row.operation === 'newsroom.run')!;
+      expect(root).toMatchObject({
+        runId: ctx.runId,
+        attributes: { 'newsroom.count.rejected': 2 },
+      });
+      expect(root.traceId).toMatch(/^[a-f0-9]{32}$/);
+      expect(rows.every((row) => row.traceId === root.traceId)).toBe(true);
+      expect(rows.filter((row) => row.operation === 'newsroom.source')).toHaveLength(3);
+      const stories = rows.filter((row) => row.operation === 'newsroom.story');
+      expect(stories).toHaveLength(2);
+      for (const story of stories) {
+        expect(story.attributes).toMatchObject({
+          'newsroom.outcome': 'rejected',
+          'newsroom.rejection': 'checks',
+        });
+        const writes = rows.filter(
+          (row) => row.parentSpanId === story.spanId && row.operation === 'chat fake-model',
+        );
+        expect(writes).toHaveLength(2);
+        expect(writes[1]!.attributes).toMatchObject({
+          'newsroom.step': 'write',
+          'newsroom.retry': true,
+          'gen_ai.usage.input_tokens': expect.any(Number),
+          'newsroom.failed_checks': expect.any(Array),
+        });
+      }
+      const { ctx: failing } = await setup();
+      failing.llm.completeJson = async () => {
+        throw new LlmError('fake', 'sensitive response', 429);
+      };
+      await expect(runOnce(failing)).rejects.toThrow('sensitive response');
+      expect(rows.at(-1)?.traceId).not.toEqual(root.traceId);
+      expect(rows.at(-1)?.attributes).toMatchObject({ 'error.type': 'LlmError' });
+      expect(
+        rows.some((row) => (row.attributes as Attributes)['http.response.status_code'] === 429),
+      ).toBe(true);
+      vi.stubGlobal('fetch', async () => new Response('sensitive response', { status: 503 }));
+      const response = await modelFetch(ctx.runId)('https://wire.test/secret');
+      expect(response.status).toBe(503);
+      expect(rows.at(-1)).toMatchObject({
+        operation: 'newsroom.model.request',
+        attributes: { 'http.response.status_code': 503 },
+      });
+      expect(JSON.stringify(rows)).not.toMatch(
+        /sensitive response|Neon Harbor|Your previous draft|wire\.test/i,
+      );
+    } finally {
+      await provider?.shutdown();
+      trace.disable();
+      context.disable();
+      propagation.disable();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   });
 });

@@ -71,6 +71,56 @@ curl -H "Authorization: Bearer $CATALOG_ADMIN_TOKEN" "$CATALOG_URL/v1/admin/news
 
 A run that died stays `running` there; one that threw is `failed` with its error.
 
+## Inspecting a run
+
+In the production Railway Observability dashboard, select **24 hours** or longer
+(the cron runs every three hours). Start with **Newsroom · Run summaries** or
+**Newsroom · Rejections and failures**. Copy the run ID to filter the logs, or
+open the corresponding root span in **Newsroom · Run traces**. These RailQL
+queries also work in the explorer after replacing the placeholders.
+
+```text
+logs{service=newsroom @runId="RUN_ID"}
+spans{service=newsroom trace_id="TRACE_ID"}
+logs{service=newsroom message="model call" @retry=true}
+```
+
+- A `newsroom.run` span shows counts and token totals. A successful run can have
+  zero publications. Check the stale, minor, deferred and rejected counts.
+- Expand `newsroom.ingest` for source counts, HTTP responses and Steam failures.
+  A failed source can be skipped while other feeds succeed.
+- Expand `newsroom.story` for sources, extraction, work resolution, model calls,
+  filing and work updates. The outcome and article ID link back to catalog history.
+- Each `chat <model>` span identifies the step, prompt version, token usage,
+  editorial retry and failed check names. Child `newsroom.model.request` spans
+  show individual HTTP attempts, including provider retries. Editorial rejection
+  after two drafts is distinct from a failed model request.
+
+The SDK writes structured span summaries to the existing log and exports
+OTLP/HTTP protobuf when `OTEL_EXPORTER_OTLP_ENDPOINT` (base URL) or
+`OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (full URL) is set. Railway supplies the
+endpoint when service tracing is enabled. Keep the protocol at `http/protobuf`.
+Set `OTEL_SDK_DISABLED=true` to disable tracing. The default service name is
+`trackt-newsroom` unless `OTEL_SERVICE_NAME` is set. Export failures are logged
+and do not change publication or cron success. The agent flushes before exit
+and after each iteration in loop mode.
+
+Spans exclude source text, request URLs, prompts, completions and raw error
+messages. Existing editorial logs, catalog history and optional JSONL recordings
+are separate and can contain article content. Restrict access accordingly.
+
+For a local trace viewer, run the following from the repository root, then
+run the agent against your **development** catalog with the settings below.
+
+```sh
+docker compose -f docker-compose.dev.yml up -d jaeger
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+```
+
+Open [Jaeger](http://localhost:16686), select `trackt-newsroom` and search for
+`newsroom.run`. This optional collector listens on loopback and stores traces
+in memory until the container stops.
+
 ## Running it locally
 
 ```sh

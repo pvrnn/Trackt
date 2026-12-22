@@ -1,7 +1,9 @@
+import { SpanKind, type Span } from '@opentelemetry/api';
+import { traced } from '../telemetry.js';
 import type { z } from 'zod';
 import type { CheckResult } from '../checks.js';
 import type { RunContext } from '../context.js';
-import type { PromptStep } from '../prompts.js';
+import type { PromptStep, PromptBundle } from '../prompts.js';
 
 export interface Usage {
   inputTokens: number;
@@ -37,6 +39,28 @@ export async function callStep<T>(
   call: StepCall<T>,
 ): Promise<{ value: T; checks: CheckResult[] }> {
   const bundle = ctx.prompts.resolve(call.step, ctx.model);
+  return traced(
+    ctx.runId,
+    `chat ${ctx.model}`,
+    {
+      'gen_ai.operation.name': 'chat',
+      'gen_ai.request.model': ctx.model,
+      'newsroom.step': call.step,
+      'newsroom.prompt.id': bundle.id,
+      'newsroom.retry': call.feedback !== undefined,
+    },
+    (span) => execute(ctx, usage, call, bundle, span),
+    SpanKind.CLIENT,
+  );
+}
+
+async function execute<T>(
+  ctx: RunContext,
+  usage: Usage,
+  call: StepCall<T>,
+  bundle: PromptBundle,
+  span: Span,
+) {
   const started = Date.now();
   const system = `${bundle.instruction.trim()}\n\n${call.frame.trim()}`;
   const user = `${JSON.stringify(call.input, null, 2)}${call.feedback ? `\n\n${call.feedback}` : ''}`;
@@ -52,6 +76,13 @@ export async function callStep<T>(
     usage.outputTokens += result.usage.outputTokens;
     usage.calls += 1;
     const checks = call.checks?.(result.value) ?? [];
+    const failedChecks = checks.filter((check) => !check.ok).map((check) => check.name);
+    span.setAttributes({
+      'gen_ai.response.model': result.model,
+      'gen_ai.usage.input_tokens': result.usage.inputTokens,
+      'gen_ai.usage.output_tokens': result.usage.outputTokens,
+      'newsroom.failed_checks': failedChecks,
+    });
     ctx.log.info(
       {
         step: call.step,
@@ -61,7 +92,7 @@ export async function callStep<T>(
         outputTokens: result.usage.outputTokens,
         latencyMs: Date.now() - started,
         retry: call.feedback !== undefined,
-        failedChecks: checks.filter((check) => !check.ok).map((check) => check.name),
+        failedChecks,
       },
       'model call',
     );

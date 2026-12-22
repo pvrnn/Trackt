@@ -7,6 +7,7 @@ import { loadNewsroomEnv, newsroomEnabled, type NewsroomEnv } from './env.js';
 import { loadPrompts } from './prompts.js';
 import { createRecorder } from './record.js';
 import { runOnce } from './run.js';
+import { startTelemetry, traceFields, modelFetch } from './telemetry.js';
 import { createWeb } from './web.js';
 
 if (!newsroomEnabled()) {
@@ -19,9 +20,12 @@ if (!newsroomEnabled()) {
 const env = loadNewsroomEnv();
 const log = pino({
   level: env.logLevel,
+  mixin: traceFields,
   base: { service: 'newsroom' },
   ...(env.nodeEnv === 'development' ? { transport: { target: 'pino-pretty' } } : {}),
 });
+
+const telemetry = startTelemetry(log);
 
 function context(env: NewsroomEnv): RunContext {
   const runId = randomUUID();
@@ -32,7 +36,7 @@ function context(env: NewsroomEnv): RunContext {
       userAgent: env.userAgent,
       hostIntervals: { 'api.steampowered.com': 300 },
     }),
-    llm: new OpenAiCompatibleClient(env.llm),
+    llm: new OpenAiCompatibleClient({ ...env.llm, fetchImpl: modelFetch(runId) }),
     model: env.llm.model,
     prompts: loadPrompts(),
     recorder: createRecorder(env.recordDir),
@@ -50,6 +54,13 @@ async function once(): Promise<boolean> {
   } catch {
     // runOnce has already logged and recorded the failure.
     return false;
+  } finally {
+    try {
+      if (env.intervalMinutes === undefined) await telemetry?.shutdown();
+      else await telemetry?.forceFlush();
+    } catch {
+      log.warn({}, 'could not flush newsroom traces');
+    }
   }
 }
 
