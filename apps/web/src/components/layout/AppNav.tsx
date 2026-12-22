@@ -81,7 +81,7 @@ export function AppNav({ user }: { user: AppNavUser }) {
   return (
     <nav className="app-nav sticky top-0 z-10 flex flex-wrap items-center gap-x-3 px-4 pt-2.5 sm:px-10 lg:flex-nowrap lg:gap-6 lg:py-5 xl:gap-8">
       <Link to="/home" className="flex items-center gap-2 py-1">
-        <img src="/sprite.svg" width="28" height="24" alt="" className="hidden xl:block" />
+        <img src="/icon.svg" width="30" height="30" alt="" className="hidden xl:block" />
         <Wordmark className="text-[26px]" />
       </Link>
       <div

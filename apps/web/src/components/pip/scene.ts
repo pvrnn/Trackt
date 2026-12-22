@@ -1,4 +1,5 @@
 import {
+  AnimationClip,
   AnimationMixer,
   DirectionalLight,
   Mesh,
@@ -11,6 +12,22 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
 export type PipPose = 'Idle' | 'Listen' | 'Think' | 'Found';
+
+const GREETING_SPEED = 0.8;
+const SMILE_START = 0.74;
+
+function createGreeting(mixer: AnimationMixer, animations: AnimationClip[]) {
+  // Keep the idle head motion in sync. Found's head tracks include a jump.
+  function layer(pose: PipPose, head: boolean) {
+    const source = animations.find((clip) => clip.name === pose)!;
+    const tracks = source.tracks.filter((track) => track.name.startsWith('Head.') === head);
+    return mixer.clipAction(new AnimationClip(pose, source.duration, tracks));
+  }
+  const head = layer('Idle', true);
+  const orbit = layer('Think', false);
+  const smile = layer('Found', false);
+  return { head, orbit, smile };
+}
 
 export async function mountPip(host: HTMLElement) {
   const { scene: model, animations } = await new GLTFLoader().loadAsync('/pip/Pip.glb');
@@ -39,6 +56,8 @@ export async function mountPip(host: HTMLElement) {
   scene.add(model);
   const mixer = new AnimationMixer(model);
   let action = mixer.clipAction(animations.find((clip) => clip.name === 'Idle')!).play();
+  let greeting: ReturnType<typeof createGreeting> | undefined;
+  let greetedAt = 0;
   let active = false;
   let previous = 0;
   let frame = 0;
@@ -56,6 +75,20 @@ export async function mountPip(host: HTMLElement) {
     if (elapsed < 1000 / 30 - 1) return;
     previous = now;
     const dt = Math.min(elapsed / 1000, 0.08);
+    if (greeting?.head.isRunning()) {
+      const t = (mixer.time - greetedAt + dt) * GREETING_SPEED;
+      const weight = Math.max(0, Math.min(1, t / 0.14, (2.1 - t) / 0.26));
+      const happy = Math.max(0, Math.min(1, (t - SMILE_START) / 0.22));
+      action.setEffectiveWeight(1 - weight);
+      greeting.head.setEffectiveWeight(weight);
+      greeting.orbit.setEffectiveWeight(weight * (1 - happy));
+      greeting.smile.setEffectiveWeight(weight * happy);
+      if (t >= 2.1) {
+        greeting.head.stop();
+        greeting.orbit.stop();
+        greeting.smile.stop();
+      }
+    }
     mixer.update(dt);
     const ease = 1 - Math.exp(-dt * 6);
     model.rotation.y += (yaw - model.rotation.y) * ease;
@@ -84,6 +117,21 @@ export async function mountPip(host: HTMLElement) {
   host.append(canvas);
   return {
     setVisible,
+    greet() {
+      if (action.getClip().name !== 'Idle' || greeting?.head.isRunning()) return;
+      greeting ??= createGreeting(mixer, animations);
+      greetedAt = mixer.time;
+      greeting.head.reset().syncWith(action).play();
+      greeting.orbit
+        .reset()
+        .setDuration(0.94 / GREETING_SPEED)
+        .play();
+      greeting.smile
+        .reset()
+        .setDuration(1.5 / GREETING_SPEED)
+        .startAt(greetedAt + SMILE_START / GREETING_SPEED)
+        .play();
+    },
     play(pose: PipPose) {
       const clip = animations.find((clip) => clip.name === pose);
       if (!clip || clip === action.getClip()) return;

@@ -16,19 +16,24 @@ import {
   Hash,
 } from 'lucide-react';
 import {
-  TROPHIES,
+  trophyDefinition,
   TROPHY_TIER_POINTS,
-  type TrophyEntry,
   MEDIA_KINDS,
   type MediaKind,
   type NewsTopic,
 } from '@trackt/shared';
-import { coverGradient, useMediaSearch, useNewsFeed, useShowcase } from '@trackt/client';
-import { TrophyShelf } from '../components/trophies/TrophyShelf';
+import {
+  TIER_MATERIAL,
+  coverGradient,
+  useMediaSearch,
+  useNewsFeed,
+  useShowcase,
+} from '@trackt/client';
+import { Badge } from '../components/trophies/Badge';
 import { useTrophyCopy } from '../components/trophies/copy';
 import { AuraBackground } from '../components/layout/AuraBackground';
 import { MarketingFooter } from '../components/layout/MarketingFooter';
-import { Pip } from '../components/pip/Pip';
+import { LandingPip } from '../components/marketing/LandingPip';
 import { MarketingNav } from '../components/layout/MarketingNav';
 import { art } from '../components/marketing/CoverWall';
 import { BrandMark, BrandTile, brandTitle, type Brand } from '../components/ui/BrandLogo';
@@ -131,7 +136,7 @@ export function Landing() {
   return (
     <>
       <AuraBackground variant="marketing" />
-      <div className="relative overflow-x-clip">
+      <div data-landing className="relative isolate overflow-x-clip">
         <Hero />
         <Kinds />
         <Features />
@@ -165,8 +170,11 @@ function Section({
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 className="m-0 font-display text-[clamp(2.1rem,4.2vw,3.35rem)] leading-[0.95] font-normal uppercase">
-      {children}
+    <h2
+      data-pip-stop
+      className="m-0 w-fit max-w-full pr-[clamp(58px,8vw,106px)] font-display text-[clamp(2.1rem,4.2vw,3.35rem)] leading-[0.95] font-normal text-balance uppercase motion-reduce:pr-0"
+    >
+      <span>{children}</span>
     </h2>
   );
 }
@@ -219,9 +227,7 @@ function Hero() {
     <header className="horizon text-center">
       <MarketingNav />
       <div className="horizon-copy px-5">
-        <div className="landing-pip pointer-events-none">
-          <Pip className="w-full drop-shadow-[0_12px_14px_#45375d45]" />
-        </div>
+        <LandingPip />
         <h1 className="font-display uppercase">{t('marketing.hero.title')}</h1>
         <p className="mx-auto mt-5 max-w-[52ch] text-lg leading-snug font-medium text-balance sm:text-xl">
           {t('marketing.hero.body')}
@@ -344,6 +350,7 @@ function CoverReel() {
           const slot = ((i - active + half + count) % count) - half;
           const offset = slot + center - index - (travel ?? 0);
           const distance = Math.abs(offset);
+          const drop = distance * distance * 2.7 + Math.min(distance, 1) * 8;
           return (
             <button
               type="button"
@@ -359,7 +366,7 @@ function CoverReel() {
                 zIndex: 10 - Math.abs(slot),
                 opacity: distance > 5 ? 0 : 1,
                 visibility: distance > 5 ? 'hidden' : 'visible',
-                transform: `translate(${offset * 94}%, ${distance * distance * 2.7 + Math.min(distance, 1) * 8}%) rotate(${offset * 6}deg) scale(${1.09 - Math.min(distance, 1) * 0.13})`,
+                transform: `translate(${offset * 94}%, min(${drop}%, ${drop * 2}px)) rotate(${offset * 6}deg) scale(${1.09 - Math.min(distance, 1) * 0.13})`,
                 background: coverGradient(item.kind, item.title),
               }}
             >
@@ -500,32 +507,49 @@ function Kinds() {
 }
 
 const MOCK_SURFACE = 'bg-[#17131d] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]';
-const sampleTrophies: TrophyEntry[] = TROPHIES.filter(({ id }) =>
-  ['first-log', 'critic', 'polyglot'].includes(id),
-).map((def) => ({
-  ...def,
-  progress: def.target,
-  points: TROPHY_TIER_POINTS[def.tier],
-  unlockedAt: '2026-01-01T00:00:00Z',
-  holders: 0,
-  rarity: 0,
-  serial: null,
-  friends: { count: 0, sample: [] },
-  evidence: [],
-}));
+const sampleTrophies = (['first-log', 'critic', 'polyglot'] as const).map((id) => {
+  const { tier } = trophyDefinition(id);
+  return { id, tier, points: TROPHY_TIER_POINTS[tier] };
+});
 
 function TrophyDemo() {
+  const { t } = useTranslation();
   const copy = useTrophyCopy();
   const [selected, select] = useState(sampleTrophies[0]!);
   return (
     <div className="min-w-0">
-      <TrophyShelf
-        compact
-        columns={3}
-        trophies={sampleTrophies}
-        selectedId={selected.id}
-        onSelect={select}
-      />
+      <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+        {sampleTrophies.map((trophy) => {
+          const color = TIER_MATERIAL[trophy.tier].fg;
+          return (
+            <button
+              key={trophy.id}
+              type="button"
+              aria-pressed={selected.id === trophy.id}
+              onClick={() => select(trophy)}
+              className="group flex min-w-0 cursor-pointer flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/3 px-1 py-3 transition-colors hover:border-pink/60 hover:bg-white/7 aria-pressed:border-pink aria-pressed:bg-pink-row"
+              style={{
+                backgroundImage: `radial-gradient(ellipse at 50% 30%, ${color}26, transparent 75%)`,
+              }}
+            >
+              <Badge
+                id={trophy.id}
+                className="my-1 block size-12 motion-safe:transition-transform motion-safe:group-hover:-translate-y-1 sm:size-16"
+              />
+              <span className="text-xs leading-tight font-bold sm:text-sm">
+                {copy.name(trophy)}
+              </span>
+              <span
+                className="mt-auto font-label text-[9px] font-bold sm:text-[10px] sm:tracking-label"
+                style={{ color }}
+              >
+                {copy.tierPoints(trophy)}{' '}
+                <span className="max-sm:sr-only">{t('trophies.ptsUnit')}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
       <p className="mt-3 text-center text-sm text-muted" aria-live="polite">
         {copy.description(selected)}
       </p>
@@ -996,7 +1020,7 @@ function ChatLine({ name, children }: { name: string; children: ReactNode }) {
     <div className="arrive flex items-start gap-2.5">
       {bot ? (
         <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#484cb3]">
-          <img src="/sprite.svg" width="21" height="18" alt="" />
+          <img src="/icon.svg" width="26" height="26" alt="" />
         </span>
       ) : (
         <Initial className={name === 'rex' ? AVATAR_COOL : AVATAR_WARM}>
@@ -1052,7 +1076,7 @@ function ChannelDemo() {
           <BrandTile brand="discord" className="size-9 rounded-xl" />
           <span className="h-px w-7 bg-white/15" />
           <span className="grid size-9 place-items-center rounded-xl bg-[#52489b]">
-            <img alt="" width="24" height="21" src="/sprite.svg" />
+            <img alt="" width="28" height="28" src="/icon.svg" />
           </span>
         </div>
         <div className="flex h-[450px] min-w-0 flex-col gap-3 p-3 sm:p-5">
@@ -1194,6 +1218,7 @@ function Closer() {
           {t('marketing.closer.body')}
         </p>
         <MotionLink
+          data-pip-stop
           to="/register"
           whileTap={{ scale: 0.97 }}
           className={buttonClassName({ size: 'lg', className: 'px-9 py-4.25' })}

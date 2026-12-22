@@ -245,6 +245,7 @@
   },
   "marketing": {
     "hero": {
+      "greetPip": "Say hi to Pip",
       "title": "Track everything.",
       "body": "One home for your movies, series, anime, manga, webtoons and games. Log your progress and see what friends are into.",
       "start": "Start tracking free",
@@ -296,7 +297,7 @@
       },
       "trophies": {
         "title": "Your trophy shelf",
-        "body": "Earn trophies from your first log to exploring all six kinds. Pick a crystal to see how to unlock it."
+        "body": "Earn trophies from your first log to exploring all six kinds. Pick a trophy to see how to unlock it."
       },
       "profile": {
         "title": "A profile that reads like you",

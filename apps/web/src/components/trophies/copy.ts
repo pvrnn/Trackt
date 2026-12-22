@@ -20,7 +20,7 @@ export function useTrophyCopy() {
     name: (trophy: Pick<TrophyEntry, 'id'>) => t(`trophies.names.${trophy.id}`),
     description: (trophy: Pick<TrophyEntry, 'id'>) => t(`trophies.descriptions.${trophy.id}`),
     tier: (tier: TrophyTier) => t(`trophies.tier.${tier}`),
-    tierPoints: (trophy: TrophyEntry) =>
+    tierPoints: (trophy: Pick<TrophyEntry, 'tier' | 'points'>) =>
       t('trophies.tierPoints', { tier: t(`trophies.tier.${trophy.tier}`), points: trophy.points }),
     progress: (trophy: TrophyEntry) =>
       t(`trophies.unit.${trophy.unit}`, {

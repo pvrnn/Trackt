@@ -252,7 +252,7 @@ export function ProfileBento({
     if (detailed(tile)) return <div className={surface}>{panel(tile)}</div>;
     if (tile.kind === 'pip') {
       return own ? (
-        <Link to="/recommendations" className={active}>
+        <Link to="/recommendations" search={{ pip: true }} className={active}>
           {body}
         </Link>
       ) : (
