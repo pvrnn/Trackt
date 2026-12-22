@@ -23,6 +23,13 @@ export interface LlmRequest {
 export interface LlmJsonRequest<T> extends LlmRequest {
   schema: z.ZodType<T>;
   schemaName: string;
+  /** Called before parsing each completion, including a schema repair. */
+  onCompletion?: (exchange: {
+    system: string;
+    user: string;
+    output: string;
+    repair: boolean;
+  }) => void;
 }
 
 export interface LlmResult<T> {

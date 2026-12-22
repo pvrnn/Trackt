@@ -1,5 +1,4 @@
 import { queryOptions, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
 import {
   MEDIA_KINDS,
   NewsArticleDetailSchema,
@@ -7,7 +6,9 @@ import {
   type MediaKind,
   type NewsArticleSummary,
   type NewsTopic,
+  type NewsLinkedWork,
 } from '@trackt/shared';
+import type { MarkdownBlock } from './markdown.js';
 import { useHomeSummary } from './home.js';
 import { errorStatus } from './http.js';
 import { http } from './runtime.js';
@@ -71,23 +72,18 @@ function toSearchParams(filters: NewsFilters): Record<string, string> {
 
 export interface NewsFeedState {
   articles: NewsArticleSummary[];
-  /** The articles of each page fetched so far, in order. */
-  pages: NewsArticleSummary[][];
   /**
    * The feed's size and per-kind counts, from its first page. Undefined while
    * loading or when the catalog does not count; `kinds` holds only kinds this
    * build knows.
    */
   facets: { total: number; anyKind: number; kinds: Partial<Record<MediaKind, number>> } | undefined;
-  /** Fetches forward until `count` pages are loaded or the feed ends. */
-  loadPages: (count: number) => void;
   isLoading: boolean;
   isError: boolean;
   /** True while a "load more" page is in flight. */
   isLoadingMore: boolean;
   hasMore: boolean;
   loadMore: () => void;
-  /**
   /**
    * When this data was last successfully fetched, as an epoch millisecond
    * stamp — 0 while nothing has landed. Mobile shows it as the age of a cache
@@ -144,36 +140,10 @@ export function useNewsFeed(filters: NewsFilters): NewsFeedState {
         ) as Partial<Record<MediaKind, number>>,
       }
     : undefined;
-  const loaded = query.data?.pages.length ?? 0;
-
-  // A numbered page is the Nth cursor hop: walk forward one page per render
-  // until the asked-for page is in, so the keyset contract never becomes OFFSET.
-  // Scoped to the filters: a new feed starts again from its first page.
-  const feedKey = JSON.stringify(queryKey);
-  const [target, setTarget] = useState({ feedKey, count: 1 });
-  const wanted = target.feedKey === feedKey ? target.count : 1;
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
-  // Stable, and a no-op when nothing changes: callers ask for a page from an effect.
-  const loadPages = useCallback(
-    (count: number) =>
-      setTarget((current) => {
-        const next = Math.max(current.feedKey === feedKey ? current.count : 1, count);
-        return current.feedKey === feedKey && current.count === next
-          ? current
-          : { feedKey, count: next };
-      }),
-    [feedKey],
-  );
-  useEffect(() => {
-    if (loaded > 0 && loaded < wanted && hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [loaded, wanted, hasNextPage, isFetchingNextPage, fetchNextPage]);
-
   return {
     updatedAt: query.dataUpdatedAt,
     articles: query.data?.pages.flatMap((page) => page.articles) ?? [],
-    pages: query.data?.pages.map((page) => page.articles) ?? [],
     facets,
-    loadPages,
     isLoading: query.isPending,
     isError: query.isError,
     isLoadingMore: query.isFetchingNextPage,
@@ -286,4 +256,33 @@ export function useNewsArticle(slug: string) {
       return failureCount < 2;
     },
   });
+}
+
+/** Insert each local work once, even when it has both a subject and a mention credit. */
+export function newsWorkPlacements(blocks: MarkdownBlock[], works: NewsLinkedWork[]) {
+  const groups = new Map<number, NewsLinkedWork[]>();
+  const paragraphs = blocks.map((block) =>
+    block.type === 'paragraph'
+      ? block.content
+          .map((token) => token.text)
+          .join('')
+          .toLowerCase()
+      : '',
+  );
+  const first = paragraphs.findIndex(Boolean);
+  const seen = new Set<string>();
+  for (const work of [...works].sort(
+    (a, b) => Number(b.role === 'subject') - Number(a.role === 'subject'),
+  )) {
+    if (seen.has(work.id)) continue;
+    seen.add(work.id);
+    const title = work.title.toLowerCase();
+    const index = paragraphs.findIndex((text) => text.includes(title));
+    const after =
+      index >= 0 ? index : work.role === 'subject' && first >= 0 ? first : blocks.length - 1;
+    const group = groups.get(after) ?? [];
+    group.push(work);
+    groups.set(after, group);
+  }
+  return groups;
 }

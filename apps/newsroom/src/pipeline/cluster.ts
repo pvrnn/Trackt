@@ -75,9 +75,11 @@ Return JSON with a "stories" array. Every entry number belongs to exactly one st
 - "topic": one of announcement, renewal, cancellation, release_date, trailer, casting,
   adaptation, award, general.
 - "kinds": the media kinds the story is about (movie, series, anime, manga, webtoon, game).
-- "works": every work the story is about, by its usual English title without any season or
-  part suffix, with its kind, its release year when the entries state it (else null), the
-  season number when the story is about one season (else null), and role "subject" for what
+- "works": every work the story is about, by its usual English title. Separate TV season
+  numbers from the series title. Preserve numbers and subtitles that identify distinct
+  games, movies or sequels. Include an explicitly named original work for an adaptation
+  as "mentioned" and the adaptation as "subject". Give each work once, with its kind,
+  its release year when the entries state it (else null), the season number when the story is about one season (else null), and role "subject" for what
   the story is about or "mentioned" for a work named in passing.
 - "reason": why, in at most twelve words.
 `;
@@ -100,8 +102,10 @@ export async function cluster(
   // Steam posts are each about one game and rarely meet another outlet's story,
   // so they go last and the press entries share the first batch.
   const ordered = [...candidates].sort((a, b) => Number(a.game !== null) - Number(b.game !== null));
-  for (let start = 0; start < ordered.length; start += BATCH) {
-    const batch = ordered.slice(start, start + BATCH);
+  // Nano can exhaust the 16k completion budget before closing a full batch of stories.
+  const batchSize = ctx.model.startsWith('mistral-5-nano') ? 8 : BATCH;
+  for (let start = 0; start < ordered.length; start += batchSize) {
+    const batch = ordered.slice(start, start + batchSize);
     const input = batch.map((candidate, n) => ({
       n,
       outlet: candidate.source.name,

@@ -65,7 +65,22 @@ async function execute<T>(
   const system = `${bundle.instruction.trim()}\n\n${call.frame.trim()}`;
   const user = `${JSON.stringify(call.input, null, 2)}${call.feedback ? `\n\n${call.feedback}` : ''}`;
   try {
+    const capture = ctx.config.traceContent && span.isRecording();
+    if (capture) {
+      span.setAttributes({
+        'newsroom.content.system': system,
+        'newsroom.content.input': user,
+        'newsroom.content.retry_instructions': call.feedback,
+      });
+    }
     const result = await ctx.llm.completeJson({
+      onCompletion: capture
+        ? ({ user, output, repair }) => {
+            const prefix = repair ? 'newsroom.content.repair' : 'newsroom.content';
+            span.setAttribute(prefix + '.input', user);
+            span.setAttribute(prefix + '.output', output);
+          }
+        : undefined,
       system,
       user,
       schema: call.schema,
@@ -76,6 +91,9 @@ async function execute<T>(
     usage.outputTokens += result.usage.outputTokens;
     usage.calls += 1;
     const checks = call.checks?.(result.value) ?? [];
+    if (capture && checks.length) {
+      span.setAttribute('newsroom.content.checks', JSON.stringify(checks, null, 2));
+    }
     const failedChecks = checks.filter((check) => !check.ok).map((check) => check.name);
     span.setAttributes({
       'gen_ai.response.model': result.model,

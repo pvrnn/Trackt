@@ -243,7 +243,7 @@ const RESPONSES: Record<string, WebResponse> = {
       {
         title: 'Neon Harbor Renewed For Season 3',
         link: 'https://wire.test/neon-harbor-renewed',
-        description: 'The drama returns.',
+        description: 'The drama returns. '.repeat(35),
         date: 'Mon, 07 Dec 2026 20:00:00 +0000',
       },
       {
@@ -435,10 +435,10 @@ function fakeLlm(options: { copyTitle?: boolean } = {}) {
             ? story.sources[0]!.headline
             : `Fresh take on ${story.sources[0]!.headline.slice(0, 40)}`,
           dek: 'A short summary of what changed and when it happens.',
-          body: Array.from(
+          paragraphs: Array.from(
             { length: 9 },
             () => 'The studio confirmed the news this week, according to the outlet.',
-          ).join(' '),
+          ),
           topic: story.topic,
           kinds: [],
         };
@@ -454,6 +454,7 @@ function fakeLlm(options: { copyTitle?: boolean } = {}) {
 }
 
 const CONFIG: RunConfig = {
+  traceContent: false,
   dryRun: false,
   autoPublish: true,
   followUpDays: 3,
@@ -516,6 +517,26 @@ async function setup(
 }
 
 describe('runOnce', () => {
+  it('splits Nano clustering calls without losing entries at the batch boundary', async () => {
+    const { ctx, responses, traces } = await setup();
+    ctx.model = 'mistral-5-nano';
+    responses['https://daily.test/feed.xml'] = {
+      status: 200,
+      headers: new Headers(),
+      text: rss(
+        Array.from({ length: 9 }, (_, n) => ({
+          title: `Quiz ${n}`,
+          link: `https://daily.test/quiz-${n}`,
+          description: 'Quiz',
+          date: 'Tue, 08 Dec 2026 08:00:00 +0000',
+        })),
+      ),
+    };
+    const { summary } = await runOnce(ctx);
+    expect(traces.filter((t) => t.step === 'cluster')).toHaveLength(2);
+    expect(summary.notNews).toBeGreaterThanOrEqual(9);
+  });
+
   it('turns feed entries into drafts linked to catalog works', async () => {
     const { ctx, catalog, requests } = await setup();
     const { summary, stories } = await runOnce(ctx);
@@ -536,6 +557,7 @@ describe('runOnce', () => {
     expect(neon!.sources.map((source) => source.outlet).sort()).toEqual(['Daily', 'Wire']);
     expect(neon!.media).toEqual([{ id: SERIES_S2, role: 'subject' }]);
     expect(neon!.coverUrl).toBe('https://img.test/neon-s2.jpg');
+    expect(neon!.body.split('\n\n')).toHaveLength(9);
     expect(neon!.kinds).toEqual(['series']);
 
     expect(steam!.media).toEqual([{ id: GAME, role: 'subject' }]);

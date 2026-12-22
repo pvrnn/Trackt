@@ -545,3 +545,18 @@ export const NewsroomRunsQuerySchema = z.object({
 });
 
 export const NewsroomRunsResponseSchema = z.object({ runs: z.array(NewsroomRunSchema) });
+
+// A standalone Markdown link keeps the video accessible on clients without an embedded player.
+export function splitNewsVideo(body: string) {
+  const match =
+    /\n\n\[Watch on YouTube\]\(https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})\)$/.exec(body);
+  return match
+    ? { body: body.slice(0, match.index), videoId: match[1] }
+    : { body, videoId: undefined };
+}
+
+export function withNewsVideo(body: string, videoId?: string) {
+  return videoId && /^[\w-]{11}$/.test(videoId)
+    ? `${splitNewsVideo(body).body}\n\n[Watch on YouTube](https://www.youtube.com/watch?v=${videoId})`
+    : body;
+}

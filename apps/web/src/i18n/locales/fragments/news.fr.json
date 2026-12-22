@@ -7,14 +7,7 @@
   "storyCount_other": "{{count}} ACTUS",
   "loadingFeed": "Chargement du fil…",
   "feedError": "Impossible de charger les actus. L’API de cette instance est-elle joignable ? Réessayez dans un instant.",
-  "pager": {
-    "label": "Pages",
-    "prev": "PRÉC.",
-    "next": "SUIV.",
-    "page": "Page {{page}}"
-  },
-  "range_one": "{{from}}–{{to}} SUR {{count}} ACTU",
-  "range_other": "{{from}}–{{to}} SUR {{count}} ACTUS",
+  "retry": "Réessayer",
   "loadingMore": "CHARGEMENT…",
   "empty": {
     "title": "Rien ici",
@@ -27,7 +20,8 @@
     "back": "TOUTES LES ACTUS",
     "error": "Impossible de charger cet article. Le service d’actus est peut-être momentanément indisponible. Réessayez dans un instant.",
     "sources": "SOURCES",
-    "linkedWorks": "DANS CETTE ACTU",
+    "watchVideo": "Voir sur YouTube",
+    "viewWork": "Voir la fiche",
     "missingTitle": "Actu introuvable",
     "missingBody": "Cet article n’existe pas, ou il a été retiré.",
     "backToNews": "RETOUR AUX ACTUS"
