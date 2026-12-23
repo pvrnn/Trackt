@@ -78,7 +78,8 @@ async function replyWithError(interaction: RepliableInteraction): Promise<void> 
     content: 'Something went wrong running that command.',
     flags: MessageFlags.Ephemeral,
   } as const;
-  // Discord rejects a second reply(): once acknowledged, only followUp() is allowed.
-  if (interaction.replied || interaction.deferred) await interaction.followUp(reply);
+  if (interaction.deferred && !interaction.replied && interaction.ephemeral) {
+    await interaction.editReply({ content: reply.content });
+  } else if (interaction.replied || interaction.deferred) await interaction.followUp(reply);
   else await interaction.reply(reply);
 }

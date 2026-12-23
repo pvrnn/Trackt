@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Pip } from '../pip/Pip';
 import { SocialCard } from './SocialCard';
 import { ProfileHeader } from './ProfileHeader';
-import { X, Maximize2 } from 'lucide-react';
+import { Maximize2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import * as Dialog from '@radix-ui/react-dialog';
+import { WidgetDialog } from '../ui/WidgetDialog';
 import {
   FavoriteArt,
   LibraryArt,
@@ -88,6 +88,7 @@ export function ProfileBento({
       case 'taste':
         return (
           <TasteCard
+            embedded={embedded}
             taste={profile.taste}
             meanRating={profile.stats.meanRating}
             emptyMessage={
@@ -99,8 +100,6 @@ export function ProfileBento({
         );
       case 'nebula':
         return <ProfileNebula username={profile.user.username} />;
-      case 'friends':
-        return friends;
       case 'trophies':
         return trophies;
       case 'favorites':
@@ -120,6 +119,7 @@ export function ProfileBento({
         if (!profile.inProgress.length) return <p>{t('profile.bento.empty')}</p>;
         return (
           <RightNow
+            embedded={embedded}
             entries={profile.inProgress}
             total={profile.inProgressCount}
             username={username}
@@ -130,6 +130,7 @@ export function ProfileBento({
       case 'recent':
         return (
           <RecentActivity
+            embedded={embedded}
             activity={profile.activity}
             username={username}
             emptyMessage={own ? t('profile.recent.emptyOwn') : t('profile.recent.emptyPublic')}
@@ -143,11 +144,10 @@ export function ProfileBento({
     return (
       tile.position.rows >= 2 &&
       profileColumns(tile) >= 2 &&
-      (['timeline', 'recent', 'taste', 'now'].includes(tile.kind) ||
-        (tile.kind === 'friends' && own))
+      ['timeline', 'recent', 'taste', 'now'].includes(tile.kind)
     );
   }
-  function art(tile: GridTile, user: ProfileUser = profile.user) {
+  function art(tile: GridTile, user: ProfileUser = profile.user, onExpand?: () => void) {
     const size = { width: profileColumns(tile), rows: tile.position.rows };
     switch (tile.kind) {
       case 'pip':
@@ -183,7 +183,7 @@ export function ProfileBento({
       case 'now':
         return <NowArt profile={profile} {...size} />;
       case 'nebula':
-        return <ProfileNebula username={profile.user.username} compact />;
+        return <ProfileNebula username={profile.user.username} compact onExpand={onExpand} />;
       case 'timeline':
         return <TimelineArt username={username} />;
       case 'friends':
@@ -224,14 +224,11 @@ export function ProfileBento({
           'h-full bg-[radial-gradient(ellipse_at_100%_0%,var(--glow),transparent_78%),radial-gradient(ellipse_at_bottom_left,#7765ff1c,transparent_65%)] [&_h2]:bento-title',
           preview ? '[zoom:0.65] overflow-hidden' : 'scrollbar-thin overflow-y-auto',
           tile.kind === 'favorites' && '[--glow:#d7498e50]',
-          tile.kind === 'friends' && '[--glow:#23968c55]',
           tile.kind === 'taste' && '[--glow:#a353bc52]',
           tile.kind === 'recent' && '[--glow:#b84b7845]',
           tile.kind === 'timeline' && 'p-0! [--glow:#486dd253]',
           tile.kind === 'now' && '[--glow:#ec904442]',
-          tile.kind === 'friends' || tile.kind === 'taste'
-            ? '[&>section]:min-h-full [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:p-[clamp(12px,4cqmin,22px)]'
-            : 'p-[clamp(12px,4cqmin,22px)]',
+          'p-[clamp(12px,4cqmin,22px)]',
         )}
       >
         {content(tile, true)}
@@ -248,7 +245,9 @@ export function ProfileBento({
     const active =
       surface +
       ' cursor-pointer transition hover:brightness-115 focus-visible:ring-2 focus-visible:ring-pink';
-    const body = art(tile, user);
+    const body = art(tile, user, () => setOpen(tile));
+    if (tile.kind === 'friends' && own && friends && !editor)
+      return <div className={surface}>{friends}</div>;
     if (detailed(tile)) return <div className={surface}>{panel(tile)}</div>;
     if (tile.kind === 'pip') {
       return own ? (
@@ -281,7 +280,8 @@ export function ProfileBento({
     if (
       tile.kind === 'social' ||
       tile.kind === 'image' ||
-      (!own && (tile.kind === 'friends' || tile.kind === 'trophies'))
+      tile.kind === 'friends' ||
+      (!own && tile.kind === 'trophies')
     )
       return <div className={surface}>{body}</div>;
     if (PROFILE_METRICS.some((metric) => metric === tile.kind))
@@ -366,32 +366,19 @@ export function ProfileBento({
         renderBoard(profile.user)
       )}
       {open && (
-        <Dialog.Root
-          open
-          onOpenChange={(next) => {
-            if (!next) setOpen(null);
-          }}
+        <WidgetDialog
+          title={labels[open.kind]}
+          onClose={() => setOpen(null)}
+          size={
+            open.kind === 'nebula'
+              ? 'full'
+              : open.kind === 'trophies' || open.kind === 'taste'
+                ? 'medium'
+                : 'wide'
+          }
         >
-          <Dialog.Portal>
-            <Dialog.Overlay className="fixed inset-0 z-30 bg-black/70 backdrop-blur-md" />
-            <Dialog.Content
-              aria-describedby={undefined}
-              className={clsx(
-                'fixed top-1/2 left-1/2 z-30 max-h-[90dvh] w-[94vw] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-3xl border border-white/15 bg-ink p-5 pt-12 text-fg sm:p-8 sm:pt-14',
-                open.kind === 'nebula' ? 'max-w-[1360px]' : 'max-w-4xl',
-              )}
-            >
-              <Dialog.Title className="sr-only">{labels[open.kind]}</Dialog.Title>
-              <Dialog.Close
-                aria-label={t('trophies.close')}
-                className="absolute top-2 right-3 grid size-9 cursor-pointer place-items-center rounded-full bg-white/10"
-              >
-                <X size={18} />
-              </Dialog.Close>
-              {content(open)}
-            </Dialog.Content>
-          </Dialog.Portal>
-        </Dialog.Root>
+          {content(open)}
+        </WidgetDialog>
       )}
     </>
   );

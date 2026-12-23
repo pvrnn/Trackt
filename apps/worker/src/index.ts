@@ -141,7 +141,7 @@ async function startConsumers(): Promise<Consumers> {
   }
 
   if (runTrophies) {
-    const TROPHY_SWEEP_EVERY_MS = 30 * 60 * 1000;
+    const TROPHY_SWEEP_EVERY_MS = 6 * 60 * 60 * 1000;
     const trophyQueue = new Queue(QUEUES.trophies, { connection });
     await trophyQueue.upsertJobScheduler(
       'trophies-sweep',

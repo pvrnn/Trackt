@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
 import * as Popover from '@radix-ui/react-popover';
 import { Link, useNavigate } from '@tanstack/react-router';
 import clsx from 'clsx';
@@ -251,7 +251,7 @@ export function NavSearch() {
           onInteractOutside={(event) => {
             if (formRef.current?.contains(event.target as Node)) event.preventDefault();
           }}
-          className="pop z-20 max-h-[70vh] w-[420px] overflow-y-auto rounded-card-sm border border-glass-border-strong bg-ink/90 py-2 shadow-xl backdrop-blur-[16px] squircle"
+          className="pop z-20 max-h-[min(70dvh,var(--radix-popover-content-available-height))] w-[420px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[22px] border border-glass-border-strong bg-[#302c38]/90 bg-linear-to-br from-white/6 via-transparent to-pink/5 pt-1.5 shadow-[0_16px_48px_#0004,inset_0_1px_0_#ffffff0d] backdrop-blur-2xl squircle"
         >
           {/* Status copy sits *outside* the listbox: only `option` and `group`
               are valid children of `role="listbox"`, and a paragraph in there
@@ -311,11 +311,12 @@ export function NavSearch() {
               onMouseEnter={() => setHighlighted(rows.length - 1)}
               onClick={() => setDismissed(true)}
               className={clsx(
-                'mt-1 block truncate border-t border-divider px-4 pt-3 pb-1.5 text-[13px] text-dim',
-                highlighted === rows.length - 1 && 'text-pink',
+                'mt-1.5 flex items-center justify-between gap-3 border-t border-glass-border px-4 py-3.5 text-[13px] font-semibold text-pink-ink transition-colors',
+                highlighted === rows.length - 1 ? 'bg-pink-row' : 'bg-glass',
               )}
             >
-              {t('shell.seeAll', { query: debounced })}
+              <span className="truncate">{t('shell.seeAll', { query: debounced })}</span>
+              <ArrowRight size={16} aria-hidden className="shrink-0" />
             </Link>
           </div>
         </Popover.Content>
@@ -328,7 +329,10 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
   const headingId = useId();
   return (
     <div role="group" aria-labelledby={headingId}>
-      <h2 id={headingId} className="px-4 pt-2 pb-1 font-label text-xs tracking-label text-dim">
+      <h2
+        id={headingId}
+        className="px-4 pt-2.5 pb-1.5 font-label text-[11px] font-bold tracking-label text-muted"
+      >
         {label}
       </h2>
       {children}
@@ -337,7 +341,8 @@ function Section({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** Shared row chrome: the highlight is driven by ↑/↓ *and* hover, never :hover alone. */
-const ROW = 'flex w-full items-center gap-3 px-4 py-2 text-left outline-none transition';
+const ROW =
+  'mx-1.5 flex items-center gap-3 rounded-xl px-2.5 py-2 text-left outline-none transition-colors';
 
 function MediaRow({
   result,
@@ -373,13 +378,13 @@ function MediaRow({
       aria-selected={highlighted}
       onMouseEnter={onHighlight}
       onClick={onSelect}
-      className={clsx(ROW, highlighted && 'bg-pink-row')}
+      className={clsx(ROW, highlighted && 'bg-white/9')}
     >
       {result.coverUrl ? (
         <img
           src={result.coverUrl}
           alt=""
-          className="h-12 w-8 shrink-0 rounded object-cover"
+          className="h-12 w-8 shrink-0 rounded-md object-cover shadow-md ring-1 ring-white/10"
           loading="lazy"
         />
       ) : (
@@ -390,12 +395,12 @@ function MediaRow({
         />
       )}
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={clsx('truncate text-sm font-bold', highlighted && 'text-pink')}>
+        <span className={clsx('truncate text-sm font-bold', highlighted && 'text-pink-ink')}>
           {result.title}
         </span>
         <span className="flex items-center gap-2 font-label text-[11px] tracking-label uppercase">
           <KindDot kind={result.kind} showLabel />
-          {result.year !== null && <span className="text-dim">· {result.year}</span>}
+          {result.year !== null && <span className="text-muted">· {result.year}</span>}
         </span>
         {context && <span className="truncate text-xs text-dim">{context}</span>}
       </span>
@@ -425,11 +430,11 @@ function UserRow({
       aria-selected={highlighted}
       onMouseEnter={onHighlight}
       onClick={onSelect}
-      className={clsx(ROW, highlighted && 'bg-pink-row')}
+      className={clsx(ROW, highlighted && 'bg-white/9')}
     >
       <Avatar name={result.username} src={result.image} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className={clsx('truncate text-sm font-bold', highlighted && 'text-pink')}>
+        <span className={clsx('truncate text-sm font-bold', highlighted && 'text-pink-ink')}>
           {result.name}
         </span>
         <span className="truncate text-xs text-dim">@{result.username}</span>

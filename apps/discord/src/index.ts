@@ -8,6 +8,7 @@ import type { BotContext } from './context.js';
 import { handleInteraction } from './interactions.js';
 import { every } from './lib/every.js';
 import { NEWS_POLL_INTERVAL_MS, pollNews } from './news/poller.js';
+import { setPartyEmojis } from './watch-party/emojis.js';
 import { tickWatchParties, WATCH_PARTY_TICK_MS } from './watch-party/controller.js';
 
 let env;
@@ -45,6 +46,12 @@ const stops: (() => void)[] = [];
 
 client.once(Events.ClientReady, (ready) => {
   logger.info({ user: ready.user.tag, guilds: ready.guilds.cache.size }, 'discord bot ready');
+  ready.application.emojis
+    .fetch()
+    .then((emojis) =>
+      logger.info({ count: setPartyEmojis(emojis.values()) }, 'loaded Trackt emojis'),
+    )
+    .catch((err: unknown) => logger.warn({ err }, 'using default watch party emojis'));
   if (!env.CATALOG_URL) logger.info('CATALOG_URL is not set — news feeds will not post');
   stops.push(every(NEWS_POLL_INTERVAL_MS, 'news poll', () => pollNews(client, ctx), logger));
   stops.push(

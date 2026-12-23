@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const MEDIA_KINDS = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'] as const;
 export const MediaKindSchema = z.enum(MEDIA_KINDS);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
+export const WATCHABLE_KINDS: readonly MediaKind[] = ['movie', 'series', 'anime'];
 
 /** Publication/airing status of a work. */
 export const MEDIA_STATUSES = ['announced', 'airing', 'publishing', 'ended', 'cancelled'] as const;
@@ -189,3 +190,11 @@ export type UserRole = z.infer<typeof UserRoleSchema>;
  */
 export const ExternalIdsSchema = z.record(z.string(), z.union([z.string(), z.number()]));
 export type ExternalIds = z.infer<typeof ExternalIdsSchema>;
+
+export function metadataRuntimeMinutes(meta: Record<string, unknown>): number | undefined {
+  // Each importer names it differently: AniList `duration`, TMDB movies `runtime`, TMDB series `episodeRuntime`.
+  return [meta.duration, meta.runtime, meta.episodeRuntime].find(
+    (value): value is number =>
+      typeof value === 'number' && Number.isSafeInteger(value) && value > 0,
+  );
+}

@@ -143,6 +143,7 @@
     "uploadPhoto": "UPLOAD PHOTO",
     "discardPhoto": "Discard new photo",
     "removePhoto": "Remove photo",
+    "characters": "Characters",
     "photoHint": "PNG, JPEG, or WebP: 2MB max. Applies when you save.",
     "displayName": "Display name",
     "bio": "Bio",
@@ -358,9 +359,6 @@
   },
   "nebula": {
     "title": "Nebula",
-    "hint": "TITLES LINKED BY SHARED GENRES",
-    "capped": "{{shown}} OF {{total}} TITLES, LINKED BY GENRE",
-    "help": "DRAG TO MOVE · DRAG A STAR TO PLACE IT · RIGHT-DRAG TO TILT · SCROLL TO ZOOM · CLICK A TITLE TO OPEN IT",
     "canvasLabel": "Graph of {{titles}} titles linked through {{genres}} genres",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",

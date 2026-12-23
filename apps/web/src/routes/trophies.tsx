@@ -10,6 +10,7 @@ import {
   recentTrophies,
   TIER_MATERIAL,
   TIERS_RAREST_FIRST,
+  trophyCupLevel,
   trophyPercent,
   useTrophyCabinet,
 } from '@trackt/client';
@@ -17,6 +18,7 @@ import type { TrophyCabinet, TrophyEntry } from '@trackt/shared';
 import { KindIcon } from '../components/ui/KindIcon';
 import { AppNav } from '../components/layout/AppNav';
 import { AuraBackground } from '../components/layout/AuraBackground';
+import { TrophyCup } from '../components/trophies/TrophyCup';
 import { Leaderboard } from '../components/trophies/Leaderboard';
 import { Badge } from '../components/trophies/Badge';
 import { tierChip, useTrophyCopy } from '../components/trophies/copy';
@@ -31,6 +33,7 @@ export const Route = createFileRoute('/trophies')({
 function Summary({ cabinet }: { cabinet: TrophyCabinet }) {
   const { t } = useTranslation();
   const copy = useTrophyCopy();
+  const level = trophyCupLevel(cabinet);
   return (
     <header className="relative isolate overflow-hidden rounded-[20px] border border-white/12 bg-[#201b28]">
       <div
@@ -38,10 +41,7 @@ function Summary({ cabinet }: { cabinet: TrophyCabinet }) {
         className="absolute inset-y-0 left-[78%] -z-10 aspect-[3] h-full -translate-x-[69%] [mask-image:linear-gradient(90deg,transparent,black_30%)] sm:left-[80%]"
       >
         <img src="/trophy-valley.svg" alt="" className="size-full" />
-        <Badge
-          id="cup"
-          className="absolute bottom-[27%] left-[69%] block aspect-square h-[49%] -translate-x-1/2"
-        />
+        <TrophyCup level={level} />
       </div>
       <div className="bg-[linear-gradient(90deg,#201b28_0%,#201b28ef_30%,transparent_76%)] px-5 py-6 sm:px-8 sm:py-7">
         <h1 className="font-display text-[38px] leading-none uppercase sm:text-5xl">
@@ -52,6 +52,9 @@ function Summary({ cabinet }: { cabinet: TrophyCabinet }) {
             {copy.number(cabinet.points)}
           </span>
           {t('trophies.ptsUnit')}
+          <span className="ml-1 border-l border-white/20 pl-3 text-[11px] text-muted">
+            {t('trophies.cupLevel', { level })}
+          </span>
         </div>
         <div className="mt-4 w-[54%] max-w-[360px] font-label text-[11px] font-bold tracking-label">
           {t('trophies.unlockedOf', { unlocked: cabinet.unlocked, total: cabinet.total })}

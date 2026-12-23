@@ -22,6 +22,7 @@ import {
   claimCredit,
   creditWatchers,
   endParty,
+  episodeRuntimes,
   findNextItem,
   loadParty,
   loadPartyView,
@@ -59,7 +60,7 @@ describe.runIf(TEST_DATABASE_URL)('watch party service (postgres)', () => {
 
   beforeEach(async () => {
     await db.delete(discordWatchParty);
-    await db.update(media).set({ runtimeMinutes: null });
+    await db.update(media).set({ runtimeMinutes: null, metadata: {} });
     await db.delete(mediaPart);
   });
 
@@ -130,6 +131,27 @@ describe.runIf(TEST_DATABASE_URL)('watch party service (postgres)', () => {
   });
 
   describe('resolveDurationSeconds', () => {
+    it('reads legacy movie, series and episode metadata in minutes', async () => {
+      await db
+        .update(media)
+        .set({ metadata: { runtime: 164 } })
+        .where(eq(media.id, matrix));
+      expect(await resolveDurationSeconds(db, matrix, null, null)).toBe(9840);
+      await db
+        .update(media)
+        .set({ metadata: { episodeRuntime: 42 } })
+        .where(eq(media.id, breakingBadS1));
+      await db.insert(mediaPart).values({
+        mediaId: breakingBadS1,
+        kind: 'episode',
+        number: '2',
+        metadata: { duration: 55 },
+      });
+      expect(await episodeRuntimes(db, breakingBadS1)).toEqual(new Map([[2, 55]]));
+      expect(await resolveDurationSeconds(db, breakingBadS1, 1, null)).toBe(42 * 60);
+      expect(await resolveDurationSeconds(db, breakingBadS1, 2, null)).toBe(55 * 60);
+    });
+
     it("prefers the episode's runtime, then the season's, then the host's", async () => {
       expect(await resolveDurationSeconds(db, breakingBadS1, 1, null)).toBeNull();
       expect(await resolveDurationSeconds(db, breakingBadS1, 1, 50)).toBe(50 * 60);

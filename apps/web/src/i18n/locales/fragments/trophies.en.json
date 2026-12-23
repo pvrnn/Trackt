@@ -1,5 +1,6 @@
 {
   "title": "Trophies",
+  "cupLevel": "LEVEL {{level}} / 5",
   "loadError": "Couldn’t load your trophies. Try again in a moment.",
   "unlockedOf": "{{unlocked}} OF {{total}} UNLOCKED",
   "unlockedOfShort": "{{unlocked}} OF {{total}}",

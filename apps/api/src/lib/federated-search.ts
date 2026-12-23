@@ -7,6 +7,7 @@ import {
 } from '@trackt/db';
 import {
   MEDIA_KINDS,
+  WATCHABLE_KINDS,
   compareSearchHits,
   GENRE_SUGGESTION_LIMIT,
   fetchCatalogGenres,
@@ -49,6 +50,7 @@ async function searchCentralSafe(
   try {
     const response = await fetchCatalogSearch(catalogUrl, query.q, {
       kind: query.kind,
+      watchable: query.watchable === 'true',
       year: query.year,
       genres: query.genres,
       status: query.status,
@@ -73,7 +75,11 @@ async function searchCentralSafe(
   }
 }
 
-function matchesFilters(hit: CatalogSearchHit, { genres, status }: SearchQuery): boolean {
+function matchesFilters(
+  hit: CatalogSearchHit,
+  { genres, status, watchable }: SearchQuery,
+): boolean {
+  if (watchable && !WATCHABLE_KINDS.includes(hit.kind)) return false;
   if (genres && !genres.every((genre) => hit.genres.includes(genre))) return false;
   if (status && (hit.status === null || !mediaStatusesFor(status).includes(hit.status))) {
     return false;
@@ -81,45 +87,42 @@ function matchesFilters(hit: CatalogSearchHit, { genres, status }: SearchQuery):
   return true;
 }
 
-/**
- * Materializes central-only hits one at a time so one bad row can't drop the
- * rest. Results are built from the rows as persisted, not from the central
- * hit: the stored slug can differ (suffixed on a slug collision, or the id
- * may already exist locally under another slug), and answering with the
- * requested slug would navigate the client to the wrong media.
- */
+/** Return persisted slugs (including collision suffixes). The caller restores rank order. */
 async function materializeCentralHits(
   db: Db,
   hits: CatalogSearchHit[],
   logger: FastifyBaseLogger,
-): Promise<(SearchResult & { rank: number })[]> {
-  const materialized: (SearchResult & { rank: number })[] = [];
-  for (const hit of hits) {
-    const row = buildProviderMediaRow(hit);
-    try {
-      const [persisted] = await insertNewProviderMedia(db, [row]);
-      if (!persisted) {
-        logger.warn({ id: hit.id }, 'central catalog hit missing after materialization');
-        continue;
-      }
-      materialized.push({
-        id: persisted.id,
-        slug: persisted.slug,
-        kind: persisted.kind,
-        title: persisted.title,
-        year: persisted.year,
-        status: persisted.status,
-        seasonNumber: persisted.seasonNumber,
-        coverUrl: persisted.coverUrl,
-        description: persisted.description,
-        metadata: persisted.metadata,
-        rank: hit.rank,
-      });
-    } catch (error) {
-      logger.warn({ err: error, id: hit.id }, 'failed to materialize a central catalog hit');
+): Promise<SearchResult[]> {
+  if (!hits.length) return [];
+  let persisted;
+  try {
+    persisted = await insertNewProviderMedia(db, hits.map(buildProviderMediaRow));
+  } catch (error) {
+    // Isolate a malformed row without losing the rest of the page.
+    if (hits.length === 1) {
+      logger.warn({ err: error, id: hits[0]!.id }, 'failed to materialize a central catalog hit');
+      return [];
     }
+    const mid = Math.floor(hits.length / 2);
+    return [
+      ...(await materializeCentralHits(db, hits.slice(0, mid), logger)),
+      ...(await materializeCentralHits(db, hits.slice(mid), logger)),
+    ];
   }
-  return materialized;
+  return persisted.map(
+    ({ id, slug, kind, title, year, status, seasonNumber, coverUrl, description, metadata }) => ({
+      id,
+      slug,
+      kind,
+      title,
+      year,
+      status,
+      seasonNumber,
+      coverUrl,
+      description,
+      metadata,
+    }),
+  );
 }
 
 export async function searchFederated(

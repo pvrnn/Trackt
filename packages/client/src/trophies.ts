@@ -60,6 +60,13 @@ export function useLeaderboard(scope: LeaderboardScope, period: LeaderboardPerio
 
 export const trophyIsUnlocked = (t: TrophyEntry): boolean => t.unlockedAt !== null;
 
+const CUP_THRESHOLDS = [0, 20, 40, 60, 85] as const;
+
+export function trophyCupLevel({ unlocked, total }: Pick<TrophyCabinet, 'unlocked' | 'total'>) {
+  if (total <= 0) return 1;
+  return CUP_THRESHOLDS.filter((percent) => unlocked * 100 >= total * percent).length;
+}
+
 /** 0–100, whole numbers: how full a locked prism's glass is. */
 export function trophyPercent(t: TrophyEntry): number {
   if (t.unlockedAt) return 100;

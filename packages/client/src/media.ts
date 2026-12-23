@@ -8,6 +8,7 @@ import {
   LOG_DATE_FLOOR,
   LogDatesSchema,
   MediaDetailSchema,
+  metadataRuntimeMinutes,
   SHOWCASE_LIMIT,
   SHOWCASE_MAX_OFFSET,
   SearchResultSchema,
@@ -286,10 +287,7 @@ export function mediaFacts(media: MediaDetail): MediaFact[] {
   if (creators.length > 0) facts.push({ key: 'createdBy', value: creators.slice(0, 2) });
   const platforms = strings(meta.platforms);
   if (platforms.length > 0) facts.push({ key: 'platforms', value: platforms });
-  // Each importer names it differently: AniList `duration`, TMDB movies `runtime`, TMDB series `episodeRuntime`.
-  const runtime = [meta.duration, meta.runtime, meta.episodeRuntime].find(
-    (value): value is number => typeof value === 'number' && value > 0,
-  );
+  const runtime = metadataRuntimeMinutes(meta);
   if (runtime !== undefined) facts.push({ key: 'runtime', value: runtime });
   const volumes = volumeCount(meta);
   if (volumes !== null) facts.push({ key: 'volumes', value: volumes });

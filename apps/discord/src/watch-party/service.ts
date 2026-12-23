@@ -13,7 +13,7 @@ import {
   visibleMediaSql,
   type Db,
 } from '@trackt/db';
-import { PART_KIND_BY_MEDIA, type RsvpResponse } from '@trackt/shared';
+import { metadataRuntimeMinutes, PART_KIND_BY_MEDIA, type RsvpResponse } from '@trackt/shared';
 import type { PartyView } from './render.js';
 
 /**
@@ -28,6 +28,28 @@ type MediaRow = typeof media.$inferSelect;
 export interface NextItem {
   mediaId: string;
   partNumber: number;
+}
+
+type Runtime = Pick<MediaRow, 'runtimeMinutes' | 'metadata'>;
+export function runtimeMinutes(row: Runtime) {
+  return row.runtimeMinutes && row.runtimeMinutes > 0
+    ? row.runtimeMinutes
+    : (metadataRuntimeMinutes(row.metadata) ?? null);
+}
+
+const runtimeFields = { runtimeMinutes: mediaPart.runtimeMinutes, metadata: mediaPart.metadata };
+
+export async function episodeRuntimes(db: Db, mediaId: string) {
+  const parts = await db
+    .select({ number: mediaPart.number, ...runtimeFields })
+    .from(mediaPart)
+    .where(and(eq(mediaPart.mediaId, mediaId), eq(mediaPart.kind, 'episode')));
+  const minutes = new Map<number, number>();
+  for (const part of parts) {
+    const runtime = runtimeMinutes(part);
+    if (runtime && part.number !== null) minutes.set(Number(part.number), runtime);
+  }
+  return minutes;
 }
 
 /** The episode after `partNumber`: the next in this season, else the first of the next season. */
@@ -83,16 +105,23 @@ export async function resolveDurationSeconds(
 ): Promise<number | null> {
   if (partNumber !== null) {
     const [part] = await db
-      .select({ runtimeMinutes: mediaPart.runtimeMinutes })
+      .select(runtimeFields)
       .from(mediaPart)
-      .where(and(eq(mediaPart.mediaId, mediaId), eq(mediaPart.number, String(partNumber))));
-    if (part?.runtimeMinutes) return part.runtimeMinutes * 60;
+      .where(
+        and(
+          eq(mediaPart.mediaId, mediaId),
+          eq(mediaPart.kind, 'episode'),
+          eq(mediaPart.number, String(partNumber)),
+        ),
+      );
+    const exact = part && runtimeMinutes(part);
+    if (exact) return exact * 60;
   }
   const [work] = await db
-    .select({ runtimeMinutes: media.runtimeMinutes })
+    .select({ runtimeMinutes: media.runtimeMinutes, metadata: media.metadata })
     .from(media)
     .where(eq(media.id, mediaId));
-  const minutes = work?.runtimeMinutes ?? fallbackMinutes;
+  const minutes = (work && runtimeMinutes(work)) ?? fallbackMinutes;
   return minutes ? minutes * 60 : null;
 }
 
@@ -108,10 +137,14 @@ export async function loadPartyView(db: Db, row: PartyRow): Promise<PartyView | 
     row.partNumber === null
       ? Promise.resolve(undefined)
       : db
-          .select({ title: mediaPart.title })
+          .select({ title: mediaPart.title, ...runtimeFields })
           .from(mediaPart)
           .where(
-            and(eq(mediaPart.mediaId, row.mediaId), eq(mediaPart.number, String(row.partNumber))),
+            and(
+              eq(mediaPart.mediaId, row.mediaId),
+              eq(mediaPart.kind, 'episode'),
+              eq(mediaPart.number, String(row.partNumber)),
+            ),
           )
           .then((rows) => rows[0]),
     db
@@ -133,6 +166,7 @@ export async function loadPartyView(db: Db, row: PartyRow): Promise<PartyView | 
     voiceChannelId: row.voiceChannelId,
     clock: { itemStartedAt: row.itemStartedAt, pausedAt: row.pausedAt, pausedMs: row.pausedMs },
     durationSeconds: row.durationSeconds,
+    estimated: row.partNumber !== null && !(part && runtimeMinutes(part)) && !!runtimeMinutes(work),
     media: {
       title: work.title,
       slug: work.slug,
@@ -180,11 +214,18 @@ async function transition(
   return row ?? null;
 }
 
-export function startParty(db: Db, id: string, now: Date) {
+export function startParty(db: Db, id: string, now: Date, durationSeconds?: number | null) {
   return transition(
     db,
     id,
-    { status: 'live', itemStartedAt: now, pausedAt: null, pausedMs: 0, renderedAt: now },
+    {
+      status: 'live',
+      durationSeconds,
+      itemStartedAt: now,
+      pausedAt: null,
+      pausedMs: 0,
+      renderedAt: now,
+    },
     eq(discordWatchParty.status, 'scheduled'),
   );
 }

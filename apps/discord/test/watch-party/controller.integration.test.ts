@@ -115,7 +115,7 @@ describe.runIf(TEST_DATABASE_URL)('tickWatchParties (postgres)', () => {
     await tickWatchParties(client, ctx);
 
     expect(guild.channels.create).toHaveBeenCalledWith(
-      expect.objectContaining({ name: '🍿 The Matrix', parent: 'category-1' }),
+      expect.objectContaining({ name: 'Watch party · The Matrix', parent: 'category-1' }),
     );
     expect((await loadParty(db, row.id))?.voiceChannelId).toBe('voice-1');
     expect(text.send).toHaveBeenCalledWith(

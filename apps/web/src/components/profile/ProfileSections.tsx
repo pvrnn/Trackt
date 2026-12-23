@@ -17,7 +17,6 @@ import type { HistorySearchParams } from '../../lib/history-search';
 import { useLabels } from '../../lib/labels';
 import { TimelineSkeleton } from '../history/HistorySkeleton';
 import { HistoryTimeline } from '../history/HistoryTimeline';
-import { GlassCard } from '../ui/GlassCard';
 import { kindDotClass } from '../ui/KindDot';
 import { KindIcon } from '../ui/KindIcon';
 import { InlineIcon } from '../ui/InlineIcon';
@@ -56,17 +55,19 @@ function HistoryLink({
 }
 
 export function SectionHeading({
+  embedded,
   id,
   title,
   aside,
 }: {
+  embedded: boolean;
   id: string;
   title: string;
   aside?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-3.5">
-      <h2 id={id} className="font-heading text-[32px] uppercase">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 id={id} className={embedded ? 'bento-title' : 'sr-only'}>
         {title}
       </h2>
       {aside}
@@ -75,10 +76,12 @@ export function SectionHeading({
 }
 
 export function RightNow({
+  embedded,
   entries,
   total,
   username,
 }: {
+  embedded: boolean;
   entries: InProgressEntry[];
   total: number;
   username?: string;
@@ -89,6 +92,7 @@ export function RightNow({
   return (
     <section aria-labelledby="right-now-heading" className="flex min-h-full flex-col gap-4">
       <SectionHeading
+        embedded={embedded}
         id="right-now-heading"
         title={t('profile.rightNow.title')}
         aside={
@@ -103,7 +107,7 @@ export function RightNow({
           </>
         }
       />
-      <ul className="grid grow grid-cols-[repeat(auto-fit,minmax(min(100%,210px),1fr))] gap-3">
+      <ul className="grid grow grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-3">
         {entries.map((entry) => {
           const partKind = PART_KIND_BY_MEDIA[entry.kind];
           const pct = entry.total ? Math.min(entry.watched / entry.total, 1) : null;
@@ -138,7 +142,7 @@ export function RightNow({
                   </span>
                   <span className="truncate text-[15px] font-bold">{entry.title}</span>
                   <span className="truncate text-[13px] text-muted">{where}</span>
-                  {pct !== null && (
+                  {pct !== null ? (
                     <span
                       aria-hidden
                       className="mt-0.75 h-0.75 overflow-hidden rounded-full bg-white/10"
@@ -148,6 +152,8 @@ export function RightNow({
                         style={{ width: `${Math.round(pct * 100)}%` }}
                       />
                     </span>
+                  ) : (
+                    <span aria-hidden className="mt-0.75 h-0.75" />
                   )}
                 </span>
               </Link>
@@ -179,7 +185,7 @@ export function ProfileTimeline({ username, fill }: { username?: string; fill?: 
             'pointer-events-none absolute inset-x-0 top-0 z-10 bg-linear-to-b from-[#1a1a2b]/80 to-transparent px-[min(5cqw,20px)] py-4 [&_a]:pointer-events-auto',
         )}
       >
-        <h2 id="timeline-heading" className="bento-title">
+        <h2 id="timeline-heading" className={fill ? 'bento-title' : 'sr-only'}>
           {t('profile.timeline.title')}
         </h2>
         <HistoryLink username={username} search={{}}>
@@ -192,10 +198,12 @@ export function ProfileTimeline({ username, fill }: { username?: string; fill?: 
 }
 
 export function RecentActivity({
+  embedded,
   activity,
   emptyMessage,
   username,
 }: {
+  embedded: boolean;
   activity: ActivityEntry[];
   emptyMessage: string;
   username?: string;
@@ -210,6 +218,7 @@ export function RecentActivity({
   return (
     <section aria-labelledby="recent-heading" className="flex min-h-full flex-col gap-2">
       <SectionHeading
+        embedded={embedded}
         id="recent-heading"
         title={t('profile.recent.title')}
         aside={
@@ -247,24 +256,22 @@ export function RecentActivity({
           ))}
         </ul>
       ) : (
-        <GlassCard className="rounded-card-sm px-5 py-4 text-sm text-muted">
-          {emptyMessage}
-        </GlassCard>
+        <p className="text-sm text-muted">{emptyMessage}</p>
       )}
     </section>
   );
 }
 
-// GlassCard supplies the standard `rounded-card`; the old concentric calc read too round.
-const cardClass = 'flex flex-col p-5.5';
 const cardTitleClass = 'font-heading text-2xl uppercase';
 const eyebrowClass = 'font-label text-[11px] font-bold tracking-[0.12em] text-dim';
 
 export function TasteCard({
+  embedded,
   taste,
   meanRating,
   emptyMessage,
 }: {
+  embedded: boolean;
   taste: ProfileTaste;
   meanRating: ProfileStats['meanRating'];
   emptyMessage: string;
@@ -280,12 +287,11 @@ export function TasteCard({
   }));
 
   return (
-    <GlassCard
-      as="section"
+    <section
       aria-labelledby="taste-heading"
-      className={clsx(cardClass, 'gap-[clamp(6px,2.6cqh,14px)] [&_li]:leading-tight')}
+      className="flex min-h-full flex-col gap-[clamp(6px,2.6cqh,14px)] [&_li]:leading-tight"
     >
-      <h2 id="taste-heading" className={cardTitleClass}>
+      <h2 id="taste-heading" className={embedded ? 'bento-title' : 'sr-only'}>
         {t('profile.taste.title')}
       </h2>
       {tracked === 0 ? (
@@ -358,9 +364,8 @@ export function TasteCard({
           </div>
         </>
       )}
-    </GlassCard>
+    </section>
   );
 }
 
-export const profileCardClass = cardClass;
 export const profileCardTitleClass = cardTitleClass;

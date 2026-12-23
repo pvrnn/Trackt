@@ -20,6 +20,7 @@ function fakeInteraction(overrides: Record<string, unknown> = {}) {
     deferred: false,
     responded: false,
     reply: vi.fn(),
+    editReply: vi.fn(),
     followUp: vi.fn(),
     respond: vi.fn(),
     ...overrides,
@@ -86,6 +87,19 @@ describe('handleInteraction', () => {
       expect(interaction.reply).toHaveBeenCalledWith(
         expect.objectContaining({ flags: MessageFlags.Ephemeral }),
       );
+    });
+
+    it('finishes an outstanding private reply when the command fails', async () => {
+      const interaction = fakeInteraction({ deferred: true, ephemeral: true });
+      await handleInteraction(
+        interaction as unknown as Interaction,
+        registriesWith({ execute: boom }),
+        ctx,
+      );
+      expect(interaction.editReply).toHaveBeenCalledWith({
+        content: 'Something went wrong running that command.',
+      });
+      expect(interaction.followUp).not.toHaveBeenCalled();
     });
 
     it('follows up instead of replying when the command already answered', async () => {

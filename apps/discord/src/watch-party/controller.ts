@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import {
   ChannelType,
+  PermissionFlagsBits,
   DiscordAPIError,
   RESTJSONErrorCodes,
   type Client,
@@ -8,6 +9,7 @@ import {
 } from 'discord.js';
 import { discordWatchParty, discordWatchPartyRsvp } from '@trackt/db';
 import type { BotContext } from '../context.js';
+import { partyEmoji } from './emojis.js';
 import { elapsedMs } from './clock.js';
 import { itemLabel, renderParty } from './render.js';
 import {
@@ -55,7 +57,12 @@ export async function refreshAnnouncement(client: Client, ctx: BotContext, id: s
   const channel = await announcementChannel(client, row);
   if (!view || !channel) return;
   try {
-    await channel.messages.edit(row.messageId, renderParty(view, ctx.env.APP_URL, new Date()));
+    const canAttach =
+      channel.permissionsFor?.(client.user!)?.has(PermissionFlagsBits.AttachFiles) ?? false;
+    await channel.messages.edit(
+      row.messageId,
+      renderParty(view, ctx.env.APP_URL, new Date(), canAttach),
+    );
   } catch (error) {
     if (!isGone(error)) throw error;
     ctx.logger.info({ party: id }, 'watch party announcement is gone');
@@ -94,7 +101,7 @@ export async function openVoiceChannel(client: Client, ctx: BotContext, row: Par
   if (!view) return;
 
   const voice = await guild.channels.create({
-    name: `🍿 ${view.media.title}`.slice(0, 100),
+    name: `Watch party · ${view.media.title}`.slice(0, 100),
     type: ChannelType.GuildVoice,
     parent: categoryOf(guild, row.channelId),
     reason: 'Trackt watch party',
@@ -124,7 +131,7 @@ export async function openVoiceChannel(client: Client, ctx: BotContext, row: Par
   await say(
     client,
     row,
-    `🍿 **${view.media.title}** ${row.scheduledAt.getTime() > Date.now() ? `starts <t:${when}:R>` : 'is ready'} — join <#${voice.id}>. ${ping.map((id) => `<@${id}>`).join(' ')}`.trim(),
+    `${partyEmoji('party')} **${view.media.title}** ${row.scheduledAt.getTime() > Date.now() ? `starts <t:${when}:R>` : 'is ready'} — join <#${voice.id}>. ${ping.map((id) => `<@${id}>`).join(' ')}`.trim(),
     ping,
   );
   await refreshAnnouncement(client, ctx, row.id);
@@ -181,7 +188,7 @@ export async function creditCurrentItem(client: Client, ctx: BotContext, row: Pa
   const label = view ? itemLabel(view) : 'it';
   const lines = [
     credited.length
-      ? `✅ Marked **${label}** watched on Trackt for ${credited.length} ${credited.length === 1 ? 'participant' : 'participants'}.`
+      ? `${partyEmoji('going')} Marked **${label}** watched on Trackt for ${credited.length} ${credited.length === 1 ? 'participant' : 'participants'}.`
       : `No watch history updated for **${label}**.`,
   ];
   if (unlinked.length) lines.push('Use `/connect` before the next episode to sync your history.');

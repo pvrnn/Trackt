@@ -68,6 +68,31 @@ describe.runIf(available)('GET /api/v1/search (postgres)', () => {
     return { statusCode: response.statusCode, results: response.json() };
   }
 
+  it('filters unwatchable exact matches before limiting watch party suggestions', async () => {
+    const rows = (['manga', 'webtoon', 'game', 'anime'] as const).map((kind, i) => ({
+      id: '9a4a2a5b-6f04-46b4-9a01-00000000005' + i,
+      kind,
+      title: kind === 'anime' ? 'Pz Animation' : 'Pz',
+      slug: 'party-probe-' + kind,
+      source: 'provider' as const,
+      moderation: 'verified' as const,
+    }));
+    await db.insert(media).values(rows);
+    try {
+      expect((await search('q=Pz&limit=1&watchable=true')).results).toMatchObject([
+        { kind: 'anime' },
+      ]);
+      expect((await search('q=Pz&limit=1')).results).toMatchObject([{ title: 'Pz' }]);
+    } finally {
+      await db.delete(media).where(
+        inArray(
+          media.id,
+          rows.map((row) => row.id),
+        ),
+      );
+    }
+  });
+
   it('finds an exact title', async () => {
     const { statusCode, results } = await search('q=Breaking%20Bad');
     expect(statusCode).toBe(200);

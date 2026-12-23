@@ -1,10 +1,10 @@
 import * as AvatarPrimitive from '@radix-ui/react-avatar';
 import clsx from 'clsx';
-import { avatarGradient } from '@trackt/client';
+import { defaultPortrait } from '@trackt/client';
 
 export interface AvatarProps {
   name: string;
-  /** Uploaded avatar URL; falls back to the gradient initial when absent. */
+  /** Uploaded avatar URL; falls back to the pixel portrait when absent. */
   src?: string | null;
   size?: 32 | 36 | 40 | 44 | 48 | 120;
   className?: string;
@@ -19,14 +19,22 @@ const sizeClasses = {
   120: 'size-30 text-4xl',
 } as const;
 
-/**
- * Round avatar: uploaded image, or the user's initial on a name-hashed gradient.
- * Radix picks the fallback from the image's real load state: branching on
- * `src` alone rendered a broken-image icon whenever the upload 404'd.
- */
+export function PixelPortrait({ portrait }: { portrait: ReturnType<typeof defaultPortrait> }) {
+  return (
+    <svg
+      aria-hidden
+      className="size-full rounded-full"
+      shapeRendering="crispEdges"
+      viewBox={`0 0 ${portrait.width} ${portrait.height}`}
+    >
+      {portrait.layers.map(({ fill, d }) => (
+        <path key={fill} fill={fill} d={d} />
+      ))}
+    </svg>
+  );
+}
+
 export function Avatar({ name, src, size = 32, className }: AvatarProps) {
-  const gradient = avatarGradient(name);
-  const initial = (name.trim()[0] ?? '?').toUpperCase();
   return (
     <AvatarPrimitive.Root
       title={name}
@@ -37,13 +45,13 @@ export function Avatar({ name, src, size = 32, className }: AvatarProps) {
       )}
     >
       {src && <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" />}
-      {/* delayMs keeps a fast-loading image from flashing the initial first. */}
       <AvatarPrimitive.Fallback
-        delayMs={src ? 300 : 0}
-        className="flex size-full items-center justify-center"
-        style={{ background: gradient.background, color: gradient.color }}
+        role="img"
+        aria-label={name}
+        delayMs={src ? 300 : undefined}
+        className="size-full"
       >
-        {initial}
+        <PixelPortrait portrait={defaultPortrait(name)} />
       </AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>
   );

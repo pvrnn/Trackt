@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
   ApiErrorSchema,
@@ -15,6 +15,7 @@ import {
   SEARCH_RANK_WEIGHTS,
   SEARCH_SORT_TEXT_FLOOR,
   UNKNOWN_POPULARITY,
+  WATCHABLE_KINDS,
   mediaStatusesFor,
   type CatalogSearchHit,
   type ExternalIds,
@@ -132,8 +133,9 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
 
-      const { q, kind, sort, limit, ...filters } = request.query;
-      const rows = await db.execute(sql`
+      const { q, kind, sort, limit, watchable, ...filters } = request.query;
+      const ranked = (where: SQL) =>
+        db.execute(sql`
         SELECT scored.*,
                scored.tier
                + ${SEARCH_RANK_WEIGHTS.text} * scored.text_score
@@ -162,13 +164,39 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
                     ELSE ${UNKNOWN_POPULARITY}
                   END) AS popularity
           FROM catalog_media
-          WHERE ${matchSql(q, filters)}
+          WHERE ${where}
+            ${
+              watchable
+                ? sql`AND kind IN (${sql.join(
+                    WATCHABLE_KINDS.map((kind) => sql`${kind}`),
+                    sql`, `,
+                  )})`
+                : sql``
+            }
             AND (${kind ?? null}::text IS NULL OR kind = ${kind ?? null}::text)
             ${sortFloorSql(q, sort)}
         ) scored
         ORDER BY ${orderSql(sort)}
         LIMIT ${limit}
       `);
+
+      // A full page at a higher tier cannot be displaced by lower tiers (ADR-0010).
+      // Short unanchored LIKE patterns have no usable trigram, so try title matches first.
+      const search = async () => {
+        if (sort === 'relevance' && q.length <= 4 && !/[\\%_]/.test(q)) {
+          const titles = (pattern: SQL) =>
+            ranked(sql`deleted_at IS NULL AND immutable_unaccent(lower(title)) LIKE ${pattern}
+                       ${filterSql(filters)}`);
+          const prefix = await titles(sql`immutable_unaccent(lower(${q})) || '%'`);
+          if (prefix.length === limit) return prefix;
+          if (q.length <= 2) {
+            const substring = await titles(sql`'%' || immutable_unaccent(lower(${q})) || '%'`);
+            if (substring.length === limit) return substring;
+          }
+        }
+        return ranked(matchSql(q, filters));
+      };
+      const rows = await search();
 
       const results: CatalogSearchHit[] = [...rows].map((row) => ({
         id: row.id as string,

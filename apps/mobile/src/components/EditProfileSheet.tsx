@@ -132,7 +132,7 @@ export function EditProfileSheet({
       <View style={styles.photoRow}>
         {avatar.kind === 'replace' ? (
           // The picked file is a local `file://` uri, which is not an instance
-          // path — `<Avatar>` would resolve it to null and draw the gradient.
+          // path — `<Avatar>` would resolve it to null and draw the default avatar.
           <Image
             source={{ uri: avatar.file.uri }}
             style={styles.preview}

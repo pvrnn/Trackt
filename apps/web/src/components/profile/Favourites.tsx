@@ -7,7 +7,6 @@ import { MEDIA_KINDS, type FavoriteEntry, type MediaKind } from '@trackt/shared'
 import { useDragScroll } from '../../lib/use-drag-scroll';
 import { useLabels } from '../../lib/labels';
 import { CoverCard } from '../media/CoverCard';
-import { GlassCard } from '../ui/GlassCard';
 import { KindIcon } from '../ui/KindIcon';
 import { Tooltip } from '../ui/Tooltip';
 import { InlineIcon } from '../ui/InlineIcon';
@@ -46,10 +45,7 @@ export function Favourites({
 
   const heading = (
     <div className="flex items-baseline gap-3.5">
-      <h2
-        id="favourites-heading"
-        className={embedded ? 'bento-title' : 'font-heading text-[32px] uppercase'}
-      >
+      <h2 id="favourites-heading" className={embedded ? 'bento-title' : 'sr-only'}>
         {t('profile.favourites.title')}
         {embedded && ' · ' + favorites.length}
       </h2>
@@ -65,7 +61,7 @@ export function Favourites({
     return (
       <section aria-labelledby="favourites-heading" className="flex flex-col gap-4">
         {heading}
-        <GlassCard className="px-6 py-5 text-[15px] text-muted">{emptyMessage}</GlassCard>
+        <p className="text-[15px] text-muted">{emptyMessage}</p>
       </section>
     );
   }

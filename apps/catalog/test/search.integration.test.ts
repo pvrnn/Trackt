@@ -104,6 +104,51 @@ describe.runIf(available)('GET /v1/catalog/search (postgres)', () => {
     return { statusCode: response.statusCode, results: body.results };
   }
 
+  it('filters unwatchable exact matches before limiting watch party suggestions', async () => {
+    const rows = (['manga', 'webtoon', 'game', 'anime'] as const).map((kind, i) => ({
+      id: '9a4a2a5b-6f04-46b4-9a01-00000000005' + i,
+      kind,
+      title: kind === 'anime' ? 'Pz Animation' : 'Pz',
+      synonyms: [],
+      genres: [],
+      externalIds: {},
+    }));
+    await db.insert(catalogMedia).values(rows);
+
+    expect((await search('q=Pz&limit=1&watchable=true')).results).toMatchObject([
+      { kind: 'anime' },
+    ]);
+    expect((await search('q=Pz&limit=1')).results).toMatchObject([{ title: 'Pz' }]);
+  });
+
+  it('keeps short-query ranking and filters when a title page fills or needs alias matches', async () => {
+    await db.insert(catalogMedia).values([
+      {
+        id: '7fb684c9-e69e-4e8d-909b-3ef8f337e70e',
+        kind: 'anime',
+        title: 'Matrix',
+        synonyms: [],
+        genres: [],
+        externalIds: {},
+      },
+      {
+        id: '9a096931-7983-4573-b6d2-8f896b6f990a',
+        kind: 'movie',
+        title: 'Another film',
+        synonyms: ['Matrix'],
+        genres: [],
+        externalIds: {},
+      },
+    ]);
+    const titles = async (q: string) =>
+      (await search(q)).results.map((hit) => (hit as { title: string }).title);
+    expect(await titles('q=ma&limit=1')).toEqual(['Matrix']);
+    expect(await titles('q=ma&limit=2')).toEqual(['Matrix', 'The Matrix']);
+    expect(await titles('q=ma&kind=movie&limit=1')).toEqual(['The Matrix']);
+    expect(await titles('q=ma&kind=movie&limit=2')).toEqual(['The Matrix', 'Another film']);
+    expect(await titles('q=ma&sort=az&limit=1')).toEqual(['Another film']);
+  });
+
   it('finds an exact title', async () => {
     const { statusCode, results } = await search('q=matrix');
     expect(statusCode).toBe(200);

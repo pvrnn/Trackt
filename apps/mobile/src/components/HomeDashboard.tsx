@@ -71,7 +71,7 @@ function Activity({ entry }: { entry: ActivityEntry | FriendEvent }) {
           accessibilityLabel={entry.friend.username}
           style={styles.avatar}
         >
-          <Avatar size={34} name={entry.friend.name} image={entry.friend.image} />
+          <Avatar size={34} name={entry.friend.username} image={entry.friend.image} />
         </Touchable>
       ) : null}
       <Touchable href={`/media/${entry.slug}`} style={styles.event}>

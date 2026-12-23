@@ -480,7 +480,7 @@ function MediaPage() {
       <header className="relative">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -bottom-24 [mask-image:linear-gradient(to_bottom,black_calc(100%-280px),rgba(0,0,0,0.75)_calc(100%-170px),rgba(0,0,0,0.22)_calc(100%-80px),transparent)]"
+          className="pointer-events-none absolute inset-x-0 -top-20 -bottom-24 [mask-image:linear-gradient(to_bottom,transparent,black_60px,black_calc(100%-280px),rgba(0,0,0,0.75)_calc(100%-170px),rgba(0,0,0,0.22)_calc(100%-80px),transparent)]"
         >
           <div
             aria-hidden
@@ -515,7 +515,7 @@ function MediaPage() {
           />
           <div
             aria-hidden
-            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,12,16,0.3)_0%,rgba(14,12,16,0)_22%,rgba(14,12,16,0)_55%,rgba(14,12,16,0.88)_92%)]"
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,12,16,0)_55%,rgba(14,12,16,0.88)_92%)]"
           />
         </div>
         <div className="relative mx-auto flex max-w-[1360px] flex-col gap-9 px-4 pt-[60px] pb-7 sm:px-10 md:flex-row md:items-end">
@@ -916,7 +916,7 @@ function Shell({ user, children }: { user: AppNavUser; children?: React.ReactNod
   return (
     <div className="min-h-screen bg-ink text-fg">
       <AuraBackground variant="app" />
-      <div className="relative">
+      <div className="media-shell relative">
         <AppNav user={user} />
         {children}
       </div>
@@ -953,13 +953,18 @@ function HeaderBanner({ url, kind }: { url: string; kind: MediaKind }) {
   return (
     <div aria-hidden className="absolute inset-0 overflow-hidden">
       <div
-        className={clsx(
-          'absolute inset-0 bg-cover bg-center',
-          !wide &&
-            'md:left-auto md:aspect-[2.3/1] md:[mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,.06)_12%,rgba(0,0,0,.2)_24%,rgba(0,0,0,.42)_36%,rgba(0,0,0,.66)_48%,rgba(0,0,0,.86)_60%,black_75%)]',
-        )}
-        style={{ backgroundImage: `url(${url})` }}
-      />
+        className={clsx('absolute inset-0', !wide && 'md:top-20 md:left-auto md:aspect-[2.3/1]')}
+      >
+        {/* Extend equally above and below so the navbar reveals more sky without shifting the crop. */}
+        <div
+          className={clsx(
+            'absolute inset-0 bg-cover bg-center',
+            !wide &&
+              'md:-inset-y-20 md:[mask-image:linear-gradient(90deg,transparent_0%,rgba(0,0,0,.06)_12%,rgba(0,0,0,.2)_24%,rgba(0,0,0,.42)_36%,rgba(0,0,0,.66)_48%,rgba(0,0,0,.86)_60%,black_75%)]',
+          )}
+          style={{ backgroundImage: `url(${url})` }}
+        />
+      </div>
     </div>
   );
 }

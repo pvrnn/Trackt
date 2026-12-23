@@ -18,7 +18,12 @@ import {
   ensureWatchMetadata,
   media,
 } from '@trackt/db';
-import { RsvpResponseSchema, SearchResultSchema, type SearchResult } from '@trackt/shared';
+import {
+  WATCHABLE_KINDS,
+  RsvpResponseSchema,
+  SearchResultSchema,
+  type SearchResult,
+} from '@trackt/shared';
 import type { BotContext } from '../context.js';
 import { getJson } from '../lib/api.js';
 import {
@@ -31,6 +36,8 @@ import {
   advanceParty,
   cancelParty,
   endParty,
+  runtimeMinutes,
+  episodeRuntimes,
   findNextItem,
   loadParty,
   loadPartyView,
@@ -41,10 +48,10 @@ import {
   startParty,
   type PartyRow,
 } from '../watch-party/service.js';
-import { isTimeZone, parseStartTime } from '../watch-party/start-time.js';
+import { beginSetup, handleSetup, type Setup } from '../watch-party/setup.js';
+import { isTimeZone } from '../watch-party/start-time.js';
 import type { Command, ComponentHandler } from './index.js';
 
-const WATCHABLE = new Set(['movie', 'series', 'anime']);
 /** What the bot needs where a party is announced: post, embed, and open a voice channel. */
 const PARTY_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
@@ -54,7 +61,9 @@ const PARTY_PERMISSIONS = [
 ];
 const CATALOG_TIMEOUT_MS = 5_000;
 
-/** Autocomplete fires on every keystroke; the instance search allows 60 a minute. */
+// Leave time for Discord's callback even if the instance search stalls.
+const AUTOCOMPLETE_TIMEOUT_MS = 2000;
+const pendingSearches = new Map<string, Promise<SearchResult[]>>();
 const SEARCH_CACHE_MS = 60_000;
 const searchCache = new Map<string, { at: number; results: SearchResult[] }>();
 
@@ -62,16 +71,25 @@ async function searchWatchable(ctx: BotContext, query: string): Promise<SearchRe
   const key = query.toLowerCase();
   const cached = searchCache.get(key);
   if (cached && Date.now() - cached.at < SEARCH_CACHE_MS) return cached.results;
-  const results =
-    (await getJson(
-      ctx.env,
-      `search?q=${encodeURIComponent(query)}&limit=20`,
-      SearchResultSchema.array(),
-    )) ?? [];
-  const watchable = results.filter((result) => WATCHABLE.has(result.kind));
-  if (searchCache.size > 500) searchCache.clear();
-  searchCache.set(key, { at: Date.now(), results: watchable });
-  return watchable;
+  const pending = pendingSearches.get(key);
+  if (pending) return pending;
+  const search = getJson(
+    ctx.env,
+    `search?q=${encodeURIComponent(query)}&watchable=true&limit=20`,
+    SearchResultSchema.array(),
+    AUTOCOMPLETE_TIMEOUT_MS,
+  ).then((results) => (results ?? []).filter((result) => WATCHABLE_KINDS.includes(result.kind)));
+  pendingSearches.set(key, search);
+  try {
+    const watchable = await search;
+    if (watchable.length) {
+      if (searchCache.size >= 500) searchCache.clear();
+      searchCache.set(key, { at: Date.now(), results: watchable });
+    }
+    return watchable;
+  } finally {
+    pendingSearches.delete(key);
+  }
 }
 
 export function choiceLabel(result: SearchResult): string {
@@ -100,25 +118,6 @@ export const watchparty: Command = {
             .setDescription('Movie or season to watch')
             .setAutocomplete(true)
             .setRequired(true),
-        )
-        .addStringOption((option) =>
-          option
-            .setName('start')
-            .setDescription('now, in 45m, 20:30, or 2026-10-02 20:30')
-            .setRequired(true),
-        )
-        .addIntegerOption((option) =>
-          option
-            .setName('episode')
-            .setDescription('Episode of the season (default 1)')
-            .setMinValue(1),
-        )
-        .addIntegerOption((option) =>
-          option
-            .setName('duration')
-            .setDescription('Minutes, if Trackt does not know the runtime')
-            .setMinValue(1)
-            .setMaxValue(600),
         ),
     )
     .addSubcommand((sub) =>
@@ -139,15 +138,18 @@ export const watchparty: Command = {
     }
     const results = await searchWatchable(ctx, query);
     await interaction.respond(
-      results.slice(0, 25).map((result) => ({ name: choiceLabel(result), value: result.id })),
+      results.slice(0, 10).map((result) => ({ name: choiceLabel(result), value: result.id })),
     );
   },
 
   async execute(interaction, ctx) {
-    if (!interaction.inCachedGuild()) return;
-    const { db, env, logger } = ctx;
     const ephemeral = (content: string) =>
       interaction.reply({ content, flags: MessageFlags.Ephemeral });
+    if (!interaction.inCachedGuild()) {
+      await ephemeral('Run this command in a server where Trackt is connected.');
+      return;
+    }
+    const { db, logger, env } = ctx;
 
     if (interaction.options.getSubcommand() === 'timezone') {
       if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
@@ -167,96 +169,115 @@ export const watchparty: Command = {
       return;
     }
 
+    // Acknowledge before any database or catalog calls can consume Discord's reply window.
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    logger.info(
+      { elapsedMs: Date.now() - interaction.createdTimestamp },
+      'watch party creation acknowledged',
+    );
     const channel = interaction.channel;
     if (!channel?.isSendable() || !interaction.appPermissions.has(PARTY_PERMISSIONS)) {
-      await ephemeral(
+      await interaction.editReply(
         'I need **View Channel**, **Send Messages**, **Embed Links** and **Manage Channels** here.',
       );
       return;
     }
 
-    const mediaId = interaction.options.getString('title', true);
+    const title = interaction.options.getString('title', true).trim();
+    let mediaId = title;
+    if (!z.uuid().safeParse(title).success && title.length >= 2) {
+      const matches = (await searchWatchable(ctx, title)).filter(
+        (result) => result.title.toLowerCase() === title.toLowerCase(),
+      );
+      if (matches.length === 1) mediaId = matches[0]!.id;
+    }
     const [work] = z.uuid().safeParse(mediaId).success
       ? await db.select().from(media).where(eq(media.id, mediaId))
       : [];
-    if (!work || !canViewMedia(work) || !WATCHABLE.has(work.kind)) {
-      await ephemeral('Pick a movie or a season from the list.');
+    if (
+      !work ||
+      !canViewMedia(work) ||
+      !WATCHABLE_KINDS.includes(work.kind) ||
+      (work.kind !== 'movie' && work.partCount === 0)
+    ) {
+      await interaction.editReply('Pick a movie or a season from the list.');
       return;
     }
 
-    const episode = interaction.options.getInteger('episode');
-    let partNumber: number | null = null;
-    if (work.kind === 'movie') {
-      if (episode !== null) {
-        await ephemeral('A movie has no episodes.');
-        return;
-      }
-    } else {
-      partNumber = episode ?? 1;
-      if (work.partCount !== null && partNumber > work.partCount) {
-        await ephemeral(`This season has ${work.partCount} episodes.`);
-        return;
-      }
-    }
-
-    const [settings] = await db
-      .select({ timezone: discordGuildSettings.timezone })
-      .from(discordGuildSettings)
-      .where(eq(discordGuildSettings.guildId, interaction.guildId));
-    const zone = settings?.timezone ?? 'UTC';
-    const start = parseStartTime(interaction.options.getString('start', true), zone, new Date());
-    if (!start.ok) {
-      await ephemeral(start.error);
-      return;
-    }
-
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    if (env.CATALOG_URL) {
+    if (env.CATALOG_URL && (work.kind !== 'movie' || !runtimeMinutes(work))) {
       try {
         await ensureWatchMetadata(db, env.CATALOG_URL, work.id, { timeoutMs: CATALOG_TIMEOUT_MS });
       } catch (error) {
         logger.warn({ err: error, media: work.id }, 'could not fetch runtimes from the catalog');
       }
     }
-    const fallbackMinutes = interaction.options.getInteger('duration');
-    const durationSeconds = await resolveDurationSeconds(db, work.id, partNumber, fallbackMinutes);
 
-    const [row] = await db
-      .insert(discordWatchParty)
-      .values({
-        guildId: interaction.guildId,
-        channelId: channel.id,
-        hostDiscordId: interaction.user.id,
-        mediaId: work.id,
-        partNumber,
-        scheduledAt: start.at,
-        fallbackMinutes,
-        durationSeconds,
-      })
-      .returning();
-    await setRsvp(db, row!, interaction.user.id, 'going');
-    const view = await loadPartyView(db, row!);
-    const message = await channel.send(renderParty(view!, env.APP_URL, new Date()));
-    await db
-      .update(discordWatchParty)
-      .set({ messageId: message.id, renderedAt: new Date() })
-      .where(eq(discordWatchParty.id, row!.id));
-
+    const episodes =
+      work.kind === 'movie' ? new Map<number, number>() : await episodeRuntimes(db, work.id);
+    const minutes =
+      runtimeMinutes(work) ?? ((await resolveDurationSeconds(db, work.id, null, null)) ?? 0) / 60;
+    const [settings] = await db
+      .select({ timezone: discordGuildSettings.timezone })
+      .from(discordGuildSettings)
+      .where(eq(discordGuildSettings.guildId, interaction.guildId));
+    const zone = settings?.timezone ?? 'UTC';
     await interaction.editReply(
-      [
-        `Watch party posted: ${message.url}`,
-        ...(durationSeconds === null
-          ? [
-              "Trackt doesn't know this runtime yet, so the party can't tell when it's over — pass `duration`, or press End when you finish.",
-            ]
-          : []),
-        ...(zone === 'UTC' && /:/.test(interaction.options.getString('start', true))
-          ? ['Times are read in UTC; an admin can change that with `/watchparty timezone`.']
-          : []),
-      ].join('\n'),
+      beginSetup(interaction, work, zone, env.APP_URL, minutes, episodes),
     );
   },
 };
+
+async function publishParty(
+  interaction: ButtonInteraction<'cached'>,
+  ctx: BotContext,
+  draft: Setup,
+) {
+  const { db, env } = ctx;
+  const { partNumber, fallbackMinutes } = draft;
+  const channel = interaction.channel;
+  const finish = async (content: string) => {
+    await interaction.editReply({ content, embeds: [], components: [] });
+  };
+  if (!channel?.isSendable() || !interaction.appPermissions.has(PARTY_PERMISSIONS))
+    return finish('I no longer have permission to post here.');
+  const [work] = await db.select().from(media).where(eq(media.id, draft.work.id));
+  if (
+    !work ||
+    !canViewMedia(work) ||
+    work.kind !== draft.work.kind ||
+    (partNumber !== null && work.partCount !== null && partNumber > work.partCount)
+  ) {
+    return finish('This selection is no longer available. Run /watchparty create again.');
+  }
+  const durationSeconds = await resolveDurationSeconds(db, work.id, partNumber, fallbackMinutes);
+
+  const [row] = await db
+    .insert(discordWatchParty)
+    .values({
+      guildId: interaction.guildId,
+      channelId: channel.id,
+      hostDiscordId: interaction.user.id,
+      mediaId: work.id,
+      partNumber,
+      scheduledAt: draft.at ?? new Date(),
+      fallbackMinutes,
+      durationSeconds,
+    })
+    .returning();
+  await setRsvp(db, row!, interaction.user.id, 'going');
+  const view = await loadPartyView(db, row!);
+  const message = await channel.send(renderParty(view!, env.APP_URL, new Date()));
+  await db
+    .update(discordWatchParty)
+    .set({ messageId: message.id, renderedAt: new Date() })
+    .where(eq(discordWatchParty.id, row!.id));
+
+  await finish(
+    'Watch party posted: ' +
+      message.url +
+      (durationSeconds === null ? '\nRuntime unknown. Press End when you finish.' : ''),
+  );
+}
 
 function canRun(interaction: ButtonInteraction, row: PartyRow): boolean {
   return (
@@ -268,7 +289,15 @@ function canRun(interaction: ButtonInteraction, row: PartyRow): boolean {
 async function updateFrom(interaction: ButtonInteraction, ctx: BotContext, id: string) {
   const row = await loadParty(ctx.db, id);
   const view = row && (await loadPartyView(ctx.db, row));
-  if (view) await interaction.editReply(renderParty(view, ctx.env.APP_URL, new Date()));
+  if (view)
+    await interaction.editReply(
+      renderParty(
+        view,
+        ctx.env.APP_URL,
+        new Date(),
+        interaction.appPermissions?.has(PermissionFlagsBits.AttachFiles) ?? false,
+      ),
+    );
 }
 
 async function goToNext(client: Client, ctx: BotContext, row: PartyRow): Promise<boolean> {
@@ -295,6 +324,11 @@ async function goToNext(client: Client, ctx: BotContext, row: PartyRow): Promise
 export const watchpartyComponents: ComponentHandler = {
   prefix: WP_PREFIX,
   async handle(interaction, ctx) {
+    if (interaction.customId.startsWith(WP_PREFIX + ':setup:')) {
+      return handleSetup(interaction, ctx.env.APP_URL, (button, draft) =>
+        publishParty(button, ctx, draft),
+      );
+    }
     if (!interaction.isButton()) return;
     const [, action, id, arg] = interaction.customId.split(':');
     const row = id ? await loadParty(ctx.db, id) : null;
@@ -334,7 +368,10 @@ export const watchpartyComponents: ComponentHandler = {
     switch (action) {
       case 'start': {
         await interaction.deferUpdate();
-        const started = await startParty(ctx.db, row.id, now);
+        const duration =
+          row.durationSeconds ??
+          (await resolveDurationSeconds(ctx.db, row.mediaId, row.partNumber, row.fallbackMinutes));
+        const started = await startParty(ctx.db, row.id, now, duration);
         if (started && !started.voiceChannelId) await openVoiceChannel(client, ctx, started);
         await updateFrom(interaction, ctx, row.id);
         return;

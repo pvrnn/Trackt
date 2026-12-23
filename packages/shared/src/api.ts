@@ -31,6 +31,7 @@ export const ReadyResponseSchema = z.object({
 export type ReadyResponse = z.infer<typeof ReadyResponseSchema>;
 
 export const SearchQuerySchema = z.object({
+  watchable: z.literal('true').optional(),
   q: z.string().min(1).max(200),
   /** Optional filter — search is cross-kind by default. */
   kind: MediaKindSchema.optional(),
