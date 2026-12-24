@@ -5,14 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import { animate, m, useMotionValue, useReducedMotion } from 'motion/react';
 import { ROLL } from '../ui/RollingLabel';
 import { useTranslation } from 'react-i18next';
-import { DELTA_COLOR, PODIUM_ORDER, formatDelta, topPercent, useLeaderboard } from '@trackt/client';
+import { DELTA_COLOR, PODIUM_ORDER, formatDelta, useLeaderboard } from '@trackt/client';
 import {
   TROPHY_TIER_POINTS,
   trophyDefinition,
   type Leaderboard as Board,
   type LeaderboardPeriod,
   type LeaderboardRow,
-  type LeaderboardScope,
   type TrophyTier,
   type TrophyCabinet,
 } from '@trackt/shared';
@@ -212,9 +211,8 @@ function Chase({ board }: { board: Board }) {
 export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined }) {
   const { t } = useTranslation();
   const copy = useTrophyCopy();
-  const [scope, setScope] = useState<LeaderboardScope>('global');
   const [period, setPeriod] = useState<LeaderboardPeriod>('all');
-  const { data: shown, isError, isPlaceholderData } = useLeaderboard(scope, period);
+  const { data: shown, isError, isPlaceholderData } = useLeaderboard(period);
   const reduce = useReducedMotion();
   const results = useRef<HTMLDivElement>(null);
   const height = useMotionValue<number | 'auto'>('auto');
@@ -231,8 +229,7 @@ export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined })
     return () => observer.disconnect();
   }, [height, reduce]);
   const leaders = shown?.rows.slice(0, 3).filter((row) => row.points > 0) ?? [];
-  const lonely = shown?.scope === 'friends' && shown.population === 1;
-  const nobody = shown?.scope === 'global' && shown.rows.length === 0;
+  const lonely = shown?.population === 1;
   return (
     <GlassCard
       as="aside"
@@ -240,33 +237,6 @@ export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined })
       className="flex min-w-0 scroll-mt-24 flex-col gap-3 rounded-[20px] p-4 xl:p-5"
     >
       <h2 className="font-display text-[26px] uppercase">{t('trophies.leaderboard.title')}</h2>
-      <div
-        role="group"
-        aria-label={t('trophies.leaderboard.board')}
-        className="relative grid grid-cols-2 rounded-xl bg-black/25 p-1"
-      >
-        <span
-          aria-hidden
-          className={clsx(
-            'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-white/13 shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out',
-            scope === 'friends' && 'translate-x-full',
-          )}
-        />
-        {(['global', 'friends'] as const).map((s) => (
-          <button
-            type="button"
-            key={s}
-            aria-pressed={s === scope}
-            className={clsx(
-              'relative cursor-pointer rounded-lg py-2 font-label text-xs font-bold tracking-label transition-colors',
-              s === scope ? 'text-fg' : 'text-muted hover:text-fg',
-            )}
-            onClick={() => setScope(s)}
-          >
-            {t(`trophies.leaderboard.${s}`)}
-          </button>
-        ))}
-      </div>
       <div
         role="group"
         aria-label={t('trophies.leaderboard.period')}
@@ -296,7 +266,7 @@ export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined })
       >
         <div ref={results}>
           <m.div
-            key={shown ? shown.scope + shown.period : 'loading'}
+            key={shown?.period ?? 'loading'}
             className="flex flex-col gap-3"
             initial={reduce ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: isPlaceholderData ? 0.45 : 1, y: 0 }}
@@ -311,11 +281,6 @@ export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined })
                 {t('trophies.leaderboard.noFriends')}
               </p>
             )}
-            {nobody && (
-              <p className="py-6 text-center text-sm text-muted">
-                {t('trophies.leaderboard.empty')}
-              </p>
-            )}
             {!lonely && leaders.length > 0 && <Podium rows={leaders} />}
             {shown && !lonely && <Chase board={shown} />}
 
@@ -328,37 +293,16 @@ export function Leaderboard({ cabinet }: { cabinet: TrophyCabinet | undefined })
                     rankLabel={`#${copy.number(row.rank)}`}
                   />
                 ))}
-                {shown.viewer && (
-                  <>
-                    <div className="flex items-center justify-center gap-2.5 py-1.5">
-                      <span className="h-px flex-1 bg-white/10" />
-                      <span className="font-label text-[10px] font-bold tracking-label text-dim">
-                        {t('trophies.leaderboard.top', {
-                          pct: topPercent(shown.viewer.rank, shown.population),
-                          population: copy.number(shown.population),
-                        })}
-                      </span>
-                      <span className="h-px flex-1 bg-white/10" />
-                    </div>
-                    <Row row={shown.viewer} rankLabel={`#${copy.number(shown.viewer.rank)}`} />
-                  </>
-                )}
               </div>
             )}
           </m.div>
         </div>
       </m.div>
-      {cabinet && (
+      {cabinet && !lonely && (
         <div className="flex justify-around border-t border-white/10 pt-4 text-center font-label text-[10px] font-bold tracking-label text-muted">
           <span>
             <b className="block text-base text-fg">#{copy.number(cabinet.friendsRank)}</b>
             {t('trophies.rankAmongFriends')}
-          </span>
-          <span>
-            <b className="block text-base text-fg">
-              {cabinet.globalMonthRank ? '#' + copy.number(cabinet.globalMonthRank) : '—'}
-            </b>
-            {t('trophies.rankGlobalMonth')}
           </span>
         </div>
       )}

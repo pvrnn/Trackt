@@ -4,7 +4,6 @@ import {
   PODIUM_BLOCKS,
   PODIUM_HEIGHTS,
   PODIUM_ORDER,
-  topPercent,
 } from '@trackt/client';
 import {
   TROPHY_TIER_POINTS,
@@ -184,30 +183,12 @@ export function BoardRow({ row, rankLabel }: { row: LeaderboardRow; rankLabel: s
   );
 }
 
-/** Everything under the podium: the rest of the board, then the viewer if they fell below it. */
 export function BoardRows({ board }: { board: Board }) {
-  const { t } = useTranslation();
-  const copy = useTrophyCopy();
   return (
     <View style={styles.rows}>
       {board.rows.slice(3).map((row) => (
         <BoardRow key={row.username + row.rank} row={row} rankLabel={String(row.rank)} />
       ))}
-      {board.viewer ? (
-        <>
-          <View style={styles.gap}>
-            <View style={styles.gapLine} />
-            <Text style={styles.gapLabel}>
-              {t('trophies.leaderboard.top', {
-                pct: topPercent(board.viewer.rank, board.population),
-                population: copy.number(board.population),
-              })}
-            </Text>
-            <View style={styles.gapLine} />
-          </View>
-          <BoardRow row={board.viewer} rankLabel={`#${copy.number(board.viewer.rank)}`} />
-        </>
-      ) : null}
     </View>
   );
 }
@@ -298,7 +279,4 @@ const styles = StyleSheet.create({
   rowPts: { fontFamily: font.label, fontSize: 13, letterSpacing: 0.26, color: color.fg },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   delta: { fontFamily: font.label, fontSize: 10, letterSpacing: 0.4 },
-  gap: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
-  gapLine: { flex: 1, height: 1, backgroundColor: 'rgba(255,255,255,0.1)' },
-  gapLabel: { fontFamily: font.label, fontSize: 10, letterSpacing: 1, color: color.dim },
 });

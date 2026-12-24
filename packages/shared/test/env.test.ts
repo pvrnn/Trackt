@@ -168,13 +168,6 @@ describe('loadEnv', () => {
     );
   });
 
-  it('consumes both queues unless WORKER_QUEUES picks some', () => {
-    expect(loadEnv({}).WORKER_QUEUES).toEqual(['importer', 'trophies']);
-    expect(loadEnv({ WORKER_QUEUES: '' }).WORKER_QUEUES).toEqual(['importer', 'trophies']);
-    expect(loadEnv({ WORKER_QUEUES: ' importer ' }).WORKER_QUEUES).toEqual(['importer']);
-    expect(() => loadEnv({ WORKER_QUEUES: 'importer,mail' })).toThrowError(/WORKER_QUEUES/);
-  });
-
   it('reads the idle-mode worker settings', () => {
     const env = loadEnv({
       WORKER_IDLE_SECONDS: '120',

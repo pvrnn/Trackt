@@ -9,7 +9,6 @@ import {
   prismLook,
   recentTrophies,
   shelfTrackWidth,
-  topPercent,
   trophyCupLevel,
   trophyPercent,
 } from '../src/trophies.js';
@@ -41,7 +40,6 @@ function cabinet(trophies: TrophyEntry[]): TrophyCabinet {
     total: trophies.length,
     tiers: { bronze: 0, silver: 0, gold: 0, prism: 0 },
     friendsRank: 1,
-    globalMonthRank: null,
     trophies,
   };
 }
@@ -98,12 +96,6 @@ describe('leaderboard formatting', () => {
     expect(formatDelta(-1)).toEqual({ text: '1', tone: 'down' });
     expect(formatDelta(0)).toEqual({ text: '—', tone: 'flat' });
     expect(formatDelta(null)).toBeNull();
-  });
-
-  it('never reports a top 0%', () => {
-    expect(topPercent(1, 21950)).toBe(1);
-    expect(topPercent(1284, 21950)).toBe(6);
-    expect(topPercent(3, 0)).toBe(100);
   });
 
   it('prints rarity with a decimal only under ten percent', () => {

@@ -80,6 +80,8 @@
     "showAll": "Show Pip’s picks across all media types",
     "privacy": "Your search and active media types are sent to Mistral.",
     "disabled": "Pip search is disabled on this instance.",
+    "monthlyLimit": "You’ve used your 10 questions for this month. Your quota resets on the first of each month at midnight UTC.",
+    "slowDown": "Too many questions at once. Try again in a minute.",
     "noMatch": "No new titles found. Try refining your request.",
     "failed": "Mistral is unavailable. Try again shortly.",
     "loading": "Searching…",

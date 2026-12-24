@@ -80,6 +80,8 @@
     "showAll": "Voir la sélection de Pip pour tous les types de médias",
     "privacy": "Votre recherche et les types de médias actifs sont envoyés à Mistral.",
     "disabled": "La recherche avec Pip est désactivée sur cette instance.",
+    "monthlyLimit": "Vous avez posé vos 10 questions à Pip ce mois-ci. Votre quota se renouvelle le 1er du mois à minuit UTC.",
+    "slowDown": "Trop de questions en peu de temps. Réessayez dans une minute.",
     "noMatch": "Aucun titre inédit trouvé. Essayez de préciser votre envie.",
     "failed": "Mistral est indisponible. Réessayez dans un instant.",
     "loading": "Recherche en cours…",

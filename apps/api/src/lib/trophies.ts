@@ -6,15 +6,12 @@ import {
   type Leaderboard,
   type LeaderboardPeriod,
   type LeaderboardRow,
-  type LeaderboardScope,
   type TrophyCabinet,
   type TrophyEntry,
   type TrophyId,
   type TrophyTierCounts,
 } from '@trackt/shared';
 
-/** The global board's head; the viewer's own row is appended below it. */
-const GLOBAL_TOP = 10;
 const FRIEND_SAMPLE = 3;
 
 interface Person {
@@ -161,96 +158,24 @@ async function friendsBoard(
   const rival = board[me.rank - 2];
   const gap = rival ? rival.points - me.points + 1 : 0;
   return {
-    scope: 'friends',
     period,
     population: people.length,
     rows: board,
-    viewer: null,
     chase: rival
       ? { points: gap, rival: rival.name, rank: rival.rank, trophy: chaseTrophy(states, gap) }
       : null,
   };
 }
 
-async function globalBoard(
-  db: Db,
-  viewer: Person,
-  period: LeaderboardPeriod,
-): Promise<Leaderboard> {
-  const { start, prevStart } = windowFor(period);
-  const ranked = await db.execute(sql`
-    WITH agg AS (
-      SELECT ut.user_id,
-             COALESCE(sum(tp.pts) FILTER (WHERE ut.unlocked_at >= ${start}), 0) AS cur,
-             COALESCE(sum(tp.pts) FILTER (WHERE ut.unlocked_at >= ${prevStart} AND ut.unlocked_at < ${start}), 0) AS prev
-      FROM user_trophy ut JOIN (VALUES ${trophyValues}) AS tp(trophy_id, pts, tier) USING (trophy_id)
-      GROUP BY ut.user_id
-    ),
-    cur AS (SELECT user_id, cur::int AS points, row_number() OVER (ORDER BY cur DESC, user_id) AS rank FROM agg WHERE cur > 0),
-    prev AS (SELECT user_id, row_number() OVER (ORDER BY prev DESC, user_id) AS rank FROM agg WHERE prev > 0)
-    SELECT c.user_id, c.points, c.rank::int AS rank, p.rank::int AS prev_rank,
-           u.display_username AS username, u.name, u.image,
-           (SELECT count(*)::int FROM cur) AS ranked
-    FROM cur c JOIN "user" u ON u.id = c.user_id LEFT JOIN prev p USING (user_id)
-    WHERE c.rank <= ${GLOBAL_TOP} OR c.user_id = ${viewer.id}::uuid
-    ORDER BY c.rank
-  `);
-  const [population] = await db.execute(sql`SELECT count(*)::int AS n FROM "user"`);
-  const ids = [...new Set([...ranked.map((r) => r.user_id as string), viewer.id])];
-  const tiers = await tierCounts(db, ids);
-
-  const toRow = (r: Record<string, unknown>): LeaderboardRow => ({
-    rank: Number(r.rank),
-    username: (r.username as string | null) ?? '',
-    name: r.name as string,
-    image: (r.image as string | null) ?? null,
-    isViewer: r.user_id === viewer.id,
-    points: Number(r.points),
-    tiers: tiers.get(r.user_id as string) as TrophyTierCounts,
-    delta: period === 'all' || r.prev_rank == null ? null : Number(r.prev_rank) - Number(r.rank),
-  });
-
-  const head = ranked.filter((r) => Number(r.rank) <= GLOBAL_TOP).map(toRow);
-  const mine = ranked.find((r) => r.user_id === viewer.id);
-  const rankedCount = Number(ranked[0]?.ranked ?? 0);
-  let viewerRow: LeaderboardRow | null = null;
-  if (mine && Number(mine.rank) > GLOBAL_TOP) viewerRow = toRow(mine);
-  else if (!mine)
-    viewerRow = {
-      rank: rankedCount + 1,
-      username: viewer.username,
-      name: viewer.name,
-      image: viewer.image,
-      isViewer: true,
-      points: 0,
-      tiers: tiers.get(viewer.id) as TrophyTierCounts,
-      delta: null,
-    };
-
-  return {
-    scope: 'global',
-    period,
-    population: Number(population?.n ?? 0),
-    rows: head,
-    viewer: viewerRow,
-    chase: null,
-  };
-}
-
 export async function loadLeaderboard(
   db: Db,
   viewerId: string,
-  scope: LeaderboardScope,
   period: LeaderboardPeriod,
 ): Promise<Leaderboard> {
   const [viewer, friends] = await Promise.all([
     loadPerson(db, viewerId),
     loadFriends(db, viewerId),
   ]);
-  if (scope === 'global') {
-    await evaluateTrophies(db, [viewerId]);
-    return globalBoard(db, viewer, period);
-  }
   const states = await evaluateTrophies(db, [viewerId, ...friends.map((f) => f.id)]);
   return friendsBoard(db, viewer, friends, period, states.get(viewerId));
 }
@@ -263,7 +188,7 @@ export async function loadCabinet(db: Db, viewerId: string): Promise<TrophyCabin
   const friendIds = friends.map((f) => f.id);
   const states = (await evaluateTrophies(db, [viewerId, ...friendIds])).get(viewerId) ?? [];
 
-  const [stats, owned, friendHolds, [accounts], friendsAll, globalMonth] = await Promise.all([
+  const [stats, owned, friendHolds, [accounts], friendsAll] = await Promise.all([
     db.execute(sql`
       SELECT t.trophy_id, count(*)::int AS holders,
              (count(*) FILTER (
@@ -283,7 +208,6 @@ export async function loadCabinet(db: Db, viewerId: string): Promise<TrophyCabin
       : Promise.resolve([]),
     db.execute(sql`SELECT count(*)::int AS n FROM "user"`),
     friendsBoard(db, viewer, friends, 'all'),
-    globalBoard(db, viewer, 'month'),
   ]);
 
   const statById = new Map(stats.map((r) => [r.trophy_id as string, r]));
@@ -334,8 +258,6 @@ export async function loadCabinet(db: Db, viewerId: string): Promise<TrophyCabin
     tiers[t.tier] += 1;
     points += POINTS.get(t.id) ?? 0;
   }
-  const meGlobal = globalMonth.viewer ?? globalMonth.rows.find((r) => r.isViewer) ?? null;
-
   return {
     owner: { username: viewer.username, name: viewer.name },
     points,
@@ -343,7 +265,6 @@ export async function loadCabinet(db: Db, viewerId: string): Promise<TrophyCabin
     total: TROPHIES.length,
     tiers,
     friendsRank: friendsAll.rows.find((r) => r.isViewer)?.rank ?? 1,
-    globalMonthRank: meGlobal && meGlobal.points > 0 ? meGlobal.rank : null,
     trophies,
   };
 }

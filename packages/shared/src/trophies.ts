@@ -136,22 +136,15 @@ export const TrophyCabinetSchema = z.object({
   tiers: TrophyTierCountsSchema,
   /** All-time rank among the viewer and their friends; 1 when they have none. */
   friendsRank: z.number().int().positive(),
-  /** This month's global rank; null with no points this month. */
-  globalMonthRank: z.number().int().positive().nullable(),
   trophies: z.array(TrophyEntrySchema),
 });
 export type TrophyCabinet = z.infer<typeof TrophyCabinetSchema>;
-
-export const LEADERBOARD_SCOPES = ['friends', 'global'] as const;
-export const LeaderboardScopeSchema = z.enum(LEADERBOARD_SCOPES);
-export type LeaderboardScope = z.infer<typeof LeaderboardScopeSchema>;
 
 export const LEADERBOARD_PERIODS = ['week', 'month', 'all'] as const;
 export const LeaderboardPeriodSchema = z.enum(LEADERBOARD_PERIODS);
 export type LeaderboardPeriod = z.infer<typeof LeaderboardPeriodSchema>;
 
 export const LeaderboardQuerySchema = z.object({
-  scope: LeaderboardScopeSchema.default('friends'),
   period: LeaderboardPeriodSchema.default('month'),
 });
 export type LeaderboardQuery = z.infer<typeof LeaderboardQuerySchema>;
@@ -171,15 +164,11 @@ export const LeaderboardRowSchema = z.object({
 export type LeaderboardRow = z.infer<typeof LeaderboardRowSchema>;
 
 export const LeaderboardSchema = z.object({
-  scope: LeaderboardScopeSchema,
   period: LeaderboardPeriodSchema,
-  /** Accounts the board ranks against: friends + viewer, or every account. */
+  /** The viewer and their accepted friends. */
   population: z.number().int().nonnegative(),
-  /** Best first; the global board stops at its top rows. */
   rows: z.array(LeaderboardRowSchema),
-  /** The viewer's own row when it isn't among `rows` (global only). */
-  viewer: LeaderboardRowSchema.nullable(),
-  /** Friends board only: the one place up, and the locked trophy that would take it. */
+  /** The next rival and a trophy that could close the gap. */
   chase: z
     .object({
       points: z.number().int().positive(),

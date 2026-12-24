@@ -6,7 +6,6 @@
   "unlockedOfShort": "{{unlocked}} OF {{total}}",
   "points": "TROPHY POINTS",
   "rankFriends": "FRIENDS",
-  "rankGlobalMonth": "GLOBAL · MONTH",
   "rankAmongFriends": "AMONG FRIENDS",
   "ptsUnit": "PTS",
   "tier": {
@@ -65,11 +64,8 @@
     "seasons": "{{progress}} / {{target}} SEASONS"
   },
   "leaderboard": {
-    "title": "Leaderboard",
+    "title": "Friends leaderboard",
     "open": "LEADERBOARD",
-    "board": "Board",
-    "global": "GLOBAL",
-    "friends": "FRIENDS",
     "period": "PERIOD",
     "week": "This week",
     "month": "This month",
@@ -77,10 +73,8 @@
     "chaseHead": "{{points}} PTS TO PASS {{name}}",
     "chaseBody": "Unlock {{trophy}} ({{tier}}, {{pts}} pts) to take #{{rank}}.",
     "chaseBodyAny": "Unlock your next trophy to take #{{rank}}.",
-    "top": "TOP {{pct}}% OF {{population}}",
     "you": "You · {{username}}",
-    "noFriends": "Add friends to race them here.",
-    "empty": "Nobody has scored this period yet."
+    "noFriends": "Add friends to race them here."
   },
   "card": {
     "all": "ALL {{count}}",

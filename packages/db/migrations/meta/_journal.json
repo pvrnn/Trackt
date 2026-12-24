@@ -253,6 +253,13 @@
       "when": 1797781429310,
       "tag": "0035_thick_ultimo",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798101164865,
+      "tag": "0036_optimal_vermin",
+      "breakpoints": true
     }
   ]
 }

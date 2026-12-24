@@ -4,7 +4,6 @@ import {
   TrophyCabinetSchema,
   type Leaderboard,
   type LeaderboardPeriod,
-  type LeaderboardScope,
   type TrophyCabinet,
   type TrophyEntry,
   type TrophyTier,
@@ -37,16 +36,16 @@ export function useTrophyCabinet() {
   });
 }
 
-export function useLeaderboard(scope: LeaderboardScope, period: LeaderboardPeriod) {
+export function useLeaderboard(period: LeaderboardPeriod) {
   const isAuthed = useIsAuthed();
   return useQuery({
-    queryKey: [...trophiesKey, 'leaderboard', scope, period],
+    queryKey: [...trophiesKey, 'leaderboard', period],
     enabled: isAuthed,
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<Leaderboard> => {
       try {
         const json = await http()
-          .get('me/trophies/leaderboard', { searchParams: { scope, period } })
+          .get('me/trophies/leaderboard', { searchParams: { period } })
           .json();
         return LeaderboardSchema.parse(json);
       } catch (error) {
@@ -384,9 +383,3 @@ export const DELTA_COLOR: Record<DeltaTone, string> = {
   down: '#e58cc4',
   flat: '#948da1',
 };
-
-/** "TOP 6%" for the viewer's place in a population; never "TOP 0%". */
-export function topPercent(rank: number, population: number): number {
-  if (population <= 0) return 100;
-  return Math.max(1, Math.ceil((rank / population) * 100));
-}

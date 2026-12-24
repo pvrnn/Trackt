@@ -16,9 +16,13 @@ echo "[trackt] starting web SSR on :${WEB_PORT}"
 PORT="$WEB_PORT" HOST=127.0.0.1 node apps/web/server.mjs &
 WEB_PID=$!
 
-echo "[trackt] starting worker"
-node apps/worker/dist/index.js &
-WORKER_PID=$!
+# A dedicated import service owns the queue when configured, including older split deployments.
+WORKER_PID=
+if [ -z "${WORKER_WAKE_URL:-}" ] && [ "${WORKER_QUEUES:-}" != "trophies" ]; then
+  echo "[trackt] starting import worker"
+  node apps/worker/dist/index.js &
+  WORKER_PID=$!
+fi
 
 # Opt-in, and not critical: a bad bot token must not take tracking down with it,
 # so the poll loop below only reports the bot's exit.
@@ -35,7 +39,7 @@ API_PID=$!
 
 shutdown() {
   echo "[trackt] shutting down..."
-  kill "$API_PID" "$WORKER_PID" "$WEB_PID" $DISCORD_PID 2>/dev/null || true
+  kill "$API_PID" $WORKER_PID "$WEB_PID" $DISCORD_PID 2>/dev/null || true
   wait
   exit 0
 }
@@ -51,7 +55,7 @@ while true; do
   for pid in $API_PID $WORKER_PID $WEB_PID; do
     if ! kill -0 "$pid" 2>/dev/null; then
       echo "[trackt] process $pid exited unexpectedly, stopping container"
-      kill "$API_PID" "$WORKER_PID" "$WEB_PID" $DISCORD_PID 2>/dev/null || true
+      kill "$API_PID" $WORKER_PID "$WEB_PID" $DISCORD_PID 2>/dev/null || true
       exit 1
     fi
   done

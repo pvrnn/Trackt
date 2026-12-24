@@ -3,7 +3,7 @@ import { Clock3, Compass, LoaderCircle, Search, X } from 'lucide-react';
 import { m, useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { askForPicks } from '@trackt/client';
+import { askForPicks, isPipMonthlyLimit, errorStatus } from '@trackt/client';
 import { Pip, type PipHandle } from '../pip/Pip';
 
 export interface PipSelection {
@@ -175,7 +175,13 @@ export function AskPip({
         )}
         {search.isError && (
           <p className="mt-3 text-sm text-pink-ink" role="alert">
-            {t('home.picks.failed')}
+            {t(
+              isPipMonthlyLimit(search.error)
+                ? 'home.picks.monthlyLimit'
+                : errorStatus(search.error) === 429
+                  ? 'home.picks.slowDown'
+                  : 'home.picks.failed',
+            )}
           </p>
         )}
         {search.data?.length === 0 && (
