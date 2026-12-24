@@ -10,6 +10,7 @@ import {
   recentTrophies,
   shelfTrackWidth,
   topPercent,
+  trophyCupLevel,
   trophyPercent,
 } from '../src/trophies.js';
 
@@ -135,5 +136,22 @@ describe('shelfTrackWidth', () => {
   it('shows at least one whole item on a very narrow viewport', () => {
     const track = shelfTrackWidth(120, 6);
     expect(track / 6).toBeCloseTo(80);
+  });
+});
+
+describe('trophyCupLevel', () => {
+  it.each([
+    [0, 0, 1],
+    [0, 30, 1],
+    [5, 30, 1],
+    [6, 30, 2],
+    [12, 30, 3],
+    [18, 30, 4],
+    [25, 30, 4],
+    [26, 30, 5],
+    [85, 100, 5],
+    [30, 30, 5],
+  ])('awards %i of %i trophies level %i', (unlocked, total, level) => {
+    expect(trophyCupLevel({ unlocked, total })).toBe(level);
   });
 });

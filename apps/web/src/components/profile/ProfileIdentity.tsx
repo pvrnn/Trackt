@@ -5,7 +5,8 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import { authClient } from '../../lib/auth-client';
 import { SocialLogo } from './SocialCard';
-import { Avatar } from '../ui/Avatar';
+import * as Popover from '@radix-ui/react-popover';
+import { Avatar, PixelPortrait } from '../ui/Avatar';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 
 import {
@@ -20,6 +21,7 @@ import {
   type SocialPlatform,
 } from '@trackt/shared';
 import {
+  portraits,
   useDiscordEnabled,
   useSteamLink,
   useUnlinkSteam,
@@ -30,6 +32,22 @@ import {
   uploadAvatar,
   removeAvatar,
 } from '@trackt/client';
+
+function portraitFile(portrait: (typeof portraits)[number]) {
+  const canvas = document.createElement('canvas');
+  canvas.width = portrait.width * 16;
+  canvas.height = portrait.height * 16;
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(16, 16);
+  for (const { fill, d } of portrait.layers) {
+    ctx.fillStyle = fill;
+    ctx.fill(new Path2D(d));
+  }
+  const bytes = Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]!), (c) =>
+    c.charCodeAt(0),
+  );
+  return new File([bytes], portrait.name + '.png', { type: 'image/png' });
+}
 
 function useDiscordActions(link: DiscordLink | null) {
   const unlink = useUnlinkDiscord();
@@ -259,6 +277,31 @@ export function useProfileIdentity(user: ProfileSummary['user']) {
             <Camera size={16} />
           </span>
         </button>
+        <Popover.Root>
+          <Popover.Trigger className="cursor-pointer rounded-full bg-pink/10 px-3 py-1.5 text-xs font-semibold text-pink-ink hover:bg-pink/20">
+            {t('profile.edit.characters')}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Content
+              aria-label={t('profile.edit.characters')}
+              sideOffset={8}
+              collisionPadding={10}
+              className="pop z-[100] grid w-[min(320px,92vw)] grid-cols-5 gap-2 rounded-2xl border border-glass-border-strong bg-[#302c38] p-3 shadow-xl"
+            >
+              {portraits.map((portrait) => (
+                <Popover.Close
+                  key={portrait.name}
+                  aria-label={portrait.name}
+                  title={portrait.name}
+                  className="aspect-square cursor-pointer rounded-full transition hover:scale-105 hover:ring-2 hover:ring-pink focus-visible:ring-2 focus-visible:ring-pink"
+                  onClick={() => pickAvatar(portraitFile(portrait))}
+                >
+                  <PixelPortrait portrait={portrait} />
+                </Popover.Close>
+              ))}
+            </Popover.Content>
+          </Popover.Portal>
+        </Popover.Root>
         {image && (
           <button
             className="cursor-pointer text-xs text-muted hover:text-pink"

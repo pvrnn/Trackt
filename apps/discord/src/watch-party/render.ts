@@ -7,6 +7,8 @@ import {
 } from '@trackt/shared';
 import { TRACKT_COLOR } from '../news/embed.js';
 import { embeddableUrl, instanceUrl } from '../lib/urls.js';
+import { progressImage } from './progress.js';
+import { partyAuthor, partyEmoji } from './emojis.js';
 import { elapsedMs, formatDuration, progressBar, type PartyClock } from './clock.js';
 
 export const WP_PREFIX = 'wp';
@@ -21,6 +23,7 @@ export interface PartyView {
   voiceChannelId: string | null;
   clock: PartyClock;
   durationSeconds: number | null;
+  estimated?: boolean;
   media: {
     title: string;
     slug: string;
@@ -55,7 +58,6 @@ export function isItemFinished(view: PartyView, now: Date): boolean {
 }
 
 function mentions(ids: string[]): string {
-  if (ids.length === 0) return '—';
   let out = '';
   for (const [index, id] of ids.entries()) {
     const next = out ? `${out} <@${id}>` : `<@${id}>`;
@@ -65,33 +67,45 @@ function mentions(ids: string[]): string {
   return out;
 }
 
-function statusLines(view: PartyView, now: Date): string[] {
+function partyStatus(
+  view: PartyView,
+  now: Date,
+  showImage: boolean,
+): { lines: string[]; playback?: string } {
+  const runtime = view.durationSeconds
+    ? (view.estimated ? '≈ ' : '') + formatDuration(view.durationSeconds * 1000)
+    : null;
   switch (view.status) {
     case 'scheduled':
-      return [`Starts <t:${unix(view.scheduledAt)}:F> (<t:${unix(view.scheduledAt)}:R>)`];
+      return {
+        lines: [
+          ...(runtime ? [`Runtime · **${runtime}**`] : []),
+          `Starts <t:${unix(view.scheduledAt)}:F> (<t:${unix(view.scheduledAt)}:R>)`,
+        ],
+      };
     case 'cancelled':
-      return ['Cancelled.'];
+      return { lines: ['Cancelled.'] };
     case 'ended':
-      return [view.endedAt ? `Ended <t:${unix(view.endedAt)}:R>.` : 'Ended.'];
+      return { lines: [view.endedAt ? `Ended <t:${unix(view.endedAt)}:R>.` : 'Ended.'] };
     case 'live': {
       const elapsed = elapsedMs(view.clock, now);
       const paused = view.clock.pausedAt !== null;
+      const status = paused ? `${partyEmoji('pause')} Paused` : `${partyEmoji('play')} Live`;
       if (view.durationSeconds === null) {
-        return [
-          `${paused ? '⏸ Paused' : '▶️ Live'} · ${formatDuration(elapsed)} in · runtime unknown`,
-        ];
+        return { lines: [`${status} · ${formatDuration(elapsed)} in · runtime unknown`] };
       }
       const total = view.durationSeconds * 1000;
-      const lines = [
-        `${paused ? '⏸ Paused' : '▶️ Live'} · ${formatDuration(Math.min(elapsed, total))} / ${formatDuration(total)}`,
-        progressBar(elapsed / total),
-      ];
+      const playback = [
+        `${status} · ${formatDuration(Math.min(elapsed, total))} / ${runtime}`,
+        ...(showImage ? [] : [progressBar(elapsed / total)]),
+      ].join('\n');
+      const lines: string[] = [];
       if (elapsed >= total) {
         lines.push(view.hasNext ? 'Finished — the host can start the next episode.' : 'Finished.');
       } else if (!paused) {
         lines.push(`Ends <t:${unix(new Date(now.getTime() + total - elapsed))}:R>`);
       }
-      return lines;
+      return { lines, playback };
     }
   }
 }
@@ -103,17 +117,23 @@ function button(id: string, action: string, label: string, style: ButtonStyle, a
     .setStyle(style);
 }
 
-export function renderParty(view: PartyView, appUrl: string, now: Date) {
+export function renderParty(view: PartyView, appUrl: string, now: Date, canAttach = true) {
+  const total = view.durationSeconds;
+  const bar =
+    canAttach && view.status === 'live' && total
+      ? progressImage(elapsedMs(view.clock, now) / (total * 1000))
+      : null;
   const heading =
     view.media.year && view.partNumber === null
       ? `${view.media.title} (${view.media.year})`
       : view.media.title;
+  const { lines: status, playback } = partyStatus(view, now, !!bar);
   const lines = [
     ...(view.partNumber !== null ? [`**${itemLabel(view)}**`] : []),
     `Hosted by <@${view.hostDiscordId}>`,
-    ...statusLines(view, now),
+    ...status,
     ...(view.voiceChannelId && (view.status === 'scheduled' || view.status === 'live')
-      ? [`🔊 Join <#${view.voiceChannelId}>`]
+      ? [`${partyEmoji('voice')} Join <#${view.voiceChannelId}>`]
       : []),
   ];
   const byResponse = (response: RsvpResponse) =>
@@ -124,14 +144,24 @@ export function renderParty(view: PartyView, appUrl: string, now: Date) {
 
   const embed = new EmbedBuilder()
     .setColor(TRACKT_COLOR)
-    .setTitle(`🍿 Watch party: ${heading}`.slice(0, 256))
+    .setAuthor(partyAuthor())
+    .setTitle(heading.slice(0, 256))
     .setURL(instanceUrl(`/media/${encodeURIComponent(view.media.slug)}`, appUrl))
-    .setDescription(lines.join('\n'))
-    .addFields(
-      { name: `✅ Going (${going.length})`, value: mentions(going) },
-      { name: `🤔 Maybe (${maybe.length})`, value: mentions(maybe) },
-      { name: '❌ Declined', value: String(declined.length), inline: true },
-    );
+    .setDescription(lines.join('\n'));
+  if (going.length)
+    embed.addFields({
+      name: `${partyEmoji('going')} Going (${going.length})`,
+      value: mentions(going),
+    });
+  if (maybe.length)
+    embed.addFields({
+      name: `${partyEmoji('maybe')} Maybe (${maybe.length})`,
+      value: mentions(maybe),
+    });
+  if (declined.length)
+    embed.addFields({ name: `${partyEmoji('declined')} Declined`, value: String(declined.length) });
+  // Discord requires a field name even for a single line above the image.
+  if (playback) embed.addFields({ name: '\u200b', value: playback });
   const cover = embeddableUrl(view.media.coverUrl, appUrl);
   if (cover) embed.setThumbnail(cover);
 
@@ -174,5 +204,11 @@ export function renderParty(view: PartyView, appUrl: string, now: Date) {
     row.addComponents(button(view.id, 'end', 'End', ButtonStyle.Danger));
     components.push(row);
   }
-  return { embeds: [embed], components };
+  if (bar) embed.setImage('attachment://progress.png');
+  return {
+    embeds: [embed],
+    components,
+    attachments: [],
+    files: bar ? [{ attachment: bar, name: 'progress.png' }] : [],
+  };
 }

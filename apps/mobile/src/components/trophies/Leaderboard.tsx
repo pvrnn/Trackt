@@ -73,7 +73,7 @@ function Block({ row, index, board }: { row: LeaderboardRow; index: number; boar
         <Touchable href={profileHref(row)} style={styles.whoLink} accessibilityLabel={name}>
           {first ? <Badge id="crown" size={24} /> : null}
           <View style={[styles.ring, first ? styles.ringFirst : null]}>
-            <Avatar name={row.name} image={row.image} size={first ? 48 : 40} />
+            <Avatar name={row.username} image={row.image} size={first ? 48 : 40} />
           </View>
           <Text style={styles.whoName} numberOfLines={1}>
             {name}
@@ -151,7 +151,7 @@ export function BoardRow({ row, rankLabel }: { row: LeaderboardRow; rankLabel: s
   return (
     <Touchable href={profileHref(row)} style={[styles.row, row.isViewer ? styles.rowMe : null]}>
       <Text style={[styles.rank, row.isViewer ? { color: color.pinkInk } : null]}>{rankLabel}</Text>
-      <Avatar name={row.name} image={row.image} size={36} />
+      <Avatar name={row.username} image={row.image} size={36} />
       <View style={styles.rowBody}>
         <Text style={styles.rowName} numberOfLines={1}>
           {row.isViewer ? t('trophies.leaderboard.you', { username: row.username }) : row.name}

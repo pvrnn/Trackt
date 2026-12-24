@@ -3,9 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { FEEDBACK_CATEGORIES, type FeedbackCategory } from '@trackt/shared';
 import { useSubmitFeedback } from '@trackt/client';
 import { Button } from '../ui/Button';
-import { Chip } from '../ui/Chip';
+import { Bug, Lightbulb, MessageCircle, Send, ShieldCheck, X } from 'lucide-react';
+import { Pip } from '../pip/Pip';
 import { Modal, ModalTitle, MODAL_EXIT_MS } from '../ui/Modal';
 import { useToast } from '../ui/Toast';
+
+const CATEGORY_ICONS = { bug: Bug, feature: Lightbulb, other: MessageCircle };
 
 const CATEGORY_KEYS = {
   bug: 'feedback.category.bug',
@@ -47,7 +50,7 @@ export function FeedbackDialog({
   /**
    * Close through the animation: flipping `open` plays the fade, and the parent,
    * which owns this component, unmounts it once the fade is over. Every exit
-   * goes through here: CANCEL, Escape, backdrop and a successful send.
+   * goes through here: close button, Escape, backdrop and a successful send.
    */
   const requestClose = () => {
     if (closingRef.current) return;
@@ -63,12 +66,18 @@ export function FeedbackDialog({
     [],
   );
 
+  const placeholder = {
+    bug: media ? 'feedback.media.placeholder' : 'feedback.placeholder',
+    feature: 'feedback.ideaPlaceholder',
+    other: 'feedback.otherPlaceholder',
+  } as const;
+
   const trimmed = message.trim();
   const tooShort = trimmed.length < 10;
 
   const send = (event: FormEvent) => {
     event.preventDefault();
-    if (tooShort) return;
+    if (tooShort || submit.isPending) return;
     submit.mutate(
       {
         category,
@@ -90,62 +99,76 @@ export function FeedbackDialog({
   return (
     <Modal open={!closing} onClose={requestClose}>
       <form onSubmit={send} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <ModalTitle>{t(media ? 'feedback.media.title' : 'feedback.title')}</ModalTitle>
-          <p className="text-sm leading-relaxed text-muted">
-            {t(media ? 'feedback.media.intro' : 'feedback.intro')}
-          </p>
-          {media && (
-            <p className="text-sm font-semibold text-fg">
-              {t('feedback.media.about', { title: media.title })}
+        <header className="flex items-center gap-3">
+          <Pip still className="size-12 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <ModalTitle>{t(media ? 'feedback.media.title' : 'feedback.title')}</ModalTitle>
+            <p className="text-sm leading-snug [overflow-wrap:anywhere] text-muted">
+              {media ? t('feedback.media.about', { title: media.title }) : t('feedback.intro')}
             </p>
-          )}
-        </div>
+          </div>
+          <button
+            type="button"
+            onClick={requestClose}
+            aria-label={t('common.close')}
+            className="-mr-1 grid size-9 shrink-0 cursor-pointer place-items-center self-start rounded-full text-muted transition hover:bg-white/10 hover:text-fg focus-visible:outline-pink"
+          >
+            <X size={19} aria-hidden />
+          </button>
+        </header>
 
-        <fieldset className="flex flex-col gap-2.5">
-          <legend className="mb-1.5 font-label text-xs font-semibold tracking-label text-dim uppercase">
-            {t('feedback.kind')}
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {FEEDBACK_CATEGORIES.map((value) => (
-              <Chip
-                key={value}
-                selected={category === value}
-                onClick={() => setCategory(value)}
-                disabled={submit.isPending}
-              >
-                {t(CATEGORY_KEYS[value])}
-              </Chip>
-            ))}
+        <fieldset disabled={submit.isPending}>
+          <legend className="sr-only">{t('feedback.kind')}</legend>
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-white/8 bg-black/25 p-1">
+            {FEEDBACK_CATEGORIES.map((value) => {
+              const Icon = CATEGORY_ICONS[value];
+              return (
+                <label key={value} className="cursor-pointer">
+                  <input
+                    type="radio"
+                    className="peer sr-only"
+                    name="category"
+                    value={value}
+                    checked={category === value}
+                    onChange={() => setCategory(value)}
+                  />
+                  <span className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-transparent py-2.5 text-sm font-semibold text-muted transition-colors peer-checked:border-pink/30 peer-checked:bg-pink/12 peer-checked:text-pink-ink peer-focus-visible:outline-2 peer-focus-visible:outline-pink hover:bg-white/5 sm:flex-row sm:gap-2">
+                    <Icon aria-hidden size={17} />
+                    {t(CATEGORY_KEYS[value])}
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
 
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="feedback-message"
-            className="font-label text-xs font-semibold tracking-label text-dim uppercase"
-          >
+        <div className="flex flex-col gap-2">
+          <label htmlFor="feedback-message" className="text-sm font-semibold text-fg">
             {t('feedback.message')}
           </label>
-          <textarea
-            id="feedback-message"
-            rows={5}
-            maxLength={4000}
-            value={message}
-            placeholder={t(media ? 'feedback.media.placeholder' : 'feedback.placeholder')}
-            onChange={(event) => setMessage(event.target.value)}
-            disabled={submit.isPending}
-            className="resize-none rounded-cover border border-white/12 bg-white/6 px-[18px] py-3.5 font-sans text-base text-fg transition-colors outline-none placeholder:text-faint focus:border-pink/60 sm:text-[15px]"
-          />
-          <p className="flex items-baseline justify-between gap-3 text-xs text-faint">
-            <span>{tooShort && trimmed.length > 0 ? t('feedback.minLength') : ''}</span>
-            <span>{t('feedback.count', { used: trimmed.length, max: 4000 })}</span>
-          </p>
+          <div className="rounded-2xl border border-white/15 bg-white/5 transition-colors focus-within:border-pink/60">
+            <textarea
+              id="feedback-message"
+              aria-describedby="feedback-count"
+              rows={4}
+              maxLength={4000}
+              value={message}
+              placeholder={t(placeholder[category])}
+              onChange={(event) => setMessage(event.target.value)}
+              disabled={submit.isPending}
+              className="block w-full resize-none bg-transparent px-4 pt-3.5 text-base leading-relaxed text-fg outline-none placeholder:text-muted/80 sm:text-[15px]"
+            />
+            <p
+              id="feedback-count"
+              className="flex items-baseline justify-between gap-2 px-4 py-2.5 text-xs text-muted"
+            >
+              <span>{tooShort ? t('feedback.minLength') : ''}</span>
+              <span className="tabular-nums">
+                {t('feedback.count', { used: message.length, max: 4000 })}
+              </span>
+            </p>
+          </div>
         </div>
-
-        <p className="text-xs leading-relaxed text-faint">
-          {t(media ? 'feedback.media.context' : 'feedback.context')}
-        </p>
 
         {submit.error && (
           <p role="alert" className="text-sm text-red-400">
@@ -153,14 +176,16 @@ export function FeedbackDialog({
           </p>
         )}
 
-        <div className="flex justify-end gap-3">
-          <Button type="button" variant="ghost" onClick={requestClose} disabled={submit.isPending}>
-            {t('common.cancel')}
-          </Button>
+        <footer className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <p className="flex flex-1 gap-2 text-xs leading-relaxed text-muted">
+            <ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t(media ? 'feedback.media.context' : 'feedback.context')}
+          </p>
           <Button type="submit" disabled={tooShort || submit.isPending}>
+            <Send size={16} aria-hidden />
             {submit.isPending ? t('feedback.sending') : t('feedback.send')}
           </Button>
-        </div>
+        </footer>
       </form>
     </Modal>
   );

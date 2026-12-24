@@ -207,6 +207,10 @@
     backdrop-filter: blur(24px);
     mask-image: linear-gradient(black 54%, transparent);
   }
+  .media-shell .app-nav::before {
+    bottom: 0;
+    mask-image: linear-gradient(black 40%, transparent);
+  }
   .app-nav > div > [data-status='active']::before {
     content: '';
     width: 8px;
@@ -249,20 +253,12 @@
     background-size: 220px;
     opacity: 0.075;
   }
-  /*
-   * Separates dark artwork from the dark background without touching the
-   * artwork itself: an ambient prism-tinted glow (so it reads as sitting on
-   * something) and a tight dark shadow (so it doesn't float). `.cover--sm` is
-   * a modifier: combine with `.cover` and it only scales the shadow down for
-   * grid/thumbnail sizes; radius and overflow stay whatever the element
-   * already declares.
-   */
   .cover {
     border-radius: 8px;
     overflow: hidden;
     box-shadow:
-      0 28px 70px -12px rgb(217 107 176 / 0.55),
-      0 8px 40px -10px rgb(0 0 0 / 0.9);
+      0 0 0 1px rgb(255 255 255 / 0.08),
+      0 12px 30px -12px rgb(0 0 0 / 0.72);
   }
   .cover--sm {
     box-shadow:
@@ -1065,5 +1061,39 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cup-sheen {
+    animation: cup-sheen linear infinite;
+  }
+  .cup-glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: cup-glint 3s ease-in-out infinite;
+  }
+}
+
+@keyframes cup-sheen {
+  0%,
+  74% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(165%);
+  }
+}
+
+@keyframes cup-glint {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
   }
 }

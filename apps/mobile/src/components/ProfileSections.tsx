@@ -48,7 +48,7 @@ export function ProfileIdentity({
   const { t } = useTranslation();
   return (
     <View style={styles.identity}>
-      <Avatar name={name} image={image} size={68} />
+      <Avatar name={username} image={image} size={68} />
       <View style={styles.identityText}>
         <Text style={styles.name} numberOfLines={2}>
           {name.toUpperCase()}

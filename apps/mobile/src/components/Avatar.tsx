@@ -1,17 +1,10 @@
-import { avatarGradientStops } from '@trackt/client';
+import { defaultPortrait } from '@trackt/client';
+import { useState } from 'react';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { resolveInstanceUrl } from '../lib/instance';
-import { font } from '../theme/typography';
 
-/**
- * The round avatar: the uploaded image when there is one, otherwise the
- * deterministic gradient initial `apps/web` draws from the same hash.
- *
- * The stored `image` is instance-relative, so like every cover it goes through
- * `resolveInstanceUrl` (ADR-0008 §2).
- */
 export function Avatar({
   name,
   image,
@@ -22,41 +15,29 @@ export function Avatar({
   size?: number;
 }) {
   const source = resolveInstanceUrl(image);
-  const { stops, color } = avatarGradientStops(name);
-  const initial = (name.trim()[0] ?? '?').toUpperCase();
-
+  const [failed, setFailed] = useState<string>();
+  const portrait = defaultPortrait(name);
   return (
-    <View style={[styles.frame, { width: size, height: size, borderRadius: size / 2 }]}>
-      <LinearGradient
-        colors={[...stops]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {source ? (
+    <View
+      accessible
+      accessibilityLabel={name}
+      style={{ overflow: 'hidden', width: size, height: size, borderRadius: size / 2 }}
+    >
+      {!source || failed === source ? (
+        <Svg width={size} height={size} viewBox={`0 0 ${portrait.width} ${portrait.height}`}>
+          {portrait.layers.map(({ fill, d }) => (
+            <Path key={fill} fill={fill} d={d} />
+          ))}
+        </Svg>
+      ) : (
         <Image
           source={{ uri: source }}
+          onError={() => setFailed(source)}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={180}
-          accessibilityLabel={name}
         />
-      ) : (
-        <Text style={[styles.initial, { color, fontSize: Math.round(size * 0.42) }]}>
-          {initial}
-        </Text>
       )}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  frame: {
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initial: {
-    fontFamily: font.display,
-  },
-});

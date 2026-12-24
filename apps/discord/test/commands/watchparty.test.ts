@@ -1,6 +1,12 @@
 import type { SearchResult } from '@trackt/shared';
-import { describe, expect, it } from 'vitest';
-import { choiceLabel } from '../../src/commands/watchparty.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  MessageFlags,
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
+} from 'discord.js';
+import type { BotContext } from '../../src/context.js';
+import { choiceLabel, watchparty } from '../../src/commands/watchparty.js';
 
 const base: SearchResult = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -26,4 +32,62 @@ describe('choiceLabel', () => {
   it("fits Discord's 100-character limit", () => {
     expect(choiceLabel({ ...base, title: 'x'.repeat(200) })).toHaveLength(100);
   });
+});
+
+describe('/watchparty create', () => {
+  it('acknowledges privately before querying media and edits the reply for invalid choices', async () => {
+    const deferReply = vi.fn();
+    const editReply = vi.fn();
+    const select = vi.fn(() => ({ from: () => ({ where: async () => [] }) }));
+    const interaction = {
+      inCachedGuild: () => true,
+      options: { getSubcommand: () => 'create', getString: () => base.id },
+      channel: { isSendable: () => true },
+      appPermissions: { has: () => true },
+      deferReply,
+      editReply,
+    } as unknown as ChatInputCommandInteraction;
+    await watchparty.execute(interaction, {
+      db: { select },
+      logger: { info: vi.fn() },
+    } as unknown as BotContext);
+    expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
+    expect(deferReply).toHaveBeenCalledBefore(select);
+    expect(editReply).toHaveBeenCalledWith('Pick a movie or a season from the list.');
+  });
+});
+
+it('shares simultaneous autocomplete lookups and retries empty results', async () => {
+  const fetchSearch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(
+      Response.json([{ ...base, kind: 'manga' }, { ...base, kind: 'webtoon' }, base]),
+    );
+  vi.stubGlobal('fetch', fetchSearch);
+  try {
+    const respond = vi.fn();
+    const autocomplete = () =>
+      watchparty.autocomplete!(
+        {
+          options: { getFocused: () => 'matrix' },
+          respond,
+        } as unknown as AutocompleteInteraction,
+        { env: { PORT: 3001 } } as BotContext,
+      );
+    await Promise.all([autocomplete(), autocomplete()]);
+    expect(fetchSearch).toHaveBeenCalledTimes(1);
+    expect(fetchSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ search: expect.stringContaining('watchable=true') }),
+      expect.anything(),
+    );
+    expect(respond).toHaveBeenCalledTimes(2);
+    expect(respond).toHaveBeenCalledWith([]);
+    await autocomplete();
+    await autocomplete();
+    expect(fetchSearch).toHaveBeenCalledTimes(2);
+    expect(respond).toHaveBeenLastCalledWith([{ name: choiceLabel(base), value: base.id }]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

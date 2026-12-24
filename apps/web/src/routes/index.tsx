@@ -25,6 +25,7 @@ import {
 import {
   TIER_MATERIAL,
   coverGradient,
+  portraits,
   useMediaSearch,
   useNewsFeed,
   useShowcase,
@@ -37,6 +38,7 @@ import { LandingPip } from '../components/marketing/LandingPip';
 import { MarketingNav } from '../components/layout/MarketingNav';
 import { art } from '../components/marketing/CoverWall';
 import { BrandMark, BrandTile, brandTitle, type Brand } from '../components/ui/BrandLogo';
+import { PixelPortrait } from '../components/ui/Avatar';
 import { buttonClassName } from '../components/ui/Button';
 
 import { kindDotClass } from '../components/ui/KindDot';
@@ -246,7 +248,11 @@ function Hero() {
   );
 }
 
-function usePlayback(delay: number, stillFrame = 0, suspended = false) {
+function usePlayback(
+  interval: number | ((position: number) => number),
+  stillFrame = 0,
+  suspended = false,
+) {
   const ref = useRef<HTMLDivElement>(null);
   const visible = useInView(ref, { amount: 0.25 });
   const reduced = useReducedMotion();
@@ -254,6 +260,7 @@ function usePlayback(delay: number, stillFrame = 0, suspended = false) {
   const [frame, setFrame] = useState(0);
   const running = playing ?? !reduced;
   const position = playing === undefined && reduced ? stillFrame : frame;
+  const delay = typeof interval === 'function' ? interval(position) : interval;
   useEffect(() => {
     if (!visible || !running || suspended) return;
     const timer = window.setInterval(() => {
@@ -1014,7 +1021,9 @@ function Discord() {
   );
 }
 
-function ChatLine({ name, children }: { name: string; children: ReactNode }) {
+type ChatName = 'Rune' | 'Lumi' | 'Mochi' | 'Trackt';
+
+function ChatLine({ name, children }: { name: ChatName; children: ReactNode }) {
   const bot = name === 'Trackt';
   return (
     <div className="arrive flex items-start gap-2.5">
@@ -1023,13 +1032,13 @@ function ChatLine({ name, children }: { name: string; children: ReactNode }) {
           <img src="/icon.svg" width="26" height="26" alt="" />
         </span>
       ) : (
-        <Initial className={name === 'rex' ? AVATAR_COOL : AVATAR_WARM}>
-          {name[0]!.toUpperCase()}
-        </Initial>
+        <span className="size-8 shrink-0">
+          <PixelPortrait portrait={portraits.find((portrait) => portrait.name === name)!} />
+        </span>
       )}
       <div className="min-w-0 flex-1 text-sm">
         <strong
-          className={bot ? 'text-[#b6bcff]' : name === 'rex' ? 'text-[#92d9ff]' : 'text-[#ffc29a]'}
+          className={bot ? 'text-[#b6bcff]' : name === 'Lumi' ? 'text-[#92d9ff]' : 'text-[#ffc29a]'}
         >
           {name}
         </strong>
@@ -1044,12 +1053,24 @@ function ChatLine({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
+const partyCommand = '/watchparty create';
+const demoFrames = partyCommand.length + 10;
+
+function channelDelay(position: number) {
+  const frame = position % demoFrames;
+  if (frame === 0) return 650;
+  if (frame === partyCommand.length) return 450;
+  if (frame > partyCommand.length) return 1950;
+  return partyCommand[frame] === ' ' ? 200 : 95;
+}
+
 function ChannelDemo() {
   const { t } = useTranslation();
   const { piece } = useShowpieces();
   const party = piece('series', 2);
-  const playback = usePlayback(1950, 6);
-  const step = playback.position % 10;
+  const playback = usePlayback(channelDelay, partyCommand.length + 6);
+  const frame = playback.position % demoFrames;
+  const step = Math.max(0, frame - partyCommand.length);
   return (
     <div
       ref={playback.ref}
@@ -1081,12 +1102,10 @@ function ChannelDemo() {
         </div>
         <div className="flex h-[450px] min-w-0 flex-col gap-3 p-3 sm:p-5">
           <div className="flex min-h-0 flex-1 flex-col justify-end gap-4 overflow-hidden">
-            <ChatLine name="june_k">{t('marketing.discord.ask')}</ChatLine>
+            <ChatLine name="Rune">{t('marketing.discord.ask')}</ChatLine>
             {step >= 1 && (
-              <ChatLine name="rex">
-                <span className="rounded bg-[#5865f2]/25 px-1 text-[#c2c8ff]">
-                  /watchparty create
-                </span>
+              <ChatLine name="Lumi">
+                <span className="rounded bg-[#5865f2]/25 px-1 text-[#c2c8ff]">{partyCommand}</span>
               </ChatLine>
             )}
             {step >= 2 && (
@@ -1129,12 +1148,12 @@ function ChannelDemo() {
               </ChatLine>
             )}
             {step >= 5 && (
-              <ChatLine name="june_k">
+              <ChatLine name="Rune">
                 <span className="text-[#b6bcff]">/join</span> 🍿
               </ChatLine>
             )}
             {step >= 6 && (
-              <ChatLine name="aki">
+              <ChatLine name="Mochi">
                 <span className="text-[#b6bcff]">/join</span> {t('marketing.discord.ready')}
               </ChatLine>
             )}
@@ -1145,7 +1164,14 @@ function ChannelDemo() {
             )}
           </div>
           <div className="rounded-lg bg-white/8 px-3 py-2 text-sm text-muted">
-            {step === 1 || step === 3 || step === 6 ? (
+            {step === 0 && frame > 0 ? (
+              <span className="flex items-center gap-2">
+                <strong className="text-[#92d9ff]">Lumi</strong>
+                <span aria-hidden className="border-r-2 border-[#b6bcff] pr-0.5 text-[#e2e5ff]">
+                  {partyCommand.slice(0, frame)}
+                </span>
+              </span>
+            ) : step === 1 || step === 3 || step === 6 ? (
               <span className="arrive">{t('marketing.discord.typing')}</span>
             ) : (
               '＋   Message #watch-party'

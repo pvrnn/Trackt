@@ -121,6 +121,7 @@ export type CatalogVersion = z.infer<typeof CatalogVersionSchema>;
  * separate schema because it's a distinct service's contract.
  */
 export const CatalogSearchQuerySchema = z.object({
+  watchable: z.literal('true').optional(),
   q: z.string().min(1).max(200),
   kind: MediaKindSchema.optional(),
   /** Optional release-year filter, mirroring the instance-side query. */

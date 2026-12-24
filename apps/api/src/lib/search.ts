@@ -3,6 +3,7 @@ import { visibleMediaSql, type Db } from '@trackt/db';
 import {
   DERIVATIVE_FORMATS,
   MEDIA_KINDS,
+  WATCHABLE_KINDS,
   SEARCH_RANK_WEIGHTS,
   SEARCH_SORT_TEXT_FLOOR,
   UNKNOWN_POPULARITY,
@@ -136,7 +137,7 @@ function orderSql(sort: SearchSort) {
  */
 export async function searchLocalMedia(
   db: Db,
-  { q, kind, sort, limit, ...filters }: SearchQuery,
+  { q, kind, sort, limit, watchable, ...filters }: SearchQuery,
 ): Promise<LocalSearchResult[]> {
   const rows = await db.execute(sql`
     SELECT scored.*,
@@ -166,6 +167,14 @@ export async function searchLocalMedia(
               END) AS popularity
       FROM media
       WHERE ${matchSql(q, filters)}
+        ${
+          watchable
+            ? sql`AND kind IN (${sql.join(
+                WATCHABLE_KINDS.map((kind) => sql`${kind}`),
+                sql`, `,
+              )})`
+            : sql``
+        }
         AND (${kind ?? null}::media_kind IS NULL OR kind = ${kind ?? null}::media_kind)
         ${sortFloorSql(q, sort)}
     ) scored

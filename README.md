@@ -1,27 +1,37 @@
-# Trackt
+![Trackt and Pip beneath a starry sky](docs/design/pip/Banner-original.png)
 
-Open-source, self-hostable tracker for **movies, series, anime, manga, webtoons, and video games** — community-owned, so it can never be taken away from its users.
+# Your stories, all in one place
 
-> TV Time shut down and deleted everyone's history. Trackt exists so that never happens again: **full export at any time, a public API from day one, and self-hosting in one command.**
+**Trackt is an open-source, self-hostable home for everything you watch, read and play.**
 
-See the full product spec in [docs/PRD.md](docs/PRD.md) and the current status in [docs/ROADMAP.md](docs/ROADMAP.md).
+[Roadmap](docs/ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Product spec](docs/PRD.md) · [Meet Pip](docs/design/pip/README.md) · [License](LICENSE)
 
-## Founding principles
+## Why Trackt
 
-1. **Data portability is sacred** — open export formats, public REST API ([OpenAPI docs](http://localhost:3000/docs) on every instance).
-2. **Self-hostable in one command** — `docker compose up`.
-3. **Open source** so hosted forks contribute back.
-4. **Community catalog** — users can add what the big databases don't have (webtoons especially).
+Your favorite stories live across movies, series, anime, manga, webtoons and games. Trackt brings them together in one place, from the next episode on your list to the favorites you want to share with friends. Build a profile that feels like yours and bring history from other services into Trackt.
 
-## Quick start (self-hosting)
+## Get started
+
+### Self-host with Docker
 
 ```sh
-cp .env.example .env        # set AUTH_SECRET (openssl rand -base64 32) and a mail transport (below)
-docker compose up -d
-open http://localhost:3000
+cp .env.example .env
 ```
 
-Migrations run automatically on boot; upgrading is `docker compose pull && docker compose up -d`. A nightly `pg_dump` sidecar is included (`--profile backup`), and optional MinIO for S3-compatible cover storage (`--profile minio`). TLS is not bundled — put [Caddy](https://caddyserver.com/) in front, or deploy on a platform that terminates TLS for you.
+Set `AUTH_SECRET` to a unique secret, set `POSTGRES_PASSWORD`, and configure an email transport or explicitly disable email verification as described below. Set `APP_URL` to the URL users will visit. Then start the stack.
+
+```sh
+docker compose up -d
+```
+
+Open [localhost:3000](http://localhost:3000). The Compose stack runs the app, PostgreSQL and Redis, and applies migrations on boot.
+
+To update the published image, run `docker compose pull` followed by `docker compose up -d`. A nightly PostgreSQL backup is available with `--profile backup`, and optional MinIO with `--profile minio`. TLS is not bundled. Use a reverse proxy such as [Caddy](https://caddyserver.com/) or a platform that terminates TLS.
+
+Review [.env.example](.env.example) for catalog, import, Discord and other options. `CATALOG_URL` connects an instance to a catalog service. Some imports require credentials or a browser, so they may not be available on a fresh instance.
+
+<details>
+<summary>Self-hosting configuration</summary>
 
 ### Email
 
@@ -38,29 +48,56 @@ Sign-up refuses disposable inboxes and on-demand relay aliases (Firefox Relay, D
 
 Optional: [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) on sign-up, web and mobile. Your site does not have to be behind Cloudflare. Create a widget in Managed mode for `APP_URL`'s hostname, then set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (both or neither). Sign-in is not affected. With the keys set, sign-up needs Cloudflare to be reachable, and a mobile app built before this existed cannot create accounts on the instance.
 
-## Development
+</details>
+
+### Run locally
 
 Requirements: Node 22+, pnpm 12 (`corepack enable` — the exact version is pinned in `package.json`'s `packageManager`), Docker.
 
 ```sh
 pnpm install
 docker compose -f docker-compose.dev.yml up -d   # Postgres 16 (:5432), Redis, catalog Postgres (:5433)
-pnpm db:migrate                                   # apply schema (after pnpm build once)
+pnpm build                                        # build workspace packages
+pnpm db:migrate                                   # apply instance schema
 pnpm db:seed                                      # fixture catalog so search has data
 pnpm dev                                          # web :3000, api :3001, catalog :3002, worker — hot reload
 ```
 
-No `.env` needed in development — every variable has a dev default (see `packages/shared/src/env.ts`). The web dev server proxies `/api`, `/docs`, and health endpoints to the API.
+Development defaults are defined in `packages/shared/src/env.ts`, so a `.env` file is normally unnecessary. The web dev server proxies `/api`, `/uploads`, and health endpoints to the API. The catalog has its own database and seed process, described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| Command                                        | What it does                                           |
-| ---------------------------------------------- | ------------------------------------------------------ |
-| `pnpm dev`                                     | run everything in watch mode (Turborepo)               |
-| `pnpm build`                                   | build all apps and packages                            |
-| `pnpm test`                                    | run vitest suites                                      |
-| `pnpm lint` / `pnpm typecheck` / `pnpm format` | the usual suspects                                     |
-| `pnpm db:generate`                             | generate a migration from schema changes (drizzle-kit) |
-| `pnpm db:migrate`                              | apply migrations to `DATABASE_URL`                     |
-| `pnpm db:seed`                                 | insert the dev fixture catalog (idempotent)            |
+## Explore Trackt
+
+| Your media                                                                                                                                         | Your space                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Keep your place**<br>Track titles, episodes and chapters, set statuses, rate what you've finished and organize lists.                            | **Make it yours**<br>Build a bento profile with your favorites, activity, stats, trophies, friends and images. |
+| **Bring your history**<br>Import from MyAnimeList, AniList, Letterboxd, Trakt, Steam, TV Time, Netflix and Jellyfin, and review uncertain matches. | **Find your next story**<br>Search the catalog, explore recommendations and news, and connect with friends.    |
+| **Go where you go**<br>Use Trackt on the web or with the mobile app.                                                                               | **Watch together**<br>Connect Discord for linked profiles and watch parties.                                   |
+
+Import availability and some features depend on instance configuration and connected services.
+
+## Stack
+
+- **Web** — TypeScript, React, TanStack Start and Tailwind CSS
+- **Mobile** — React Native and Expo
+- **Backend** — Fastify, PostgreSQL, Drizzle ORM, Redis and BullMQ
+- **Workspace** — pnpm and Turborepo
+
+## Contributing
+
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing and migration guidance, and see the [roadmap](docs/ROADMAP.md) for project status.
+
+<details>
+<summary>Development commands and Discord setup</summary>
+
+| Command                                              | What it does                                           |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| `pnpm dev`                                           | run everything in watch mode (Turborepo)               |
+| `pnpm build`                                         | build all apps and packages                            |
+| `pnpm test`                                          | run vitest suites                                      |
+| `pnpm lint` / `pnpm typecheck` / `pnpm format:check` | check lint, types and formatting                       |
+| `pnpm db:generate`                                   | generate a migration from schema changes (drizzle-kit) |
+| `pnpm db:migrate`                                    | apply migrations to `DATABASE_URL`                     |
+| `pnpm db:seed`                                       | insert the dev fixture catalog (idempotent)            |
 
 ### Discord bot in development
 
@@ -73,15 +110,18 @@ pnpm --filter @trackt/discord dev
 
 Invite the app with the `bot` and `applications.commands` scopes. Watch parties use View Channels, Send Messages, Embed Links, Read Message History and Manage Channels for temporary voice rooms. The default `APP_URL` points to localhost, so members on other devices need a reachable instance URL for the web links.
 
-Run `/connect` privately through the bot's ephemeral reply. Use `/watchparty create`, select a title, enter `now` or a scheduled time, and press **Start** when playback begins. Supply a duration in minutes if the catalog lacks one. The host is enrolled automatically. Other viewers choose **Join**. Trackt checks who is in the party voice room when the timer expires, the host advances, or the host confirms completion. Only enrolled, linked viewers present then receive a check-in. **Stop without marking** ends the party without adding a check-in.
+Run `/connect` privately through the bot's ephemeral reply. Select a title with `/watchparty create`. In the private preview, pick an episode for a series or anime, then choose a start time. **Custom** accepts a delay or server-local date and time, plus an optional runtime in minutes. Choose **Post watch party**, then press **Start** when playback begins. The host is enrolled automatically. Other viewers choose **Join**. Trackt checks who is in the party voice room when the timer expires, the host advances, or the host confirms completion. Only enrolled, linked viewers present then receive a check-in. **Stop without marking** ends the party without adding a check-in.
+
+</details>
 
 ## Repository layout
 
 ```
 apps/
   web/        TanStack Start PWA (SSR for public pages, installable on mobile)
-  api/        Fastify public REST API — OpenAPI generated from Zod schemas at /docs
-  worker/     BullMQ background jobs: importers, notifications (none built yet)
+  api/        Fastify API for authentication, tracking and social features
+  worker/     BullMQ background jobs: imports and global trophy updates every six hours
+  mobile/     Expo and React Native mobile app
   discord/    Optional Discord bot (discord.js): news feeds, linked profiles, watch parties; starts only with DISCORD_BOT_TOKEN
   catalog/    Central slim catalog service, and the News surface (project-operated, not self-hosted)
   newsroom/   News agent: reads registered feeds and Steam, files article drafts for review (project-operated)
@@ -89,6 +129,7 @@ packages/
   shared/     Zod schemas, shared types, env validation — single source of truth
   client/     The API data layer every client shares: fetch + Zod + React Query, no UI
   db/         Drizzle ORM schema + migrations (PostgreSQL 16)
+  imports/    Import adapters, matching and import pipeline
   providers/  Parked: metadata providers (future per-instance enrichment)
   llm/        Provider-agnostic LLM port (OpenAI-compatible adapter, newsroom's model layer)
 ```

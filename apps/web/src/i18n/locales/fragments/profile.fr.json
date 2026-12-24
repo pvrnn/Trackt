@@ -143,6 +143,7 @@
     "uploadPhoto": "AJOUTER UNE PHOTO",
     "discardPhoto": "Abandonner la nouvelle photo",
     "removePhoto": "Supprimer la photo",
+    "characters": "Personnages",
     "photoHint": "PNG, JPEG ou WebP : 2 Mo max. Appliqué à l’enregistrement.",
     "displayName": "Nom affiché",
     "bio": "Bio",
@@ -358,9 +359,6 @@
   },
   "nebula": {
     "title": "Nébuleuse",
-    "hint": "TITRES RELIÉS PAR GENRES COMMUNS",
-    "capped": "{{shown}} TITRES SUR {{total}}, RELIÉS PAR GENRE",
-    "help": "GLISSER POUR SE DÉPLACER · GLISSER UNE ÉTOILE POUR LA PLACER · CLIC DROIT POUR INCLINER · MOLETTE POUR ZOOMER · CLIQUER UN TITRE POUR L’OUVRIR",
     "canvasLabel": "Graphe de {{titles}} titres reliés par {{genres}} genres",
     "zoomIn": "Zoomer",
     "zoomOut": "Dézoomer",

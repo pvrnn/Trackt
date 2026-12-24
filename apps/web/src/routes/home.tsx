@@ -324,7 +324,7 @@ function FriendsPanel({ summary }: { summary: HomeSummary }) {
               params={{ username: friend.username }}
               className="flex min-w-0 items-center gap-2 rounded-full bg-glass py-1 pr-3 pl-1 text-sm hover:bg-white/10"
             >
-              <Avatar name={friend.name} src={friend.image} />
+              <Avatar name={friend.username} src={friend.image} />
               <span className="truncate">{friend.username}</span>
             </Link>
           ))}
@@ -356,7 +356,7 @@ function FriendsPanel({ summary }: { summary: HomeSummary }) {
                     params={{ username: entry.friend.username }}
                     className="flex min-w-0 items-center gap-2 text-sm font-semibold hover:text-pink"
                   >
-                    <Avatar name={entry.friend.name} src={entry.friend.image} />
+                    <Avatar name={entry.friend.username} src={entry.friend.image} />
                     <span className="truncate">{entry.friend.username}</span>
                   </Link>
                   <time dateTime={entry.at} className="ml-auto shrink-0 text-xs text-dim">
@@ -388,7 +388,7 @@ function FriendsPanel({ summary }: { summary: HomeSummary }) {
                   params={{ username: friend.username }}
                   aria-label={friend.username}
                 >
-                  <Avatar name={friend.name} src={friend.image} />
+                  <Avatar name={friend.username} src={friend.image} />
                 </Link>
               ))}
             </div>

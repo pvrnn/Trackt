@@ -1,5 +1,6 @@
 {
   "title": "Trophées",
+  "cupLevel": "NIVEAU {{level}} / 5",
   "loadError": "Impossible de charger vos trophées. Réessayez dans un instant.",
   "unlockedOf": "{{unlocked}} SUR {{total}} DÉBLOQUÉS",
   "unlockedOfShort": "{{unlocked}} SUR {{total}}",

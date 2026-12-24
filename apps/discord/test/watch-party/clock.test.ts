@@ -22,9 +22,9 @@ describe('elapsedMs', () => {
 
 describe('formatDuration', () => {
   it('reads like a player', () => {
-    expect(formatDuration(0)).toBe('0:00');
-    expect(formatDuration((42 * 60 + 10) * 1000)).toBe('42:10');
-    expect(formatDuration(112 * 60 * 1000)).toBe('1:52:00');
+    expect(formatDuration(0)).toBe('0m');
+    expect(formatDuration((42 * 60 + 10) * 1000)).toBe('42m');
+    expect(formatDuration(112 * 60 * 1000)).toBe('1h 52m');
   });
 });
 

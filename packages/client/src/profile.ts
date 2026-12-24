@@ -53,7 +53,7 @@ export async function uploadAvatar(file: AvatarFile): Promise<string | null> {
   }
 }
 
-/** Remove the uploaded avatar (back to the gradient initial). */
+/** Remove the uploaded avatar (back to the default portrait). */
 export async function removeAvatar(): Promise<void> {
   try {
     await http().delete('me/avatar');

@@ -278,9 +278,11 @@ function layoutGalaxy(model: GraphModel): {
 export default function NebulaCanvas({
   model,
   onOpen,
+  onExpand,
   controls = true,
 }: {
   model: GraphModel;
+  onExpand?: () => void;
   onOpen: (slug: string) => void;
   /** False in the compact embed: search, replay and zoom stay in the expanded view. */
   controls?: boolean;
@@ -298,6 +300,8 @@ export default function NebulaCanvas({
     stop: () => void;
     focus: (id: string) => void;
   } | null>(null);
+  const expandRef = useRef(onExpand);
+  expandRef.current = onExpand;
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
   const copy = useRef({ locale: i18n.language, titles: '' });
@@ -584,7 +588,6 @@ export default function NebulaCanvas({
     let width = 0;
     let height = 0;
     let hovered: number | null = null;
-    let focused: number | null = null;
     let replay: { startedAt: number; span: number } | null = null;
     let visible = true;
     let frame = 0;
@@ -622,7 +625,7 @@ export default function NebulaCanvas({
     };
 
     const setLit = () => {
-      const center = hovered ?? focused;
+      const center = hovered;
       const near = center === null ? null : model.neighbours.get(stars[center]!.node.id)!;
       stars.forEach((star, i) => {
         lit[i] = i === center ? 2 : !near || near.has(star.node.id) ? 1 : 0;
@@ -642,7 +645,6 @@ export default function NebulaCanvas({
     /** The opening view: centred, untilted, and nothing in focus. */
     const resetView = () => {
       hovered = null;
-      focused = null;
       setLit();
       if (reduced) {
         home();
@@ -700,7 +702,7 @@ export default function NebulaCanvas({
         if (!off)
           element.style.transform = `translate(${point.x}px, ${point.y + 12}px) translateX(-50%)`;
       }
-      const named = hovered ?? focused;
+      const named = hovered;
       if (named !== null && stars[named]!.node.type === 'title') {
         const point = project(named);
         titleLabel.textContent = stars[named]!.node.label;
@@ -781,9 +783,9 @@ export default function NebulaCanvas({
       if (t >= 1) flight = null;
     }
 
-    /** Glides the camera to a star and holds its highlight. */
+    /** Centre a search match until the pointer moves. */
     const focusOn = (i: number) => {
-      focused = i;
+      hovered = i;
       setLit();
       const to = stars[i]!.position.clone();
       const offset = camera.position.clone().sub(orbit.target);
@@ -833,7 +835,6 @@ export default function NebulaCanvas({
         settled: layoutNodes.map((node) => ({ x: node.x!, y: node.y!, z: node.z! })),
       };
       hovered = null;
-      focused = null;
       setLit();
       replayLayer.classList.remove('hidden');
       setPlaying(true);
@@ -921,8 +922,12 @@ export default function NebulaCanvas({
       return { sx: event.clientX - rect.left, sy: event.clientY - rect.top };
     };
     const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) {
+        if (press) press.moved = true;
+        return;
+      }
       const { sx, sy } = local(event);
-      const star = event.button === 0 && !replay ? starAt(sx, sy) : null;
+      const star = !replay ? starAt(sx, sy) : null;
       press = { x: sx, y: sy, moved: false, star };
       if (star === null) return;
       // Captured before MapControls sees it, so grabbing a star never pans the map.
@@ -969,17 +974,15 @@ export default function NebulaCanvas({
         canvas.style.cursor = 'pointer';
         schedule();
       }
-      if (moved) return;
+      if (moved || event.type === 'pointercancel' || !event.isPrimary || event.button !== 0) return;
+      if (!controls) {
+        expandRef.current?.();
+        return;
+      }
       const { sx, sy } = local(event);
       const hit = starAt(sx, sy);
       const node = hit === null ? null : stars[hit]!.node;
       if (node?.type === 'title') onOpenRef.current(node.slug);
-      else if (hit !== null && hit !== focused) focusOn(hit);
-      else {
-        focused = null;
-        setLit();
-        schedule();
-      }
     };
     const onPointerLeave = () => {
       if (dragged !== null) return;
@@ -991,6 +994,7 @@ export default function NebulaCanvas({
     canvas.addEventListener('pointerdown', onPointerDown, { capture: true });
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('pointerleave', onPointerLeave);
 
     controlsRef.current = {
@@ -1019,6 +1023,7 @@ export default function NebulaCanvas({
       canvas.removeEventListener('pointerdown', onPointerDown, { capture: true });
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('pointerleave', onPointerLeave);
       orbit.dispose();
       for (const geometry of [dust, starGeometry, gasGeometry, linkGeometry]) geometry.dispose();
@@ -1050,7 +1055,7 @@ export default function NebulaCanvas({
     <div ref={wrapRef} className="relative size-full overflow-hidden">
       <div ref={labelsRef} aria-hidden className="pointer-events-none absolute inset-0" />
       {controls && (
-        <div className="absolute top-3 right-3 w-64 max-w-[calc(100%-1.5rem)]">
+        <div className="absolute top-3 right-15 w-64 max-w-[calc(100%-10rem)]">
           <label className="flex h-9 items-center gap-2 rounded-full border border-glass-border-strong bg-ink/70 px-3.5 backdrop-blur focus-within:border-pink">
             <Search aria-hidden className="size-3.5 shrink-0 text-dim" />
             <input
@@ -1099,11 +1104,11 @@ export default function NebulaCanvas({
       <div ref={replayRef} aria-hidden className="pointer-events-none absolute inset-0 hidden">
         <p
           data-date
-          className="absolute bottom-11 left-5 font-heading text-[44px] leading-none text-fg"
+          className="absolute bottom-20 left-5 font-heading text-[44px] leading-none text-fg sm:bottom-11"
         />
         <p
           data-count
-          className="absolute bottom-5 left-5.5 font-label text-[11px] font-semibold tracking-[0.08em] text-muted"
+          className="absolute bottom-14 left-5.5 font-label text-[11px] font-semibold tracking-[0.08em] text-muted sm:bottom-5"
         />
         <span className="absolute inset-x-0 bottom-0 h-[3px] bg-white/8" />
         <span

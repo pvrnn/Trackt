@@ -72,6 +72,7 @@ function setFilterParams(url: URL, { genres, status }: CatalogFilterOptions): vo
 }
 
 export interface FetchCatalogSearchOptions extends CatalogFilterOptions {
+  watchable?: boolean;
   kind?: string;
   year?: number;
   /** Omitted for relevance, so a catalog that predates `sort` sees the request it always did. */
@@ -95,6 +96,7 @@ export async function fetchCatalogSearch(
   const { kind, year, sort, limit, timeoutMs, fetchImpl = fetch } = options;
   const url = new URL('/v1/catalog/search', catalogUrl);
   url.searchParams.set('q', query);
+  if (options.watchable) url.searchParams.set('watchable', 'true');
   if (kind) url.searchParams.set('kind', kind);
   if (year) url.searchParams.set('year', String(year));
   setFilterParams(url, options);

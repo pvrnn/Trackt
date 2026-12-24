@@ -7,6 +7,8 @@
   "friendsEmpty": "No friends yet. Search by name or handle to send a request.",
   "requests_one": "REQUEST ({{count}})",
   "requests_other": "REQUESTS ({{count}})",
+  "sentRequests": "Sent requests ({{count}})",
+  "closeSearch": "Close search",
   "findPeople": "Find people",
   "searchPlaceholder": "Search by name or @handle",
   "noMatches": "No one matches “{{query}}”.",
