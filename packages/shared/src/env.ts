@@ -9,9 +9,6 @@ import { z } from 'zod';
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace'] as const;
 
-export const WORKER_QUEUE_NAMES = ['importer', 'trophies'] as const;
-export type WorkerQueueName = (typeof WORKER_QUEUE_NAMES)[number];
-
 const optionalString = z.preprocess(
   (value) => (value === '' ? undefined : value),
   z.string().optional(),
@@ -131,17 +128,6 @@ const RawEnvSchema = z.object({
       .optional(),
   ),
   TURNSTILE_SECRET_KEY: optionalString,
-  /** The queues this worker process consumes, comma-separated; both when unset. */
-  WORKER_QUEUES: z.preprocess(
-    (value) =>
-      typeof value === 'string' && value.trim() !== ''
-        ? value
-            .split(',')
-            .map((name) => name.trim())
-            .filter(Boolean)
-        : undefined,
-    z.array(z.enum(WORKER_QUEUE_NAMES)).nonempty().optional(),
-  ),
   /**
    * Idle mode for a worker on a host that sleeps services without outbound
    * traffic (Railway serverless): after this many seconds with no import
@@ -208,7 +194,6 @@ const HINTS: Record<string, string> = {
     'optional, with TURNSTILE_SECRET_KEY — asks new accounts to pass Cloudflare Turnstile; create a widget at https://dash.cloudflare.com/?to=/:account/turnstile',
   TURNSTILE_SECRET_KEY:
     'optional, with TURNSTILE_SITE_KEY — the secret key of the same Turnstile widget',
-  WORKER_QUEUES: 'optional — comma-separated subset of importer,trophies; both when unset',
   WORKER_IDLE_SECONDS:
     'optional — seconds without an import before the worker drops its connections so the host can sleep it',
   WORKER_WAKE_URL:
@@ -268,7 +253,6 @@ export interface Env {
   /** Public half of the Turnstile widget; set exactly when the secret is. */
   TURNSTILE_SITE_KEY?: string | undefined;
   TURNSTILE_SECRET_KEY?: string | undefined;
-  WORKER_QUEUES: WorkerQueueName[];
   WORKER_IDLE_SECONDS?: number | undefined;
   WORKER_WAKE_URL?: string | undefined;
 }
@@ -384,6 +368,5 @@ export function loadEnv(
     TMDB_API_KEY: tmdbApiKey,
     MAIL_FROM: raw.MAIL_FROM ?? DEV_DEFAULTS.MAIL_FROM,
     AUTH_EMAIL_VERIFICATION: emailVerification,
-    WORKER_QUEUES: raw.WORKER_QUEUES ?? [...WORKER_QUEUE_NAMES],
   };
 }

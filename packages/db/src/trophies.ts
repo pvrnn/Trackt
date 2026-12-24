@@ -2,13 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { TROPHIES, type MediaKind, type TrophyId } from '@trackt/shared';
 import type { Db } from './index.js';
 
-/**
- * The trophy evaluator. Every trophy is a pure function of a user's tracking
- * rows, so evaluation is idempotent and can run anywhere: the API runs it for
- * the viewer and their friends on read, the worker sweeps everyone else so the
- * global board stays honest. Each metric is one query over a batch of users.
- */
-
+/** Evaluate the viewer and their friends on read, with one query per metric per batch. */
 export interface TrophyEvidenceRow {
   mediaId: string;
   slug: string;
@@ -352,20 +346,4 @@ export async function evaluateTrophies(
   const states = await computeTrophies(db, userIds);
   await recordTrophies(db, states);
   return states;
-}
-
-/** Evaluate every account, a batch at a time — the worker's sweep. */
-export async function evaluateAllTrophies(db: Db, batchSize = 500): Promise<number> {
-  let after = '00000000-0000-0000-0000-000000000000';
-  let total = 0;
-  for (;;) {
-    const rows = await db.execute(
-      sql`SELECT id FROM "user" WHERE id > ${after}::uuid ORDER BY id LIMIT ${batchSize}`,
-    );
-    if (rows.length === 0) return total;
-    const ids = rows.map((r) => r.id as string);
-    await evaluateTrophies(db, ids);
-    total += ids.length;
-    after = ids[ids.length - 1] as string;
-  }
 }

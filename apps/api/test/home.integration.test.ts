@@ -1,7 +1,7 @@
 import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { createDb, media, runMigrations, seedMedia, type Db } from '@trackt/db';
+import { createDb, pipUsage, users, media, runMigrations, seedMedia, type Db } from '@trackt/db';
 import {
   canonicalSeriesSeasonId,
   canonicalMediaId,
@@ -9,6 +9,7 @@ import {
   type Picks,
   type HomeSummary,
 } from '@trackt/shared';
+import { reservePipQuestion } from '../src/lib/pip-quota.js';
 import { sendFriendRequest, removeFriendship } from '../src/lib/friends.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
@@ -273,6 +274,75 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     } finally {
       delete app.deps.env.RECOMMENDATIONS_MISTRAL_API_KEY;
       mock.mockRestore();
+    }
+  });
+
+  it('reserves only ten slots concurrently per account, with a UTC calendar reset', async () => {
+    const pool = createDb(TEST_DATABASE_URL, { max: 4 });
+    const lastSecond = new Date('2026-12-31T23:59:59Z');
+    const nextMonth = new Date('2027-01-01T00:00:00Z');
+    const [other] = await db
+      .insert(users)
+      .values({ name: 'Pip tester', email: 'pip-' + Date.now() + '@example.com' })
+      .returning({ id: users.id });
+    try {
+      const results = await Promise.all(
+        Array.from({ length: 12 }, () => reservePipQuestion(pool, viewerId, lastSecond)),
+      );
+      expect(results.filter((result) => result.allowed)).toHaveLength(10);
+      expect(results.filter((result) => !result.allowed)).toEqual(
+        Array(2).fill({ allowed: false, retryAfter: 1 }),
+      );
+      expect((await reservePipQuestion(pool, other!.id, lastSecond)).allowed).toBe(true);
+      expect((await reservePipQuestion(pool, viewerId, nextMonth)).allowed).toBe(true);
+      const old = results.find((result) => result.allowed);
+      await old!.refund();
+      const [current] = await db.select().from(pipUsage).where(eq(pipUsage.userId, viewerId));
+      expect(current).toMatchObject({ month: '2027-01-01', questions: 1 });
+    } finally {
+      await pool.$client.end();
+      await db.delete(users).where(eq(users.id, other!.id));
+      await db.delete(pipUsage).where(eq(pipUsage.userId, viewerId));
+    }
+  });
+
+  it('refunds upstream failures, blocks before calling Mistral and bypasses the monthly quota locally', async () => {
+    const env = app.deps.env;
+    const original = env.NODE_ENV;
+    const month = new Date().toISOString().slice(0, 7) + '-01';
+    await db.insert(pipUsage).values({ userId: viewerId, month, questions: 9 });
+    const mock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockImplementation(async () =>
+        Response.json({ choices: [{ message: { content: '{"titles":[]}' } }] }),
+      );
+    const ask = () =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/me/picks/chat',
+        headers: { cookie },
+        payload: { messages: ['Space'] },
+      });
+    try {
+      env.NODE_ENV = 'production';
+      env.RECOMMENDATIONS_MISTRAL_API_KEY = 'test';
+      expect((await ask()).statusCode).toBe(503);
+      expect((await ask()).statusCode).toBe(200);
+      const blocked = await ask();
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.json()).toEqual({ error: 'pip_monthly_limit' });
+      expect(Number(blocked.headers['retry-after'])).toBeGreaterThan(0);
+      expect(mock).toHaveBeenCalledTimes(2);
+      env.NODE_ENV = 'development';
+      expect((await ask()).statusCode).toBe(200);
+      const [usage] = await db.select().from(pipUsage).where(eq(pipUsage.userId, viewerId));
+      expect(usage?.questions).toBe(10);
+    } finally {
+      mock.mockRestore();
+      env.NODE_ENV = original;
+      delete env.RECOMMENDATIONS_MISTRAL_API_KEY;
+      await db.delete(pipUsage).where(eq(pipUsage.userId, viewerId));
     }
   });
 

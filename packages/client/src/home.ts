@@ -1,5 +1,7 @@
+import { HTTPError } from 'ky';
 import { useQuery } from '@tanstack/react-query';
 import {
+  ApiErrorSchema,
   HomeSummarySchema,
   PicksSchema,
   PicksAnswerSchema,
@@ -79,6 +81,14 @@ export function usePicks() {
     staleTime: 300_000,
     queryFn: async () => PicksSchema.parse(await http().get('me/picks').json()),
   });
+}
+
+export function isPipMonthlyLimit(error: unknown) {
+  return (
+    error instanceof HTTPError &&
+    error.response.status === 429 &&
+    ApiErrorSchema.safeParse(error.data).data?.error === 'pip_monthly_limit'
+  );
 }
 
 export async function askForPicks(messages: string[]) {

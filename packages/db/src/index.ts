@@ -19,7 +19,6 @@ export {
 export { setAllProgress, setProgressUpTo, type ProgressMediaRow } from './progress.js';
 export {
   computeTrophies,
-  evaluateAllTrophies,
   evaluateTrophies,
   recordTrophies,
   type TrophyEvidenceRow,

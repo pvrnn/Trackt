@@ -2,28 +2,11 @@ import { createServer } from 'node:http';
 import { Redis } from 'ioredis';
 import pino from 'pino';
 import { Queue, Worker } from 'bullmq';
-import { createDb, evaluateAllTrophies } from '@trackt/db';
+import { createDb } from '@trackt/db';
 import type { ImportJobData, ImportJobResult } from '@trackt/imports';
 import { EnvValidationError, QUEUES, loadEnv, type Env } from '@trackt/shared';
 import { createIdleController } from './idle.js';
 import { createImportProcessor } from './importer.js';
-
-/**
- * Background jobs (PRD §6). `importer` runs an account import off the request
- * path (the API's `POST /v1/me/import` produces it); `trophies` is a repeating
- * sweep that re-evaluates every account so the global leaderboard counts people
- * who have not opened their trophies lately. The
- * schedules this process used to register (`metadata-refresh`, then
- * `catalog-sync-repeat`) are retired with the central-catalog pivot (ADR-0002);
- * catalog population is the catalog service's own `db:seed`, not this worker.
- *
- * Reinstate scheduler cleanup — for whichever queue — only once a released
- * version has actually registered a scheduler in the wild.
- *
- * `WORKER_QUEUES` picks which of the two this process consumes, so imports can
- * run in a service of their own; `WORKER_IDLE_SECONDS` lets that service sleep
- * between imports (see idle.ts).
- */
 
 let env: Env;
 try {
@@ -42,15 +25,6 @@ const logger = pino({
     ? { transport: { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss' } } }
     : {}),
 });
-
-const runImporter = env.WORKER_QUEUES.includes('importer');
-const runTrophies = env.WORKER_QUEUES.includes('trophies');
-// The sweep's schedule always leaves a delayed job behind, so a worker that
-// runs it is never idle; and one that slept would miss sweeps anyway.
-if (env.WORKER_IDLE_SECONDS !== undefined && (runTrophies || !runImporter)) {
-  console.error('WORKER_IDLE_SECONDS needs WORKER_QUEUES=importer (the trophy sweep never idles)');
-  process.exit(1);
-}
 
 /**
  * Boot-time dependency calls hang forever when the dependency is down (ioredis
@@ -74,11 +48,11 @@ async function withBootTimeout<T>(work: Promise<T>, label: string): Promise<T> {
 }
 
 interface Consumers {
-  importQueue: Queue | undefined;
+  importQueue: Queue;
   close(): Promise<void>;
 }
 
-/** Connects to Redis and Postgres and starts consuming the configured queues. */
+/** Connects to Redis and Postgres and starts consuming imports. */
 async function startConsumers(): Promise<Consumers> {
   const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   // ioredis retries forever by design (fine once running), but every failed
@@ -102,74 +76,51 @@ async function startConsumers(): Promise<Consumers> {
     throw error;
   }
 
-  const closers: Array<() => Promise<void>> = [];
-  let importQueue: Queue | undefined;
-
-  if (runImporter) {
-    const processor = createImportProcessor({ db, env });
-    const worker = new Worker<ImportJobData, ImportJobResult>(QUEUES.importer, processor, {
-      connection,
-      // An import is a scrape of somebody's profile: two at once is rude to the
-      // provider and doubles the chance of being challenged.
-      concurrency: 1,
-    });
-    worker.on('completed', (job, result) => {
-      logger.info(
-        {
-          job: job.id,
-          source: result?.plan.source,
-          profile: result?.plan.profile,
-          created: result?.report?.created,
-          total: result?.plan.total,
-        },
-        'import completed',
-      );
-    });
-    worker.on('failed', (job, error) => {
-      logger.error({ job: job?.id, err: error }, 'import failed');
-    });
-    worker.on('error', (error) => {
-      logger.warn({ err: error }, 'worker error');
-    });
-    importQueue = new Queue(QUEUES.importer, { connection });
-    const queue = importQueue;
-    // Lets the running import finish rather than dropping it mid-loop.
-    closers.push(
-      () => worker.close(),
-      () => queue.close(),
+  // BullMQ persists schedulers in Redis across upgrades, even after their consumer is gone.
+  const retired = new Queue('trophies', { connection, skipMetasUpdate: true });
+  try {
+    await withBootTimeout(
+      retired.removeJobScheduler('trophies-sweep'),
+      'retired scheduler cleanup',
     );
+  } catch (error) {
+    logger.warn({ err: error }, 'could not retire old scheduler');
+  } finally {
+    await retired.close();
   }
 
-  if (runTrophies) {
-    const TROPHY_SWEEP_EVERY_MS = 6 * 60 * 60 * 1000;
-    const trophyQueue = new Queue(QUEUES.trophies, { connection });
-    await trophyQueue.upsertJobScheduler(
-      'trophies-sweep',
-      { every: TROPHY_SWEEP_EVERY_MS },
-      { name: 'sweep' },
+  const processor = createImportProcessor({ db, env });
+  const worker = new Worker<ImportJobData, ImportJobResult>(QUEUES.importer, processor, {
+    connection,
+    // An import is a scrape of somebody's profile: two at once is rude to the
+    // provider and doubles the chance of being challenged.
+    concurrency: 1,
+  });
+  worker.on('completed', (job, result) => {
+    logger.info(
+      {
+        job: job.id,
+        source: result?.plan.source,
+        profile: result?.plan.profile,
+        created: result?.report?.created,
+        total: result?.plan.total,
+      },
+      'import completed',
     );
-    const trophyWorker = new Worker(
-      QUEUES.trophies,
-      async () => ({ evaluated: await evaluateAllTrophies(db) }),
-      { connection, concurrency: 1 },
-    );
-    trophyWorker.on('completed', (job, result: { evaluated: number }) => {
-      logger.info({ job: job.id, evaluated: result.evaluated }, 'trophy sweep completed');
-    });
-    trophyWorker.on('failed', (job, error) => {
-      logger.error({ job: job?.id, err: error }, 'trophy sweep failed');
-    });
-    closers.push(
-      () => trophyWorker.close(),
-      () => trophyQueue.close(),
-    );
-  }
+  });
+  worker.on('failed', (job, error) => {
+    logger.error({ job: job?.id, err: error }, 'import failed');
+  });
+  worker.on('error', (error) => {
+    logger.warn({ err: error }, 'worker error');
+  });
+  const importQueue = new Queue(QUEUES.importer, { connection });
 
   return {
     importQueue,
     close: async () => {
       try {
-        await Promise.all(closers.map((close) => close()));
+        await Promise.all([worker.close(), importQueue.close()]);
       } finally {
         await disconnect();
       }
@@ -187,7 +138,7 @@ if (env.WORKER_IDLE_SECONDS === undefined) {
     logger.error({ err: error }, 'worker boot failed');
     exit(1);
   }
-  logger.info({ queues: env.WORKER_QUEUES }, 'worker started');
+  logger.info('import worker started');
 
   const shutdown = async (signal: string) => {
     logger.info(`received ${signal}, shutting down`);
@@ -215,7 +166,7 @@ if (env.WORKER_IDLE_SECONDS === undefined) {
       consumers = undefined;
     },
     hasWork: async () => {
-      const counts = await consumers!.importQueue!.getJobCounts(
+      const counts = await consumers!.importQueue.getJobCounts(
         'active',
         'waiting',
         'delayed',

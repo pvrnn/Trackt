@@ -18,7 +18,7 @@ import { buildApp, type App } from '../src/app.js';
 /**
  * Postgres-backed trophy tests (own `trackt_trophies_test` db, self-skips
  * without Docker). The database outlives the suite, so nothing here assumes
- * this run's users are the only ones holding a trophy or on the global board.
+ * this run's users are the only ones holding a trophy.
  */
 
 const TEST_DATABASE_URL =
@@ -152,10 +152,10 @@ describe.runIf(available)('trophies (postgres)', () => {
     return response.json();
   }
 
-  async function board(user: SignedUpUser, scope: string, period: string): Promise<Leaderboard> {
+  async function board(user: SignedUpUser, period: string): Promise<Leaderboard> {
     const response = await app.inject({
       method: 'GET',
-      url: `/api/v1/me/trophies/leaderboard?scope=${scope}&period=${period}`,
+      url: `/api/v1/me/trophies/leaderboard?period=${period}`,
       headers: { cookie: user.cookie },
     });
     expect(response.statusCode).toBe(200);
@@ -188,7 +188,7 @@ describe.runIf(available)('trophies (postgres)', () => {
     const result = await cabinet(fresh);
     expect(result.points).toBe(0);
     expect(result.unlocked).toBe(0);
-    expect(result.globalMonthRank).toBeNull();
+    expect(result).not.toHaveProperty('globalMonthRank');
     expect(result.trophies).toHaveLength(result.total);
     expect(result.trophies.every((t) => t.unlockedAt === null && t.serial === null)).toBe(true);
   });
@@ -278,7 +278,7 @@ describe.runIf(available)('trophies (postgres)', () => {
     await bingeSeason(dana.id);
     await befriend(dana, erin);
 
-    const all = await board(erin, 'friends', 'all');
+    const all = await board(erin, 'all');
     expect(all.population).toBe(2);
     expect(all.rows.map((r) => r.username)).toEqual([dana.username, erin.username]);
     // Plus One joins the 330 once the friendship is accepted.
@@ -288,7 +288,7 @@ describe.runIf(available)('trophies (postgres)', () => {
     expect(all.chase).toMatchObject({ rival: 'dana Tester', rank: 1, points: 331 });
 
     // This week holds the binge and the friendship; First Entry dates from the 2020 logs.
-    const week = await board(erin, 'friends', 'week');
+    const week = await board(erin, 'week');
     expect(week.rows[0]?.points).toBe(105);
     expect(week.rows[0]?.delta).toBeNull();
 
@@ -296,7 +296,6 @@ describe.runIf(available)('trophies (postgres)', () => {
     expect(danaCabinet.friendsRank).toBe(1);
     const erinCabinet = await cabinet(erin);
     expect(erinCabinet.friendsRank).toBe(2);
-    expect(erinCabinet.globalMonthRank).toBeGreaterThanOrEqual(1);
     const polyglot = erinCabinet.trophies.find((t) => t.id === 'polyglot');
     expect(polyglot?.friends).toEqual({
       count: 1,
@@ -304,18 +303,23 @@ describe.runIf(available)('trophies (postgres)', () => {
     });
   });
 
-  it('the global board always places the viewer', async () => {
-    const frank = await signUp('frank');
-    await completeEveryKind(frank.id);
-    const result = await board(frank, 'global', 'all');
-    expect(result.population).toBeGreaterThanOrEqual(1);
-    const mine = result.rows.find((r) => r.isViewer) ?? result.viewer;
-    expect(mine?.points).toBe(240);
-    expect(mine?.rank).toBeGreaterThanOrEqual(1);
-
-    const nobody = await signUp('nobody');
-    const empty = await board(nobody, 'global', 'week');
-    expect(empty.viewer).toMatchObject({ points: 0, isViewer: true });
-    expect(empty.rows.some((r) => r.isViewer)).toBe(false);
+  it('never exposes other accounts through a legacy global request', async () => {
+    const viewer = await signUp('solo');
+    const stranger = await signUp('stranger');
+    await completeEveryKind(stranger.id);
+    await cabinet(stranger);
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/me/trophies/leaderboard?scope=global&period=all',
+      headers: { cookie: viewer.cookie },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      population: 1,
+      rows: [{ username: viewer.username, isViewer: true, rank: 1 }],
+      chase: null,
+    });
+    expect(response.json()).not.toHaveProperty('scope');
+    expect(response.json()).not.toHaveProperty('viewer');
   });
 });

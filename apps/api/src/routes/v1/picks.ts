@@ -13,6 +13,7 @@ import {
   type SearchResult,
 } from '@trackt/shared';
 import type { Db } from '@trackt/db';
+import { reservePipQuestion } from '../../lib/pip-quota.js';
 import { getSessionUser } from '../../lib/session.js';
 import { history, tastes, rankedShelf } from '../../lib/picks.js';
 import { searchFederated } from '../../lib/federated-search.js';
@@ -167,7 +168,10 @@ export const picksRoutes: FastifyPluginAsyncZod<{
     '/me/picks/chat',
     {
       config: { rateLimit: { max: 6, timeWindow: '1 minute' } },
-      schema: { body: PicksChatSchema, response: { 200: PicksAnswerSchema, ...errors } },
+      schema: {
+        body: PicksChatSchema,
+        response: { 200: PicksAnswerSchema, 429: ApiErrorSchema, ...errors },
+      },
     },
     async (request, reply) => {
       const { db, env } = app.deps;
@@ -179,12 +183,23 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       const rows = await history(db, user.id);
       const active = tastes(rows).map((p) => p.kind);
       const kinds: readonly MediaKind[] = active.length ? active : MEDIA_KINDS;
+      const quota =
+        env.NODE_ENV === 'production' ? await reservePipQuestion(db, user.id, new Date()) : null;
+      if (quota && !quota.allowed) {
+        return reply
+          .header('Retry-After', quota.retryAfter)
+          .status(429)
+          .send({ error: 'pip_monthly_limit' });
+      }
       const titles = await ask(
         env.RECOMMENDATIONS_MISTRAL_API_KEY,
         request.body.messages,
         kinds,
       ).catch(() => null);
-      if (!titles) return reply.status(503).send({ error: 'chat unavailable' });
+      if (!titles) {
+        await quota?.refund();
+        return reply.status(503).send({ error: 'chat unavailable' });
+      }
       const matches = await Promise.all(
         titles
           .filter((t) => kinds.includes(t.kind))

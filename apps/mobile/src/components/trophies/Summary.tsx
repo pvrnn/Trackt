@@ -64,10 +64,6 @@ export function TrophySummary({ cabinet }: { cabinet: TrophyCabinet }) {
           #{copy.number(cabinet.friendsRank)}{' '}
           <Text style={styles.rankLab}>{t('trophies.rankFriends')}</Text>
         </Text>
-        <Text style={styles.rank}>
-          {cabinet.globalMonthRank ? `#${copy.number(cabinet.globalMonthRank)}` : '—'}{' '}
-          <Text style={styles.rankLab}>{t('trophies.rankGlobalMonth')}</Text>
-        </Text>
       </View>
       <View style={styles.mix}>
         {TIERS_RAREST_FIRST.map((tier, i) => (
@@ -96,13 +92,7 @@ const styles = StyleSheet.create({
   points: { gap: 4, padding: space.sm, borderRadius: 10, backgroundColor: '#171421b3' },
   lab: { fontFamily: font.label, fontSize: 10, letterSpacing: 1, color: color.fg },
   big: { fontFamily: font.display, fontSize: 34, lineHeight: displayLine(34) },
-  ranks: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: space.md,
-    flexWrap: 'wrap',
-    gap: 6,
-  },
+  ranks: { alignItems: 'center', padding: space.md },
   rank: { fontFamily: font.label, fontSize: 12, letterSpacing: 0.72, color: color.fg },
   rankLab: { color: color.dim },
   mix: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: surface.divider },

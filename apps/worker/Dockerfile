@@ -1,9 +1,6 @@
 # syntax=docker/dockerfile:1
-# Trackt import worker image: apps/worker alone, for running account imports in
-# a service of their own (WORKER_QUEUES=importer, usually with
-# WORKER_IDLE_SECONDS so the host can sleep it between imports). The monolith
-# image (root Dockerfile) still runs a worker of its own; point that one at the
-# trophy sweep only (WORKER_QUEUES=trophies) once this service takes imports.
+# Dedicated account import worker. Set WORKER_WAKE_URL on the API container
+# to skip its bundled importer and wake this service when an import is queued.
 # No migrations here: the monolith runs them on boot.
 #
 # This is the one image that ships a browser: playwright stays a root

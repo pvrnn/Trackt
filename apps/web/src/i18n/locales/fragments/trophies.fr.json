@@ -6,7 +6,6 @@
   "unlockedOfShort": "{{unlocked}} SUR {{total}}",
   "points": "POINTS DE TROPHÉES",
   "rankFriends": "AMIS",
-  "rankGlobalMonth": "MONDIAL · MOIS",
   "rankAmongFriends": "PARMI VOS AMIS",
   "ptsUnit": "PTS",
   "tier": {
@@ -65,11 +64,8 @@
     "seasons": "{{progress}} / {{target}} SAISONS"
   },
   "leaderboard": {
-    "title": "Classement",
+    "title": "Classement entre amis",
     "open": "CLASSEMENT",
-    "board": "Classement",
-    "global": "MONDIAL",
-    "friends": "AMIS",
     "period": "PÉRIODE",
     "week": "Cette semaine",
     "month": "Ce mois-ci",
@@ -77,10 +73,8 @@
     "chaseHead": "{{points}} PTS POUR DÉPASSER {{name}}",
     "chaseBody": "Débloquez {{trophy}} ({{tier}}, {{pts}} pts) pour prendre la place n° {{rank}}.",
     "chaseBodyAny": "Débloquez votre prochain trophée pour prendre la place n° {{rank}}.",
-    "top": "TOP {{pct}} % SUR {{population}}",
     "you": "Vous · {{username}}",
-    "noFriends": "Ajoutez des amis pour vous mesurer à eux ici.",
-    "empty": "Personne n’a encore marqué de points sur cette période."
+    "noFriends": "Ajoutez des amis pour vous mesurer à eux ici."
   },
   "card": {
     "all": "LES {{count}}",
