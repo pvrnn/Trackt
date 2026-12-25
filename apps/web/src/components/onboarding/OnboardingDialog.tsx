@@ -1,3 +1,4 @@
+import { SteamImportField } from '../profile/SteamImportField';
 import {
   ArrowLeft,
   ArrowRight,
@@ -291,18 +292,16 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                           )}
                           <h2 className="text-lg font-bold">{active.label}</h2>
                         </div>
-                        {active.id === 'jellyfin' ? (
+                        {active.id === 'steam' ? (
+                          <SteamImportField profile={profile} onProfile={setProfile} />
+                        ) : active.id === 'jellyfin' ? (
                           <JellyfinPicker files={files} onFiles={setFiles} />
                         ) : active.access === 'file' ? (
                           <FilePicker sourceId={active.id} files={files} onFiles={setFiles} />
                         ) : (
                           <Input
                             name="importProfile"
-                            label={
-                              active.id === 'steam'
-                                ? t('onboarding.import.steam')
-                                : t('profile.import.choose.field')
-                            }
+                            label={t('profile.import.choose.field')}
                             value={profile}
                             autoComplete="off"
                             placeholder={t(placeholderKey(active.id))}
