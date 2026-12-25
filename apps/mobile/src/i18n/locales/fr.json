@@ -172,6 +172,7 @@
     "errorBody": "La page n’a pas pu s’afficher. Réessayez ou revenez à l’accueil."
   },
   "auth": {
+    "forgot": "Mot de passe oublié ?",
     "captcha": "Vérification anti-robot",
     "login": {
       "title": "Bon retour",

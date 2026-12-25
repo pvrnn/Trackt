@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { authErrorKey } from '@trackt/client';
@@ -53,6 +53,14 @@ export function LoginForm({ redirect }: { redirect?: string }) {
           <Input
             label={t('auth.fields.password')}
             name="password"
+            labelEnd={
+              <Link
+                to="/reset-password"
+                className="text-sm font-semibold text-pink hover:underline"
+              >
+                {t('auth.forgot')}
+              </Link>
+            }
             type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
             placeholder={t('auth.passwordHint.login')}

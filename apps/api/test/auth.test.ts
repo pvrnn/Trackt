@@ -261,11 +261,11 @@ describe('email verification', () => {
     expect(mailer.sent.at(-1)?.subject).toMatch(/est votre code Trackt$/);
   });
 
-  it('answers a taken address like a new one and mails its owner instead', async () => {
+  it('rejects a registered email and notifies the owner', async () => {
     const before = mailer.sent.length;
     const response = await app.inject(signUp({ ...account, username: 'impostor' }));
-    expect(response.statusCode).toBe(200);
-    expect(response.json().token).toBeNull();
+    expect(response.statusCode).toBe(422);
+    expect(response.json().code).toBe('USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL');
 
     expect(mailer.sent).toHaveLength(before + 1);
     const message = mailer.sent.at(-1);
@@ -278,7 +278,10 @@ describe('email verification', () => {
 
   it('tells an unverified owner to sign in for a new code', async () => {
     await app.inject(signUp({ ...account, email: 'pending@example.com', username: 'pending' }));
-    await app.inject(signUp({ ...account, email: 'pending@example.com', username: 'pending2' }));
+    const duplicate = await app.inject(
+      signUp({ ...account, email: 'pending@example.com', username: 'pending2' }),
+    );
+    expect(duplicate.statusCode).toBe(422);
     expect(mailer.sent.at(-1)?.text).toContain('sign in and we will send you a new code');
   });
 
@@ -414,4 +417,49 @@ describe('account deletion', () => {
     });
     expect(session.json()).toBeNull();
   });
+});
+
+it('resets passwords once, revokes sessions and keeps unknown addresses private', async () => {
+  const mailer = capturingMailer();
+  const app = await buildApp({ env, auth: buildAuth(env, mailer) });
+  const post = (path: string, payload: Record<string, string>) =>
+    app.inject({
+      method: 'POST',
+      url: '/api/auth/' + path,
+      headers: { origin: env.APP_URL },
+      payload,
+    });
+  try {
+    const email = 'recover@example.com';
+    const password = 'first-password';
+    const signup = await app.inject(
+      signUp({ email, password, name: 'Recover', username: 'recover' }),
+    );
+    const cookie = signup.cookies.map((c) => c.name + '=' + c.value).join('; ');
+    expect(cookie).toBeTruthy();
+    const unknown = await post('request-password-reset', { email: 'unknown@example.com' });
+    expect(mailer.sent).toHaveLength(0);
+    const known = await post('request-password-reset', { email });
+    expect(known.statusCode).toBe(200);
+    expect(unknown.statusCode).toBe(200);
+    expect(known.json()).toEqual(unknown.json());
+    expect(mailer.sent[0]?.to).toBe(email);
+    const link = mailer.sent[0]?.text
+      .split('\n')
+      .find((line) => line.startsWith(env.APP_URL + '/reset-password#'));
+    expect(link).toBeTruthy();
+    const token = new URL(link!).hash.slice(1);
+    const newPassword = 'second-password';
+    expect((await post('reset-password', { token, newPassword })).statusCode).toBe(200);
+    expect((await post('reset-password', { token, newPassword: password })).statusCode).toBe(400);
+    expect(
+      (
+        await app.inject({ method: 'GET', url: '/api/auth/get-session', headers: { cookie } })
+      ).json(),
+    ).toBeNull();
+    expect((await post('sign-in/email', { email, password })).statusCode).toBe(401);
+    expect((await post('sign-in/email', { email, password: newPassword })).statusCode).toBe(200);
+  } finally {
+    await app.close();
+  }
 });

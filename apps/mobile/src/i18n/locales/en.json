@@ -172,6 +172,7 @@
     "errorBody": "The page failed to render. Try again, or head home."
   },
   "auth": {
+    "forgot": "Forgot password?",
     "captcha": "Human check",
     "login": {
       "title": "Welcome back",

@@ -1,7 +1,8 @@
 import { DiscordAction } from '../../src/components/Discord';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { resolveInstanceUrl } from '../../src/lib/instance';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { authErrorKey } from '@trackt/client';
 import { Field } from '../../src/components/Field';
 import { GlassCard } from '../../src/components/GlassCard';
@@ -81,6 +82,16 @@ export default function Login() {
             />
           }
         />
+        <Text
+          accessibilityRole="link"
+          style={[type.bodySm, styles.recovery]}
+          onPress={() => {
+            const url = resolveInstanceUrl('/reset-password');
+            if (url) void Linking.openURL(url);
+          }}
+        >
+          {t('auth.forgot')}
+        </Text>
         {formError ? (
           <Text style={[type.bodySm, styles.error]} accessibilityRole="alert">
             {formError}
@@ -119,6 +130,7 @@ const styles = StyleSheet.create({
   footer: {
     gap: space.lg,
   },
+  recovery: { alignSelf: 'flex-end', color: color.pink },
   error: {
     color: color.pink,
   },

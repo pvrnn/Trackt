@@ -14,11 +14,12 @@ import { CoverWallColumns } from '../marketing/CoverWall';
 import { kindDotClass } from '../ui/KindDot';
 import { Wordmark } from '../layout/Wordmark';
 import { useLabels } from '../../lib/labels';
+import { ResetPasswordForm } from './ResetPasswordForm';
 import { LoginForm } from './LoginForm';
 import { RegisterForm } from './RegisterForm';
 import { VerifyEmailForm } from './VerifyEmailForm';
 
-export type AuthMode = 'login' | 'register' | 'verify';
+export type AuthMode = 'login' | 'register' | 'verify' | 'reset';
 
 /**
  * Everything that moves between modes shares one curve and length, so the
@@ -80,7 +81,9 @@ export function AuthLayout({
 
         {/* Top-anchored, not centred: the two forms differ in height and the tabs must not move. */}
         <main className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col gap-6.5 pt-[clamp(3rem,13vh,9rem)] pb-12">
-          {mode === 'verify' ? (
+          {mode === 'reset' ? (
+            <ResetPasswordForm />
+          ) : mode === 'verify' ? (
             <>
               <h1 className="m-0 font-display text-[56px] leading-[0.95] font-normal uppercase">
                 {t('auth.verify.title')}
@@ -118,7 +121,7 @@ export function AuthLayout({
         </div>
       </div>
 
-      <AuthBackdrop mode={mode === 'verify' ? 'register' : mode} />
+      <AuthBackdrop mode={mode === 'verify' ? 'register' : mode === 'reset' ? 'login' : mode} />
     </div>
   );
 }
@@ -233,7 +236,7 @@ function ModeTabs({ mode }: { mode: AuthMode }) {
 }
 
 /** The instance's covers drifting past under a scrim, and a pitch on top. Decoration only. */
-function AuthBackdrop({ mode }: { mode: Exclude<AuthMode, 'verify'> }) {
+function AuthBackdrop({ mode }: { mode: Exclude<AuthMode, 'verify' | 'reset'> }) {
   const { t } = useTranslation();
   const labels = useLabels();
   return (
