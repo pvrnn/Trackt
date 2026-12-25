@@ -24,10 +24,12 @@ function AuthShell() {
   // (`href`, when set, takes precedence over `to` in the router.)
   if (session && !doorsOpening()) return <Navigate to="/home" href={redirect} />;
 
-  const mode = pathname.startsWith('/register')
-    ? 'register'
-    : pathname.startsWith('/verify-email')
-      ? 'verify'
-      : 'login';
+  const mode = pathname.startsWith('/reset-password')
+    ? 'reset'
+    : pathname.startsWith('/register')
+      ? 'register'
+      : pathname.startsWith('/verify-email')
+        ? 'verify'
+        : 'login';
   return <AuthLayout mode={mode} redirect={redirect} email={email} code={code} />;
 }

@@ -153,11 +153,26 @@ const EXISTING_COPY = {
   },
 } satisfies Record<MailLocale, unknown>;
 
-/**
- * Sent instead of an error when sign-up hits a registered address: the form
- * answers as if the account were new (no enumeration), and only the mailbox
- * owner learns the truth.
- */
+export function passwordResetEmail(to: string, link: string, locale: MailLocale): MailMessage {
+  const french = locale === 'fr';
+  const subject = french ? 'Réinitialisez votre mot de passe Trackt' : 'Reset your Trackt password';
+  return {
+    to,
+    subject,
+    ...layout({
+      locale,
+      link,
+      heading: subject,
+      intro: french
+        ? 'Ce lien à usage unique expire dans une heure.'
+        : 'This single-use link expires in one hour.',
+      button: french ? 'Choisir un nouveau mot de passe' : 'Choose a new password',
+      linkHint: COPY[locale].linkHint,
+      footer: [EXISTING_COPY[locale].ignore],
+    }),
+  };
+}
+
 export function existingAccountEmail({
   to,
   verified,

@@ -29,6 +29,7 @@ import { Route as ListsIdRouteImport } from './routes/lists_.$id'
 import { Route as LinkDiscordRouteImport } from './routes/link.discord'
 import { Route as ImportMatchesRouteImport } from './routes/import.matches'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth.verify-email'
+import { Route as AuthResetPasswordRouteImport } from './routes/_auth.reset-password'
 import { Route as AuthRegisterRouteImport } from './routes/_auth.register'
 import { Route as AuthLoginRouteImport } from './routes/_auth.login'
 import { Route as UsersUsernameHistoryRouteImport } from './routes/users_.$username.history'
@@ -133,6 +134,11 @@ const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthResetPasswordRoute = AuthResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthRegisterRoute = AuthRegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/trophies': typeof TrophiesRoute
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
+  '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
@@ -194,6 +201,7 @@ export interface FileRoutesByTo {
   '/trophies': typeof TrophiesRoute
   '/login': typeof AuthLoginRoute
   '/register': typeof AuthRegisterRoute
+  '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
@@ -221,6 +229,7 @@ export interface FileRoutesById {
   '/trophies': typeof TrophiesRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/register': typeof AuthRegisterRoute
+  '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/trophies'
     | '/login'
     | '/register'
+    | '/reset-password'
     | '/verify-email'
     | '/import/matches'
     | '/link/discord'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/trophies'
     | '/login'
     | '/register'
+    | '/reset-password'
     | '/verify-email'
     | '/import/matches'
     | '/link/discord'
@@ -299,6 +310,7 @@ export interface FileRouteTypes {
     | '/trophies'
     | '/_auth/login'
     | '/_auth/register'
+    | '/_auth/reset-password'
     | '/_auth/verify-email'
     | '/import/matches'
     | '/link/discord'
@@ -476,6 +488,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthVerifyEmailRouteImport
       parentRoute: typeof AuthRoute
     }
+    '/_auth/reset-password': {
+      id: '/_auth/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof AuthResetPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/_auth/register': {
       id: '/_auth/register'
       path: '/register'
@@ -510,12 +529,14 @@ declare module '@tanstack/react-router' {
 interface AuthRouteChildren {
   AuthLoginRoute: typeof AuthLoginRoute
   AuthRegisterRoute: typeof AuthRegisterRoute
+  AuthResetPasswordRoute: typeof AuthResetPasswordRoute
   AuthVerifyEmailRoute: typeof AuthVerifyEmailRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthLoginRoute: AuthLoginRoute,
   AuthRegisterRoute: AuthRegisterRoute,
+  AuthResetPasswordRoute: AuthResetPasswordRoute,
   AuthVerifyEmailRoute: AuthVerifyEmailRoute,
 }
 

@@ -175,6 +175,18 @@
     "errorBody": "The page failed to render. Try again, or head home."
   },
   "auth": {
+    "forgot": "Forgot password?",
+    "reset": {
+      "title": "Reset password",
+      "newPassword": "New password",
+      "send": "Send reset link",
+      "save": "Save new password",
+      "sent": "If an account exists for this address, you’ll receive a reset link valid for one hour.",
+      "success": "Password updated. Sign in with your new password.",
+      "failed": "Unable to continue. Please try again later.",
+      "invalid": "This link is invalid or has expired.",
+      "retry": "Request a new link"
+    },
     "captcha": "Human check",
     "login": {
       "title": "Welcome back",

@@ -9,7 +9,12 @@ import type { Env } from '@trackt/shared';
 import { isDisposableEmail } from '@trackt/shared/disposable-email';
 import { removeStoredUpload } from './lib/uploads.js';
 import { createMailer, type Mailer } from './lib/mail/mailer.js';
-import { existingAccountEmail, mailLocale, verificationEmail } from './lib/mail/templates.js';
+import {
+  existingAccountEmail,
+  mailLocale,
+  passwordResetEmail,
+  verificationEmail,
+} from './lib/mail/templates.js';
 
 /**
  * better-auth (PRD §6): users and sessions live in our Postgres via the Drizzle
@@ -113,8 +118,36 @@ export function baseAuthOptions(env: Env, mailer: Mailer = createMailer(env)) {
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: verify,
-      // Only called when verification is on: sign-up then answers a taken
-      // address like a new one, so the owner hears about it by mail instead.
+      // With verification enabled Better Auth otherwise synthesizes a successful
+      // signup for duplicates. Match its verification-off error on both clients.
+      customSyntheticUser: (): never => {
+        throw new APIError('UNPROCESSABLE_ENTITY', {
+          code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+          message: 'An account with this email already exists.',
+        });
+      },
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 3600,
+      ...(env.NODE_ENV !== 'production' || mailer.kind !== 'console'
+        ? {
+            sendResetPassword: async (
+              { user, token }: { user: { email: string }; token: string },
+              request?: Request,
+            ) => {
+              // Keep the credential out of HTTP request URLs and access logs.
+              const link = new URL('/reset-password', env.APP_URL);
+              link.hash = token;
+              const message = passwordResetEmail(
+                user.email,
+                link.toString(),
+                mailLocale(request?.headers),
+              );
+              void mailer
+                .send(message)
+                .catch(() => console.error('Failed to send password reset email'));
+            },
+          }
+        : {}),
       onExistingUserSignUp: async (
         { user }: { user: { email: string; emailVerified: boolean } },
         request?: Request,

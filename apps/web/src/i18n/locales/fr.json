@@ -175,6 +175,18 @@
     "errorBody": "La page n’a pas pu s’afficher. Réessayez ou revenez à l’accueil."
   },
   "auth": {
+    "forgot": "Mot de passe oublié ?",
+    "reset": {
+      "title": "Réinitialiser le mot de passe",
+      "newPassword": "Nouveau mot de passe",
+      "send": "Envoyer le lien",
+      "save": "Enregistrer le mot de passe",
+      "sent": "Si un compte existe à cette adresse, vous recevrez un lien valable une heure.",
+      "success": "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.",
+      "failed": "Impossible de continuer. Réessayez plus tard.",
+      "invalid": "Ce lien est invalide ou a expiré.",
+      "retry": "Demander un nouveau lien"
+    },
     "captcha": "Vérification anti-robot",
     "login": {
       "title": "Bon retour",
