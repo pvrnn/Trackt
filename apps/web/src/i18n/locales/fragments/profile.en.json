@@ -180,6 +180,12 @@
       "field": "USERNAME",
       "fieldIdle": "Pick a source first",
       "malHint": "Enter your MyAnimeList username or profile URL. Your lists must be public.",
+      "steamUse": "Use {{name}}’s Steam profile",
+      "steamSaved": "Use saved Steam profile",
+      "steamConnect": "Connect Steam account",
+      "steamWaiting": "Waiting for Steam…",
+      "steamError": "Couldn’t connect to Steam. Allow pop-ups and try again, or paste your profile link.",
+      "steamHint": "You can paste any Steam Community profile link or SteamID64. Game details must be public.",
       "fieldHint": "The name from your profile URL, not the URL itself. Only public profiles can be read.",
       "starting": "STARTING…",
       "placeholder": {

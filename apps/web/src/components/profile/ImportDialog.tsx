@@ -1,3 +1,4 @@
+import { SteamImportField } from './SteamImportField';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 import { useState } from 'react';
@@ -198,7 +199,9 @@ function ChooseStep({
             ))}
           </div>
 
-          {selected?.id === 'jellyfin' ? (
+          {selected?.id === 'steam' ? (
+            <SteamImportField profile={profile} onProfile={onProfile} />
+          ) : selected?.id === 'jellyfin' ? (
             <JellyfinPicker files={files} onFiles={onFiles} />
           ) : selected?.access === 'file' ? (
             <FilePicker sourceId={selected.id} files={files} onFiles={onFiles} />
