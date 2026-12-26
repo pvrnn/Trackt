@@ -36,3 +36,19 @@ docker-compose.local.yml
 
 # per-run apply-patch reports (catalog data, like the seeds)
 scripts/catalog-research/*.report-*.json
+
+# Local enrichment runs, agent handoffs and batch-specific checks
+scripts/catalog-research/enrichment-patch-manifest.json
+scripts/catalog-research/enrichment-*report.md
+scripts/catalog-research/enrichment-failures.md
+scripts/catalog-research/semantic-checkpoint-*
+scripts/catalog-research/semantic-review.jsonl
+scripts/catalog-research/semantic-patch.jsonl
+scripts/catalog-research/semantic-patch-manifest.json
+scripts/catalog-research/semantic-orchestrator*.md
+scripts/catalog-research/semantic/AGENT_*.md
+scripts/catalog-research/semantic/T3_RESUME.md
+scripts/catalog-research/semantic/precheck-*.mjs
+scripts/catalog-research/semantic/audit-fleet-tokens.mjs
+scripts/catalog-research/semantic/compare-model-results.mjs
+scripts/catalog-research/semantic/tmp/

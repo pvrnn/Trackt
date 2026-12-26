@@ -4,9 +4,8 @@ Structured, resumable enrichment for the five files in `apps/catalog/seed/`. The
 inventory contains 108,292 canonical UUIDs: 32,054 movies, 30,775 series seasons,
 18,162 anime, 12,346 manga, 2,865 webtoons and 12,090 games.
 
-Keep the seeds and generated `enrichment-patch.jsonl` outside Git. Back up the
-patch alongside the seeds before rebuilding. This directory tracks the scripts,
-controlled vocabulary, patch manifest and aggregate reports.
+Back up the generated patch and its manifest alongside the seeds before a
+rebuild. Seeds, patches, manifests and run reports stay outside Git.
 
 ## Pipeline
 
