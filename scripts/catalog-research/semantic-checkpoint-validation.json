@@ -1,0 +1,298 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-25T22:05:44.893Z",
+  "workDir": "/home/paulv/src/Trackt/apps/catalog/seed/enrichment/semantic",
+  "allowPartial": true,
+  "complete": false,
+  "ok": true,
+  "uniqueWorks": 108292,
+  "resultsSha256": "bf0d22981277f154d39af9f94afd2866fbfdc9c84a22327a1e2ca8627f7f0a11",
+  "processedWorks": 120,
+  "missingWorks": 108172,
+  "duplicateWorks": 0,
+  "errorCount": 0,
+  "warningCount": 0,
+  "errors": [],
+  "warnings": [],
+  "statuses": {
+    "ok": 111,
+    "review": 9,
+    "blocked": 0
+  },
+  "modifiedFields": {
+    "movie": {
+      "tags": 2,
+      "moods": 0,
+      "settings": 0,
+      "universeTypes": 0,
+      "pacing": 0
+    },
+    "series": {
+      "tags": 20,
+      "moods": 18,
+      "settings": 17,
+      "universeTypes": 13,
+      "pacing": 20
+    },
+    "anime": {
+      "tags": 1,
+      "moods": 3,
+      "settings": 4,
+      "universeTypes": 1,
+      "pacing": 0
+    },
+    "manga": {
+      "tags": 18,
+      "moods": 12,
+      "settings": 17,
+      "universeTypes": 10,
+      "pacing": 4
+    },
+    "webtoon": {
+      "tags": 19,
+      "moods": 14,
+      "settings": 6,
+      "universeTypes": 9,
+      "pacing": 2
+    },
+    "game": {
+      "tags": 19,
+      "moods": 12,
+      "settings": 16,
+      "universeTypes": 5,
+      "pacing": 8
+    }
+  },
+  "coverageBefore": {
+    "movie": {
+      "total": 32054,
+      "fields": {
+        "tags": 23564,
+        "moods": 7090,
+        "settings": 12122,
+        "universeTypes": 2974,
+        "pacing": 77
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "series": {
+      "total": 30775,
+      "fields": {
+        "tags": 23099,
+        "moods": 9057,
+        "settings": 9820,
+        "universeTypes": 2328,
+        "pacing": 77
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "anime": {
+      "total": 18162,
+      "fields": {
+        "tags": 13759,
+        "moods": 3093,
+        "settings": 6880,
+        "universeTypes": 3148,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "manga": {
+      "total": 12346,
+      "fields": {
+        "tags": 11738,
+        "moods": 1762,
+        "settings": 6306,
+        "universeTypes": 2233,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "webtoon": {
+      "total": 2865,
+      "fields": {
+        "tags": 2523,
+        "moods": 127,
+        "settings": 917,
+        "universeTypes": 653,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "game": {
+      "total": 12090,
+      "fields": {
+        "tags": 5602,
+        "moods": 2392,
+        "settings": 995,
+        "universeTypes": 6419,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    }
+  },
+  "coverageAfter": {
+    "movie": {
+      "total": 32054,
+      "fields": {
+        "tags": 23564,
+        "moods": 7090,
+        "settings": 12122,
+        "universeTypes": 2974,
+        "pacing": 77
+      }
+    },
+    "series": {
+      "total": 30775,
+      "fields": {
+        "tags": 23099,
+        "moods": 9068,
+        "settings": 9820,
+        "universeTypes": 2336,
+        "pacing": 97
+      }
+    },
+    "anime": {
+      "total": 18162,
+      "fields": {
+        "tags": 13759,
+        "moods": 3095,
+        "settings": 6882,
+        "universeTypes": 3148,
+        "pacing": 0
+      }
+    },
+    "manga": {
+      "total": 12346,
+      "fields": {
+        "tags": 11738,
+        "moods": 1769,
+        "settings": 6313,
+        "universeTypes": 2241,
+        "pacing": 4
+      }
+    },
+    "webtoon": {
+      "total": 2865,
+      "fields": {
+        "tags": 2523,
+        "moods": 139,
+        "settings": 918,
+        "universeTypes": 658,
+        "pacing": 2
+      }
+    },
+    "game": {
+      "total": 12090,
+      "fields": {
+        "tags": 5615,
+        "moods": 2398,
+        "settings": 1011,
+        "universeTypes": 6422,
+        "pacing": 8
+      }
+    }
+  },
+  "processedCoverage": {
+    "movie": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 6,
+        "settings": 15,
+        "universeTypes": 12,
+        "pacing": 1
+      }
+    },
+    "series": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 20,
+        "settings": 20,
+        "universeTypes": 13,
+        "pacing": 20
+      }
+    },
+    "anime": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 16,
+        "settings": 17,
+        "universeTypes": 8,
+        "pacing": 0
+      }
+    },
+    "manga": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 15,
+        "settings": 18,
+        "universeTypes": 10,
+        "pacing": 4
+      }
+    },
+    "webtoon": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 19,
+        "settings": 20,
+        "universeTypes": 12,
+        "pacing": 2
+      }
+    },
+    "game": {
+      "total": 20,
+      "fields": {
+        "tags": 20,
+        "moods": 14,
+        "settings": 16,
+        "universeTypes": 14,
+        "pacing": 8
+      }
+    }
+  },
+  "sourceCount": 205,
+  "independentSourceCount": 185,
+  "reviewCount": 2076,
+  "reviewPath": "/home/paulv/src/Trackt/apps/catalog/seed/enrichment/semantic/reports/review.jsonl"
+}

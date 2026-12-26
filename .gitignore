@@ -18,6 +18,7 @@ data/
 
 # local catalog seed/scrape data — never committed (redistribution, ADR-0001)
 apps/catalog/seed/
+scripts/catalog-research/enrichment-patch.jsonl
 
 # test
 coverage/

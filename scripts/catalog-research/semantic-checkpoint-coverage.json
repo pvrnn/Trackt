@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-25T22:13:30.419Z",
+  "applied": false,
+  "uniqueCatalogWorks": 108292,
+  "processedWorks": 120,
+  "batches": 364,
+  "completedCheckpointBatches": 6,
+  "coverageByKind": {
+    "movie": {
+      "total": 20,
+      "before": {
+        "tags": 20,
+        "moods": 6,
+        "settings": 15,
+        "universeTypes": 12,
+        "pacing": 1
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 6,
+        "settings": 15,
+        "universeTypes": 12,
+        "pacing": 1
+      },
+      "modified": {
+        "tags": 2,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      },
+      "statuses": {
+        "ok": 19,
+        "review": 1,
+        "blocked": 0
+      }
+    },
+    "series": {
+      "total": 20,
+      "before": {
+        "tags": 20,
+        "moods": 9,
+        "settings": 20,
+        "universeTypes": 5,
+        "pacing": 0
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 20,
+        "settings": 20,
+        "universeTypes": 13,
+        "pacing": 20
+      },
+      "modified": {
+        "tags": 20,
+        "moods": 18,
+        "settings": 17,
+        "universeTypes": 13,
+        "pacing": 20
+      },
+      "statuses": {
+        "ok": 20,
+        "review": 0,
+        "blocked": 0
+      }
+    },
+    "anime": {
+      "total": 20,
+      "before": {
+        "tags": 20,
+        "moods": 14,
+        "settings": 15,
+        "universeTypes": 8,
+        "pacing": 0
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 16,
+        "settings": 17,
+        "universeTypes": 8,
+        "pacing": 0
+      },
+      "modified": {
+        "tags": 1,
+        "moods": 3,
+        "settings": 4,
+        "universeTypes": 1,
+        "pacing": 0
+      },
+      "statuses": {
+        "ok": 15,
+        "review": 5,
+        "blocked": 0
+      }
+    },
+    "manga": {
+      "total": 20,
+      "before": {
+        "tags": 20,
+        "moods": 8,
+        "settings": 11,
+        "universeTypes": 2,
+        "pacing": 0
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 15,
+        "settings": 18,
+        "universeTypes": 10,
+        "pacing": 4
+      },
+      "modified": {
+        "tags": 18,
+        "moods": 12,
+        "settings": 17,
+        "universeTypes": 10,
+        "pacing": 4
+      },
+      "statuses": {
+        "ok": 18,
+        "review": 2,
+        "blocked": 0
+      }
+    },
+    "webtoon": {
+      "total": 20,
+      "before": {
+        "tags": 20,
+        "moods": 7,
+        "settings": 19,
+        "universeTypes": 7,
+        "pacing": 0
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 19,
+        "settings": 20,
+        "universeTypes": 12,
+        "pacing": 2
+      },
+      "modified": {
+        "tags": 19,
+        "moods": 14,
+        "settings": 6,
+        "universeTypes": 9,
+        "pacing": 2
+      },
+      "statuses": {
+        "ok": 20,
+        "review": 0,
+        "blocked": 0
+      }
+    },
+    "game": {
+      "total": 20,
+      "before": {
+        "tags": 7,
+        "moods": 8,
+        "settings": 0,
+        "universeTypes": 11,
+        "pacing": 0
+      },
+      "proposedAfter": {
+        "tags": 20,
+        "moods": 14,
+        "settings": 16,
+        "universeTypes": 14,
+        "pacing": 8
+      },
+      "modified": {
+        "tags": 19,
+        "moods": 12,
+        "settings": 16,
+        "universeTypes": 5,
+        "pacing": 8
+      },
+      "statuses": {
+        "ok": 19,
+        "review": 1,
+        "blocked": 0
+      }
+    }
+  },
+  "globalCoverageBefore": {
+    "movie": {
+      "total": 32054,
+      "fields": {
+        "tags": 23564,
+        "moods": 7090,
+        "settings": 12122,
+        "universeTypes": 2974,
+        "pacing": 77
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "series": {
+      "total": 30775,
+      "fields": {
+        "tags": 23099,
+        "moods": 9057,
+        "settings": 9820,
+        "universeTypes": 2328,
+        "pacing": 77
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "anime": {
+      "total": 18162,
+      "fields": {
+        "tags": 13759,
+        "moods": 3093,
+        "settings": 6880,
+        "universeTypes": 3148,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "manga": {
+      "total": 12346,
+      "fields": {
+        "tags": 11738,
+        "moods": 1762,
+        "settings": 6306,
+        "universeTypes": 2233,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "webtoon": {
+      "total": 2865,
+      "fields": {
+        "tags": 2523,
+        "moods": 127,
+        "settings": 917,
+        "universeTypes": 653,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    },
+    "game": {
+      "total": 12090,
+      "fields": {
+        "tags": 5602,
+        "moods": 2392,
+        "settings": 995,
+        "universeTypes": 6419,
+        "pacing": 0
+      },
+      "invalidValues": {
+        "tags": 0,
+        "moods": 0,
+        "settings": 0,
+        "universeTypes": 0,
+        "pacing": 0
+      }
+    }
+  },
+  "validation": {
+    "ok": true,
+    "complete": false,
+    "errorCount": 0,
+    "statuses": {
+      "ok": 111,
+      "review": 9,
+      "blocked": 0
+    },
+    "sourceCount": 205,
+    "independentSourceCount": 185,
+    "resultsSha256": "bf0d22981277f154d39af9f94afd2866fbfdc9c84a22327a1e2ca8627f7f0a11"
+  },
+  "qa": {
+    "ok": false,
+    "complete": false,
+    "sampleCount": 18,
+    "approved": 7,
+    "rejected": 5,
+    "review": 6,
+    "resultsSha256": "bf0d22981277f154d39af9f94afd2866fbfdc9c84a22327a1e2ca8627f7f0a11"
+  },
+  "reviewUuids": 2084,
+  "reviewReasons": {
+    "worker-review": 9,
+    "qa-review": 6,
+    "qa-rejected": 5,
+    "copy-identity": 1659,
+    "copy-values": 509
+  },
+  "throughput": {
+    "measuredWorksPerMinute": 12,
+    "activeWorkers": 6,
+    "estimatedDaysAtMeasuredRate": 6.266898148148148,
+    "note": "Single one-minute measurement; not a schedule estimate"
+  }
+}

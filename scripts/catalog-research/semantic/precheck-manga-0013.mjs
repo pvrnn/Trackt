@@ -1,0 +1,47 @@
+import fs from 'node:fs';
+const root = '/home/paulv/src/Trackt/apps/catalog/seed/enrichment/semantic';
+const v = JSON.parse(fs.readFileSync(root + '/vocabulary.json', 'utf8')).fields;
+const batch = new Map(
+  fs
+    .readFileSync(root + '/batches/manga-0013.works.jsonl', 'utf8')
+    .trim()
+    .split('\n')
+    .map((l) => {
+      const o = JSON.parse(l);
+      return [o.id, o];
+    }),
+);
+const file = process.argv[2];
+let r = JSON.parse(fs.readFileSync(file, 'utf8'));
+const errs = [];
+if (!batch.has(r.id)) errs.push('uuid not in batch');
+if (!['ok', 'review', 'blocked'].includes(r.status)) errs.push('bad status');
+const seed = batch.get(r.id) || { metadata: {} };
+if (r.status !== 'ok') {
+  if (!r.note || Object.keys(r.metadata || {}).length)
+    errs.push('review/blocked needs empty metadata + note');
+}
+for (const [k, val] of Object.entries(r.metadata || {})) {
+  if (!['tags', 'moods', 'settings', 'universeTypes', 'pacing'].includes(k))
+    errs.push('bad field ' + k);
+  if (k === 'pacing') {
+    if (!v.pacing.includes(val)) errs.push('bad pacing ' + val);
+    if (val === (seed.metadata || {}).pacing) errs.push('unchanged pacing');
+  } else {
+    if (!Array.isArray(val)) {
+      errs.push(k + ' not array');
+      continue;
+    }
+    if (new Set(val).size !== val.length) errs.push('dupes in ' + k);
+    for (const x of val) if (!v[k].includes(x)) errs.push(`bad ${k}: ${x}`);
+    if (JSON.stringify(val) === JSON.stringify((seed.metadata || {})[k]))
+      errs.push('unchanged ' + k);
+  }
+}
+if (!Array.isArray(r.sources)) errs.push('sources missing');
+for (const u of r.sources || []) if (!/^https?:\/\//.test(u)) errs.push('bad source url ' + u);
+if (errs.length) {
+  console.error('INVALID:', errs.join('; '));
+  process.exit(1);
+}
+console.log('OK_PRECHECK ' + r.id);

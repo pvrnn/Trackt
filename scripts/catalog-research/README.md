@@ -75,3 +75,30 @@ copy that survives a rebuilt seed:
 node scripts/catalog-research/apply-patch.mjs --patch scripts/catalog-research/game-relations-patch.json          # dry run
 node scripts/catalog-research/apply-patch.mjs --patch scripts/catalog-research/game-relations-patch.json --apply
 ```
+
+## Metadata enrichment
+
+The structured 108,292-work metadata pass has its own schema, controlled
+vocabulary, resumable provider workers, QA and durable replay patch. See
+[`enrichment/README.md`](enrichment/README.md). Its commands and patch files are
+independent of the cross-kind relation passes above.
+
+## Checking recommendations after enrichment
+
+Run the following command against the running catalog before publication, then
+again after publishing the reviewed seeds with `pnpm --filter @trackt/catalog db:seed:all`.
+
+```sh
+node scripts/catalog-research/compare-recommendations.mjs http://localhost:3002
+```
+
+The script compares the top six suggestions for one fixed UUID per media kind
+in provider and hybrid modes. Save each run to a separate JSONL file to review
+the titles side by side. The timings are single requests. Judge relevance by
+reading the results, especially for sparse tags, franchises and adaptations.
+
+The hybrid endpoint queries the published PostgreSQL rows directly. Seed
+publication updates the indexed fields automatically. The API caches results
+for five minutes and may serve stale suggestions for up to an hour during
+refresh failures. Personalized picks use fresh features from up to three
+recently liked works and their candidates. Other history uses instance snapshots.
