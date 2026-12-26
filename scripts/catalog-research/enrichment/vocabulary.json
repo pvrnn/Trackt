@@ -1403,10 +1403,7 @@
           "husband-wife relationship",
           "marriage",
           "Marriage",
-          "married couple",
-          "wedding",
-          "wedding ceremony",
-          "weddings"
+          "married couple"
         ]
       },
       "Marriage Crisis": {
@@ -3139,7 +3136,7 @@
         "aliases": []
       },
       "Wedding": {
-        "aliases": []
+        "aliases": ["wedding", "wedding ceremony", "weddings"]
       }
     },
     "moods": {
@@ -3198,7 +3195,7 @@
         "aliases": ["Suspense", "Thrilling"]
       },
       "Tense": {
-        "aliases": ["Intense", "Tension"]
+        "aliases": ["Tension"]
       },
       "Tragic": {
         "aliases": ["Tragedy", "Tragic Tone"]

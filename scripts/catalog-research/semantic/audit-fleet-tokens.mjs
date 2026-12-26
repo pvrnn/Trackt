@@ -393,14 +393,12 @@ console.log(
       media: report.media,
       tokens: report.tokens,
       integrity: report.integrity,
-      topWorkers: workers
-        .slice(0, 5)
-        .map((worker) => ({
-          worker: worker.worker,
-          works: worker.worksWritten,
-          usage: worker.usage,
-          completionCalls: worker.completionCalls,
-        })),
+      topWorkers: workers.slice(0, 5).map((worker) => ({
+        worker: worker.worker,
+        works: worker.worksWritten,
+        usage: worker.usage,
+        completionCalls: worker.completionCalls,
+      })),
     },
     null,
     2,
