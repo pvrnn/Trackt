@@ -1,6 +1,9 @@
+import { PrerequisiteGraphSchema } from './prerequisites.js';
 import { z } from 'zod';
 import {
   CatalogGenresResponseSchema,
+  RecommendationFeaturesSchema,
+  type RecommendationFeatures,
   CatalogPartsResponseSchema,
   CatalogRelationEdgeSchema,
   CatalogSearchHitSchema,
@@ -244,6 +247,7 @@ export async function fetchCatalogRelations(
 }
 
 export interface FetchCatalogRecommendationsResult {
+  source?: RecommendationFeatures;
   /** Suggested works that match this build's contract, most recommended first. */
   results: SlimMedia[];
   skipped: SkippedItem[];
@@ -253,10 +257,11 @@ export interface FetchCatalogRecommendationsResult {
 export async function fetchCatalogRecommendations(
   catalogUrl: string,
   id: string,
-  options: FetchCatalogRelationsOptions,
+  options: FetchCatalogRelationsOptions & { mode?: 'provider' | 'hybrid' },
 ): Promise<FetchCatalogRecommendationsResult | null> {
   const { limit, timeoutMs, fetchImpl = fetch } = options;
   const url = new URL('/v1/catalog/recommendations', catalogUrl);
+  if (options.mode) url.searchParams.set('mode', options.mode);
   url.searchParams.set('id', id);
   if (limit) url.searchParams.set('limit', String(limit));
 
@@ -266,9 +271,11 @@ export async function fetchCatalogRecommendations(
     throw new Error(`catalog recommendations failed: ${response.status} ${response.statusText}`);
   }
 
-  const envelope = SearchEnvelopeSchema.parse(await response.json());
+  const envelope = SearchEnvelopeSchema.extend({
+    source: RecommendationFeaturesSchema.optional(),
+  }).parse(await response.json());
   const { items, skipped } = parseItems(envelope.results, SlimMediaSchema, '(work)');
-  return { results: items, skipped };
+  return { results: items, skipped, ...(envelope.source && { source: envelope.source }) };
 }
 
 export interface FetchCatalogMediaOptions {
@@ -309,4 +316,21 @@ export async function fetchCatalogParts(
     throw new Error(`catalog parts failed: ${response.status} ${response.statusText}`);
   }
   return CatalogPartsResponseSchema.parse(await response.json()).parts;
+}
+
+/** Only candidate IDs leave the instance. Completion history stays private. */
+export async function fetchCatalogPrerequisites(
+  catalogUrl: string,
+  ids: string[],
+  timeoutMs: number,
+) {
+  const response = await fetch(new URL('/v1/catalog/prerequisites', catalogUrl), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ids }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`catalog prerequisites failed: ${response.status}`);
+  return PrerequisiteGraphSchema.parse(await response.json());
 }

@@ -25,6 +25,7 @@ async function main(): Promise<void> {
 
   const db = createDb(env.DATABASE_URL);
   const redis = new Redis(env.REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
+  void redis.connect().catch(() => undefined);
   const mailer = createMailer(env);
   const auth = createAuth(db, env, mailer);
   // Producer side of the importer queue. It connects lazily on the first `add`,
@@ -36,6 +37,7 @@ async function main(): Promise<void> {
     db,
     auth,
     importQueue,
+    picksRedis: redis,
     ...(env.WORKER_WAKE_URL ? { wakeWorker: createWorkerWaker(env.WORKER_WAKE_URL) } : {}),
     dbPing: async () => {
       await db.execute(sql`select 1`);

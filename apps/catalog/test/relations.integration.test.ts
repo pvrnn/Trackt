@@ -186,6 +186,73 @@ describe.runIf(available)('GET /v1/catalog/relations (postgres)', () => {
     expect(await recommend(`id=${animeId}`)).toEqual([]);
   });
 
+  it('mixes provider results with live semantic matches and keeps explicit relations separate', async () => {
+    const tags = ['Time Travel'];
+    const facts = {
+      tags,
+      moods: ['Tense'],
+      settings: ['School'],
+      universeTypes: ['Fantasy'],
+      pacing: 'Slow Burn',
+    };
+    const match = '55555555-5555-5555-8555-555555555555';
+    const other = '66666666-6666-5666-8666-666666666666';
+    const later = '77777777-7777-5777-8777-777777777777';
+    const base = { kind: 'anime' as const, metadata: facts };
+    await db.insert(catalogMedia).values([
+      { ...base, id: match, title: 'Match' },
+      { ...base, id: other, title: 'Another', metadata: { ...facts, pacing: 'Frenetic' } },
+      { ...base, id: later, title: 'Later season', seasonNumber: 3 },
+    ]);
+    await db.update(catalogMedia).set({ metadata: facts }).where(eq(catalogMedia.id, spinoffId));
+    const query = async () =>
+      (await app.inject({ url: `/v1/catalog/recommendations?id=${animeId}&mode=hybrid` })).json();
+    await db.update(catalogMedia).set({ metadata: facts }).where(eq(catalogMedia.id, animeId));
+    const fallback = await query();
+    expect(fallback.source.metadata).toEqual(facts);
+    expect(fallback.results.map((r: { id: string }) => r.id)).toEqual([match, other]);
+    await db
+      .update(catalogMedia)
+      .set({
+        metadata: {
+          ...facts,
+          recommendations: [spinoffId, mangaId, other, other, later, tombstonedId],
+        },
+      })
+      .where(eq(catalogMedia.id, animeId));
+    expect((await query()).results.map((r: { id: string }) => r.id)).toEqual([other, match]);
+  });
+
+  it('follows AniList season links and requires the original before a later-released prequel', async () => {
+    const second = '55555555-5555-5555-8555-555555555555';
+    const third = '66666666-6666-5666-8666-666666666666';
+    const prequel = '77777777-7777-5777-8777-777777777777';
+    const base = { kind: 'anime' as const, seasonNumber: 1 };
+    await db.insert(catalogMedia).values([
+      { ...base, id: second, title: 'Second season', year: 2013 },
+      { ...base, id: third, title: 'Third season', year: 2018 },
+      { ...base, id: prequel, title: 'Earlier story', year: 2015 },
+    ]);
+    await db.insert(catalogMediaRelation).values([
+      { fromId: animeId, toId: second, type: 'sequel' },
+      { fromId: second, toId: third, type: 'sequel' },
+      { fromId: prequel, toId: animeId, type: 'sequel' },
+    ]);
+    const result = await app.inject({
+      method: 'POST',
+      url: '/v1/catalog/prerequisites',
+      payload: { ids: [third, prequel, spinoffId] },
+    });
+    expect(result.statusCode).toBe(200);
+    expect(result.json()).toEqual({
+      [animeId]: [],
+      [second]: [animeId],
+      [third]: [second],
+      [spinoffId]: [animeId],
+      [prequel]: [animeId],
+    });
+  });
+
   it('returns forward edges with the target work inlined', async () => {
     const { statusCode, relations: edges } = await relations(`id=${mangaId}`);
     expect(statusCode).toBe(200);

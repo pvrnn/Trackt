@@ -19,6 +19,22 @@ import {
 /** A local search hit, with `rank` exposed so callers can merge-sort against central hits. */
 export type LocalSearchResult = SearchResult & { rank: number };
 
+const CARD_METADATA_KEYS = ['volumes', 'igdbType', 'editionTitle', 'parentTitle'] as const;
+
+const cardMetadataSql = sql.join(
+  CARD_METADATA_KEYS.map((key) => sql`${key}::text, metadata->${key}::text`),
+  sql`, `,
+);
+
+export function searchCard(result: SearchResult): SearchResult {
+  const metadata: Record<string, unknown> = {};
+  for (const key of CARD_METADATA_KEYS) {
+    const value = result.metadata?.[key];
+    if (typeof value === 'string' || typeof value === 'number') metadata[key] = value;
+  }
+  return { ...result, description: null, metadata };
+}
+
 /**
  * `metadata.format IN (...)` over the shared derivative vocabulary. The
  * vocabulary arrives space-separated (`tv short`, `one shot`), so the catalog's
@@ -137,7 +153,7 @@ function orderSql(sort: SearchSort) {
  */
 export async function searchLocalMedia(
   db: Db,
-  { q, kind, sort, limit, watchable, ...filters }: SearchQuery,
+  { q, kind, sort, limit, watchable, view, ...filters }: SearchQuery,
 ): Promise<LocalSearchResult[]> {
   const rows = await db.execute(sql`
     SELECT scored.*,
@@ -147,7 +163,12 @@ export async function searchLocalMedia(
              * (CASE WHEN scored.tier >= 4 THEN scored.format_class ELSE 0 END)
            + ${SEARCH_RANK_WEIGHTS.popularity} * scored.popularity AS rank
     FROM (
-      SELECT id, slug, kind, title, year, status, season_number, cover_url, description, metadata,
+      SELECT id, slug, kind, title, year, status, season_number, cover_url,
+             ${
+               view === 'card'
+                 ? sql`NULL AS description, jsonb_strip_nulls(jsonb_build_object(${cardMetadataSql})) AS metadata`
+                 : sql`description, metadata`
+             },
              (CASE
                 WHEN immutable_unaccent(lower(title)) = immutable_unaccent(lower(${q})) THEN 5
                 WHEN immutable_unaccent(lower(title)) LIKE immutable_unaccent(lower(${q})) || '%' THEN 4

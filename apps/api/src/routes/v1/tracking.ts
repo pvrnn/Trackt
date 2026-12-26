@@ -48,6 +48,17 @@ async function loadMedia(db: Db, id: string): Promise<MediaRow | undefined> {
 }
 
 export const trackingRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.addHook('onResponse', async (request, reply) => {
+    if (
+      reply.statusCode >= 300 ||
+      !app.deps.refreshPicks ||
+      request.routeOptions.url?.includes('/progress')
+    )
+      return;
+    const user = await getSessionUser(app, request);
+    if (user) app.deps.refreshPicks(user.id);
+  });
+
   /** 503/401/404 preamble shared by every tracking route. */
   async function requireUserAndMedia(
     request: FastifyRequest,

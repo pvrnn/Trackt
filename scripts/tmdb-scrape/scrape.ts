@@ -5,6 +5,7 @@ import { appendFile, chmod, mkdir, readFile, rename, writeFile } from 'node:fs/p
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { normalizeGenre } from '../../packages/shared/src/media-metadata.ts';
 
 const NAMESPACE = 'f8d11238-d681-551c-875d-5ac53892f6e7';
 const API = 'https://api.themoviedb.org/3';
@@ -551,11 +552,7 @@ export function statusFor(status: string | undefined): 'ended' | 'announced' | '
 
 /** A genre tag a page can print beside the others, in the importers' lowercase words. */
 export function genreTag(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+  return normalizeGenre(name.replace(/[^a-z0-9&]+/gi, ' '));
 }
 
 /** TMDB answers with a bare path (`/9cqNxx….jpg`) that is only meaningful under a size. */

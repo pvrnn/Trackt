@@ -50,12 +50,26 @@ export const catalogMedia = pgTable(
     /** Which season this row is, for series/anime split per season (ADR-0003); null otherwise. */
     seasonNumber: integer('season_number'),
     externalIds: jsonb('external_ids').$type<ExternalIds>().notNull().default({}),
-    /**
-     * Provider facts outside the slim contract's columns, as published by the
-     * importer (`providerScore`: 0–100; `format`: the source's own vocabulary).
-     * Opaque here on purpose — forwarded to instances, not queried by the catalog.
-     */
     metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+    tags: text('tags')
+      .array()
+      .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'tags')`),
+    moods: text('moods')
+      .array()
+      .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'moods')`),
+    settings: text('settings')
+      .array()
+      .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'settings')`),
+    universeTypes: text('universe_types')
+      .array()
+      .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'universeTypes')`),
+    // Ranking every candidate must not decompress the full provider payload.
+    searchFormat: text('search_format').generatedAlwaysAs(sql`metadata->>'format'`),
+    searchScore: text('search_score').generatedAlwaysAs(sql`metadata->>'providerScore'`),
+    searchPopularity: text('search_popularity').generatedAlwaysAs(
+      sql`metadata->>'providerPopularity'`,
+    ),
+    searchRatingCount: text('search_rating_count').generatedAlwaysAs(sql`metadata->>'ratingCount'`),
     description: text('description'),
     coverUrl: text('cover_url'),
     /** Wide header artwork (AniList `bannerImage`); enrichment, usually null. */
@@ -84,6 +98,12 @@ export const catalogMedia = pgTable(
   (t) => [
     index('catalog_media_seq_idx').on(t.seq),
     index('catalog_media_kind_idx').on(t.kind),
+    index('catalog_media_year_idx').on(t.year),
+    index('catalog_media_genres_gin_idx').using('gin', t.genres),
+    index('catalog_media_tags_gin_idx').using('gin', t.tags),
+    index('catalog_media_moods_gin_idx').using('gin', t.moods),
+    index('catalog_media_settings_gin_idx').using('gin', t.settings),
+    index('catalog_media_universe_types_gin_idx').using('gin', t.universeTypes),
     // Typo-tolerant search indexes sit on the unaccented, lowercased expressions
     // rather than on the raw columns, in hand-written migrations 0009 and 0011:
     // drizzle-kit cannot express `immutable_unaccent(lower(...))` in a table

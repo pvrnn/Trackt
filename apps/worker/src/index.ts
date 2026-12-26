@@ -96,7 +96,26 @@ async function startConsumers(): Promise<Consumers> {
     // provider and doubles the chance of being challenged.
     concurrency: 1,
   });
+  const picksQueue = new Queue(QUEUES.picks, { connection });
+  picksQueue.on('error', (error) =>
+    logger.warn({ err: error }, 'recommendation queue unavailable'),
+  );
   worker.on('completed', (job, result) => {
+    if (!job.data.dryRun)
+      void picksQueue
+        .add(
+          'import',
+          { userId: job.data.userId },
+          {
+            removeOnComplete: true,
+            removeOnFail: 100,
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 5000 },
+          },
+        )
+        .catch((error) =>
+          logger.warn({ err: error }, 'could not refresh recommendations after import'),
+        );
     logger.info(
       {
         job: job.id,
@@ -120,7 +139,8 @@ async function startConsumers(): Promise<Consumers> {
     importQueue,
     close: async () => {
       try {
-        await Promise.all([worker.close(), importQueue.close()]);
+        await worker.close();
+        await Promise.all([importQueue.close(), picksQueue.close()]);
       } finally {
         await disconnect();
       }

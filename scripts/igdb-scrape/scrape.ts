@@ -6,6 +6,7 @@ import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { normalizeGenre } from '../../packages/shared/src/media-metadata.ts';
 
 const NAMESPACE = 'f8d11238-d681-551c-875d-5ac53892f6e7';
 const PAGE_SIZE = 100;
@@ -476,7 +477,7 @@ export function genreTag(genre: { name: string; slug?: string }): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-  return words || slug(genre.slug ?? genre.name);
+  return normalizeGenre(words) || slug(genre.slug ?? genre.name);
 }
 
 /**

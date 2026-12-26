@@ -580,6 +580,7 @@ export const importRoutes: FastifyPluginAsyncZod = async (app) => {
           matchedBy: 'title',
           matchScore: candidate?.score ?? null,
         });
+        app.deps.refreshPicks?.(user.id);
         return { outcome, mediaId: work.id };
       } catch (error) {
         // Reopen the question rather than leave it answered with nothing logged.

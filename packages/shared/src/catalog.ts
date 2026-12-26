@@ -43,10 +43,10 @@ export const SlimMediaSchema = z.object({
    * by the importer: `providerScore` (0–100, AniList's `averageScore`), `format`
    * (the source's own vocabulary — `tv`, `ova`, `special`…), and from AniList
    * `startDate`/`endDate` (partial, `YYYY`/`YYYY-MM`/`YYYY-MM-DD`), `duration`,
-   * `volumes`, `studios`, `credits` (`[{role, name}]`, main staff only), `source`
+   * `volumes`, `studios`, `credits` (`[{role, name, character?}]` in billing order), `source`
    * (what the story was adapted from), `country`, `tags` (strongest first) and
    * `recommendations` (canonical ids, most votes first; a target may not exist).
-   * Carried for analysis — nothing renders it — and copied verbatim into the
+   * Season rows inherit series facts under the same keys. Copied into the
    * instance's own `media.metadata` when a hit is materialized.
    */
   metadata: z.record(z.string(), z.unknown()).default({}),
@@ -253,11 +253,19 @@ export type CatalogRelationsResponse = z.infer<typeof CatalogRelationsResponseSc
 /** Query for `GET /v1/catalog/recommendations`: provider users' suggestions, not edges. */
 export const CatalogRecommendationsQuerySchema = z.object({
   id: z.uuid(),
+  mode: z.enum(['provider', 'hybrid']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });
 export type CatalogRecommendationsQuery = z.infer<typeof CatalogRecommendationsQuerySchema>;
 
+export const RecommendationFeaturesSchema = z.object({
+  genres: z.array(z.string()),
+  metadata: z.record(z.string(), z.unknown()),
+});
+export type RecommendationFeatures = z.infer<typeof RecommendationFeaturesSchema>;
+
 export const CatalogRecommendationsResponseSchema = z.object({
+  source: RecommendationFeaturesSchema.optional(),
   results: z.array(SlimMediaSchema),
 });
 export type CatalogRecommendationsResponse = z.infer<typeof CatalogRecommendationsResponseSchema>;

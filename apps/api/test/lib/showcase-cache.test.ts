@@ -61,6 +61,14 @@ describe('ShowcaseCache', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores a pending load from before a catalog publication', async () => {
+    const { cache } = setup();
+    const before = cache.get('k', async () => 'old');
+    cache.clear();
+    await before;
+    expect(await cache.get('k', async () => 'new')).toBe('new');
+  });
+
   it('does not cache a null answer', async () => {
     const { cache } = setup();
     const load = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce('a');

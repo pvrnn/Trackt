@@ -1,4 +1,4 @@
-import { externalProfiles } from '@trackt/client';
+import { externalProfiles, principalCreators } from '@trackt/client';
 import type { MediaDetail, RelatedWork, SearchResult } from '@trackt/shared';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -53,15 +53,7 @@ export function FactsStrip({ media }: { media: MediaDetail }) {
     (typeof meta.startDate === 'string' ? meta.startDate : null) ??
     (media.year !== null ? String(media.year) : null);
   const ended = typeof meta.endDate === 'string' ? meta.endDate : null;
-  const creators = [
-    ...new Set(
-      (Array.isArray(meta.credits) ? meta.credits : [])
-        .map((credit: unknown) =>
-          credit && typeof credit === 'object' && 'name' in credit ? credit.name : null,
-        )
-        .filter((name): name is string => typeof name === 'string' && name !== ''),
-    ),
-  ];
+  const creators = principalCreators(meta);
   const studios = strings(meta.studios);
 
   const half: Fact[] = [];
@@ -81,7 +73,7 @@ export function FactsStrip({ media }: { media: MediaDetail }) {
     half.push({ label: t('media.details.studio'), value: studios.slice(0, 2).join(', ') });
   }
   if (creators.length > 0) {
-    half.push({ label: t('media.details.createdBy'), value: creators.slice(0, 2).join(', ') });
+    half.push({ label: t('media.details.createdBy'), value: creators.join(', ') });
   }
   if (typeof meta.duration === 'number' && meta.duration > 0) {
     half.push({

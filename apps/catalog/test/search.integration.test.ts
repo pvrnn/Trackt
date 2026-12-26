@@ -73,7 +73,7 @@ describe.runIf(available)('GET /v1/catalog/search (postgres)', () => {
         synonyms: ['カウボーイビバップ'],
         year: 1998,
         status: 'ended',
-        genres: ['action', 'sci-fi'],
+        genres: ['action', 'science fiction'],
         externalIds: { anilist: 1 },
       },
       {
@@ -408,11 +408,11 @@ describe.runIf(available)('GET /v1/catalog/search (postgres)', () => {
     expect(all.json()).toEqual({
       genres: [
         { genre: 'action', count: 2 },
-        { genre: 'sci-fi', count: 1 },
+        { genre: 'science fiction', count: 1 },
       ],
     });
     const typed = await app.inject({ method: 'GET', url: '/v1/catalog/genres?q=%20FI' });
-    expect(typed.json()).toEqual({ genres: [{ genre: 'sci-fi', count: 1 }] });
+    expect(typed.json()).toEqual({ genres: [{ genre: 'science fiction', count: 1 }] });
     const movies = await app.inject({ method: 'GET', url: '/v1/catalog/genres?kind=movie' });
     expect(movies.json()).toEqual({ genres: [{ genre: 'action', count: 1 }] });
   });

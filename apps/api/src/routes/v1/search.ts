@@ -10,6 +10,7 @@ import {
   SearchResultSchema,
 } from '@trackt/shared';
 import { countSearchKinds, listSearchGenres, searchFederated } from '../../lib/federated-search.js';
+import { searchCard } from '../../lib/search.js';
 import { getSessionUser } from '../../lib/session.js';
 
 /**
@@ -42,7 +43,7 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
         logger: app.log,
       });
       reply.header('x-has-more', String(result.hasMore));
-      return result.results;
+      return request.query.view === 'card' ? result.results.map(searchCard) : result.results;
     },
   );
 

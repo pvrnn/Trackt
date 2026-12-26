@@ -17,6 +17,8 @@ import {
   UNKNOWN_POPULARITY,
   WATCHABLE_KINDS,
   mediaStatusesFor,
+  normalizeGenre,
+  normalizeGenres,
   type CatalogSearchHit,
   type ExternalIds,
   type SearchSort,
@@ -24,14 +26,14 @@ import {
 } from '@trackt/shared';
 
 /**
- * `metadata.format IN (...)` over the shared derivative vocabulary. The
+ * `search_format IN (...)` over the shared derivative vocabulary. The
  * vocabulary arrives space-separated (`tv short`, `one shot`), so the
  * `tv_short` spelling matches nothing — see `DERIVATIVE_FORMATS`.
  */
 const derivativeFormatSql = sql.join(
   Object.entries(DERIVATIVE_FORMATS).map(
     ([kind, formats]) =>
-      sql`(kind = ${kind} AND metadata->>'format' IN (${sql.join(
+      sql`(kind = ${kind} AND search_format IN (${sql.join(
         formats.map((format) => sql`${format}`),
         sql`, `,
       )}))`,
@@ -67,7 +69,7 @@ function filterSql({ year, genres, status }: MatchFilters) {
     ${
       genres?.length
         ? sql`AND genres @> ARRAY[${sql.join(
-            genres.map((genre) => sql`${genre}`),
+            normalizeGenres(genres).map((genre) => sql`${genre}`),
             sql`, `,
           )}]::text[]`
         : sql``
@@ -159,8 +161,8 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
                  ) AS text_score,
                  (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END)::double precision AS format_class,
                  (CASE
-                    WHEN metadata->>'providerScore' ~ '^[0-9]+([.][0-9]+)?$'
-                      THEN LEAST(100, GREATEST(0, (metadata->>'providerScore')::double precision)) / 100
+                    WHEN search_score ~ '^[0-9]+([.][0-9]+)?$'
+                      THEN LEAST(100, GREATEST(0, (search_score)::double precision)) / 100
                     ELSE ${UNKNOWN_POPULARITY}
                   END) AS popularity
           FROM catalog_media
@@ -249,10 +251,10 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
                  external_ids, metadata, description, cover_url, banner_url, runtime_minutes,
                  (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END) AS format_class,
                  COALESCE(
-                   CASE WHEN metadata->>'providerPopularity' ~ '^[0-9]+$'
-                     THEN (metadata->>'providerPopularity')::bigint END,
-                   CASE WHEN metadata->>'ratingCount' ~ '^[0-9]+$'
-                     THEN (metadata->>'ratingCount')::bigint END,
+                   CASE WHEN search_popularity ~ '^[0-9]+$'
+                     THEN (search_popularity)::bigint END,
+                   CASE WHEN search_rating_count ~ '^[0-9]+$'
+                     THEN (search_rating_count)::bigint END,
                    0
                  ) AS audience
           FROM catalog_media
@@ -349,7 +351,8 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
-      const { kind, q } = request.query;
+      const { kind } = request.query;
+      const q = request.query.q && normalizeGenre(request.query.q);
       const rows = await db.execute(sql`
         SELECT genre, count(*)::int AS count
         FROM catalog_media, unnest(genres) AS genre

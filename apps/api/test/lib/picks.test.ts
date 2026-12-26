@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { canonicalSeriesSeasonId, prerequisiteGraph } from '@trackt/shared';
+import { unlocked } from '../../src/lib/prerequisites.js';
 import { tastes } from '../../src/lib/picks.js';
 
 const movie = {
@@ -6,6 +8,7 @@ const movie = {
   metadata: {},
   seasonNumber: null,
   externalIds: {},
+  source: 'provider',
   kind: 'movie',
   title: 'Example',
   status: 'completed',
@@ -19,6 +22,63 @@ function signal(changes: Partial<Parameters<typeof tastes>[0][number]> = {}) {
   return { ...movie, genres: ['drama'], ...changes };
 }
 describe('recommendation profiles', () => {
+  it('uses published features for stale snapshots and keeps negative tastes and dimensions separate', () => {
+    const [profile] = tastes(
+      [
+        signal({ metadata: { moods: ['Dark'], credits: [{ role: 'Cast', name: 'Actor' }] } }),
+        signal({
+          id: '2',
+          status: 'dropped',
+          metadata: { settings: ['Space'], pacing: 'Frenetic' },
+        }),
+      ],
+      new Map([
+        [
+          '1',
+          {
+            genres: ['science fiction'],
+            metadata: {
+              tags: ['Discovery'],
+              moods: ['Hopeful'],
+              settings: ['School'],
+              universeTypes: ['Space'],
+              pacing: 'Slow Burn',
+            },
+          },
+        ],
+      ]),
+    );
+    expect(profile!.traits.has('moods/dark')).toBe(false);
+    expect(profile!.credits.has('Actor')).toBe(false);
+    expect(profile!.tags.get('discovery')).toBeGreaterThan(0);
+    for (const key of [
+      'moods/hopeful',
+      'settings/school',
+      'universeTypes/space',
+      'pacing/slow burn',
+    ]) {
+      expect(profile!.traits.get(key)).toBeGreaterThan(0);
+    }
+    expect(profile!.traits.get('settings/space')).toBeLessThan(0);
+    expect(profile!.traits.get('pacing/frenetic')).toBeLessThan(0);
+  });
+
+  it('requires earlier TMDB seasons even when one has never been materialized', async () => {
+    const [first, second, third] = [1, 2, 3].map((n) => canonicalSeriesSeasonId(42, n)) as [
+      string,
+      string,
+      string,
+    ];
+    const graph = await prerequisiteGraph([third], async (ids) =>
+      ids.includes(third)
+        ? [{ id: third, kind: 'series', season: 3, show: '42', parents: [] }]
+        : [],
+    );
+    expect(unlocked(third, graph, new Set([second]))).toBe(false);
+    expect(unlocked(third, graph, new Set([first]))).toBe(false);
+    expect(unlocked(third, graph, new Set([first, second]))).toBe(true);
+  });
+
   it('ignores a plan and a type with only negative evidence', () => {
     expect(
       tastes([signal({ status: 'planned' }), signal({ kind: 'anime', status: 'dropped' })]),

@@ -123,7 +123,7 @@ export default function DiscoverTab() {
     hasMore: showcaseMore,
     loadMore: loadShowcase,
     loadingMore: showcaseLoadingMore,
-  } = useShowcase(kind, year, filters);
+  } = useShowcase(kind, year, filters, browsing);
   const bottomInset = useTabContentInset();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();

@@ -9,6 +9,7 @@ import {
   type Picks,
   type HomeSummary,
 } from '@trackt/shared';
+import { filterCachedPicks } from '../src/lib/picks-cache.js';
 import { reservePipQuestion } from '../src/lib/pip-quota.js';
 import { sendFriendRequest, removeFriendship } from '../src/lib/friends.js';
 import { createAuth } from '../src/auth.js';
@@ -100,7 +101,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     return response.json();
   }
 
-  async function track(method: 'PUT', url: string, payload?: object): Promise<void> {
+  async function track(method: 'PUT' | 'DELETE', url: string, payload?: object): Promise<void> {
     const response = await app.inject({ method, url, headers: { cookie }, payload });
     expect(response.statusCode, url).toBe(200);
   }
@@ -405,6 +406,25 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
       await db.update(media).set({ deletedAt: null }).where(eq(media.id, bebopId));
     }
   });
+  it('rechecks cached suggestions after planning a title or undoing a prerequisite', async () => {
+    const first = canonicalSeriesSeasonId(1396, 1);
+    const second = canonicalSeriesSeasonId(1396, 2);
+    const [item] = await db.select().from(media).where(eq(media.id, second));
+    const pool = {
+      graph: { [second]: [first] },
+      shelves: [{ kind: 'series' as const, genre: null, items: [item!] }],
+    };
+    const read = async () => (await filterCachedPicks(db, viewerId, pool)).shelves[0]!.items;
+    expect(await read()).toHaveLength(0);
+    await track('PUT', `/api/v1/media/${first}/log`, { status: 'completed' });
+    expect(await read()).toHaveLength(1);
+    await track('PUT', `/api/v1/media/${second}/log`, { status: 'planned' });
+    expect(await read()).toHaveLength(0);
+    await track('DELETE', `/api/v1/media/${second}/log`);
+    await track('PUT', `/api/v1/media/${first}/log`, { status: 'in_progress' });
+    expect(await read()).toHaveLength(0);
+  });
+
   it('only unlocks the next season after completion and hides it once tracked', async () => {
     const first = canonicalSeriesSeasonId(95396, 1);
     const second = canonicalSeriesSeasonId(95396, 2);
