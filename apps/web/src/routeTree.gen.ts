@@ -20,14 +20,19 @@ import { Route as LibraryRouteImport } from './routes/library'
 import { Route as LandingRouteImport } from './routes/landing'
 import { Route as HomeRouteImport } from './routes/home'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as DiscordRouteImport } from './routes/discord'
 import { Route as AuthRouteImport } from './routes/_auth'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DiscordIndexRouteImport } from './routes/discord.index'
 import { Route as UsersUsernameRouteImport } from './routes/users.$username'
+import { Route as PartyIdRouteImport } from './routes/party.$id'
 import { Route as NewsSlugRouteImport } from './routes/news_.$slug'
 import { Route as MediaSlugRouteImport } from './routes/media.$slug'
 import { Route as ListsIdRouteImport } from './routes/lists_.$id'
 import { Route as LinkDiscordRouteImport } from './routes/link.discord'
 import { Route as ImportMatchesRouteImport } from './routes/import.matches'
+import { Route as DiscordTermsRouteImport } from './routes/discord.terms'
+import { Route as DiscordPrivacyRouteImport } from './routes/discord.privacy'
 import { Route as AuthVerifyEmailRouteImport } from './routes/_auth.verify-email'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth.reset-password'
 import { Route as AuthRegisterRouteImport } from './routes/_auth.register'
@@ -90,6 +95,11 @@ const HistoryRoute = HistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiscordRoute = DiscordRouteImport.update({
+  id: '/discord',
+  path: '/discord',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
@@ -99,9 +109,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DiscordIndexRoute = DiscordIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => DiscordRoute,
+} as any)
 const UsersUsernameRoute = UsersUsernameRouteImport.update({
   id: '/users/$username',
   path: '/users/$username',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartyIdRoute = PartyIdRouteImport.update({
+  id: '/party/$id',
+  path: '/party/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsSlugRoute = NewsSlugRouteImport.update({
@@ -128,6 +148,16 @@ const ImportMatchesRoute = ImportMatchesRouteImport.update({
   id: '/import/matches',
   path: '/import/matches',
   getParentRoute: () => rootRouteImport,
+} as any)
+const DiscordTermsRoute = DiscordTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => DiscordRoute,
+} as any)
+const DiscordPrivacyRoute = DiscordPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => DiscordRoute,
 } as any)
 const AuthVerifyEmailRoute = AuthVerifyEmailRouteImport.update({
   id: '/verify-email',
@@ -162,6 +192,7 @@ const MediaIdIdRoute = MediaIdIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/discord': typeof DiscordRouteWithChildren
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/landing': typeof LandingRoute
@@ -177,12 +208,16 @@ export interface FileRoutesByFullPath {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/discord/privacy': typeof DiscordPrivacyRoute
+  '/discord/terms': typeof DiscordTermsRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
+  '/party/$id': typeof PartyIdRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/discord/': typeof DiscordIndexRoute
   '/media/id/$id': typeof MediaIdIdRoute
   '/users/$username/history': typeof UsersUsernameHistoryRoute
 }
@@ -203,12 +238,16 @@ export interface FileRoutesByTo {
   '/register': typeof AuthRegisterRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/verify-email': typeof AuthVerifyEmailRoute
+  '/discord/privacy': typeof DiscordPrivacyRoute
+  '/discord/terms': typeof DiscordTermsRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news/$slug': typeof NewsSlugRoute
+  '/party/$id': typeof PartyIdRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/discord': typeof DiscordIndexRoute
   '/media/id/$id': typeof MediaIdIdRoute
   '/users/$username/history': typeof UsersUsernameHistoryRoute
 }
@@ -216,6 +255,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_auth': typeof AuthRouteWithChildren
+  '/discord': typeof DiscordRouteWithChildren
   '/history': typeof HistoryRoute
   '/home': typeof HomeRoute
   '/landing': typeof LandingRoute
@@ -231,12 +271,16 @@ export interface FileRoutesById {
   '/_auth/register': typeof AuthRegisterRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/verify-email': typeof AuthVerifyEmailRoute
+  '/discord/privacy': typeof DiscordPrivacyRoute
+  '/discord/terms': typeof DiscordTermsRoute
   '/import/matches': typeof ImportMatchesRoute
   '/link/discord': typeof LinkDiscordRoute
   '/lists_/$id': typeof ListsIdRoute
   '/media/$slug': typeof MediaSlugRoute
   '/news_/$slug': typeof NewsSlugRoute
+  '/party/$id': typeof PartyIdRoute
   '/users/$username': typeof UsersUsernameRoute
+  '/discord/': typeof DiscordIndexRoute
   '/media_/id/$id': typeof MediaIdIdRoute
   '/users_/$username/history': typeof UsersUsernameHistoryRoute
 }
@@ -244,6 +288,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/discord'
     | '/history'
     | '/home'
     | '/landing'
@@ -259,12 +304,16 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/verify-email'
+    | '/discord/privacy'
+    | '/discord/terms'
     | '/import/matches'
     | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
+    | '/party/$id'
     | '/users/$username'
+    | '/discord/'
     | '/media/id/$id'
     | '/users/$username/history'
   fileRoutesByTo: FileRoutesByTo
@@ -285,18 +334,23 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/verify-email'
+    | '/discord/privacy'
+    | '/discord/terms'
     | '/import/matches'
     | '/link/discord'
     | '/lists/$id'
     | '/media/$slug'
     | '/news/$slug'
+    | '/party/$id'
     | '/users/$username'
+    | '/discord'
     | '/media/id/$id'
     | '/users/$username/history'
   id:
     | '__root__'
     | '/'
     | '/_auth'
+    | '/discord'
     | '/history'
     | '/home'
     | '/landing'
@@ -312,12 +366,16 @@ export interface FileRouteTypes {
     | '/_auth/register'
     | '/_auth/reset-password'
     | '/_auth/verify-email'
+    | '/discord/privacy'
+    | '/discord/terms'
     | '/import/matches'
     | '/link/discord'
     | '/lists_/$id'
     | '/media/$slug'
     | '/news_/$slug'
+    | '/party/$id'
     | '/users/$username'
+    | '/discord/'
     | '/media_/id/$id'
     | '/users_/$username/history'
   fileRoutesById: FileRoutesById
@@ -325,6 +383,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRouteWithChildren
+  DiscordRoute: typeof DiscordRouteWithChildren
   HistoryRoute: typeof HistoryRoute
   HomeRoute: typeof HomeRoute
   LandingRoute: typeof LandingRoute
@@ -341,6 +400,7 @@ export interface RootRouteChildren {
   ListsIdRoute: typeof ListsIdRoute
   MediaSlugRoute: typeof MediaSlugRoute
   NewsSlugRoute: typeof NewsSlugRoute
+  PartyIdRoute: typeof PartyIdRoute
   UsersUsernameRoute: typeof UsersUsernameRoute
   MediaIdIdRoute: typeof MediaIdIdRoute
   UsersUsernameHistoryRoute: typeof UsersUsernameHistoryRoute
@@ -425,6 +485,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/discord': {
+      id: '/discord'
+      path: '/discord'
+      fullPath: '/discord'
+      preLoaderRoute: typeof DiscordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_auth': {
       id: '/_auth'
       path: ''
@@ -439,11 +506,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/discord/': {
+      id: '/discord/'
+      path: '/'
+      fullPath: '/discord/'
+      preLoaderRoute: typeof DiscordIndexRouteImport
+      parentRoute: typeof DiscordRoute
+    }
     '/users/$username': {
       id: '/users/$username'
       path: '/users/$username'
       fullPath: '/users/$username'
       preLoaderRoute: typeof UsersUsernameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/party/$id': {
+      id: '/party/$id'
+      path: '/party/$id'
+      fullPath: '/party/$id'
+      preLoaderRoute: typeof PartyIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news_/$slug': {
@@ -480,6 +561,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/import/matches'
       preLoaderRoute: typeof ImportMatchesRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/discord/terms': {
+      id: '/discord/terms'
+      path: '/terms'
+      fullPath: '/discord/terms'
+      preLoaderRoute: typeof DiscordTermsRouteImport
+      parentRoute: typeof DiscordRoute
+    }
+    '/discord/privacy': {
+      id: '/discord/privacy'
+      path: '/privacy'
+      fullPath: '/discord/privacy'
+      preLoaderRoute: typeof DiscordPrivacyRouteImport
+      parentRoute: typeof DiscordRoute
     }
     '/_auth/verify-email': {
       id: '/_auth/verify-email'
@@ -542,9 +637,25 @@ const AuthRouteChildren: AuthRouteChildren = {
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
+interface DiscordRouteChildren {
+  DiscordPrivacyRoute: typeof DiscordPrivacyRoute
+  DiscordTermsRoute: typeof DiscordTermsRoute
+  DiscordIndexRoute: typeof DiscordIndexRoute
+}
+
+const DiscordRouteChildren: DiscordRouteChildren = {
+  DiscordPrivacyRoute: DiscordPrivacyRoute,
+  DiscordTermsRoute: DiscordTermsRoute,
+  DiscordIndexRoute: DiscordIndexRoute,
+}
+
+const DiscordRouteWithChildren =
+  DiscordRoute._addFileChildren(DiscordRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRouteWithChildren,
+  DiscordRoute: DiscordRouteWithChildren,
   HistoryRoute: HistoryRoute,
   HomeRoute: HomeRoute,
   LandingRoute: LandingRoute,
@@ -561,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   ListsIdRoute: ListsIdRoute,
   MediaSlugRoute: MediaSlugRoute,
   NewsSlugRoute: NewsSlugRoute,
+  PartyIdRoute: PartyIdRoute,
   UsersUsernameRoute: UsersUsernameRoute,
   MediaIdIdRoute: MediaIdIdRoute,
   UsersUsernameHistoryRoute: UsersUsernameHistoryRoute,

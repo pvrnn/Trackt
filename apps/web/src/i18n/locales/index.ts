@@ -1,3 +1,7 @@
+import botEn from './fragments/bot.en.json';
+import botFr from './fragments/bot.fr.json';
+import partyEn from './fragments/party.en.json';
+import partyFr from './fragments/party.fr.json';
 import enJson from './en.json';
 import frJson from './fr.json';
 import discoverEn from './fragments/discover.en.json';
@@ -34,6 +38,8 @@ import trophiesFr from './fragments/trophies.fr.json';
 export const en = {
   ...enJson,
   discover: discoverEn,
+  bot: botEn,
+  party: partyEn,
   media: mediaEn,
   home: homeEn,
   history: historyEn,
@@ -57,6 +63,8 @@ type Catalog<T> = { [K in keyof T]: T[K] extends string ? string : Catalog<T[K]>
 export const fr: Catalog<typeof en> = {
   ...frJson,
   discover: discoverFr,
+  bot: botFr,
+  party: partyFr,
   media: mediaFr,
   home: homeFr,
   history: historyFr,

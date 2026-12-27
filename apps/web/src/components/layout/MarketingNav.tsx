@@ -1,23 +1,21 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import { Link } from '@tanstack/react-router';
-import { m } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Menu } from 'lucide-react';
 import { buttonClassName } from '../ui/Button';
 import { LocaleMenu } from './LocaleMenu';
 import { Wordmark } from './Wordmark';
 
-const MotionLink = m.create(Link);
-
 const links = [
   // News is public (ADR-0005), so signed-out visitors get a real link, not a teaser.
   { key: 'nav.news', href: '/news', routed: true, external: false },
   { key: 'nav.roadmap', href: '/roadmap', routed: true, external: false },
+  { key: 'bot.nav', href: '/discord', routed: true, external: false },
   { key: 'nav.github', href: 'https://github.com/pvrnn/Trackt', routed: false, external: true },
 ] as const;
 
 /** Landing navigation: wordmark, dim links, glass SIGN IN pill. */
-export function MarketingNav() {
+export function MarketingNav({ redirect }: { redirect?: string }) {
   const { t } = useTranslation();
   return (
     <nav
@@ -31,7 +29,7 @@ export function MarketingNav() {
       <div className="flex items-center gap-x-2 text-sm font-semibold tracking-btn sm:flex-wrap sm:gap-x-6 sm:gap-y-3">
         {links.map((link) => {
           const className =
-            'hidden items-center gap-1 whitespace-nowrap text-muted uppercase transition hover:text-pink sm:inline-flex';
+            'hidden items-center gap-1 whitespace-nowrap text-muted uppercase transition hover:text-pink lg:inline-flex';
           return link.routed ? (
             <Link key={link.key} to={link.href} className={className}>
               {t(link.key)}
@@ -50,16 +48,16 @@ export function MarketingNav() {
         })}
         <LinksMenu />
         <LocaleMenu />
-        <MotionLink
+        <Link
           to="/login"
-          whileTap={{ scale: 0.97 }}
+          search={redirect ? { redirect } : {}}
           className={buttonClassName({
             variant: 'secondary',
-            className: 'px-4 py-2.5 whitespace-nowrap sm:px-5.5',
+            className: 'px-4 py-2.5 whitespace-nowrap active:scale-97 sm:px-5.5',
           })}
         >
           {t('nav.signIn')}
-        </MotionLink>
+        </Link>
       </div>
     </nav>
   );
@@ -69,14 +67,14 @@ const MENU_ITEM =
   'flex w-full cursor-pointer items-center gap-1 px-4 py-3 text-left text-sm font-semibold tracking-btn text-fg uppercase outline-none transition ' +
   'data-[highlighted]:bg-pink-row data-[highlighted]:text-pink';
 
-/** Below `sm` the links don't fit on the one row the sticky bar can afford. */
+/** Below `lg` the links don't fit on the one row the sticky bar can afford. */
 function LinksMenu() {
   const { t } = useTranslation();
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
         aria-label={t('nav.menu')}
-        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted transition outline-none hover:bg-white/8 hover:text-fg focus-visible:bg-white/8 data-[state=open]:bg-white/8 data-[state=open]:text-fg sm:hidden"
+        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-muted transition outline-none hover:bg-white/8 hover:text-fg focus-visible:bg-white/8 data-[state=open]:bg-white/8 data-[state=open]:text-fg lg:hidden"
       >
         <Menu aria-hidden className="size-5" />
       </DropdownMenu.Trigger>

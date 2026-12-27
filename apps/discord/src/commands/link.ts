@@ -8,7 +8,7 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from 'discord.js';
-import { discordLink, issueLinkCode } from '@trackt/db';
+import { discordLink, refreshPartyLinks, issueLinkCode } from '@trackt/db';
 import type { BotContext } from '../context.js';
 import { findLinkedUser } from '../linking.js';
 import { instanceUrl } from '../lib/urls.js';
@@ -83,11 +83,14 @@ export const link: Command = {
 };
 
 async function removeLink(db: Parameters<Command['execute']>[1]['db'], discordUserId: string) {
-  const removed = await db
-    .delete(discordLink)
-    .where(and(eq(discordLink.discordUserId, discordUserId), isNull(discordLink.oauthAccountId)))
-    .returning({ userId: discordLink.userId });
-  return removed.length > 0;
+  return db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(discordLink)
+      .where(and(eq(discordLink.discordUserId, discordUserId), isNull(discordLink.oauthAccountId)))
+      .returning({ userId: discordLink.userId });
+    if (removed.length) await refreshPartyLinks(tx, [discordUserId]);
+    return removed.length > 0;
+  });
 }
 
 export const unlink: Command = {

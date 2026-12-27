@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, lte, or } from 'drizzle-orm';
 import { DISCORD_LINK_CODE_TTL_MS } from '@trackt/shared';
 import { discordLink, discordLinkCode } from './schema/discord.js';
+import { refreshPartyLinks } from './ballot.js';
 import type { Db } from './index.js';
 
 /** Discord ⇄ Trackt account linking, shared by the bot (issues codes) and the API (redeems them). */
@@ -79,6 +80,7 @@ export async function redeemLinkCode(db: Db, userId: string, code: string) {
         discordUsername: pending.discordUsername,
       })
       .returning();
+    await refreshPartyLinks(tx, [pending.discordUserId, ...links.map((row) => row.discordUserId)]);
     return link ?? null;
   });
 }

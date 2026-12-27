@@ -59,7 +59,6 @@ export const Route = createFileRoute('/')({
 });
 
 const GITHUB_URL = 'https://github.com/pvrnn/Trackt';
-const DISCORD_URL = `${GITHUB_URL}/tree/main/apps/discord`;
 
 /** A title the demos can show: the instance's own, or the design's invented one. */
 interface Showpiece {
@@ -1011,9 +1010,13 @@ function Discord() {
           {t('marketing.discord.body')}
         </p>
         <div className="mt-1.5 flex">
-          <OutLink href={DISCORD_URL} brand="discord">
-            {t('marketing.discord.cta')}
-          </OutLink>
+          <Link
+            to="/discord"
+            className={buttonClassName({ variant: 'secondary', className: 'px-6.5 py-3.5' })}
+          >
+            <BrandMark brand="discord" className="size-4" />
+            {t('bot.open')} <ArrowRight size={16} aria-hidden />
+          </Link>
         </div>
       </div>
       <ChannelDemo />
@@ -1149,12 +1152,12 @@ function ChannelDemo() {
             )}
             {step >= 5 && (
               <ChatLine name="Rune">
-                <span className="text-[#b6bcff]">/join</span> 🍿
+                <span className="text-[#b6bcff]">Join</span> 🍿
               </ChatLine>
             )}
             {step >= 6 && (
               <ChatLine name="Mochi">
-                <span className="text-[#b6bcff]">/join</span> {t('marketing.discord.ready')}
+                <span className="text-[#b6bcff]">Join</span> {t('marketing.discord.ready')}
               </ChatLine>
             )}
             {step >= 7 && (

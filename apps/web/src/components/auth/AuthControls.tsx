@@ -27,6 +27,7 @@ export function AuthSwitch({ mode }: { mode: AuthMode }) {
       {t(toRegister ? 'auth.switchToRegister.text' : 'auth.switchToLogin.text')}{' '}
       <Link
         to={toRegister ? '/register' : '/login'}
+        search={true}
         className="font-bold text-pink hover:brightness-115"
       >
         {t(toRegister ? 'auth.switchToRegister.action' : 'auth.switchToLogin.action')}

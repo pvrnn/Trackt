@@ -1,0 +1,91 @@
+{
+  "open": "Découvrir le bot",
+  "nav": "Bot Discord",
+  "guide": "Guide",
+  "terms": "Conditions d’utilisation",
+  "privacy": "Confidentialité",
+  "title": "Trackt sur Discord",
+  "onDiscord": "sur Discord",
+  "intro": "Choisissez un film ensemble, retrouvez-vous en vocal et gardez votre historique à jour. Vos amis peuvent participer et voter sur Discord sans compte Trackt.",
+  "example": "À tester sur Discord",
+  "exampleText": "Une séance à 21 h ? Lancez cette commande dans un salon où Trackt est présent. Une fois tout le monde arrivé, cliquez sur Generate picks pour obtenir cinq suggestions de Pip.",
+  "vote": {
+    "title": "Choisir ensemble",
+    "body": "Choisissez un film (movie), une série (series), un anime ou laissez le choix ouvert (any). Demandez 5 ou 10 suggestions, limitez la durée ou autorisez les titres déjà vus. Toute personne disposant du lien du salon d’attente peut voir les participants et le statut de liaison de leur compte. Quand l’hôte lance la sélection, Pip donne le même poids aux goûts de chaque participant lié.",
+    "detail": "Les invités proposent des titres et votent sur Discord. Les participants liés peuvent aussi voter sur le Web. L’option blind:true masque les scores jusqu’à la fin. L’hôte peut lancer un compte à rebours de cinq minutes ou clore le vote. Le meilleur score gagne, l’affinité du groupe départage les ex æquo. Créez la séance à partir du résultat pour conserver les participants."
+  },
+  "schedule": {
+    "title": "Regarder ensemble",
+    "body": "Vous avez déjà choisi ? Sélectionnez un film ou un épisode et indiquez un horaire comme now, in 45m ou 20:30. Chacun peut accepter, décliner ou répondre « peut-être ». Trackt ouvre un salon vocal temporaire 15 minutes avant la séance. Chaque personne doit avoir accès à l’œuvre.",
+    "detail": "L’hôte ou un membre autorisé à gérer les événements peut lancer la séance, la suspendre, passer à la suite ou l’arrêter. Trackt peut marquer le titre comme vu pour les inscrits liés présents en vocal à la fin. Sélectionnez Maybe ou Decline avant la fin pour éviter cet ajout."
+  },
+  "account": {
+    "title": "Lier son profil",
+    "body": "Vérifiez votre connexion avec /connect ou demandez un lien privé à usage unique avec /link. Ouvrez-le dans les dix minutes, connectez-vous à Trackt et confirmez. Utilisez /unlink pour dissocier un compte lié uniquement au bot. Gérez la connexion via Discord depuis votre profil Trackt.",
+    "detail": "Utilisez /profile pour afficher votre profil public ou celui d’un autre membre. Vous pouvez aussi faire un clic droit sur son nom et choisir Applications → Trackt profile. L’aperçu est visible dans le salon."
+  },
+  "news": {
+    "title": "Suivre les actualités",
+    "body": "Avec la permission de gérer le serveur, utilisez /newsfeed set pour choisir un salon et les types de médias à suivre. Trackt vérifie les nouveaux articles toutes les deux minutes.",
+    "detail": "Consultez les abonnements avec /newsfeed list et arrêtez les publications dans un salon avec /newsfeed remove."
+  },
+  "setup": {
+    "title": "Configurer un serveur",
+    "body": "Demandez à un responsable du serveur d’installer Trackt avec les permissions de voir les salons, d’envoyer des messages et d’intégrer des liens. Les séances nécessitent aussi la gestion des salons pour créer les espaces vocaux temporaires. Testez le bot avec /ping.",
+    "detail": "Un membre autorisé à gérer le serveur peut régler le fuseau horaire avec /watchparty timezone. Par défaut, les horaires sont interprétés en UTC."
+  },
+  "support": "Contacter Trackt sur GitHub ↗",
+  "private": "Les tickets GitHub sont publics. Pour obtenir de l’aide, signaler un abus ou exercer vos droits, demandez un échange privé. Ne publiez ni données personnelles, ni identifiants, ni informations sur votre serveur. Ne partagez jamais de mot de passe, de jeton ou de lien à usage unique.",
+  "scope": "Ce texte concerne l’application Discord de Trackt, notamment la connexion via Discord, la liaison de comptes, les profils, les actualités et les séances. Les instances indépendantes ont leurs propres responsables et politiques.",
+  "use": {
+    "title": "Utilisation de l’application",
+    "body": "Vous devez avoir l’âge minimum requis par Discord et être en mesure d’accepter ces conditions. Respectez les conditions de Discord, sa charte communautaire et les règles de chaque serveur. Installez et configurez Trackt uniquement avec les autorisations nécessaires."
+  },
+  "conduct": {
+    "title": "Comptes et comportement",
+    "body": "Ne liez que vos propres comptes et gardez vos liens à usage unique confidentiels. Les autres membres peuvent demander un aperçu de votre profil public lié. Vérifiez-le avant la liaison. L’usurpation d’identité, la collecte non autorisée de données sur les membres, le spam, le contournement des permissions et la diffusion de contenus sans autorisation sont interdits."
+  },
+  "viewing": {
+    "title": "Séances de groupe",
+    "body": "Trackt organise les séances sans diffuser les œuvres. Chaque personne doit disposer d’un accès légal au film ou à l’épisode. Le bot peut publier des annonces, mentionner les participants, créer et supprimer des salons vocaux temporaires. Réservez les liens aux personnes invitées."
+  },
+  "attendance": {
+    "title": "Historique automatique",
+    "body": "Organiser une séance ou sélectionner Join vous inscrit. Si votre compte est lié et que vous êtes en vocal à la fin du minuteur, au passage à la suite ou à la confirmation de fin par l’hôte ou un modérateur autorisé, Trackt peut marquer le titre comme vu. La présence est une estimation. Sélectionnez Maybe ou Decline avant la fin pour refuser cet ajout. Corrigez les erreurs dans Trackt."
+  },
+  "service": {
+    "title": "Disponibilité et retrait",
+    "body": "Les fonctionnalités peuvent évoluer ou devenir indisponibles pendant le développement. Nous pouvons restreindre l’accès pour prévenir les abus, protéger les utilisateurs ou respecter les règles de Discord. Vous pouvez cesser d’utiliser Trackt, dissocier le bot avec /unlink ou retirer l’application d’un serveur que vous gérez. Ce retrait conserve votre compte Trackt."
+  },
+  "identity": {
+    "title": "Liaison et connexion",
+    "body": "Votre identifiant et votre nom d’utilisateur Discord permettent de rapprocher les comptes. La connexion via Discord peut fournir votre adresse e-mail, votre nom affiché et votre avatar. Trackt conserve la liaison et les jetons OAuth nécessaires à la connexion et aux mises à jour du profil. Votre avatar Discord peut devenir votre photo de profil Trackt."
+  },
+  "activity": {
+    "title": "Commandes et visibilité",
+    "body": "Nous traitons les options des commandes, les choix de boutons et les recherches pour répondre aux demandes. Les réponses de connexion sont privées. Les membres du salon peuvent voir les profils partagés, annonces, hôtes, réponses et rappels. Masquer votre lien Discord sur Trackt laisse votre profil public accessible via Discord."
+  },
+  "picks": {
+    "title": "Suggestions et votes",
+    "body": "Toute personne disposant du lien peut consulter les participants et le statut de liaison des comptes tant que le salon d’attente est ouvert. Nous utilisons les goûts des participants liés pour classer les titres. Nous conservons les inscriptions, propositions, suggestions et votes associés aux identifiants Discord. Seuls les participants liés accèdent au vote sur le Web. Le vote à l’aveugle masque les scores jusqu’à la fin."
+  },
+  "voice": {
+    "title": "Présence en vocal",
+    "body": "Nous conservons les identifiants du serveur, du salon, de l’annonce et de l’hôte, les titres, épisodes, horaires, statuts, identifiants des participants et réponses horodatées. La présence en vocal à la fin permet de mettre à jour l’historique des inscrits liés, potentiellement visible sur leur profil public. Le bot n’enregistre ni audio ni vidéo."
+  },
+  "storage": {
+    "title": "Stockage et partage",
+    "body": "Le serveur de l’application traite ces données et conserve les fuseaux horaires et paramètres des flux, dont les identifiants des salons et créateurs, les filtres et la progression des envois. Les journaux techniques peuvent contenir des identifiants et des erreurs. Le bot échange commandes, annonces et réponses avec Discord. Les recherches peuvent être transmises au catalogue configuré. Discord et les fournisseurs d’images peuvent traiter les requêtes de médias liés."
+  },
+  "retention": {
+    "title": "Durées de conservation",
+    "body": "Les liens à usage unique expirent après dix minutes ou dès leur remplacement. Les empreintes expirées sont régulièrement supprimées. Les liaisons au bot persistent jusqu’à la dissociation ou la suppression du compte. Gérez OAuth dans Trackt. L’historique reste après dissociation jusqu’à sa modification ou suppression. Supprimez les flux avec /newsfeed remove. Les séances, réponses, votes et certains réglages du serveur n’expirent pas automatiquement."
+  },
+  "rights": {
+    "title": "Accès, rectification et suppression",
+    "body": "La suppression du compte Trackt efface la liaison et la bibliothèque personnelle. Des données distinctes sur les événements et les messages Discord peuvent subsister. Pour consulter, corriger ou supprimer les données restantes, demandez un échange privé via le lien ci-dessous. Nous pouvons vérifier que le compte vous appartient. Pour les messages Discord, utilisez les outils de Discord ou contactez un modérateur."
+  },
+  "discordTerms": "Conditions de Discord",
+  "guidelines": "Charte communautaire",
+  "discordPrivacy": "Politique de confidentialité de Discord"
+}

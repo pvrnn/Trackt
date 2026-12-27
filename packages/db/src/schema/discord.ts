@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -131,3 +132,35 @@ export const discordWatchPartyRsvp = pgTable(
   },
   (t) => [primaryKey({ columns: [t.partyId, t.discordUserId] })],
 );
+
+export interface BallotItem {
+  id: string;
+  commonGenre?: string | undefined;
+  manual: boolean;
+  match: number | null;
+  votes: Record<string, number>;
+}
+export interface PartyBallot {
+  phase: 'lobby' | 'voting' | 'finished' | 'launched' | 'cancelled';
+  kind: 'movie' | 'series' | 'anime' | 'any';
+  members: Record<string, { name: string; avatar: string | null }>;
+  count: number;
+  maxMinutes: number | null;
+  allowSeen: boolean;
+  hidden: boolean;
+  items: BallotItem[];
+  winner: string | null;
+  deadline: number | null;
+}
+
+export const discordBallot = pgTable('discord_ballot', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  guildId: text('guild_id').notNull(),
+  channelId: text('channel_id').notNull(),
+  messageId: text('message_id'),
+  hostDiscordId: text('host_discord_id').notNull(),
+  scheduledAt: timestamp('scheduled_at', { withTimezone: true }).notNull(),
+  ballot: jsonb('ballot').$type<PartyBallot>().notNull(),
+  revision: integer('revision').notNull().default(0),
+  synced: integer('synced').notNull().default(0),
+});
