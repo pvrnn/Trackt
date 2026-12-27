@@ -51,3 +51,60 @@ export type WatchPartyStatus = z.infer<typeof WatchPartyStatusSchema>;
 export const RSVP_RESPONSES = ['going', 'maybe', 'declined'] as const;
 export const RsvpResponseSchema = z.enum(RSVP_RESPONSES);
 export type RsvpResponse = z.infer<typeof RsvpResponseSchema>;
+
+export const PartyKindSchema = z.enum(['movie', 'series', 'anime', 'any']);
+export const PartyVoteSchema = z.literal([2, 1, -2, 0]);
+export const PartyActionSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('vote'), id: z.uuid(), value: PartyVoteSchema }),
+  z.object({ action: z.literal('add'), id: z.uuid() }),
+  z.object({ action: z.literal(['finish', 'timer']) }),
+]);
+export type PartyAction = z.infer<typeof PartyActionSchema>;
+export const PartyViewSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  phase: z.enum(['lobby', 'voting', 'finished', 'launched', 'cancelled']),
+  kind: PartyKindSchema,
+  scheduledAt: z.iso.datetime(),
+  deadline: z.number().nullable(),
+  host: z.boolean(),
+  participants: z.array(
+    z.object({
+      name: z.string(),
+      avatar: z.string().nullable(),
+      linked: z.boolean(),
+      host: z.boolean(),
+      self: z.boolean(),
+    }),
+  ),
+  voted: z.number(),
+  hidden: z.boolean(),
+  maxMinutes: z.number().nullable(),
+  allowSeen: z.boolean(),
+  winner: z.string().nullable(),
+  discordUrl: z.string(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      slug: z.string(),
+      year: z.number().nullable(),
+      coverUrl: z.string().nullable(),
+      kind: PartyKindSchema,
+      minutes: z.number().nullable(),
+      genres: z.array(z.string()),
+      description: z.string().nullable(),
+      manual: z.boolean(),
+      commonGenre: z.string().nullable(),
+      match: z.number().nullable(),
+      mine: PartyVoteSchema,
+      totals: z.array(z.number()).nullable(),
+    }),
+  ),
+});
+export type GroupPartyView = z.infer<typeof PartyViewSchema>;
+
+export const PartySnapshotSchema = z.union([
+  z.object({ phase: z.literal('cancelled'), revision: z.number().int().nonnegative() }),
+  PartyViewSchema,
+]);
+export type PartySnapshot = z.infer<typeof PartySnapshotSchema>;

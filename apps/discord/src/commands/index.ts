@@ -1,3 +1,4 @@
+import { ballotComponents } from '../watch-party/ballot.js';
 import type {
   AutocompleteInteraction,
   ChatInputCommandInteraction,
@@ -56,7 +57,7 @@ export const userCommands: UserCommandRegistry = new Map(
 );
 
 export const components: ComponentRegistry = new Map(
-  [newsfeedComponents, linkComponents, watchpartyComponents].map((handler) => [
+  [newsfeedComponents, linkComponents, watchpartyComponents, ballotComponents].map((handler) => [
     handler.prefix,
     handler,
   ]),

@@ -4,13 +4,22 @@ import { eq } from 'drizzle-orm';
 import {
   createDb,
   discordLink,
+  discordBallot,
+  actOnBallot,
+  changeBallot,
+  seedMedia,
   discordLinkCode,
   hashLinkCode,
   issueLinkCode,
   runMigrations,
   type Db,
 } from '@trackt/db';
-import { loadEnv, type DiscordLinkStatus } from '@trackt/shared';
+import {
+  PartySnapshotSchema,
+  canonicalMediaId,
+  loadEnv,
+  type DiscordLinkStatus,
+} from '@trackt/shared';
 import { syncDiscordProfiles } from '../src/lib/discord-oauth.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
@@ -55,6 +64,7 @@ function discordId(): string {
 describe.runIf(available)('discord linking (postgres)', () => {
   let app: App;
   let db: Db;
+  let origin: string;
 
   async function signUp(prefix: string): Promise<string> {
     const stamp = `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -107,10 +117,255 @@ describe.runIf(available)('discord linking (postgres)', () => {
       DISCORD_CLIENT_SECRET: 'test-secret',
     });
     app = await buildApp({ env, db, auth: createAuth(db, env) });
+    origin = await app.listen({ host: '127.0.0.1', port: 0 });
   });
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  async function openStream(url: string, cookie?: string) {
+    const response = await fetch(url, {
+      headers: cookie ? { cookie } : {},
+      signal: AbortSignal.timeout(10000),
+    });
+    expect(response.headers.get('content-type')).toContain('text/event-stream');
+    const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    return {
+      async next() {
+        for (;;) {
+          const boundary = buffer.indexOf('\n\n');
+          if (boundary !== -1) {
+            const frame = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            if (frame.startsWith('data: '))
+              return PartySnapshotSchema.parse(JSON.parse(frame.slice(6)));
+            continue;
+          }
+          const { value, done } = await reader.read();
+          if (done) throw new Error('Party stream closed before snapshot');
+          buffer += value;
+        }
+      },
+      close: () => reader.cancel(),
+    };
+  }
+
+  it('shows a live roster to anonymous and signed-in invitees before picks and restricts the ballot afterwards', async () => {
+    const actor = discordId();
+    const cookie = await signUp('lobby');
+    const [party] = await db
+      .insert(discordBallot)
+      .values({
+        guildId: '1',
+        channelId: '2',
+        messageId: '3',
+        hostDiscordId: actor,
+        scheduledAt: new Date(),
+        ballot: {
+          phase: 'lobby',
+          kind: 'movie',
+          count: 5,
+          hidden: false,
+          allowSeen: false,
+          maxMinutes: null,
+          deadline: null,
+          winner: null,
+          items: [],
+          members: { [actor]: { name: 'Host', avatar: null } },
+        },
+      })
+      .returning();
+    const url = '/api/v1/parties/' + party!.id;
+    const headers = { cookie };
+    const preview = await app.inject({ url });
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json()).toMatchObject({ phase: 'lobby', host: false, items: [] });
+    expect(
+      (await app.inject({ url, method: 'POST', payload: { action: 'timer' } })).statusCode,
+    ).toBe(404);
+    const guest = await openStream(origin + url + '/events');
+    const stream = await openStream(origin + url + '/events', cookie);
+    try {
+      expect(await guest.next()).toEqual(preview.json());
+      expect(await stream.next()).toMatchObject({
+        phase: 'lobby',
+        host: false,
+        participants: [{ name: 'Host', linked: false, self: false, host: true }],
+      });
+      await link(
+        cookie,
+        (await issueLinkCode(db, { discordUserId: actor, discordUsername: 'host' })).code,
+      );
+      expect(await guest.next()).toMatchObject({
+        host: false,
+        participants: [{ linked: true, self: false }],
+      });
+      expect(await stream.next()).toMatchObject({
+        host: true,
+        participants: [{ name: 'Host', linked: true, self: true, host: true }],
+      });
+      await changeBallot(db, party!.id, (b) => {
+        b.members['7'] = { name: 'Guest', avatar: null };
+      });
+      expect(await stream.next()).toMatchObject({
+        participants: expect.arrayContaining([
+          {
+            name: 'Guest',
+            avatar: null,
+            host: false,
+            linked: false,
+            self: false,
+          },
+        ]),
+      });
+      expect(
+        (await app.inject({ method: 'DELETE', url: '/api/v1/me/discord', headers })).statusCode,
+      ).toBe(204);
+      expect(await stream.next()).toMatchObject({
+        participants: [{ linked: false }, { linked: false }],
+      });
+      expect(await guest.next()).toMatchObject({ participants: [{}, {}] });
+      expect(await guest.next()).toMatchObject({
+        participants: [{ linked: false }, { linked: false }],
+      });
+      await changeBallot(db, party!.id, (b) => {
+        b.phase = 'voting';
+      });
+      await expect(guest.next()).rejects.toThrow('Party stream closed before snapshot');
+    } finally {
+      await guest.close();
+      await stream.close();
+    }
+    expect((await app.inject({ url })).statusCode).toBe(404);
+    expect((await app.inject({ url, headers })).statusCode).toBe(404);
+    expect((await app.inject({ url: url + '/events', headers })).statusCode).toBe(404);
+  });
+
+  it('only exposes cancellation status when an invitation closes', async () => {
+    const [party] = await db
+      .insert(discordBallot)
+      .values({
+        guildId: '1',
+        channelId: '2',
+        messageId: '3',
+        hostDiscordId: '4',
+        scheduledAt: new Date(),
+        ballot: {
+          phase: 'lobby',
+          kind: 'movie',
+          count: 5,
+          hidden: true,
+          allowSeen: false,
+          maxMinutes: null,
+          deadline: null,
+          winner: null,
+          items: [],
+          members: { '4': { name: 'Host', avatar: null } },
+        },
+      })
+      .returning();
+    const url = '/api/v1/parties/' + party!.id;
+    const stream = await openStream(origin + url + '/events');
+    try {
+      expect((await stream.next()).phase).toBe('lobby');
+      await changeBallot(db, party!.id, (b) => {
+        b.phase = 'cancelled';
+      });
+      const closed = { phase: 'cancelled', revision: 1 };
+      expect(await stream.next()).toEqual(closed);
+      await expect(stream.next()).rejects.toThrow('Party stream closed before snapshot');
+      expect((await app.inject({ url })).json()).toEqual(closed);
+    } finally {
+      await stream.close();
+    }
+  });
+
+  it('shares a blind ballot only with the linked Discord participants', async () => {
+    await seedMedia(db);
+    const cookie = await signUp('party');
+    const actor = discordId();
+    const id = canonicalMediaId('movie', 603);
+    const [party] = await db
+      .insert(discordBallot)
+      .values({
+        guildId: '1',
+        channelId: '2',
+        messageId: '3',
+        hostDiscordId: actor,
+        scheduledAt: new Date(),
+        ballot: {
+          phase: 'voting',
+          kind: 'movie',
+          count: 5,
+          hidden: true,
+          allowSeen: false,
+          maxMinutes: null,
+          deadline: null,
+          winner: null,
+          items: [{ id, manual: false, match: 88, votes: { '7': 2 } }],
+          members: {
+            [actor]: { name: 'Host', avatar: null },
+            '7': { name: 'Guest', avatar: null },
+          },
+        },
+      })
+      .returning();
+    const url = '/api/v1/parties/' + party!.id;
+    const headers = { cookie };
+    expect((await app.inject({ url, headers })).statusCode).toBe(404);
+    await link(
+      cookie,
+      (await issueLinkCode(db, { discordUserId: actor, discordUsername: 'host' })).code,
+    );
+    const view = await app.inject({ url, headers });
+    expect(view.statusCode).toBe(200);
+    expect(view.json().items[0]).toMatchObject({ mine: 0, totals: null });
+    expect(view.json().items[0]).not.toHaveProperty('votes');
+
+    const events = origin + url + '/events';
+    expect((await fetch(events)).status).toBe(404);
+    const stream = await openStream(events, cookie);
+    try {
+      expect(await stream.next()).toMatchObject({
+        revision: 0,
+        items: [{ mine: 0, totals: null }],
+      });
+      await actOnBallot(db, party!.id, '7', { action: 'vote', id, value: 0 });
+      expect(await stream.next()).toMatchObject({
+        revision: 1,
+        voted: 0,
+        items: [{ mine: 0, totals: null }],
+      });
+    } finally {
+      await stream.close();
+    }
+    await actOnBallot(db, party!.id, '7', { action: 'vote', id, value: 1 });
+    const resumed = await openStream(events, cookie);
+    try {
+      expect(await resumed.next()).toMatchObject({ revision: 2, voted: 1 });
+      const vote = await app.inject({
+        method: 'POST',
+        url,
+        headers,
+        payload: { action: 'vote', id, value: -2 },
+      });
+      expect(await resumed.next()).toEqual(vote.json());
+      expect(vote.json()).toMatchObject({ voted: 2, items: [{ mine: -2, totals: null }] });
+    } finally {
+      await resumed.close();
+    }
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          headers,
+          payload: { action: 'vote', id, value: 99 },
+        })
+      ).statusCode,
+    ).toBe(400);
   });
 
   it('registers via Discord, publishes only on request, and syncs the linked identity', async () => {

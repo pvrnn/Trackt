@@ -185,7 +185,7 @@ function FormTrack({ mode, redirect }: { mode: AuthMode; redirect?: string }) {
           <LoginForm redirect={redirect} />
         </div>
         <div {...panel(mode === 'register')}>
-          <RegisterForm active={mode === 'register'} />
+          <RegisterForm active={mode === 'register'} redirect={redirect} />
         </div>
       </div>
     </div>
@@ -212,6 +212,7 @@ function ModeTabs({ mode }: { mode: AuthMode }) {
           <Link
             key={tab.mode}
             to={tab.to}
+            search={true}
             aria-current={active ? 'page' : undefined}
             className={clsx(
               'relative mr-5 py-3.25 pr-4 font-label text-xs font-bold tracking-[0.08em] transition-colors duration-500 hover:text-fg',
@@ -286,7 +287,7 @@ function DiscordLogin({ mode, redirect }: { mode: AuthMode; redirect?: string | 
       const { error } = await authClient.signIn.social({
         provider: 'discord',
         callbackURL: redirect ?? '/home',
-        newUserCallbackURL: '/home?onboarding=true',
+        newUserCallbackURL: redirect ?? '/home?onboarding=true',
         errorCallbackURL: '/' + mode + '?discordError=1',
       });
       setFailed(Boolean(error));

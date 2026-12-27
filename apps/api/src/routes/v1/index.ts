@@ -1,3 +1,4 @@
+import { partyRoutes } from './party.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { adminFlagRoutes } from './admin/flags.js';
 import { captchaRoutes } from './captcha.js';
@@ -38,5 +39,6 @@ export const v1Routes: FastifyPluginAsyncZod = async (app) => {
   await app.register(trophyRoutes);
   await app.register(userRoutes);
   await app.register(discordRoutes);
+  await app.register(partyRoutes);
   await app.register(steamRoutes);
 };

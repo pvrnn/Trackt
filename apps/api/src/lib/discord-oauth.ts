@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { and, eq, isNotNull, lt, or } from 'drizzle-orm';
 import { discord, type DiscordProfile } from 'better-auth/social-providers';
-import { accounts, discordLink, users, type Db } from '@trackt/db';
+import { accounts, discordLink, refreshPartyLinks, users, type Db } from '@trackt/db';
 import type { Env } from '@trackt/shared';
 import { isDisposableEmail } from '@trackt/shared/disposable-email';
 import type { Auth } from '../auth.js';
@@ -96,7 +96,17 @@ export function discordHooks(db: Db) {
         setWhere: eq(discordLink.discordUserId, account.accountId),
       });
   }
-  return { account: { create: { after: saveProfile }, update: { after: saveProfile } } };
+  return {
+    account: {
+      create: {
+        after: async (account: Parameters<typeof saveProfile>[0]) => {
+          await saveProfile(account);
+          if (account.providerId === 'discord') await refreshPartyLinks(db, [account.accountId]);
+        },
+      },
+      update: { after: saveProfile },
+    },
+  };
 }
 
 export async function syncDiscordProfiles(db: Db, auth: Auth, env: Env) {

@@ -38,7 +38,7 @@ function validate(f: Fields): Partial<Record<keyof Fields, ValidationKey>> {
  * Mounted behind the sign-in form too, so the human check waits for `active`:
  * signing in must not load Cloudflare's script.
  */
-export function RegisterForm({ active }: { active: boolean }) {
+export function RegisterForm({ active, redirect }: { active: boolean; redirect?: string }) {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [fields, setFields] = useState<Fields>({ username: '', email: '', password: '' });
@@ -93,10 +93,14 @@ export function RegisterForm({ active }: { active: boolean }) {
     }
     // No token: the instance requires a verified email, and the code is on its way.
     if (!data?.token) {
-      await navigate({ to: '/verify-email', search: { email } });
+      await navigate({ to: '/verify-email', search: { email, redirect } });
       return;
     }
-    await openDoors(() => navigate({ to: '/home', search: { onboarding: true } }));
+    await openDoors(() =>
+      redirect
+        ? navigate({ href: redirect })
+        : navigate({ to: '/home', search: { onboarding: true } }),
+    );
   }
 
   const error = (key: keyof Fields) =>

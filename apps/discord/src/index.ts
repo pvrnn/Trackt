@@ -8,6 +8,7 @@ import type { BotContext } from './context.js';
 import { handleInteraction } from './interactions.js';
 import { every } from './lib/every.js';
 import { NEWS_POLL_INTERVAL_MS, pollNews } from './news/poller.js';
+import { watchBallots } from './watch-party/ballot-sync.js';
 import { setPartyEmojis } from './watch-party/emojis.js';
 import { tickWatchParties, WATCH_PARTY_TICK_MS } from './watch-party/controller.js';
 
@@ -55,6 +56,7 @@ client.once(Events.ClientReady, (ready) => {
   if (!env.CATALOG_URL) logger.info('CATALOG_URL is not set — news feeds will not post');
   stops.push(every(NEWS_POLL_INTERVAL_MS, 'news poll', () => pollNews(client, ctx), logger));
   stops.push(
+    watchBallots(client, ctx),
     every(WATCH_PARTY_TICK_MS, 'watch party tick', () => tickWatchParties(client, ctx), logger),
   );
   stops.push(

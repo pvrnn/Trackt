@@ -1,7 +1,14 @@
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { accounts, type Db, discordLink, findLinkCode, redeemLinkCode } from '@trackt/db';
+import {
+  accounts,
+  refreshPartyLinks,
+  type Db,
+  discordLink,
+  findLinkCode,
+  redeemLinkCode,
+} from '@trackt/db';
 import {
   ApiErrorSchema,
   DiscordVisibilitySchema,
@@ -188,9 +195,16 @@ export const discordRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(eq(discordLink.userId, user.id));
       if (login?.id)
         return reply.status(409).send({ error: 'Manage this login through your Trackt profile' });
-      await db
-        .delete(discordLink)
-        .where(and(eq(discordLink.userId, user.id), isNull(discordLink.oauthAccountId)));
+      await db.transaction(async (tx) => {
+        const removed = await tx
+          .delete(discordLink)
+          .where(and(eq(discordLink.userId, user.id), isNull(discordLink.oauthAccountId)))
+          .returning({ id: discordLink.discordUserId });
+        await refreshPartyLinks(
+          tx,
+          removed.map((row) => row.id),
+        );
+      });
       return reply.status(204).send(null);
     },
   );

@@ -40,7 +40,7 @@ export async function getSessionUser(
   return cached[SESSION_USER];
 }
 
-async function resolveSessionUser(
+export async function resolveSessionUser(
   app: FastifyInstance,
   request: FastifyRequest,
 ): Promise<SessionUser | null> {

@@ -1,0 +1,91 @@
+{
+  "open": "Explore the bot",
+  "nav": "Discord bot",
+  "guide": "Bot guide",
+  "terms": "Terms of Service",
+  "privacy": "Privacy Policy",
+  "title": "Trackt on Discord",
+  "onDiscord": "on Discord",
+  "intro": "Pick a movie together, meet in voice chat and keep your watch history up to date. Friends can join and vote in Discord without a Trackt account.",
+  "example": "Try in Discord",
+  "exampleText": "Planning a movie night at 9 PM? Run this command in a channel with Trackt. Let everyone join, then select Generate picks to get five suggestions from Pip.",
+  "vote": {
+    "title": "Choose together",
+    "body": "Choose movie, series, anime or any. Ask for 5 or 10 picks, limit the runtime or allow rewatches. Anyone with the lobby link can see who joined and who linked Trackt. Pip gives each linked participant’s preferences equal weight when the host generates picks.",
+    "detail": "Guests can propose titles and vote in Discord. Linked participants can also vote on the web. Use blind:true to hide totals until the end. The host can start a five-minute countdown or finish immediately. The most points wins, with group affinity breaking ties. Create a watch party from the winner to keep the guest list."
+  },
+  "schedule": {
+    "title": "Watch together",
+    "body": "Already picked a title? Select a movie or episode and set a start time like now, in 45m or 20:30. Members can join, decline or say maybe. Trackt opens a temporary voice channel 15 minutes before showtime. Everyone needs their own access to the title.",
+    "detail": "The host or a member with Manage Events can start, pause, advance or end the session. Trackt can mark the title watched for linked participants who joined and are in the room at completion. Choose Maybe or Decline before it ends to opt out."
+  },
+  "account": {
+    "title": "Link your profile",
+    "body": "Use /connect to check your connection or /link to get a private, single-use link. Open it within ten minutes, sign in to Trackt and confirm. Use /unlink to disconnect a bot-only link. Manage Discord sign-in from your Trackt profile.",
+    "detail": "Use /profile for your public profile or choose another member. You can also right-click their name and select Apps → Trackt profile. The preview is visible in the channel."
+  },
+  "news": {
+    "title": "Follow the news",
+    "body": "With Manage Server, use /newsfeed set to choose a channel and the media types it follows. Trackt checks for new articles every two minutes.",
+    "detail": "Use /newsfeed list to review subscriptions and /newsfeed remove to stop posts in a channel."
+  },
+  "setup": {
+    "title": "Set up a server",
+    "body": "Ask a server manager to install the Trackt app with View Channels, Send Messages and Embed Links. Watch parties also need Manage Channels for temporary voice rooms. Run /ping to check that the bot responds.",
+    "detail": "A member with Manage Server can set the time zone with /watchparty timezone. Until then, Trackt interprets scheduled times in UTC."
+  },
+  "support": "Contact Trackt on GitHub ↗",
+  "private": "GitHub issues are public. For support, abuse reports or data requests, ask for a private follow-up. Leave out personal details, account IDs and server information. Never share passwords, tokens or one-time links.",
+  "scope": "This applies to the Trackt Discord app, including Discord sign-in, linking, profiles, news and watch parties. Independently hosted copies have their own operators and policies.",
+  "use": {
+    "title": "Using the app",
+    "body": "Use Trackt only if you meet Discord’s minimum age requirements and can agree to these terms. Follow Discord’s Terms of Service, Community Guidelines and server rules. Install and configure Trackt only where you have permission."
+  },
+  "conduct": {
+    "title": "Accounts and conduct",
+    "body": "Link only accounts you control and keep one-time links private. Other members can request a preview of your linked public profile. Review it before linking. Do not impersonate others, collect member information without permission, spam channels, bypass permissions or distribute unauthorized content."
+  },
+  "viewing": {
+    "title": "Watch parties",
+    "body": "Trackt coordinates viewing. Each viewer needs lawful access to the movie or episode. Trackt does not stream it. The bot may post announcements, mention participants and create and remove temporary voice channels. Share lobby links only with intended guests."
+  },
+  "attendance": {
+    "title": "Automatic watch history",
+    "body": "Hosting or selecting Join enrolls you. If your account is linked and you are in the voice room when the timer ends, the host advances or the host or authorized moderator confirms completion, Trackt can mark the title watched. Attendance is an estimate. Select Maybe or Decline before completion to opt out. Correct inaccurate entries in Trackt."
+  },
+  "service": {
+    "title": "Availability and removal",
+    "body": "Features may change or become unavailable during development. We may restrict access to prevent abuse, protect users or comply with Discord’s rules. You can stop using Trackt, disconnect a bot-only link with /unlink or remove the app from a server you manage. Removing the bot leaves your Trackt account intact."
+  },
+  "identity": {
+    "title": "Linking and sign-in",
+    "body": "We use your Discord ID and username to match accounts. Discord sign-in may also provide your email, display name and avatar. Trackt stores the association and OAuth credentials needed for authentication and profile updates. Your Discord avatar may become your Trackt profile photo."
+  },
+  "activity": {
+    "title": "Commands and visibility",
+    "body": "We process command options, button selections and searches to answer requests. Connection replies are private. Channel members can see shared profiles, announcements, hosts, attendance responses and reminders. Hiding your Discord link on Trackt does not disable public profile lookups in Discord."
+  },
+  "picks": {
+    "title": "Group recommendations and votes",
+    "body": "Anyone with the invite URL can see the roster and link status while the lobby is open. We use linked participants’ Trackt preferences to rank suggestions. We store membership, proposals, suggested titles and votes associated with Discord IDs. Only linked participants can open the web ballot. Blind voting hides totals until voting ends."
+  },
+  "voice": {
+    "title": "Voice attendance",
+    "body": "We store server, channel, announcement and host IDs, titles, episodes, timing, party status, participant IDs, responses and response times. We check Discord voice presence at completion to update enrolled linked participants’ watch history, which may appear on public profiles. The bot does not record audio or video."
+  },
+  "storage": {
+    "title": "Storage and sharing",
+    "body": "The application server processes these records and stores server time zones and news settings, including channel and creator IDs, filters and delivery progress. Logs may contain IDs and errors for troubleshooting. The bot exchanges commands, announcements and responses with Discord. Searches may go to the configured catalog. External image providers and Discord may process linked media requests."
+  },
+  "retention": {
+    "title": "How long records remain",
+    "body": "One-time links expire after ten minutes or when replaced. We periodically clear expired code hashes. Bot-only links remain until disconnected or the account is deleted. Manage OAuth connections in Trackt. Unlinking preserves watch history until you edit or delete it. Remove feeds with /newsfeed remove. Party records, responses, votes and some server settings have no automatic expiry."
+  },
+  "rights": {
+    "title": "Access, correction and deletion",
+    "body": "Deleting your Trackt account removes the linked account record and personal library. Separate Discord event records and messages may remain. To access, correct or delete remaining records, request a private follow-up through the support link below. We may verify account ownership. For Discord messages, use Discord’s controls or contact a moderator."
+  },
+  "discordTerms": "Discord Terms of Service",
+  "guidelines": "Community Guidelines",
+  "discordPrivacy": "Discord Privacy Policy"
+}
