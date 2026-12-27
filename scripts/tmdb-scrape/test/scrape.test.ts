@@ -566,6 +566,7 @@ describe('the status the seed writes', () => {
 describe('the genre tags the seed writes', () => {
   it('turns TMDB names into the lowercase phrases the other importers write', () => {
     assert.equal(genreTag('Science Fiction'), 'science fiction');
+    assert.equal(genreTag('Sci-Fi & Fantasy'), 'science fiction and fantasy');
     assert.equal(genreTag('TV Movie'), 'tv movie');
     assert.equal(genreTag('Action & Adventure'), 'action and adventure');
   });

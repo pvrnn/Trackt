@@ -13,6 +13,8 @@ import {
   CatalogPublishRelationSchema,
   PART_KIND_BY_MEDIA,
   SlimMediaSchema,
+  normalizeGenres,
+  normalizeMediaMetadata,
 } from '@trackt/shared';
 import { catalogMedia, catalogMediaPart, catalogMediaRelation } from '../../db/index.js';
 import { requireAdmin } from '../../lib/admin-auth.js';
@@ -48,7 +50,11 @@ export const adminRoutes: FastifyPluginAsyncZod = async (app) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
 
-      const media = request.body;
+      const media = {
+        ...request.body,
+        genres: normalizeGenres(request.body.genres),
+        metadata: normalizeMediaMetadata(request.body.metadata),
+      };
       const check = checkCanonicalId(media);
       if (!check.ok) return reply.status(400).send({ error: check.error });
 

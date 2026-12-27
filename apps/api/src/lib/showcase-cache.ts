@@ -49,15 +49,22 @@ export class ShowcaseCache<T> {
     return this.refresh(key, load);
   }
 
+  clear(): void {
+    this.entries.clear();
+    this.inflight.clear();
+  }
+
   private refresh(key: string, load: () => Promise<T | null>): Promise<T | null> {
     const pending = this.inflight.get(key);
     if (pending) return pending;
     const run = load()
       .then((value) => {
-        if (value !== null) this.store(key, value);
+        if (value !== null && this.inflight.get(key) === run) this.store(key, value);
         return value;
       })
-      .finally(() => this.inflight.delete(key));
+      .finally(() => {
+        if (this.inflight.get(key) === run) this.inflight.delete(key);
+      });
     this.inflight.set(key, run);
     return run;
   }

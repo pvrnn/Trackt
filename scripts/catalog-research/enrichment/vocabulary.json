@@ -1,0 +1,6623 @@
+{
+  "version": 14,
+  "fields": {
+    "tags": {
+      "4-koma": {
+        "aliases": ["4-koma"]
+      },
+      "Achromatic": {
+        "aliases": ["Achromatic"]
+      },
+      "Acrobatics": {
+        "aliases": ["Acrobatics"]
+      },
+      "Acting": {
+        "aliases": ["Acting"]
+      },
+      "Action Hero": {
+        "aliases": ["action hero", "action heroes"]
+      },
+      "Addiction": {
+        "aliases": ["addiction", "drug addiction", "substance addiction"]
+      },
+      "Adoption": {
+        "aliases": ["Adoption"]
+      },
+      "Adult Animation": {
+        "aliases": ["adult animation"]
+      },
+      "Advertisement": {
+        "aliases": ["Advertisement"]
+      },
+      "Age Gap Romance": {
+        "aliases": [
+          "age gap relationship",
+          "age gap romance",
+          "age-gap romance",
+          "may december romance",
+          "may-december romance",
+          "older man younger woman relationship",
+          "older woman younger man relationship"
+        ]
+      },
+      "Age Regression": {
+        "aliases": ["Age Regression"]
+      },
+      "Agender": {
+        "aliases": ["Agender"]
+      },
+      "Agriculture": {
+        "aliases": ["Agriculture"]
+      },
+      "Ahegao": {
+        "aliases": ["Ahegao"]
+      },
+      "Airplanes": {
+        "aliases": ["aeroplane", "aeroplanes", "airplane", "airplanes"]
+      },
+      "Airsoft": {
+        "aliases": ["Airsoft"]
+      },
+      "Alchemy": {
+        "aliases": ["Alchemy"]
+      },
+      "Alcoholism": {
+        "aliases": ["alcohol addiction", "alcoholic", "alcoholics", "alcoholism"]
+      },
+      "Alien Invasion": {
+        "aliases": []
+      },
+      "Alien Planet": {
+        "aliases": ["alien planet", "alien planets", "exoplanet", "exoplanets"]
+      },
+      "Aliens": {
+        "aliases": [
+          "alien",
+          "alien creature",
+          "alien creatures",
+          "alien life form",
+          "alien life-form",
+          "alien life-forms",
+          "aliens",
+          "Aliens",
+          "extraterrestrial",
+          "extraterrestrials"
+        ]
+      },
+      "Allegory": {
+        "aliases": ["allegory"]
+      },
+      "Alternate History": {
+        "aliases": []
+      },
+      "Alternate Timeline": {
+        "aliases": ["alternate timeline"]
+      },
+      "American Football": {
+        "aliases": ["American Football"]
+      },
+      "Amnesia": {
+        "aliases": ["amnesia", "Amnesia", "amnesiac", "memory loss"]
+      },
+      "Amputation": {
+        "aliases": ["Amputation"]
+      },
+      "Anachronism": {
+        "aliases": ["Anachronism"]
+      },
+      "Anal Sex": {
+        "aliases": ["Anal Sex"]
+      },
+      "Ancient China": {
+        "aliases": ["Ancient China"]
+      },
+      "Android": {
+        "aliases": ["android", "androids", "humanoid robot"]
+      },
+      "Angels": {
+        "aliases": ["Angels"]
+      },
+      "Angst": {
+        "aliases": ["angst"]
+      },
+      "Animal Attack": {
+        "aliases": ["animal attack", "animal attacks"]
+      },
+      "Animal Horror": {
+        "aliases": ["animal horror", "creature horror"]
+      },
+      "Animals": {
+        "aliases": ["Animals"]
+      },
+      "Animation": {
+        "aliases": ["animated film", "animated films", "animated series", "animation"]
+      },
+      "Anthology": {
+        "aliases": ["Anthology"]
+      },
+      "Anthropomorphism": {
+        "aliases": ["Anthropomorphism"]
+      },
+      "Anti-Hero": {
+        "aliases": ["Anti Hero", "Anti-Hero", "Antihero"]
+      },
+      "Apocalypse": {
+        "aliases": []
+      },
+      "Archery": {
+        "aliases": ["Archery", "bow and arrow", "horse archery"]
+      },
+      "Armpits": {
+        "aliases": ["Armpits"]
+      },
+      "Aromantic": {
+        "aliases": ["Aromantic"]
+      },
+      "Arranged Marriage": {
+        "aliases": ["Arranged Marriage"]
+      },
+      "Artificial Intelligence": {
+        "aliases": ["A.I.", "AI", "Artificial Intelligence", "artificial intelligence (a.i.)"]
+      },
+      "Artist": {
+        "aliases": ["artist", "artists", "visual artist"]
+      },
+      "Asexual": {
+        "aliases": ["Asexual"]
+      },
+      "Ashikoki": {
+        "aliases": ["Ashikoki"]
+      },
+      "Asphyxiation": {
+        "aliases": ["Asphyxiation"]
+      },
+      "Assassination": {
+        "aliases": ["assassinate", "assassination", "assassinations"]
+      },
+      "Assassins": {
+        "aliases": ["assassin", "assassins", "Assassins"]
+      },
+      "Astronaut": {
+        "aliases": ["astronaut"]
+      },
+      "Astronomy": {
+        "aliases": ["Astronomy"]
+      },
+      "Athletics": {
+        "aliases": ["Athletics"]
+      },
+      "Augmented Reality": {
+        "aliases": ["Augmented Reality"]
+      },
+      "Autobiographical": {
+        "aliases": ["Autobiographical"]
+      },
+      "Aviation": {
+        "aliases": ["Aviation"]
+      },
+      "Baby": {
+        "aliases": ["babies", "baby", "infant", "infants"]
+      },
+      "Badminton": {
+        "aliases": ["Badminton"]
+      },
+      "Ballet": {
+        "aliases": ["Ballet"]
+      },
+      "Band": {
+        "aliases": ["Band"]
+      },
+      "Bank Robbery": {
+        "aliases": ["bank robberies", "bank robbery"]
+      },
+      "Bar": {
+        "aliases": ["Bar"]
+      },
+      "Baseball": {
+        "aliases": ["Baseball"]
+      },
+      "Based on a True Story": {
+        "aliases": ["based on a true story", "based on true story"]
+      },
+      "Basketball": {
+        "aliases": ["Basketball"]
+      },
+      "Battle": {
+        "aliases": ["battle"]
+      },
+      "Battle Royale": {
+        "aliases": ["Battle Royale"]
+      },
+      "Behind the Scenes": {
+        "aliases": ["behind the scenes", "making of", "making-of"]
+      },
+      "Beta Couple": {
+        "aliases": []
+      },
+      "Betrayal": {
+        "aliases": ["betrayal", "betrayed"]
+      },
+      "Bible": {
+        "aliases": ["bible", "bible story", "biblical", "biblical story"]
+      },
+      "Biographical": {
+        "aliases": [
+          "autobiographical film",
+          "based on autobiography",
+          "based on memoir",
+          "based on memoir or autobiography",
+          "biographical",
+          "Biographical",
+          "biography",
+          "biopic",
+          "semi autobiographical",
+          "semi-autobiographical"
+        ]
+      },
+      "Birds": {
+        "aliases": ["bird", "birds"]
+      },
+      "Bisexual": {
+        "aliases": ["Bisexual"]
+      },
+      "Bittersweet": {
+        "aliases": []
+      },
+      "Black Comedy": {
+        "aliases": ["black comedy", "dark comedy"]
+      },
+      "Black Hole": {
+        "aliases": ["black hole"]
+      },
+      "Blackmail": {
+        "aliases": ["Blackmail"]
+      },
+      "Blended Family": {
+        "aliases": ["blended families", "blended family", "step family", "stepfamily"]
+      },
+      "Board Game": {
+        "aliases": ["Board Game"]
+      },
+      "Boarding School": {
+        "aliases": ["Boarding School"]
+      },
+      "Body Horror": {
+        "aliases": ["Body Horror"]
+      },
+      "Body Image": {
+        "aliases": ["Body Image"]
+      },
+      "Bomb": {
+        "aliases": ["bomb", "bombing", "bombings", "bombs"]
+      },
+      "Bondage": {
+        "aliases": ["Bondage"]
+      },
+      "Boobjob": {
+        "aliases": ["Boobjob"]
+      },
+      "Bowling": {
+        "aliases": ["Bowling"]
+      },
+      "Boxing": {
+        "aliases": ["Boxing"]
+      },
+      "Boyfriend-Girlfriend Relationship": {
+        "aliases": [
+          "boyfriend girlfriend relationship",
+          "boyfriend-girlfriend relationship",
+          "girlfriend boyfriend relationship"
+        ]
+      },
+      "Boys' Love": {
+        "aliases": ["BL", "Boys Love", "boys love (bl)", "Boys' Love", "boys' love (bl)", "Yaoi"]
+      },
+      "Brainwashing": {
+        "aliases": ["Brainwashing"]
+      },
+      "Brawler": {
+        "aliases": ["brawl", "brawler", "brawling"]
+      },
+      "Breaking the Fourth Wall": {
+        "aliases": ["breaking the fourth wall", "fourth wall", "fourth wall break"]
+      },
+      "Breakup": {
+        "aliases": ["break-up", "breakup", "breakups", "relationship breakup"]
+      },
+      "Bromance": {
+        "aliases": ["bromance", "bromances"]
+      },
+      "Brother": {
+        "aliases": ["brother", "brotherly relationship", "brothers"]
+      },
+      "Buddy Comedy": {
+        "aliases": ["buddy comedies", "buddy comedy", "buddy film", "buddy films"]
+      },
+      "Buddy Cop": {
+        "aliases": ["buddy cop", "buddy cop films", "buddy cop movie", "buddy cops"]
+      },
+      "Bullying": {
+        "aliases": ["Bullying"]
+      },
+      "Butler": {
+        "aliases": ["Butler"]
+      },
+      "Calligraphy": {
+        "aliases": ["Calligraphy"]
+      },
+      "Camping": {
+        "aliases": ["Camping"]
+      },
+      "Cancer": {
+        "aliases": ["cancer"]
+      },
+      "Cannibalism": {
+        "aliases": ["Cannibalism"]
+      },
+      "Car Accident": {
+        "aliases": [
+          "auto accident",
+          "auto accidents",
+          "car accident",
+          "car accidents",
+          "car crash",
+          "car crashes",
+          "vehicle crash",
+          "vehicle crashes"
+        ]
+      },
+      "Card Battle": {
+        "aliases": ["Card Battle"]
+      },
+      "Cars": {
+        "aliases": ["Cars"]
+      },
+      "Cartel": {
+        "aliases": ["cartel", "drug cartel"]
+      },
+      "Castle": {
+        "aliases": ["castle", "castles"]
+      },
+      "Cats": {
+        "aliases": ["cat", "cats"]
+      },
+      "Celebrity": {
+        "aliases": ["celebrities", "celebrity", "celebrity culture"]
+      },
+      "Centaur": {
+        "aliases": ["Centaur"]
+      },
+      "CGI": {
+        "aliases": ["CGI"]
+      },
+      "Chaebol": {
+        "aliases": ["chaebol", "chaebols"]
+      },
+      "Chase": {
+        "aliases": ["chase", "chases"]
+      },
+      "Cheating": {
+        "aliases": ["Cheating"]
+      },
+      "Cheerleading": {
+        "aliases": ["Cheerleading"]
+      },
+      "Chibi": {
+        "aliases": ["Chibi"]
+      },
+      "Childhood Friends": {
+        "aliases": ["childhood friend", "childhood friends"]
+      },
+      "Childhood Trauma": {
+        "aliases": ["childhood trauma", "childhood traumas"]
+      },
+      "Chimera": {
+        "aliases": ["Chimera"]
+      },
+      "Chosen One": {
+        "aliases": []
+      },
+      "Christianity": {
+        "aliases": ["christian", "christian themes", "christianity"]
+      },
+      "Christmas": {
+        "aliases": ["christmas", "christmas time", "xmas"]
+      },
+      "Chuunibyou": {
+        "aliases": ["Chuunibyou"]
+      },
+      "CIA": {
+        "aliases": ["central intelligence agency", "central intelligence agency (cia)", "cia"]
+      },
+      "Circus": {
+        "aliases": ["Circus"]
+      },
+      "Class Difference": {
+        "aliases": [
+          "class differences",
+          "rich man poor woman",
+          "rich woman poor man",
+          "wealth gap relationship"
+        ]
+      },
+      "Class Struggle": {
+        "aliases": ["Class Struggle"]
+      },
+      "Classic Literature": {
+        "aliases": ["Classic Literature"]
+      },
+      "Classical Music": {
+        "aliases": ["Classical Music"]
+      },
+      "Cliché": {
+        "aliases": ["cliche", "cliché", "cliches", "clichés"]
+      },
+      "Clone": {
+        "aliases": ["Clone"]
+      },
+      "Coastal": {
+        "aliases": ["Coastal"]
+      },
+      "Cohabitation": {
+        "aliases": ["Cohabitation"]
+      },
+      "Cold Case": {
+        "aliases": ["cold case", "cold cases", "unsolved case"]
+      },
+      "Cold War": {
+        "aliases": ["cold war"]
+      },
+      "College": {
+        "aliases": ["College", "universities", "university"]
+      },
+      "Coming of Age": {
+        "aliases": ["Coming of Age", "Coming Of Age", "Coming-of-Age"]
+      },
+      "Coming Out": {
+        "aliases": ["coming out", "coming out story", "coming-out"]
+      },
+      "Competition": {
+        "aliases": ["competition", "competitions"]
+      },
+      "Concert": {
+        "aliases": ["concert", "concert film", "concert films", "concerts", "live concert"]
+      },
+      "Conspiracy": {
+        "aliases": ["Conspiracy", "government conspiracy"]
+      },
+      "Corpse": {
+        "aliases": ["corpse", "corpses", "dead bodies", "dead body"]
+      },
+      "Corruption": {
+        "aliases": ["corruption", "government corruption", "police corruption"]
+      },
+      "Cosmic Horror": {
+        "aliases": ["Cosmic Horror", "Cthulhu Mythos", "Lovecraftian", "Lovecraftian Horror"]
+      },
+      "Cosplay": {
+        "aliases": ["Cosplay"]
+      },
+      "Court Case": {
+        "aliases": ["court case", "court cases", "legal case", "legal cases"]
+      },
+      "Courtroom Drama": {
+        "aliases": ["court drama", "courtroom", "courtroom drama", "courtroom dramas"]
+      },
+      "Cowboys": {
+        "aliases": ["Cowboys"]
+      },
+      "Crafts": {
+        "aliases": ["Crafts"]
+      },
+      "Creature": {
+        "aliases": ["creature", "creatures"]
+      },
+      "Creature Taming": {
+        "aliases": ["Creature Taming", "horse taming"]
+      },
+      "Crime": {
+        "aliases": ["Crime", "Crime Fiction", "criminal"]
+      },
+      "Criminal Consultant": {
+        "aliases": [
+          "criminal consultant",
+          "criminal consultants",
+          "criminal profiler",
+          "criminal profilers"
+        ]
+      },
+      "Criminal Mastermind": {
+        "aliases": ["criminal mastermind"]
+      },
+      "Criminal Organization": {
+        "aliases": ["Criminal Organization"]
+      },
+      "Crossdressing": {
+        "aliases": ["cross dressing", "cross-dressing", "crossdressing", "Crossdressing"]
+      },
+      "Crossover": {
+        "aliases": ["Crossover"]
+      },
+      "Cryonics": {
+        "aliases": ["cryogenic sleep", "cryonics", "hibernation"]
+      },
+      "Cult": {
+        "aliases": ["Cult"]
+      },
+      "Cultivation": {
+        "aliases": ["Cultivation"]
+      },
+      "Cunnilingus": {
+        "aliases": ["Cunnilingus"]
+      },
+      "Curses": {
+        "aliases": ["curse", "curses", "Curses", "hex", "hexes"]
+      },
+      "Cute Boys Doing Cute Things": {
+        "aliases": ["Cute Boys Doing Cute Things"]
+      },
+      "Cute Girls Doing Cute Things": {
+        "aliases": ["Cute Girls Doing Cute Things"]
+      },
+      "Cyberpunk": {
+        "aliases": ["Cyberpunk"]
+      },
+      "Cyborg": {
+        "aliases": ["Cyborg"]
+      },
+      "Cycling": {
+        "aliases": ["Cycling"]
+      },
+      "Dancing": {
+        "aliases": ["dance", "dance performance", "dancing", "Dancing"]
+      },
+      "Dark Fantasy": {
+        "aliases": ["dark fantasy"]
+      },
+      "Dating": {
+        "aliases": ["dating", "dating and relationships"]
+      },
+      "Daughter": {
+        "aliases": ["daughter", "daughters"]
+      },
+      "DEA Agent": {
+        "aliases": ["dea", "dea agent"]
+      },
+      "Death": {
+        "aliases": ["death", "death and dying", "deaths", "dying", "dying and death"]
+      },
+      "Death Game": {
+        "aliases": ["Death Game"]
+      },
+      "Deception": {
+        "aliases": ["deceit", "deception", "lies and deception"]
+      },
+      "Deepthroat": {
+        "aliases": ["Deepthroat"]
+      },
+      "Defloration": {
+        "aliases": ["Defloration"]
+      },
+      "Delinquents": {
+        "aliases": ["Delinquents"]
+      },
+      "Demonic Possession": {
+        "aliases": ["demonic possession", "demonic possessions"]
+      },
+      "Demons": {
+        "aliases": ["demon", "demons", "Demons"]
+      },
+      "Denpa": {
+        "aliases": ["Denpa"]
+      },
+      "Depression": {
+        "aliases": ["depression", "depressive disorder"]
+      },
+      "Desert": {
+        "aliases": ["Desert"]
+      },
+      "Detective": {
+        "aliases": ["Detective"]
+      },
+      "Devil": {
+        "aliases": ["devil", "devils", "lucifer", "satan", "the devil"]
+      },
+      "DILF": {
+        "aliases": ["DILF"]
+      },
+      "Dinosaurs": {
+        "aliases": ["dinosaur", "dinosaur species", "dinosaurs", "Dinosaurs"]
+      },
+      "Disability": {
+        "aliases": ["Disability"]
+      },
+      "Disaster": {
+        "aliases": ["disaster", "disaster movie", "disaster series", "disasters"]
+      },
+      "Dissociative Identities": {
+        "aliases": ["Dissociative Identities"]
+      },
+      "Divorce": {
+        "aliases": ["divorce", "divorces"]
+      },
+      "Doctor": {
+        "aliases": ["doctor", "doctors", "physician"]
+      },
+      "Documentary": {
+        "aliases": ["documentaries", "documentary", "documentary film", "documentary series"]
+      },
+      "Dogs": {
+        "aliases": ["dog", "dogs"]
+      },
+      "Dragons": {
+        "aliases": ["dragon", "Dragons"]
+      },
+      "Dramedy": {
+        "aliases": ["comedy-drama", "drama-comedy", "dramedies", "dramedy"]
+      },
+      "Drawing": {
+        "aliases": ["Drawing"]
+      },
+      "Dreams": {
+        "aliases": ["dream sequence", "dream world", "dream worlds", "dreams"]
+      },
+      "Drug Dealer": {
+        "aliases": ["drug dealer"]
+      },
+      "Drug Lord": {
+        "aliases": ["drug lord", "kingpin"]
+      },
+      "Drug Trafficking": {
+        "aliases": ["drug trade", "drug trafficking", "narcotics trafficking"]
+      },
+      "Drugs": {
+        "aliases": ["crystal meth", "Drugs", "methamphetamine"]
+      },
+      "Dullahan": {
+        "aliases": ["Dullahan"]
+      },
+      "Dungeon": {
+        "aliases": ["Dungeon"]
+      },
+      "Dysfunctional Family": {
+        "aliases": ["dysfunctional families", "dysfunctional family"]
+      },
+      "Dystopia": {
+        "aliases": ["Dystopian", "Dystopian Future"]
+      },
+      "E-Sports": {
+        "aliases": ["E-Sports"]
+      },
+      "Eco-Horror": {
+        "aliases": ["Eco-Horror"]
+      },
+      "Economics": {
+        "aliases": ["Economics"]
+      },
+      "Educational": {
+        "aliases": ["Educational"]
+      },
+      "Elderly Protagonist": {
+        "aliases": ["Elderly Protagonist"]
+      },
+      "Elf": {
+        "aliases": ["Elf"]
+      },
+      "Employer-Employee Relationship": {
+        "aliases": [
+          "boss and employee",
+          "boss employee relationship",
+          "co-worker relationship",
+          "co-workers relationship",
+          "coworker relationship",
+          "employer employee relationship",
+          "employer-employee relationship",
+          "work relationship"
+        ]
+      },
+      "Enchantment": {
+        "aliases": ["enchant", "enchantment", "enchantments", "magical spell", "magical spells"]
+      },
+      "Enemies to Lovers": {
+        "aliases": ["Enemies To Lovers", "Enemy to Lover"]
+      },
+      "Ensemble Cast": {
+        "aliases": ["Ensemble Cast"]
+      },
+      "Environmental": {
+        "aliases": ["Environmental"]
+      },
+      "Episodic": {
+        "aliases": ["Episodic"]
+      },
+      "Ero Guro": {
+        "aliases": ["Ero Guro"]
+      },
+      "Eroticism": {
+        "aliases": ["erotic", "erotic themes", "eroticism"]
+      },
+      "Escape": {
+        "aliases": ["escape", "escapes", "pursuit", "pursuits"]
+      },
+      "Espionage": {
+        "aliases": ["Espionage", "secret agent", "spy", "spycraft"]
+      },
+      "Estranged Family": {
+        "aliases": ["Estranged Family"]
+      },
+      "Eternal Love": {
+        "aliases": []
+      },
+      "Evil": {
+        "aliases": ["evil", "evil forces", "pure evil"]
+      },
+      "Evil Organization": {
+        "aliases": []
+      },
+      "Ex-Con": {
+        "aliases": [
+          "ex-con",
+          "ex-cons",
+          "ex-convict",
+          "ex-convicts",
+          "former prisoner",
+          "former prisoners"
+        ]
+      },
+      "Exhibitionism": {
+        "aliases": ["Exhibitionism"]
+      },
+      "Exiled": {
+        "aliases": ["Exiled"]
+      },
+      "Existentialism": {
+        "aliases": ["Existential", "Existentialist"]
+      },
+      "Exorcism": {
+        "aliases": ["Exorcism"]
+      },
+      "Expedition": {
+        "aliases": ["expedition"]
+      },
+      "Experimentation": {
+        "aliases": ["experiment", "experimentation", "scientific experiment"]
+      },
+      "Explosion": {
+        "aliases": ["explosion", "explosions"]
+      },
+      "Facial": {
+        "aliases": ["Facial"]
+      },
+      "Fairy": {
+        "aliases": ["Fairy"]
+      },
+      "Fairy Tale": {
+        "aliases": ["Fairy Tale"]
+      },
+      "Fake Relationship": {
+        "aliases": ["Fake Relationship"]
+      },
+      "Fall from Grace": {
+        "aliases": ["downfall", "fall from grace"]
+      },
+      "Family Business": {
+        "aliases": ["family business", "family businesses"]
+      },
+      "Family Conflict": {
+        "aliases": ["family conflict", "family conflicts"]
+      },
+      "Family Drama": {
+        "aliases": ["family drama", "family dramas"]
+      },
+      "Family Life": {
+        "aliases": ["Family Life"]
+      },
+      "Family Relationships": {
+        "aliases": [
+          "family",
+          "family relationship",
+          "family relationships",
+          "father daughter relationship",
+          "father son relationship",
+          "mother daughter relationship",
+          "mother son relationship",
+          "parent child relationship",
+          "parent child relationships"
+        ]
+      },
+      "Family Secrets": {
+        "aliases": ["family secret", "family secrets"]
+      },
+      "Famine": {
+        "aliases": ["famine"]
+      },
+      "Fantasy World": {
+        "aliases": []
+      },
+      "Farm": {
+        "aliases": ["farm", "farmhouse", "farmhouses", "farmland", "farms"]
+      },
+      "Fashion": {
+        "aliases": ["Fashion"]
+      },
+      "Father": {
+        "aliases": ["father", "fatherhood", "fathers", "paternal figure"]
+      },
+      "FBI": {
+        "aliases": ["fbi", "federal bureau of investigation"]
+      },
+      "FBI Agent": {
+        "aliases": ["fbi agent", "fbi agents"]
+      },
+      "Fear": {
+        "aliases": ["fear", "fearful", "fears"]
+      },
+      "Feet": {
+        "aliases": ["Feet"]
+      },
+      "Fellatio": {
+        "aliases": ["Fellatio"]
+      },
+      "Female Detective": {
+        "aliases": ["female detective", "female detectives"]
+      },
+      "Female Harem": {
+        "aliases": ["Female Harem"]
+      },
+      "Female Protagonist": {
+        "aliases": ["Female Protagonist"]
+      },
+      "Femboy": {
+        "aliases": ["Femboy"]
+      },
+      "Femdom": {
+        "aliases": ["Femdom"]
+      },
+      "Femme Fatale": {
+        "aliases": ["femme fatale", "femmes fatales"]
+      },
+      "Fencing": {
+        "aliases": ["Fencing"]
+      },
+      "Fight": {
+        "aliases": ["fight", "fights"]
+      },
+      "Film Industry": {
+        "aliases": ["film business", "film industry", "movie business", "movie industry"]
+      },
+      "Filmmaking": {
+        "aliases": ["Filmmaking"]
+      },
+      "Fingering": {
+        "aliases": ["Fingering"]
+      },
+      "Fire": {
+        "aliases": ["fire", "fires", "wildfire", "wildfires"]
+      },
+      "Firefighters": {
+        "aliases": ["Firefighters"]
+      },
+      "First Love": {
+        "aliases": ["first love", "first loves"]
+      },
+      "Fish out of Water": {
+        "aliases": ["fish out of water", "fish-out-of-water"]
+      },
+      "Fishing": {
+        "aliases": ["Fishing"]
+      },
+      "Fistfight": {
+        "aliases": ["fist fight", "fist fights", "fistfight", "fistfights"]
+      },
+      "Fitness": {
+        "aliases": ["Fitness"]
+      },
+      "Flash": {
+        "aliases": ["Flash"]
+      },
+      "Flashback": {
+        "aliases": []
+      },
+      "Flat Chest": {
+        "aliases": ["Flat Chest"]
+      },
+      "Folk Horror": {
+        "aliases": ["folk horror", "folk horror film", "folk horror films"]
+      },
+      "Food": {
+        "aliases": ["Food"]
+      },
+      "Football": {
+        "aliases": ["association football", "Football", "football (soccer)", "soccer"]
+      },
+      "Forbidden Love": {
+        "aliases": ["forbidden love", "forbidden romance"]
+      },
+      "Foreign": {
+        "aliases": ["Foreign"]
+      },
+      "Forensic Science": {
+        "aliases": ["forensic investigation", "forensic science", "forensics"]
+      },
+      "Found Family": {
+        "aliases": ["Found Family", "Found Family Trope"]
+      },
+      "Found Footage": {
+        "aliases": ["found footage", "found-footage"]
+      },
+      "Friends to Lovers": {
+        "aliases": ["friend to lover", "friends to lover", "friends to lovers"]
+      },
+      "Friendship": {
+        "aliases": [
+          "best friend",
+          "best friends",
+          "female friendship",
+          "friends",
+          "friendship",
+          "male friendship"
+        ]
+      },
+      "Fugitive": {
+        "aliases": ["Fugitive", "on the run"]
+      },
+      "Full CGI": {
+        "aliases": ["Full CGI"]
+      },
+      "Full Color": {
+        "aliases": ["Full Color"]
+      },
+      "Funeral": {
+        "aliases": ["burial", "burials", "funeral", "funerals"]
+      },
+      "Futanari": {
+        "aliases": ["Futanari"]
+      },
+      "Gambling": {
+        "aliases": ["Gambling"]
+      },
+      "Game Lit": {
+        "aliases": ["GameLit"]
+      },
+      "Game Show": {
+        "aliases": ["game show", "game shows"]
+      },
+      "Gangs": {
+        "aliases": [
+          "gang",
+          "gang member",
+          "gang members",
+          "gangs",
+          "Gangs",
+          "street gang",
+          "street gangs"
+        ]
+      },
+      "Gangster": {
+        "aliases": ["gangster", "gangsters", "mobster", "mobsters"]
+      },
+      "Gay": {
+        "aliases": ["gay", "gay characters", "gay protagonist"]
+      },
+      "Gay Romance": {
+        "aliases": [
+          "gay relationship",
+          "gay relationships",
+          "gay romance",
+          "gay romances",
+          "m/m romance"
+        ]
+      },
+      "Gekiga": {
+        "aliases": ["Gekiga"]
+      },
+      "Gender Bending": {
+        "aliases": ["Gender Bending"]
+      },
+      "Ghost": {
+        "aliases": ["ghost", "Ghost", "ghosts"]
+      },
+      "Giant Monster": {
+        "aliases": ["giant creature", "giant creatures", "giant monster", "giant monsters"]
+      },
+      "Go": {
+        "aliases": ["Go"]
+      },
+      "Goblin": {
+        "aliases": ["Goblin"]
+      },
+      "Gods": {
+        "aliases": ["deities", "deity", "god", "Gods"]
+      },
+      "Gold": {
+        "aliases": ["gold", "gold rush", "gold treasure"]
+      },
+      "Golf": {
+        "aliases": ["Golf"]
+      },
+      "Good versus Evil": {
+        "aliases": ["good versus evil", "good vs evil", "good vs. evil"]
+      },
+      "Gore": {
+        "aliases": ["blood splatter", "bloody", "gore", "Gore"]
+      },
+      "Gothic Horror": {
+        "aliases": ["gothic", "gothic horror", "gothic horror film", "gothic horror films"]
+      },
+      "Graduation Project": {
+        "aliases": ["Graduation Project"]
+      },
+      "Greed": {
+        "aliases": ["avarice", "greed", "greedy"]
+      },
+      "Grief": {
+        "aliases": ["death of a loved one", "grief", "grieving", "loss of loved one"]
+      },
+      "Group of Friends": {
+        "aliases": ["circle of friends", "friend group", "group of friends"]
+      },
+      "Group Sex": {
+        "aliases": ["Group Sex"]
+      },
+      "Guilt": {
+        "aliases": ["guilt", "guilt ridden", "guilty conscience"]
+      },
+      "Guns": {
+        "aliases": ["firearm", "firearms", "gun", "guns", "Guns"]
+      },
+      "Gyaru": {
+        "aliases": ["Gyaru"]
+      },
+      "Hacker": {
+        "aliases": ["computer hacker", "hacker", "hackers"]
+      },
+      "Halloween": {
+        "aliases": ["halloween"]
+      },
+      "Hallucination": {
+        "aliases": ["hallucinating", "hallucination", "hallucinations"]
+      },
+      "Handball": {
+        "aliases": ["Handball"]
+      },
+      "Handjob": {
+        "aliases": ["Handjob"]
+      },
+      "Haunted House": {
+        "aliases": ["haunted house", "haunted houses"]
+      },
+      "Heist": {
+        "aliases": []
+      },
+      "Helicopters": {
+        "aliases": ["helicopter", "helicopters"]
+      },
+      "Henshin": {
+        "aliases": ["Henshin"]
+      },
+      "Hero": {
+        "aliases": ["hero", "heroes"]
+      },
+      "Heterosexual": {
+        "aliases": ["Heterosexual"]
+      },
+      "Hidden Identity": {
+        "aliases": ["double life", "hidden identity", "secret identity"]
+      },
+      "High Fantasy": {
+        "aliases": ["Epic Fantasy"]
+      },
+      "High School": {
+        "aliases": ["high school"]
+      },
+      "Hikikomori": {
+        "aliases": ["Hikikomori"]
+      },
+      "Hip-hop Music": {
+        "aliases": ["Hip-hop Music"]
+      },
+      "Historical": {
+        "aliases": ["Historical", "history"]
+      },
+      "Historical Drama": {
+        "aliases": ["historical drama"]
+      },
+      "Historical Fiction": {
+        "aliases": ["historical fiction"]
+      },
+      "Historical Figure": {
+        "aliases": [
+          "historical figure",
+          "historical figures",
+          "historical person",
+          "real historical person"
+        ]
+      },
+      "Hitman": {
+        "aliases": ["assassin for hire", "hitman", "hitmen"]
+      },
+      "Holiday": {
+        "aliases": ["holiday", "holiday season", "holidays", "vacation", "vacations"]
+      },
+      "Home Invasion": {
+        "aliases": ["home invasion", "home invasions"]
+      },
+      "Homeless": {
+        "aliases": ["Homeless"]
+      },
+      "Homophobia": {
+        "aliases": ["anti-gay prejudice", "homophobia", "homophobic"]
+      },
+      "Horror Anthology": {
+        "aliases": ["anthology horror", "horror anthologies", "horror anthology"]
+      },
+      "Horse Riding": {
+        "aliases": ["horse riding", "horseback riding"]
+      },
+      "Horses": {
+        "aliases": ["horse", "horses"]
+      },
+      "Horticulture": {
+        "aliases": ["Horticulture"]
+      },
+      "Hostage": {
+        "aliases": ["hostage", "hostage situation", "hostage situations", "hostages"]
+      },
+      "Human Experimentation": {
+        "aliases": ["Human Experimentation"]
+      },
+      "Human Pet": {
+        "aliases": ["Human Pet"]
+      },
+      "Hypersexuality": {
+        "aliases": ["Hypersexuality"]
+      },
+      "Ice Sports": {
+        "aliases": ["Ice Sports"]
+      },
+      "Idol": {
+        "aliases": ["Idol"]
+      },
+      "Immigrant": {
+        "aliases": ["immigrant", "immigrant experience", "immigrants", "immigration"]
+      },
+      "Incest": {
+        "aliases": ["Incest"]
+      },
+      "Indigenous Cultures": {
+        "aliases": ["Indigenous Cultures"]
+      },
+      "Infidelity": {
+        "aliases": [
+          "adultery",
+          "cheating spouse",
+          "extramarital affair",
+          "extramarital affairs",
+          "infidelity"
+        ]
+      },
+      "Inheritance": {
+        "aliases": ["inheritance", "inheritances", "inherited wealth"]
+      },
+      "Inn": {
+        "aliases": ["Inn"]
+      },
+      "Inseki": {
+        "aliases": ["Inseki"]
+      },
+      "Interspecies": {
+        "aliases": ["Interspecies"]
+      },
+      "Interspecies Romance": {
+        "aliases": [
+          "interspecies relationship",
+          "interspecies relationships",
+          "interspecies romance",
+          "interspecies romantic"
+        ]
+      },
+      "Interview": {
+        "aliases": ["interview", "interviews"]
+      },
+      "Investigation": {
+        "aliases": [
+          "crime investigation",
+          "criminal investigation",
+          "investigation",
+          "investigations",
+          "investigative",
+          "murder investigation",
+          "police investigation"
+        ]
+      },
+      "Irrumatio": {
+        "aliases": ["Irrumatio"]
+      },
+      "Isekai": {
+        "aliases": ["Another World", "Isekai"]
+      },
+      "Isolation": {
+        "aliases": ["isolated", "isolation", "solitude"]
+      },
+      "Iyashikei": {
+        "aliases": ["Iyashikei"]
+      },
+      "Jazz Music": {
+        "aliases": ["Jazz Music"]
+      },
+      "Jealousy": {
+        "aliases": ["jealous", "jealousy"]
+      },
+      "Josei": {
+        "aliases": ["Josei"]
+      },
+      "Journalist": {
+        "aliases": ["journalist", "journalists", "reporter", "reporters"]
+      },
+      "Journey": {
+        "aliases": ["epic journey", "journey", "journeys"]
+      },
+      "Judo": {
+        "aliases": ["Judo"]
+      },
+      "Jungle": {
+        "aliases": ["jungle", "jungles", "rainforest", "rainforests"]
+      },
+      "Kabuki": {
+        "aliases": ["Kabuki"]
+      },
+      "Kaiju": {
+        "aliases": ["kaiju", "Kaiju", "kaijus"]
+      },
+      "Karuta": {
+        "aliases": ["Karuta"]
+      },
+      "Kemonomimi": {
+        "aliases": ["Kemonomimi"]
+      },
+      "Kidnapping": {
+        "aliases": ["kidnapping"]
+      },
+      "Kids": {
+        "aliases": ["Kids"]
+      },
+      "Killer": {
+        "aliases": ["killer", "killers", "murderer", "murderers"]
+      },
+      "Kingdom": {
+        "aliases": ["kingdom"]
+      },
+      "Kingdom Management": {
+        "aliases": ["Kingdom Management"]
+      },
+      "Konbini": {
+        "aliases": ["Konbini"]
+      },
+      "Kung Fu": {
+        "aliases": ["kung fu", "kung-fu"]
+      },
+      "Kuudere": {
+        "aliases": ["Kuudere"]
+      },
+      "Lacrosse": {
+        "aliases": ["Lacrosse"]
+      },
+      "Lactation": {
+        "aliases": ["Lactation"]
+      },
+      "Language Barrier": {
+        "aliases": ["Language Barrier"]
+      },
+      "Large Breasts": {
+        "aliases": ["Large Breasts"]
+      },
+      "Legal Drama": {
+        "aliases": ["criminal lawyer", "lawyer", "legal drama"]
+      },
+      "Lesbian": {
+        "aliases": ["lesbian", "lesbian characters", "lesbian protagonist", "lesbians"]
+      },
+      "Lesbian Romance": {
+        "aliases": [
+          "lesbian relationship",
+          "lesbian relationships",
+          "lesbian romance",
+          "lesbian romances",
+          "w/w romance"
+        ]
+      },
+      "LGBTQ+ Themes": {
+        "aliases": [
+          "gay theme",
+          "lesbian theme",
+          "lgbt",
+          "lgbtq",
+          "lgbtq+",
+          "LGBTQ+ Themes",
+          "male homosexuality"
+        ]
+      },
+      "LitRPG": {
+        "aliases": ["Lit RPG", "Progression Fantasy"]
+      },
+      "Loneliness": {
+        "aliases": ["loneliness", "lonely"]
+      },
+      "Long Strip": {
+        "aliases": ["Long Strip"]
+      },
+      "Lost Civilization": {
+        "aliases": ["Lost Civilization"]
+      },
+      "Love": {
+        "aliases": ["falling in love", "love", "new love", "new relationship", "new romance"]
+      },
+      "Love Affair": {
+        "aliases": ["love affair"]
+      },
+      "Love Triangle": {
+        "aliases": ["Love Triangle"]
+      },
+      "Low Fantasy": {
+        "aliases": []
+      },
+      "Mad Scientist": {
+        "aliases": ["crazy scientist", "mad scientist", "mad scientists"]
+      },
+      "Mafia": {
+        "aliases": ["Mafia"]
+      },
+      "Magic": {
+        "aliases": ["Magic"]
+      },
+      "Magical Realism": {
+        "aliases": []
+      },
+      "Mahjong": {
+        "aliases": ["Mahjong"]
+      },
+      "Maids": {
+        "aliases": ["Maids"]
+      },
+      "Makeup": {
+        "aliases": ["Makeup"]
+      },
+      "Male Harem": {
+        "aliases": ["Male Harem"]
+      },
+      "Male Pregnancy": {
+        "aliases": ["Male Pregnancy"]
+      },
+      "Male Protagonist": {
+        "aliases": ["Male Protagonist"]
+      },
+      "Manipulation": {
+        "aliases": ["manipulation", "psychological manipulation"]
+      },
+      "Manzai": {
+        "aliases": ["Manzai"]
+      },
+      "Marriage": {
+        "aliases": [
+          "husband wife relationship",
+          "husband-wife relationship",
+          "marriage",
+          "Marriage",
+          "married couple"
+        ]
+      },
+      "Marriage Crisis": {
+        "aliases": ["marital crisis", "marital problems", "marriage crisis", "marriage problems"]
+      },
+      "Martial Arts": {
+        "aliases": ["Martial Arts"]
+      },
+      "Mask": {
+        "aliases": ["mask", "masked identity", "masks", "wearing a mask"]
+      },
+      "Masochism": {
+        "aliases": ["Masochism"]
+      },
+      "Masturbation": {
+        "aliases": ["Masturbation"]
+      },
+      "Matchmaking": {
+        "aliases": ["Matchmaking"]
+      },
+      "Mating Press": {
+        "aliases": ["Mating Press"]
+      },
+      "Matriarchy": {
+        "aliases": ["Matriarchy"]
+      },
+      "Medical Drama": {
+        "aliases": ["hospital drama", "hospital dramas", "medical drama", "medical dramas"]
+      },
+      "Medicine": {
+        "aliases": ["Medicine"]
+      },
+      "Medieval": {
+        "aliases": ["Medieval"]
+      },
+      "Melee Combat": {
+        "aliases": ["hand to hand combat", "hand-to-hand combat", "melee", "melee combat"]
+      },
+      "Melodrama": {
+        "aliases": ["melodrama", "melodramas", "melodramatic"]
+      },
+      "Memory": {
+        "aliases": ["memories", "memory"]
+      },
+      "Memory Manipulation": {
+        "aliases": ["Memory Manipulation"]
+      },
+      "Mental Health": {
+        "aliases": ["mental health", "mental well-being", "mental wellbeing"]
+      },
+      "Mental Illness": {
+        "aliases": ["insanity", "madness", "mental breakdown", "mental disorder", "mental illness"]
+      },
+      "Mercenary": {
+        "aliases": ["mercenaries", "mercenary"]
+      },
+      "Mermaid": {
+        "aliases": ["Mermaid"]
+      },
+      "Meta": {
+        "aliases": ["Meta"]
+      },
+      "Metal Music": {
+        "aliases": ["Metal Music"]
+      },
+      "Meth Lab": {
+        "aliases": ["meth lab", "methamphetamine lab"]
+      },
+      "Mexican Cartel": {
+        "aliases": ["mexican cartel", "mexican drug cartel"]
+      },
+      "Middle East": {
+        "aliases": ["Middle East"]
+      },
+      "MILF": {
+        "aliases": ["MILF"]
+      },
+      "Military": {
+        "aliases": ["armed forces", "armies", "army", "Military"]
+      },
+      "Missing Child": {
+        "aliases": ["missing child", "missing children"]
+      },
+      "Missing Person": {
+        "aliases": ["disappearance", "disappearances", "missing person", "missing persons"]
+      },
+      "Mission": {
+        "aliases": ["mission"]
+      },
+      "Mistaken Identity": {
+        "aliases": [
+          "identity mix up",
+          "identity mix-up",
+          "mistaken identities",
+          "mistaken identity"
+        ]
+      },
+      "Mixed Gender Harem": {
+        "aliases": ["Mixed Gender Harem"]
+      },
+      "Mixed Media": {
+        "aliases": ["Mixed Media"]
+      },
+      "Mockumentary": {
+        "aliases": ["mockumentaries", "mockumentary"]
+      },
+      "Modeling": {
+        "aliases": ["Modeling"]
+      },
+      "Modern Warfare": {
+        "aliases": ["modern military", "modern warfare"]
+      },
+      "Monarchy": {
+        "aliases": ["monarchies", "monarchy", "royal monarchy"]
+      },
+      "Money": {
+        "aliases": ["money", "wealth"]
+      },
+      "Monster": {
+        "aliases": []
+      },
+      "Monster Boy": {
+        "aliases": ["Monster Boy"]
+      },
+      "Monster Girl": {
+        "aliases": ["Monster Girl"]
+      },
+      "Mopeds": {
+        "aliases": ["Mopeds"]
+      },
+      "Moral Ambiguity": {
+        "aliases": ["Gray Morality", "Grey Morality", "Morally Gray", "Morally Grey"]
+      },
+      "Mother": {
+        "aliases": ["maternal figure", "mother", "motherhood", "mothers"]
+      },
+      "Motorcycles": {
+        "aliases": ["motorbike", "motorbikes", "motorcycle", "motorcycles", "Motorcycles"]
+      },
+      "Mountaineering": {
+        "aliases": ["Mountaineering"]
+      },
+      "Multiple Endings": {
+        "aliases": ["multiple endings"]
+      },
+      "Multiple Perspectives": {
+        "aliases": []
+      },
+      "Murder": {
+        "aliases": ["homicide", "murder", "murders"]
+      },
+      "Murder Mystery": {
+        "aliases": []
+      },
+      "Music": {
+        "aliases": ["music"]
+      },
+      "Music Documentary": {
+        "aliases": ["music documentaries", "music documentary", "rock documentary"]
+      },
+      "Musical Theater": {
+        "aliases": [
+          "musical",
+          "musical film",
+          "musical theater",
+          "Musical Theater",
+          "musical theatre"
+        ]
+      },
+      "Musician": {
+        "aliases": ["musical performer", "musician", "musicians"]
+      },
+      "Mutant": {
+        "aliases": ["mutant", "mutants"]
+      },
+      "Mythology": {
+        "aliases": ["Mythology"]
+      },
+      "Nakadashi": {
+        "aliases": ["Nakadashi"]
+      },
+      "Narcissism": {
+        "aliases": ["narcissism"]
+      },
+      "Native American": {
+        "aliases": ["indigenous american", "native american", "native americans"]
+      },
+      "Natural Disaster": {
+        "aliases": ["Natural Disaster"]
+      },
+      "Nature Documentary": {
+        "aliases": [
+          "nature documentaries",
+          "nature documentary",
+          "wildlife documentaries",
+          "wildlife documentary"
+        ]
+      },
+      "Nazi": {
+        "aliases": ["nazi", "nazis"]
+      },
+      "Necromancy": {
+        "aliases": ["Necromancy"]
+      },
+      "Neighbor": {
+        "aliases": ["neighbor", "neighbors", "neighbour", "neighbours"]
+      },
+      "Nekomimi": {
+        "aliases": ["Nekomimi"]
+      },
+      "Neo-Western": {
+        "aliases": ["neo-western"]
+      },
+      "Netorare": {
+        "aliases": ["Netorare"]
+      },
+      "Netorase": {
+        "aliases": ["Netorase"]
+      },
+      "Netori": {
+        "aliases": ["Netori"]
+      },
+      "New Year's Eve": {
+        "aliases": ["new year's eve", "new year’s eve", "new years eve"]
+      },
+      "Nightmare": {
+        "aliases": ["nightmare", "nightmares"]
+      },
+      "Ninja": {
+        "aliases": ["Ninja"]
+      },
+      "No Dialogue": {
+        "aliases": ["No Dialogue"]
+      },
+      "Noir": {
+        "aliases": ["film noir", "neo-noir", "Noir", "noir film"]
+      },
+      "Non-fiction": {
+        "aliases": ["Non-fiction"]
+      },
+      "Nonlinear Narrative": {
+        "aliases": ["Achronological Order", "Non-linear Narrative", "Nonlinear"]
+      },
+      "Nordic Noir": {
+        "aliases": ["nordic noir", "scandi noir", "scandinavian noir"]
+      },
+      "Nudity": {
+        "aliases": ["Nudity"]
+      },
+      "Nun": {
+        "aliases": ["Nun"]
+      },
+      "Nurse": {
+        "aliases": ["nurse", "nurses"]
+      },
+      "Obsession": {
+        "aliases": ["obsessed", "obsession", "obsessions"]
+      },
+      "Occult": {
+        "aliases": ["occult", "occult practices", "occultism"]
+      },
+      "Office": {
+        "aliases": ["Office"]
+      },
+      "Office Lady": {
+        "aliases": ["Office Lady"]
+      },
+      "Oiran": {
+        "aliases": ["Oiran"]
+      },
+      "Ojou-sama": {
+        "aliases": ["Ojou-sama"]
+      },
+      "Omegaverse": {
+        "aliases": ["Omegaverse"]
+      },
+      "One-Man Army": {
+        "aliases": ["one man army", "one-man army", "single man army"]
+      },
+      "Opposites Attract": {
+        "aliases": ["opposite attract", "opposites attract"]
+      },
+      "Organized Crime": {
+        "aliases": [
+          "crime underworld",
+          "criminal underworld",
+          "organised crime",
+          "organized crime",
+          "organized crime family"
+        ]
+      },
+      "Orphan": {
+        "aliases": ["Orphan"]
+      },
+      "Otaku Culture": {
+        "aliases": ["Otaku Culture"]
+      },
+      "Outdoor Activities": {
+        "aliases": ["Outdoor Activities"]
+      },
+      "Outlaw": {
+        "aliases": ["desperado", "desperados", "outlaw", "outlaws"]
+      },
+      "Oyakodon": {
+        "aliases": ["Oyakodon"]
+      },
+      "Painter": {
+        "aliases": ["painter", "painters", "painting"]
+      },
+      "Palace Intrigue": {
+        "aliases": ["palace intrigue", "royal intrigue"]
+      },
+      "Pandemic": {
+        "aliases": ["pandemic", "Pandemic", "pandemics", "viral outbreak", "viral outbreaks"]
+      },
+      "Parallel Universe": {
+        "aliases": ["parallel world"]
+      },
+      "Paranoia": {
+        "aliases": ["paranoia", "paranoid"]
+      },
+      "Paranormal Investigation": {
+        "aliases": ["ghost hunting", "paranormal investigation", "paranormal investigations"]
+      },
+      "Parenthood": {
+        "aliases": ["Parenthood"]
+      },
+      "Parkour": {
+        "aliases": ["Parkour"]
+      },
+      "Parody": {
+        "aliases": ["Parody"]
+      },
+      "Party": {
+        "aliases": ["party"]
+      },
+      "Perfect Crime": {
+        "aliases": ["perfect crime", "perfect crimes"]
+      },
+      "Period Drama": {
+        "aliases": ["costume drama", "period drama", "period piece"]
+      },
+      "Pet Play": {
+        "aliases": ["Pet Play"]
+      },
+      "Pets": {
+        "aliases": ["companion animal", "companion animals", "pet", "pets"]
+      },
+      "Philosophy": {
+        "aliases": ["Philosophy"]
+      },
+      "Photographer": {
+        "aliases": ["photographer", "photographers"]
+      },
+      "Photography": {
+        "aliases": ["Photography"]
+      },
+      "Pilot": {
+        "aliases": ["aviator", "aviators", "fighter pilot", "pilot", "pilots"]
+      },
+      "Pirates": {
+        "aliases": ["pirate", "pirate captain", "pirate crew", "pirates", "Pirates"]
+      },
+      "Planet": {
+        "aliases": ["planet"]
+      },
+      "Plot Twist": {
+        "aliases": ["plot twist", "plot twists"]
+      },
+      "Poker": {
+        "aliases": ["Poker"]
+      },
+      "Police": {
+        "aliases": ["Police"]
+      },
+      "Police Brutality": {
+        "aliases": ["police brutality", "police violence"]
+      },
+      "Police Detective": {
+        "aliases": [
+          "homicide detective",
+          "homicide detectives",
+          "police detective",
+          "police detectives"
+        ]
+      },
+      "Police Officer": {
+        "aliases": ["cop", "cops", "police officer", "police officers", "policeman", "policewoman"]
+      },
+      "Police Procedural": {
+        "aliases": ["police procedural", "police procedurals"]
+      },
+      "Political Drama": {
+        "aliases": ["political drama", "political dramas"]
+      },
+      "Political Intrigue": {
+        "aliases": ["Court Intrigue", "intrigue", "Political Intrigues"]
+      },
+      "Political Satire": {
+        "aliases": ["political satire", "political satires"]
+      },
+      "Politician": {
+        "aliases": ["politician", "politicians", "statesman", "stateswoman"]
+      },
+      "Politics": {
+        "aliases": ["political", "politics", "Politics"]
+      },
+      "Polyamorous": {
+        "aliases": ["Polyamorous"]
+      },
+      "Possession": {
+        "aliases": ["possession", "possessions"]
+      },
+      "Post-Apocalyptic": {
+        "aliases": [
+          "Post Apocalypse",
+          "Post Apocalyptic",
+          "post apocalyptic future",
+          "Post-apocalypse",
+          "Post-Apocalyptic",
+          "post-apocalyptic future"
+        ]
+      },
+      "POV": {
+        "aliases": ["POV"]
+      },
+      "Poverty": {
+        "aliases": ["Poverty"]
+      },
+      "Power Struggle": {
+        "aliases": ["power struggle", "power struggles"]
+      },
+      "Pregnancy": {
+        "aliases": ["Pregnancy"]
+      },
+      "Priest": {
+        "aliases": ["priest", "priests"]
+      },
+      "Primarily Adult Cast": {
+        "aliases": ["Primarily Adult Cast"]
+      },
+      "Primarily Animal Cast": {
+        "aliases": ["Primarily Animal Cast"]
+      },
+      "Primarily Child Cast": {
+        "aliases": ["Primarily Child Cast"]
+      },
+      "Primarily Female Cast": {
+        "aliases": ["Primarily Female Cast"]
+      },
+      "Primarily Male Cast": {
+        "aliases": ["Primarily Male Cast"]
+      },
+      "Primarily Teen Cast": {
+        "aliases": ["Primarily Teen Cast"]
+      },
+      "Prince": {
+        "aliases": ["prince", "princes"]
+      },
+      "Princess": {
+        "aliases": ["princess", "princesses"]
+      },
+      "Prison": {
+        "aliases": ["Prison"]
+      },
+      "Prisoner": {
+        "aliases": ["prison inmate", "prison inmates", "prisoner", "prisoners"]
+      },
+      "Private Investigator": {
+        "aliases": [
+          "private detective",
+          "private detectives",
+          "private investigator",
+          "private investigators"
+        ]
+      },
+      "Professor": {
+        "aliases": ["professor", "professors", "university professor"]
+      },
+      "Prophecy": {
+        "aliases": ["Prophecy"]
+      },
+      "Prostitute": {
+        "aliases": ["prostitute", "prostitutes", "sex worker", "sex workers"]
+      },
+      "Prostitution": {
+        "aliases": ["Prostitution"]
+      },
+      "Proxy Battle": {
+        "aliases": ["Proxy Battle"]
+      },
+      "Pseudo-Documentary": {
+        "aliases": [
+          "false documentary",
+          "faux documentary",
+          "pseudo documentary",
+          "pseudo-documentary"
+        ]
+      },
+      "Psychiatrist": {
+        "aliases": ["psychiatrist", "psychiatrists"]
+      },
+      "Psychological": {
+        "aliases": []
+      },
+      "Psychological Drama": {
+        "aliases": ["psychological drama", "psychological dramas"]
+      },
+      "Psychological Horror": {
+        "aliases": ["psychological horror"]
+      },
+      "Psychological Thriller": {
+        "aliases": ["psychological thriller"]
+      },
+      "Psychological Warfare": {
+        "aliases": []
+      },
+      "Psychopath": {
+        "aliases": ["psychopath"]
+      },
+      "Psychosexual": {
+        "aliases": ["Psychosexual"]
+      },
+      "Public Sex": {
+        "aliases": ["Public Sex"]
+      },
+      "Puppetry": {
+        "aliases": ["Puppetry"]
+      },
+      "Quantum Mechanics": {
+        "aliases": ["quantum mechanics"]
+      },
+      "Race Against Time": {
+        "aliases": ["race against time"]
+      },
+      "Racism": {
+        "aliases": ["racial discrimination", "racism", "racist"]
+      },
+      "Rakugo": {
+        "aliases": ["Rakugo"]
+      },
+      "Rape": {
+        "aliases": ["Rape"]
+      },
+      "Real Robot": {
+        "aliases": ["Real Robot"]
+      },
+      "Reality Competition": {
+        "aliases": [
+          "reality competition",
+          "reality competitions",
+          "reality tv competition",
+          "reality tv competitions"
+        ]
+      },
+      "Redemption": {
+        "aliases": []
+      },
+      "Rehabilitation": {
+        "aliases": ["Rehabilitation"]
+      },
+      "Reincarnation": {
+        "aliases": []
+      },
+      "Relationship": {
+        "aliases": ["relationship", "relationships"]
+      },
+      "Relationship Problems": {
+        "aliases": [
+          "relationship issues",
+          "relationship problem",
+          "relationship problems",
+          "troubled relationship"
+        ]
+      },
+      "Religion": {
+        "aliases": ["faith", "Religion", "religious faith", "spirituality"]
+      },
+      "Rescue": {
+        "aliases": ["rescue", "Rescue", "rescues"]
+      },
+      "Rescue Mission": {
+        "aliases": ["rescue mission", "rescue missions"]
+      },
+      "Restaurant": {
+        "aliases": ["Restaurant"]
+      },
+      "Revenge": {
+        "aliases": ["Revenge"]
+      },
+      "Reverse Harem": {
+        "aliases": ["reverse harem", "reverse harems"]
+      },
+      "Reverse Isekai": {
+        "aliases": ["Reverse Isekai"]
+      },
+      "Rimjob": {
+        "aliases": ["Rimjob"]
+      },
+      "Rivalry": {
+        "aliases": ["rivalries", "rivalry"]
+      },
+      "Road Trip": {
+        "aliases": ["road movie", "road trip"]
+      },
+      "Robbery": {
+        "aliases": ["armed robbery", "robberies", "robbery"]
+      },
+      "Robots": {
+        "aliases": ["robot", "robots", "Robots"]
+      },
+      "Rock Music": {
+        "aliases": ["rock 'n' roll", "rock & roll", "rock and roll", "Rock Music", "rock n roll"]
+      },
+      "Romance": {
+        "aliases": ["romance"]
+      },
+      "Romantic Comedy": {
+        "aliases": ["rom-com", "romantic comedy", "romcom"]
+      },
+      "Romantic Drama": {
+        "aliases": ["romance drama", "romantic drama", "romantic dramas"]
+      },
+      "Roommates": {
+        "aliases": ["housemate", "housemates", "roommate", "roommates"]
+      },
+      "Rotoscoping": {
+        "aliases": ["Rotoscoping"]
+      },
+      "Royal Affairs": {
+        "aliases": ["king", "Royal Affairs"]
+      },
+      "Royal Family": {
+        "aliases": ["royal families", "royal family", "royalty"]
+      },
+      "Rugby": {
+        "aliases": ["Rugby"]
+      },
+      "Rural": {
+        "aliases": ["countryside", "Rural", "rural area", "rural areas"]
+      },
+      "Sadism": {
+        "aliases": ["Sadism"]
+      },
+      "Samurai": {
+        "aliases": ["Samurai"]
+      },
+      "Santa Claus": {
+        "aliases": ["father christmas", "santa", "santa claus", "santa clause"]
+      },
+      "Satire": {
+        "aliases": ["Satire"]
+      },
+      "Saving the World": {
+        "aliases": ["save the world", "saving the world", "world salvation"]
+      },
+      "Scat": {
+        "aliases": ["Scat"]
+      },
+      "School": {
+        "aliases": ["School"]
+      },
+      "School Club": {
+        "aliases": ["School Club"]
+      },
+      "Science Fiction": {
+        "aliases": ["Sci Fi", "Sci-Fi", "Science-Fiction"]
+      },
+      "Scientist": {
+        "aliases": ["scientist"]
+      },
+      "Scissoring": {
+        "aliases": ["Scissoring"]
+      },
+      "Scuba Diving": {
+        "aliases": ["Scuba Diving"]
+      },
+      "Second Chance": {
+        "aliases": ["second chance", "second chances"]
+      },
+      "Secret Organization": {
+        "aliases": [
+          "secret government organization",
+          "secret government organizations",
+          "secret organization",
+          "secret organizations",
+          "secret societies",
+          "secret society"
+        ]
+      },
+      "Secrets": {
+        "aliases": ["secret", "secrets"]
+      },
+      "Seduction": {
+        "aliases": ["seducing", "seduction", "seductive strategy"]
+      },
+      "Seinen": {
+        "aliases": ["Seinen"]
+      },
+      "Self-Destruction": {
+        "aliases": ["self destruction", "self-destruction", "self-destructive"]
+      },
+      "Self-Discovery": {
+        "aliases": []
+      },
+      "Serial Killer": {
+        "aliases": []
+      },
+      "Serial Murders": {
+        "aliases": ["killing spree", "murder spree", "serial murders", "series of murders"]
+      },
+      "Sex Comedy": {
+        "aliases": ["sex comedies", "sex comedy", "sexual comedy"]
+      },
+      "Sex Toys": {
+        "aliases": ["Sex Toys"]
+      },
+      "Sexuality": {
+        "aliases": ["sexual identity", "sexual orientation", "sexuality"]
+      },
+      "Shapeshifting": {
+        "aliases": ["Shapeshifting"]
+      },
+      "Shared Universe": {
+        "aliases": ["cinematic universe", "marvel cinematic universe (mcu)", "shared universe"]
+      },
+      "Shark": {
+        "aliases": ["great white shark", "shark", "sharks"]
+      },
+      "Sheriff": {
+        "aliases": ["sheriff", "sheriffs"]
+      },
+      "Ships": {
+        "aliases": ["Ships"]
+      },
+      "Shogi": {
+        "aliases": ["Shogi"]
+      },
+      "Shootout": {
+        "aliases": ["gunfight", "gunfights", "shootout", "shootouts"]
+      },
+      "Shopping": {
+        "aliases": ["shopping", "shopping system"]
+      },
+      "Short-Form Chapter": {
+        "aliases": ["Short-Form Chapter"]
+      },
+      "Shoujo": {
+        "aliases": ["Shoujo"]
+      },
+      "Shounen": {
+        "aliases": ["Shounen"]
+      },
+      "Showdown": {
+        "aliases": ["final showdown", "showdown", "showdowns"]
+      },
+      "Shrine Maiden": {
+        "aliases": ["Shrine Maiden"]
+      },
+      "Sibling Relationship": {
+        "aliases": [
+          "brother brother relationship",
+          "brother sister relationship",
+          "sibling relationship",
+          "siblings relationship",
+          "sister sister relationship"
+        ]
+      },
+      "Sibling Rivalry": {
+        "aliases": ["sibling rivalries", "sibling rivalry"]
+      },
+      "Singer": {
+        "aliases": ["singer", "singers", "vocalist", "vocalists"]
+      },
+      "Single Parent": {
+        "aliases": ["single father", "single mother"]
+      },
+      "Sister": {
+        "aliases": ["sister", "sisterly relationship", "sisters"]
+      },
+      "Sitcom": {
+        "aliases": ["sit com", "sitcom", "situation comedy"]
+      },
+      "Skateboarding": {
+        "aliases": ["Skateboarding"]
+      },
+      "Skeleton": {
+        "aliases": ["Skeleton"]
+      },
+      "Sketch Comedy": {
+        "aliases": ["sketch comedy", "sketch show", "sketch shows"]
+      },
+      "Skydiving": {
+        "aliases": ["skydiving"]
+      },
+      "Slapstick": {
+        "aliases": ["slapstick", "Slapstick", "slapstick comedy"]
+      },
+      "Slasher": {
+        "aliases": ["slasher", "slasher film"]
+      },
+      "Slavery": {
+        "aliases": ["Slavery"]
+      },
+      "Slice of Life": {
+        "aliases": ["Everyday Life", "Slice-of-Life"]
+      },
+      "Slow Burn": {
+        "aliases": []
+      },
+      "Slow Burn Romance": {
+        "aliases": ["slow burn romance", "slow-burn romance"]
+      },
+      "Small Town": {
+        "aliases": ["small town"]
+      },
+      "Snowscape": {
+        "aliases": ["snow", "snowscape", "Snowscape", "snowy"]
+      },
+      "Soap Opera": {
+        "aliases": ["daytime soap", "soap opera", "soap operas"]
+      },
+      "Social Deduction": {
+        "aliases": ["social deduction"]
+      },
+      "Social Issues": {
+        "aliases": ["social commentary", "social issue", "social issues"]
+      },
+      "Social Media": {
+        "aliases": ["online social media", "social media", "social networks"]
+      },
+      "Social Satire": {
+        "aliases": ["satire of society", "social satire", "social satires"]
+      },
+      "Software Development": {
+        "aliases": ["Software Development"]
+      },
+      "Soldier": {
+        "aliases": ["soldier", "soldiers"]
+      },
+      "Soulmates": {
+        "aliases": ["love of my life", "love of one's life", "soulmate", "soulmates"]
+      },
+      "Space": {
+        "aliases": ["Space"]
+      },
+      "Space Adventure": {
+        "aliases": ["space adventure"]
+      },
+      "Space Colony": {
+        "aliases": ["colonized planet", "space colonies", "space colony"]
+      },
+      "Space Exploration": {
+        "aliases": ["Space Colonisation", "Space Colonization", "Space Travel"]
+      },
+      "Space Opera": {
+        "aliases": ["Space Opera"]
+      },
+      "Space Station": {
+        "aliases": ["space station"]
+      },
+      "Spacecraft": {
+        "aliases": ["spacecraft", "spaceship"]
+      },
+      "Spearplay": {
+        "aliases": ["Spearplay"]
+      },
+      "Spoof": {
+        "aliases": [
+          "parody film",
+          "parody films",
+          "parody movie",
+          "parody movies",
+          "spoof",
+          "spoofs"
+        ]
+      },
+      "Sports": {
+        "aliases": ["sport", "sports", "sports game", "sports games"]
+      },
+      "Sports Documentary": {
+        "aliases": ["sports documentaries", "sports documentary"]
+      },
+      "Spy Thriller": {
+        "aliases": ["espionage thriller", "espionage thrillers", "spy thriller", "spy thrillers"]
+      },
+      "Squirting": {
+        "aliases": ["Squirting"]
+      },
+      "Stalker": {
+        "aliases": ["stalker", "stalkers", "stalking"]
+      },
+      "Stand-Up Comedy": {
+        "aliases": ["stand up comedy", "stand-up comedy", "standup comedy"]
+      },
+      "Steampunk": {
+        "aliases": ["Steampunk"]
+      },
+      "Stockholm Syndrome": {
+        "aliases": ["stockholm syndrome", "stockholm syndromes"]
+      },
+      "Stop Motion": {
+        "aliases": ["Stop Motion"]
+      },
+      "Story Rich": {
+        "aliases": ["narrative driven", "rich story", "story rich", "story-rich"]
+      },
+      "Strap-on": {
+        "aliases": ["Strap-on"]
+      },
+      "Subconscious": {
+        "aliases": ["subconscious", "subconscious mind"]
+      },
+      "Succubus": {
+        "aliases": ["Succubus"]
+      },
+      "Suicide": {
+        "aliases": ["Suicide"]
+      },
+      "Sumata": {
+        "aliases": ["Sumata"]
+      },
+      "Sumo": {
+        "aliases": ["Sumo"]
+      },
+      "Super Power": {
+        "aliases": ["Super Power", "superhuman", "superhuman abilities", "superhumans"]
+      },
+      "Super Robot": {
+        "aliases": ["Super Robot"]
+      },
+      "Super Villain": {
+        "aliases": ["super villain", "super villains", "supervillain", "supervillains"]
+      },
+      "Superhero": {
+        "aliases": ["Super Hero", "Superhero", "Superheroes"]
+      },
+      "Superhero Team": {
+        "aliases": ["superhero squad", "superhero team"]
+      },
+      "Supernatural": {
+        "aliases": ["paranormal", "paranormal activity", "paranormal phenomena"]
+      },
+      "Supernatural Horror": {
+        "aliases": ["supernatural horror"]
+      },
+      "Supernatural Mystery": {
+        "aliases": []
+      },
+      "Supernatural Power": {
+        "aliases": ["psychic power", "psychic powers", "supernatural power", "supernatural powers"]
+      },
+      "Surfing": {
+        "aliases": ["Surfing"]
+      },
+      "Surreal Comedy": {
+        "aliases": ["Surreal Comedy"]
+      },
+      "Surveillance": {
+        "aliases": ["government surveillance", "surveillance", "surveillance state"]
+      },
+      "Survival": {
+        "aliases": ["Survival"]
+      },
+      "Survival Horror": {
+        "aliases": ["survival horror"]
+      },
+      "Swapping": {
+        "aliases": ["Swapping"]
+      },
+      "Sweat": {
+        "aliases": ["Sweat"]
+      },
+      "Swimming": {
+        "aliases": ["Swimming"]
+      },
+      "Sword": {
+        "aliases": ["sword", "sword weapon", "swords"]
+      },
+      "Sword and Sorcery": {
+        "aliases": ["sword & sorcery", "sword and sorcery"]
+      },
+      "Sword Fight": {
+        "aliases": ["sword battle", "sword battles", "sword fight", "sword fights"]
+      },
+      "Swordplay": {
+        "aliases": ["Swordplay"]
+      },
+      "Table Tennis": {
+        "aliases": ["Table Tennis"]
+      },
+      "Talk Show": {
+        "aliases": [
+          "late night show",
+          "late night shows",
+          "late-night show",
+          "late-night shows",
+          "talk show",
+          "talk shows"
+        ]
+      },
+      "Tanks": {
+        "aliases": ["tank", "tanks", "Tanks"]
+      },
+      "Tanned Skin": {
+        "aliases": ["Tanned Skin"]
+      },
+      "Teacher": {
+        "aliases": ["high school teacher", "Teacher"]
+      },
+      "Teacher-Student Relationship": {
+        "aliases": [
+          "professor student relationship",
+          "student teacher relationship",
+          "teacher student relationship",
+          "teacher-student relationship"
+        ]
+      },
+      "Teamwork": {
+        "aliases": ["team work", "teamwork", "working together"]
+      },
+      "Technology": {
+        "aliases": ["technological", "technological change", "technology"]
+      },
+      "Teen Drama": {
+        "aliases": ["teen drama"]
+      },
+      "Teen Horror": {
+        "aliases": ["teen horror"]
+      },
+      "Teen Movie": {
+        "aliases": ["teen film", "teen films", "teen movie", "teen movies"]
+      },
+      "Teen Superhero": {
+        "aliases": [
+          "teen superhero",
+          "teen superheroes",
+          "teenage superhero",
+          "teenage superheroes"
+        ]
+      },
+      "Teenage Boy": {
+        "aliases": ["teen boy", "teen boys", "teenage boy", "teenage boys"]
+      },
+      "Teenage Girl": {
+        "aliases": ["adolescent girl", "adolescent girls", "teenage girl", "teenage girls"]
+      },
+      "Teenage Romance": {
+        "aliases": ["teen romance", "teen romances", "teenage romance"]
+      },
+      "Teenager": {
+        "aliases": ["adolescent", "adolescents", "teenager", "teenagers"]
+      },
+      "Teens' Love": {
+        "aliases": ["Teens' Love"]
+      },
+      "Telenovela": {
+        "aliases": ["telenovela", "telenovelas"]
+      },
+      "Teleportation": {
+        "aliases": ["teleport", "teleportation", "teleports"]
+      },
+      "Tennis": {
+        "aliases": ["Tennis"]
+      },
+      "Tentacles": {
+        "aliases": ["Tentacles"]
+      },
+      "Terminal Illness": {
+        "aliases": ["terminal disease", "terminal illness"]
+      },
+      "Terrorism": {
+        "aliases": ["Terrorism"]
+      },
+      "Thief": {
+        "aliases": ["master thief", "thief", "thieves"]
+      },
+      "Threesome": {
+        "aliases": ["Threesome"]
+      },
+      "Thriller": {
+        "aliases": ["thriller"]
+      },
+      "Throwing Weapons": {
+        "aliases": ["throwing weapons"]
+      },
+      "Time Loop": {
+        "aliases": ["Time Loop"]
+      },
+      "Time Manipulation": {
+        "aliases": ["time manipulation", "time-manipulation"]
+      },
+      "Time Travel": {
+        "aliases": [
+          "Time traveling",
+          "Time Travelling",
+          "time warp",
+          "Time-Travel",
+          "Travel Through Time"
+        ]
+      },
+      "Tokusatsu": {
+        "aliases": ["Tokusatsu"]
+      },
+      "Tomboy": {
+        "aliases": ["Tomboy"]
+      },
+      "Torture": {
+        "aliases": ["Torture"]
+      },
+      "Tragedy": {
+        "aliases": []
+      },
+      "Tragic Romance": {
+        "aliases": ["tragic love", "tragic romance"]
+      },
+      "Trains": {
+        "aliases": ["locomotive", "locomotives", "train", "trains", "Trains"]
+      },
+      "Transformation": {
+        "aliases": ["metamorphoses", "metamorphosis", "transformation", "transformations"]
+      },
+      "Transgender": {
+        "aliases": ["Transgender"]
+      },
+      "Trapped": {
+        "aliases": ["confinement", "trapped", "trapped protagonist"]
+      },
+      "Trauma": {
+        "aliases": ["psychological trauma", "trauma", "traumatic past"]
+      },
+      "Travel": {
+        "aliases": ["Travel"]
+      },
+      "Triads": {
+        "aliases": ["Triads"]
+      },
+      "Trial": {
+        "aliases": ["courtroom trial", "trial", "trials"]
+      },
+      "True Crime": {
+        "aliases": ["true crime"]
+      },
+      "Tsundere": {
+        "aliases": ["Tsundere"]
+      },
+      "Twins": {
+        "aliases": ["Twins"]
+      },
+      "Undead": {
+        "aliases": ["the undead", "undead"]
+      },
+      "Undercover": {
+        "aliases": ["undercover", "undercover agent"]
+      },
+      "Unreliable Narrator": {
+        "aliases": ["Unreliable Narration"]
+      },
+      "Unrequited Love": {
+        "aliases": ["Unrequited Love"]
+      },
+      "Urban": {
+        "aliases": ["Urban"]
+      },
+      "Urban Fantasy": {
+        "aliases": ["Contemporary Fantasy", "Urban Faerie", "Urban Fantasy"]
+      },
+      "US President": {
+        "aliases": [
+          "american president",
+          "president of the united states",
+          "u.s. president",
+          "us president",
+          "usa president"
+        ]
+      },
+      "Utopia": {
+        "aliases": []
+      },
+      "Vampire": {
+        "aliases": ["Vampire"]
+      },
+      "Vertical Video": {
+        "aliases": ["Vertical Video"]
+      },
+      "Veterinarian": {
+        "aliases": ["Veterinarian"]
+      },
+      "Video Games": {
+        "aliases": ["video game", "video games", "Video Games", "videogame", "videogames"]
+      },
+      "Vietnam War": {
+        "aliases": ["vietnam conflict", "vietnam war"]
+      },
+      "Vigilante": {
+        "aliases": ["vigilante", "vigilantes"]
+      },
+      "Vikings": {
+        "aliases": ["Vikings"]
+      },
+      "Villain": {
+        "aliases": ["villain", "villains"]
+      },
+      "Villain Protagonist": {
+        "aliases": ["Evil Protagonist"]
+      },
+      "Villainess": {
+        "aliases": ["Villainess"]
+      },
+      "Virginity": {
+        "aliases": ["Virginity"]
+      },
+      "Virtual Reality": {
+        "aliases": ["VR"]
+      },
+      "Virtual World": {
+        "aliases": ["Virtual World"]
+      },
+      "Virus": {
+        "aliases": ["virus", "viruses"]
+      },
+      "Vocal Synth": {
+        "aliases": ["Vocal Synth"]
+      },
+      "Volleyball": {
+        "aliases": ["Volleyball"]
+      },
+      "Vore": {
+        "aliases": ["Vore"]
+      },
+      "Voyeur": {
+        "aliases": ["Voyeur"]
+      },
+      "Voyeurism": {
+        "aliases": ["peeping tom", "voyeurism", "voyeuristic"]
+      },
+      "VTuber": {
+        "aliases": ["VTuber"]
+      },
+      "War": {
+        "aliases": ["armed conflict", "war", "War", "warfare"]
+      },
+      "War Veteran": {
+        "aliases": ["military veteran", "veteran", "veterans", "war veteran", "war veterans"]
+      },
+      "Warrior": {
+        "aliases": ["warrior", "warriors"]
+      },
+      "Watersports": {
+        "aliases": ["Watersports"]
+      },
+      "Weapon Modification": {
+        "aliases": ["weapon customization", "weapon modification"]
+      },
+      "Werewolf": {
+        "aliases": ["Werewolf"]
+      },
+      "Western": {
+        "aliases": ["american old west", "old west", "western", "westerns", "wild west"]
+      },
+      "Whodunit": {
+        "aliases": ["whodunit", "whodunnit"]
+      },
+      "Widowhood": {
+        "aliases": ["widow", "widower", "widowers", "widowhood", "widows"]
+      },
+      "Wilderness": {
+        "aliases": ["Wilderness"]
+      },
+      "Winter": {
+        "aliases": ["winter", "wintertime"]
+      },
+      "Witch": {
+        "aliases": ["Witch"]
+      },
+      "Witchcraft": {
+        "aliases": ["black magic", "black magick", "witchcraft", "witchery"]
+      },
+      "Work": {
+        "aliases": ["Work"]
+      },
+      "Workplace Comedy": {
+        "aliases": ["office comedy", "workplace comedy"]
+      },
+      "World War I": {
+        "aliases": ["first world war", "great war", "world war 1", "world war i", "wwi"]
+      },
+      "World War II": {
+        "aliases": ["second world war", "world war 2", "world war ii", "wwii"]
+      },
+      "Wormhole": {
+        "aliases": ["wormhole"]
+      },
+      "Wrestling": {
+        "aliases": ["Wrestling"]
+      },
+      "Writer": {
+        "aliases": ["author", "authors", "writer", "writers"]
+      },
+      "Writing": {
+        "aliases": ["Writing"]
+      },
+      "Wuxia": {
+        "aliases": ["Wuxia"]
+      },
+      "Yakuza": {
+        "aliases": ["Yakuza"]
+      },
+      "Yandere": {
+        "aliases": ["Yandere"]
+      },
+      "Youkai": {
+        "aliases": ["Youkai"]
+      },
+      "Yuri": {
+        "aliases": ["Girls Love", "Girls' Love", "Yuri"]
+      },
+      "Zombie": {
+        "aliases": ["Zombie"]
+      },
+      "Zombie Apocalypse": {
+        "aliases": ["zombie apocalypse", "zombie apocalypses", "zombie outbreak"]
+      },
+      "Zoophilia": {
+        "aliases": ["Zoophilia"]
+      },
+      "Civil War": {
+        "aliases": []
+      },
+      "Books": {
+        "aliases": []
+      },
+      "Skinheads": {
+        "aliases": []
+      },
+      "Dybbuk": {
+        "aliases": []
+      },
+      "Coma": {
+        "aliases": []
+      },
+      "Miscarriage": {
+        "aliases": []
+      },
+      "Childbirth": {
+        "aliases": []
+      },
+      "Unemployment": {
+        "aliases": []
+      },
+      "Human Hunting": {
+        "aliases": []
+      },
+      "Manhunt": {
+        "aliases": []
+      },
+      "Bachelor Party": {
+        "aliases": []
+      },
+      "Empty Nest Syndrome": {
+        "aliases": []
+      },
+      "Commune": {
+        "aliases": []
+      },
+      "Hippie": {
+        "aliases": []
+      },
+      "Psychic": {
+        "aliases": []
+      },
+      "Toy Store": {
+        "aliases": []
+      },
+      "Short Film": {
+        "aliases": []
+      },
+      "Cinephilia": {
+        "aliases": []
+      },
+      "Striptease": {
+        "aliases": []
+      },
+      "Strip Club": {
+        "aliases": []
+      },
+      "Sex Work": {
+        "aliases": []
+      },
+      "Con Artist": {
+        "aliases": []
+      },
+      "Scam": {
+        "aliases": []
+      },
+      "Bullfighting": {
+        "aliases": []
+      },
+      "Witness Protection": {
+        "aliases": []
+      },
+      "Elevator": {
+        "aliases": []
+      },
+      "Coffin": {
+        "aliases": []
+      },
+      "Multiverse": {
+        "aliases": []
+      },
+      "Genie": {
+        "aliases": []
+      },
+      "Symbiote": {
+        "aliases": []
+      },
+      "Street Racing": {
+        "aliases": []
+      },
+      "Quest": {
+        "aliases": []
+      },
+      "Sexual Harassment": {
+        "aliases": []
+      },
+      "Complicity": {
+        "aliases": []
+      },
+      "Spanish Inquisition": {
+        "aliases": []
+      },
+      "Heresy": {
+        "aliases": []
+      },
+      "Snowboarding": {
+        "aliases": []
+      },
+      "Judaism": {
+        "aliases": []
+      },
+      "Scavenger Hunt": {
+        "aliases": []
+      },
+      "Colonialism": {
+        "aliases": []
+      },
+      "Misogyny": {
+        "aliases": []
+      },
+      "Puberty": {
+        "aliases": []
+      },
+      "Perseverance": {
+        "aliases": []
+      },
+      "Whale": {
+        "aliases": []
+      },
+      "Refugee": {
+        "aliases": []
+      },
+      "Gladiator": {
+        "aliases": []
+      },
+      "Secret Service": {
+        "aliases": []
+      },
+      "Psychologist": {
+        "aliases": []
+      },
+      "Conversion Therapy": {
+        "aliases": []
+      },
+      "Self-Defense": {
+        "aliases": []
+      },
+      "Human Trafficking": {
+        "aliases": []
+      },
+      "Mentorship": {
+        "aliases": []
+      },
+      "Privilege": {
+        "aliases": []
+      },
+      "Figure Skating": {
+        "aliases": []
+      },
+      "Tourette Syndrome": {
+        "aliases": []
+      },
+      "Troll": {
+        "aliases": []
+      },
+      "Prom": {
+        "aliases": []
+      },
+      "Gold Digger": {
+        "aliases": []
+      },
+      "Wizard": {
+        "aliases": []
+      },
+      "Prison Guard": {
+        "aliases": []
+      },
+      "Resurrection": {
+        "aliases": []
+      },
+      "Feminism": {
+        "aliases": []
+      },
+      "Sexism": {
+        "aliases": []
+      },
+      "Voodoo": {
+        "aliases": []
+      },
+      "Korean War": {
+        "aliases": []
+      },
+      "Giallo": {
+        "aliases": []
+      },
+      "Rebellion": {
+        "aliases": []
+      },
+      "Voice Acting": {
+        "aliases": []
+      },
+      "Escape Room": {
+        "aliases": []
+      },
+      "Fraternity": {
+        "aliases": []
+      },
+      "Sorority": {
+        "aliases": []
+      },
+      "Domestic Violence": {
+        "aliases": []
+      },
+      "Psychedelics": {
+        "aliases": []
+      },
+      "Clown": {
+        "aliases": []
+      },
+      "Asylum": {
+        "aliases": []
+      },
+      "Hypnosis": {
+        "aliases": []
+      },
+      "Opera": {
+        "aliases": []
+      },
+      "Obesity": {
+        "aliases": []
+      },
+      "Peer Pressure": {
+        "aliases": []
+      },
+      "Genocide": {
+        "aliases": []
+      },
+      "Buddhism": {
+        "aliases": []
+      },
+      "Holocaust": {
+        "aliases": []
+      },
+      "Sniper": {
+        "aliases": []
+      },
+      "Marathon": {
+        "aliases": []
+      },
+      "Smuggling": {
+        "aliases": []
+      },
+      "Whistleblower": {
+        "aliases": []
+      },
+      "Coven": {
+        "aliases": []
+      },
+      "Ice Hockey": {
+        "aliases": []
+      },
+      "Paramedic": {
+        "aliases": []
+      },
+      "Abortion": {
+        "aliases": []
+      },
+      "PTSD": {
+        "aliases": []
+      },
+      "Pacifism": {
+        "aliases": []
+      },
+      "Conscientious Objection": {
+        "aliases": []
+      },
+      "Hitchhiker": {
+        "aliases": []
+      },
+      "BMX": {
+        "aliases": []
+      },
+      "Warlord": {
+        "aliases": []
+      },
+      "Mass Incarceration": {
+        "aliases": []
+      },
+      "Healthcare": {
+        "aliases": []
+      },
+      "Lobbyist": {
+        "aliases": []
+      },
+      "Polio": {
+        "aliases": []
+      },
+      "Amish": {
+        "aliases": []
+      },
+      "Sensory Deprivation": {
+        "aliases": []
+      },
+      "Hypochondria": {
+        "aliases": []
+      },
+      "Muay Thai": {
+        "aliases": []
+      },
+      "Method Acting": {
+        "aliases": []
+      },
+      "Bear": {
+        "aliases": []
+      },
+      "Biotechnology": {
+        "aliases": []
+      },
+      "Corporation": {
+        "aliases": []
+      },
+      "Gentrification": {
+        "aliases": []
+      },
+      "Wendigo": {
+        "aliases": []
+      },
+      "Dementia": {
+        "aliases": []
+      },
+      "Southern Gothic": {
+        "aliases": []
+      },
+      "Food Truck": {
+        "aliases": []
+      },
+      "Prep School": {
+        "aliases": []
+      },
+      "Papacy": {
+        "aliases": []
+      },
+      "Final Girl": {
+        "aliases": []
+      },
+      "Lynching": {
+        "aliases": []
+      },
+      "Posse": {
+        "aliases": []
+      },
+      "Protest": {
+        "aliases": []
+      },
+      "Pop Music": {
+        "aliases": []
+      },
+      "Oceanographer": {
+        "aliases": []
+      },
+      "Television": {
+        "aliases": []
+      },
+      "Surrogate Mother": {
+        "aliases": []
+      },
+      "Tsunami": {
+        "aliases": []
+      },
+      "Foster Care": {
+        "aliases": []
+      },
+      "Quarantine": {
+        "aliases": []
+      },
+      "Autism": {
+        "aliases": []
+      },
+      "Psychoanalysis": {
+        "aliases": []
+      },
+      "Hazing": {
+        "aliases": []
+      },
+      "Apartheid": {
+        "aliases": []
+      },
+      "Falconry": {
+        "aliases": []
+      },
+      "Midlife Crisis": {
+        "aliases": []
+      },
+      "Child Abuse": {
+        "aliases": []
+      },
+      "Country Music": {
+        "aliases": []
+      },
+      "Hate Crime": {
+        "aliases": []
+      },
+      "Wedding": {
+        "aliases": ["wedding", "wedding ceremony", "weddings"]
+      }
+    },
+    "moods": {
+      "Absurd": {
+        "aliases": ["Absurdist", "Surreal Comedy"]
+      },
+      "Atmospheric": {
+        "aliases": ["Atmosphere", "Moody"]
+      },
+      "Bittersweet": {
+        "aliases": ["Bitter Sweet"]
+      },
+      "Contemplative": {
+        "aliases": ["Meditative", "Philosophical", "Reflective"]
+      },
+      "Dark": {
+        "aliases": ["dark", "darkness", "Gloomy", "Grim", "Grimdark"]
+      },
+      "Disturbing": {
+        "aliases": ["Creepy", "Unsettling"]
+      },
+      "Grueling": {
+        "aliases": []
+      },
+      "Heartwarming": {
+        "aliases": ["Heart Warming", "Warm", "Warmhearted"]
+      },
+      "Hopeful": {
+        "aliases": []
+      },
+      "Humorous": {
+        "aliases": ["comedy", "funny", "hilarious"]
+      },
+      "Melancholic": {
+        "aliases": ["depressing", "Melancholy", "Sad", "Sorrowful"]
+      },
+      "Mysterious": {
+        "aliases": ["Enigmatic", "Mystery"]
+      },
+      "Nostalgic": {
+        "aliases": []
+      },
+      "Peaceful": {
+        "aliases": ["Calm", "Relaxing", "Slice of Life"]
+      },
+      "Romantic": {
+        "aliases": []
+      },
+      "Satirical": {
+        "aliases": ["Parody", "Satire"]
+      },
+      "Surreal": {
+        "aliases": ["Denpa", "Surrealism"]
+      },
+      "Suspenseful": {
+        "aliases": ["Suspense", "Thrilling"]
+      },
+      "Tense": {
+        "aliases": ["Tension"]
+      },
+      "Tragic": {
+        "aliases": ["Tragedy", "Tragic Tone"]
+      },
+      "Uplifting": {
+        "aliases": ["Feel Good", "Feel-Good", "Inspirational", "Inspiring"]
+      },
+      "Wholesome": {
+        "aliases": ["Cozy", "Cute", "Healing", "Iyashikei"]
+      },
+      "Claustrophobic": {
+        "aliases": []
+      },
+      "Frightening": {
+        "aliases": []
+      },
+      "Intense": {
+        "aliases": []
+      },
+      "Provocative": {
+        "aliases": []
+      },
+      "Dread": {
+        "aliases": []
+      },
+      "Whimsical": {
+        "aliases": []
+      },
+      "Sensual": {
+        "aliases": []
+      }
+    },
+    "pacing": {
+      "Fast-Paced": {
+        "aliases": ["Fast", "Fast Paced", "Rapid"]
+      },
+      "Frenetic": {
+        "aliases": ["Frenzy", "Relentless"]
+      },
+      "Methodical": {
+        "aliases": ["Deliberate", "Measured"]
+      },
+      "Slow Burn": {
+        "aliases": ["Slow Pacing", "Slowburn"]
+      },
+      "Slow-Paced": {
+        "aliases": ["Slow", "Slow Paced"]
+      },
+      "Variable": {
+        "aliases": []
+      }
+    },
+    "settings": {
+      "15th Century": {
+        "aliases": []
+      },
+      "16th Century": {
+        "aliases": []
+      },
+      "17th Century": {
+        "aliases": []
+      },
+      "1870s": {
+        "aliases": []
+      },
+      "1880s": {
+        "aliases": []
+      },
+      "1890s": {
+        "aliases": []
+      },
+      "18th Century": {
+        "aliases": []
+      },
+      "1900s": {
+        "aliases": []
+      },
+      "1910s": {
+        "aliases": []
+      },
+      "1920s": {
+        "aliases": []
+      },
+      "1930s": {
+        "aliases": []
+      },
+      "1940s": {
+        "aliases": []
+      },
+      "1950s": {
+        "aliases": []
+      },
+      "1960s": {
+        "aliases": []
+      },
+      "1970s": {
+        "aliases": []
+      },
+      "1980s": {
+        "aliases": []
+      },
+      "1990s": {
+        "aliases": []
+      },
+      "19th Century": {
+        "aliases": []
+      },
+      "2000s": {
+        "aliases": []
+      },
+      "2010s": {
+        "aliases": []
+      },
+      "2020s": {
+        "aliases": []
+      },
+      "2030s": {
+        "aliases": []
+      },
+      "2040s": {
+        "aliases": []
+      },
+      "2050s": {
+        "aliases": []
+      },
+      "2060s": {
+        "aliases": []
+      },
+      "2070s": {
+        "aliases": []
+      },
+      "2080s": {
+        "aliases": []
+      },
+      "2090s": {
+        "aliases": []
+      },
+      "20th Century": {
+        "aliases": []
+      },
+      "2100s": {
+        "aliases": []
+      },
+      "2110s": {
+        "aliases": []
+      },
+      "2120s": {
+        "aliases": []
+      },
+      "2130s": {
+        "aliases": []
+      },
+      "2140s": {
+        "aliases": []
+      },
+      "2150s": {
+        "aliases": []
+      },
+      "2160s": {
+        "aliases": []
+      },
+      "2170s": {
+        "aliases": []
+      },
+      "2180s": {
+        "aliases": []
+      },
+      "2190s": {
+        "aliases": []
+      },
+      "21st Century": {
+        "aliases": []
+      },
+      "2200s": {
+        "aliases": []
+      },
+      "22nd Century": {
+        "aliases": []
+      },
+      "Africa": {
+        "aliases": ["africa"]
+      },
+      "Albuquerque": {
+        "aliases": ["albuquerque, new mexico"]
+      },
+      "Alternate History": {
+        "aliases": []
+      },
+      "Ancient China": {
+        "aliases": []
+      },
+      "Australia": {
+        "aliases": ["australia"]
+      },
+      "Beach": {
+        "aliases": ["beach", "beaches"]
+      },
+      "Berlin": {
+        "aliases": ["berlin", "berlin germany"]
+      },
+      "Boston": {
+        "aliases": ["boston", "boston massachusetts"]
+      },
+      "California": {
+        "aliases": ["california"]
+      },
+      "Canada": {
+        "aliases": ["canada"]
+      },
+      "Casino": {
+        "aliases": ["casino", "casinos"]
+      },
+      "Castle": {
+        "aliases": ["castle", "castles"]
+      },
+      "Cemetery": {
+        "aliases": ["cemeteries", "cemetery", "graveyard", "graveyards"]
+      },
+      "Chicago": {
+        "aliases": ["chicago", "chicago illinois", "chicago, illinois"]
+      },
+      "China": {
+        "aliases": ["china"]
+      },
+      "Christmas": {
+        "aliases": ["christmas", "christmas time", "xmas"]
+      },
+      "Church": {
+        "aliases": ["cathedral", "cathedrals", "church", "churches"]
+      },
+      "Coastal": {
+        "aliases": []
+      },
+      "Cold War": {
+        "aliases": ["cold war"]
+      },
+      "College": {
+        "aliases": []
+      },
+      "Cyberpunk": {
+        "aliases": []
+      },
+      "Desert": {
+        "aliases": []
+      },
+      "Dystopia": {
+        "aliases": []
+      },
+      "England": {
+        "aliases": ["england"]
+      },
+      "Fantasy World": {
+        "aliases": []
+      },
+      "Farm": {
+        "aliases": ["farm", "farmhouse", "farmhouses", "farmland", "farms"]
+      },
+      "Florida": {
+        "aliases": ["florida", "florida usa"]
+      },
+      "Forest": {
+        "aliases": ["forest", "forests", "woodland", "woods"]
+      },
+      "France": {
+        "aliases": ["france"]
+      },
+      "Future": {
+        "aliases": ["near future", "near-future"]
+      },
+      "Germany": {
+        "aliases": ["germany"]
+      },
+      "Haunted House": {
+        "aliases": ["haunted house", "haunted houses"]
+      },
+      "High School": {
+        "aliases": ["high school"]
+      },
+      "Historical": {
+        "aliases": ["costume drama", "period drama", "period piece"]
+      },
+      "Holiday": {
+        "aliases": ["holiday", "holiday season", "holidays", "vacation", "vacations"]
+      },
+      "Hollywood": {
+        "aliases": ["hollywood", "hollywood california", "hollywood los angeles"]
+      },
+      "Hong Kong": {
+        "aliases": ["hong kong", "hong kong china"]
+      },
+      "Hospital": {
+        "aliases": ["hospital", "hospitals"]
+      },
+      "Hotel": {
+        "aliases": ["hotel", "hotels"]
+      },
+      "India": {
+        "aliases": ["india"]
+      },
+      "Indiana": {
+        "aliases": ["indiana, usa"]
+      },
+      "Ireland": {
+        "aliases": ["ireland"]
+      },
+      "Island": {
+        "aliases": ["island", "islands"]
+      },
+      "Italy": {
+        "aliases": ["italy"]
+      },
+      "Japan": {
+        "aliases": ["japan"]
+      },
+      "Jungle": {
+        "aliases": ["jungle", "jungles", "rainforest", "rainforests"]
+      },
+      "Las Vegas": {
+        "aliases": ["las vegas", "las vegas nevada", "las vegas nv"]
+      },
+      "Law Firm": {
+        "aliases": ["law firm", "law firms"]
+      },
+      "London": {
+        "aliases": ["london", "london england", "london, england"]
+      },
+      "Los Angeles": {
+        "aliases": ["los angeles", "los angeles california", "los angeles, california"]
+      },
+      "Manhattan": {
+        "aliases": ["manhattan", "manhattan new york city", "manhattan nyc"]
+      },
+      "Mansion": {
+        "aliases": ["manor", "manor house", "manors", "mansion", "mansions"]
+      },
+      "Medieval": {
+        "aliases": []
+      },
+      "Mexico": {
+        "aliases": ["mexico"]
+      },
+      "Miami": {
+        "aliases": ["miami", "miami florida"]
+      },
+      "Middle East": {
+        "aliases": []
+      },
+      "Military": {
+        "aliases": ["armed forces", "armies", "army"]
+      },
+      "Motel": {
+        "aliases": ["motel", "motels"]
+      },
+      "Mountain": {
+        "aliases": ["mountain", "mountainous", "mountains"]
+      },
+      "Nature": {
+        "aliases": ["natural world", "nature"]
+      },
+      "Nazi Germany": {
+        "aliases": ["nazi", "nazi germany", "third reich"]
+      },
+      "New Jersey": {
+        "aliases": ["new jersey", "new jersey usa"]
+      },
+      "New Mexico": {
+        "aliases": ["new mexico"]
+      },
+      "New Orleans": {
+        "aliases": ["new orleans", "new orleans la", "new orleans louisiana"]
+      },
+      "New York City": {
+        "aliases": ["new york city", "nyc"]
+      },
+      "Nightclub": {
+        "aliases": ["night club", "night clubs", "nightclub", "nightclubs"]
+      },
+      "Northern England": {
+        "aliases": ["northern england"]
+      },
+      "Outer Space": {
+        "aliases": []
+      },
+      "Parallel Universe": {
+        "aliases": []
+      },
+      "Paris": {
+        "aliases": ["paris", "paris france", "paris, france"]
+      },
+      "Past": {
+        "aliases": []
+      },
+      "Post-Apocalyptic": {
+        "aliases": ["post apocalyptic future", "post-apocalyptic future"]
+      },
+      "Pre-Code Hollywood": {
+        "aliases": ["pre code", "pre code hollywood", "pre-code", "pre-code hollywood"]
+      },
+      "Present": {
+        "aliases": []
+      },
+      "Prison": {
+        "aliases": []
+      },
+      "Rome": {
+        "aliases": ["rome", "rome italy", "rome, italy"]
+      },
+      "Royal Palace": {
+        "aliases": ["king's palace", "queen's palace", "royal palace", "royal palaces"]
+      },
+      "Rural": {
+        "aliases": ["countryside", "rural area", "rural areas"]
+      },
+      "San Francisco": {
+        "aliases": ["san francisco", "san francisco california", "san francisco, california"]
+      },
+      "School": {
+        "aliases": []
+      },
+      "Scotland": {
+        "aliases": ["scotland"]
+      },
+      "Sea": {
+        "aliases": ["ocean", "oceans", "open ocean", "sea", "sea ocean"]
+      },
+      "Seattle": {
+        "aliases": ["seattle", "seattle washington"]
+      },
+      "Seoul": {
+        "aliases": ["seoul", "seoul south korea"]
+      },
+      "Ship": {
+        "aliases": ["boat", "boats", "ocean liner", "ocean liners", "ship", "ships"]
+      },
+      "Small Town": {
+        "aliases": ["small town"]
+      },
+      "Snow": {
+        "aliases": ["snow", "snowy"]
+      },
+      "Spain": {
+        "aliases": ["spain"]
+      },
+      "Steampunk": {
+        "aliases": []
+      },
+      "Submarine": {
+        "aliases": ["submarine", "submarines"]
+      },
+      "Summer": {
+        "aliases": ["summer", "summertime"]
+      },
+      "Texas": {
+        "aliases": ["texas"]
+      },
+      "Time Loop": {
+        "aliases": []
+      },
+      "Tokyo": {
+        "aliases": ["tokyo", "tokyo japan", "tokyo, japan"]
+      },
+      "Toronto": {
+        "aliases": ["toronto", "toronto canada"]
+      },
+      "Urban": {
+        "aliases": []
+      },
+      "Vietnam War": {
+        "aliases": ["vietnam conflict", "vietnam war"]
+      },
+      "Village": {
+        "aliases": ["village", "villages"]
+      },
+      "Virtual Reality": {
+        "aliases": []
+      },
+      "Washington, D.C.": {
+        "aliases": [
+          "dc",
+          "washington d.c.",
+          "washington d.c. usa",
+          "washington dc",
+          "washington dc usa"
+        ]
+      },
+      "Wild West": {
+        "aliases": ["american frontier", "american old west", "old west", "wild west"]
+      },
+      "Wilderness": {
+        "aliases": []
+      },
+      "Winter": {
+        "aliases": ["winter", "wintertime"]
+      },
+      "Workplace": {
+        "aliases": []
+      },
+      "World War I": {
+        "aliases": ["first world war", "great war", "world war 1", "world war i", "wwi"]
+      },
+      "World War II": {
+        "aliases": ["second world war", "world war 2", "world war ii", "wwii"]
+      },
+      "Yorkshire": {
+        "aliases": ["yorkshire"]
+      },
+      "1800s": {
+        "aliases": []
+      },
+      "1810s": {
+        "aliases": []
+      },
+      "1820s": {
+        "aliases": []
+      },
+      "1830s": {
+        "aliases": []
+      },
+      "1840s": {
+        "aliases": []
+      },
+      "1850s": {
+        "aliases": []
+      },
+      "1860s": {
+        "aliases": []
+      },
+      "United States": {
+        "aliases": []
+      },
+      "South Korea": {
+        "aliases": []
+      },
+      "North Korea": {
+        "aliases": []
+      },
+      "Taiwan": {
+        "aliases": []
+      },
+      "Scandinavia": {
+        "aliases": []
+      },
+      "Austria": {
+        "aliases": []
+      },
+      "Russia": {
+        "aliases": []
+      },
+      "Poland": {
+        "aliases": []
+      },
+      "Ukraine": {
+        "aliases": []
+      },
+      "Belarus": {
+        "aliases": []
+      },
+      "Czech Republic": {
+        "aliases": []
+      },
+      "Slovakia": {
+        "aliases": []
+      },
+      "Hungary": {
+        "aliases": []
+      },
+      "Romania": {
+        "aliases": []
+      },
+      "Bulgaria": {
+        "aliases": []
+      },
+      "Serbia": {
+        "aliases": []
+      },
+      "Croatia": {
+        "aliases": []
+      },
+      "Bosnia and Herzegovina": {
+        "aliases": []
+      },
+      "Slovenia": {
+        "aliases": []
+      },
+      "Albania": {
+        "aliases": []
+      },
+      "Greece": {
+        "aliases": []
+      },
+      "Portugal": {
+        "aliases": []
+      },
+      "Netherlands": {
+        "aliases": []
+      },
+      "Belgium": {
+        "aliases": []
+      },
+      "Switzerland": {
+        "aliases": []
+      },
+      "Luxembourg": {
+        "aliases": []
+      },
+      "Norway": {
+        "aliases": []
+      },
+      "Sweden": {
+        "aliases": []
+      },
+      "Denmark": {
+        "aliases": []
+      },
+      "Finland": {
+        "aliases": []
+      },
+      "Iceland": {
+        "aliases": []
+      },
+      "Estonia": {
+        "aliases": []
+      },
+      "Latvia": {
+        "aliases": []
+      },
+      "Lithuania": {
+        "aliases": []
+      },
+      "Wales": {
+        "aliases": []
+      },
+      "Turkey": {
+        "aliases": []
+      },
+      "Israel": {
+        "aliases": []
+      },
+      "Palestine": {
+        "aliases": []
+      },
+      "Iran": {
+        "aliases": []
+      },
+      "Iraq": {
+        "aliases": []
+      },
+      "Saudi Arabia": {
+        "aliases": []
+      },
+      "United Arab Emirates": {
+        "aliases": []
+      },
+      "Qatar": {
+        "aliases": []
+      },
+      "Syria": {
+        "aliases": []
+      },
+      "Lebanon": {
+        "aliases": []
+      },
+      "Jordan": {
+        "aliases": []
+      },
+      "Egypt": {
+        "aliases": []
+      },
+      "Libya": {
+        "aliases": []
+      },
+      "Tunisia": {
+        "aliases": []
+      },
+      "Algeria": {
+        "aliases": []
+      },
+      "Morocco": {
+        "aliases": []
+      },
+      "Nigeria": {
+        "aliases": []
+      },
+      "Ghana": {
+        "aliases": []
+      },
+      "Kenya": {
+        "aliases": []
+      },
+      "South Africa": {
+        "aliases": []
+      },
+      "Ethiopia": {
+        "aliases": []
+      },
+      "Somalia": {
+        "aliases": []
+      },
+      "Sudan": {
+        "aliases": []
+      },
+      "DR Congo": {
+        "aliases": []
+      },
+      "Rwanda": {
+        "aliases": []
+      },
+      "Uganda": {
+        "aliases": []
+      },
+      "Tanzania": {
+        "aliases": []
+      },
+      "Senegal": {
+        "aliases": []
+      },
+      "Mali": {
+        "aliases": []
+      },
+      "Ivory Coast": {
+        "aliases": []
+      },
+      "Cameroon": {
+        "aliases": []
+      },
+      "Angola": {
+        "aliases": []
+      },
+      "Zambia": {
+        "aliases": []
+      },
+      "Zimbabwe": {
+        "aliases": []
+      },
+      "Mozambique": {
+        "aliases": []
+      },
+      "Madagascar": {
+        "aliases": []
+      },
+      "Mauritius": {
+        "aliases": []
+      },
+      "Namibia": {
+        "aliases": []
+      },
+      "Botswana": {
+        "aliases": []
+      },
+      "Brazil": {
+        "aliases": []
+      },
+      "Argentina": {
+        "aliases": []
+      },
+      "Colombia": {
+        "aliases": []
+      },
+      "Peru": {
+        "aliases": []
+      },
+      "Chile": {
+        "aliases": []
+      },
+      "Venezuela": {
+        "aliases": []
+      },
+      "Ecuador": {
+        "aliases": []
+      },
+      "Bolivia": {
+        "aliases": []
+      },
+      "Paraguay": {
+        "aliases": []
+      },
+      "Uruguay": {
+        "aliases": []
+      },
+      "Cuba": {
+        "aliases": []
+      },
+      "Jamaica": {
+        "aliases": []
+      },
+      "Haiti": {
+        "aliases": []
+      },
+      "Dominican Republic": {
+        "aliases": []
+      },
+      "Puerto Rico": {
+        "aliases": []
+      },
+      "Costa Rica": {
+        "aliases": []
+      },
+      "Panama": {
+        "aliases": []
+      },
+      "Guatemala": {
+        "aliases": []
+      },
+      "Honduras": {
+        "aliases": []
+      },
+      "Nicaragua": {
+        "aliases": []
+      },
+      "Bahamas": {
+        "aliases": []
+      },
+      "Bermuda": {
+        "aliases": []
+      },
+      "Trinidad and Tobago": {
+        "aliases": []
+      },
+      "Guyana": {
+        "aliases": []
+      },
+      "Thailand": {
+        "aliases": []
+      },
+      "Vietnam": {
+        "aliases": []
+      },
+      "Singapore": {
+        "aliases": []
+      },
+      "Malaysia": {
+        "aliases": []
+      },
+      "Indonesia": {
+        "aliases": []
+      },
+      "Philippines": {
+        "aliases": []
+      },
+      "Cambodia": {
+        "aliases": []
+      },
+      "Myanmar": {
+        "aliases": []
+      },
+      "Bangladesh": {
+        "aliases": []
+      },
+      "Pakistan": {
+        "aliases": []
+      },
+      "Sri Lanka": {
+        "aliases": []
+      },
+      "Nepal": {
+        "aliases": []
+      },
+      "Mongolia": {
+        "aliases": []
+      },
+      "Kazakhstan": {
+        "aliases": []
+      },
+      "Uzbekistan": {
+        "aliases": []
+      },
+      "Afghanistan": {
+        "aliases": []
+      },
+      "Georgia": {
+        "aliases": []
+      },
+      "Armenia": {
+        "aliases": []
+      },
+      "Azerbaijan": {
+        "aliases": []
+      },
+      "Cyprus": {
+        "aliases": []
+      },
+      "Maldives": {
+        "aliases": []
+      },
+      "New Zealand": {
+        "aliases": []
+      },
+      "Fiji": {
+        "aliases": []
+      },
+      "Papua New Guinea": {
+        "aliases": []
+      },
+      "Samoa": {
+        "aliases": []
+      },
+      "French Polynesia": {
+        "aliases": []
+      },
+      "Guam": {
+        "aliases": []
+      },
+      "Monaco": {
+        "aliases": []
+      },
+      "Moscow": {
+        "aliases": []
+      },
+      "Vienna": {
+        "aliases": []
+      },
+      "Milan": {
+        "aliases": []
+      },
+      "Istanbul": {
+        "aliases": []
+      },
+      "Warsaw": {
+        "aliases": []
+      },
+      "Prague": {
+        "aliases": []
+      },
+      "Budapest": {
+        "aliases": []
+      },
+      "Kyiv": {
+        "aliases": []
+      },
+      "Amsterdam": {
+        "aliases": []
+      },
+      "Brussels": {
+        "aliases": []
+      },
+      "Geneva": {
+        "aliases": []
+      },
+      "Zurich": {
+        "aliases": []
+      },
+      "Munich": {
+        "aliases": []
+      },
+      "Hamburg": {
+        "aliases": []
+      },
+      "Venice": {
+        "aliases": []
+      },
+      "Florence": {
+        "aliases": []
+      },
+      "Naples": {
+        "aliases": []
+      },
+      "Barcelona": {
+        "aliases": []
+      },
+      "Lisbon": {
+        "aliases": []
+      },
+      "Dublin": {
+        "aliases": []
+      },
+      "Edinburgh": {
+        "aliases": []
+      },
+      "Manchester": {
+        "aliases": []
+      },
+      "Montreal": {
+        "aliases": []
+      },
+      "Vancouver": {
+        "aliases": []
+      },
+      "Mexico City": {
+        "aliases": []
+      },
+      "Buenos Aires": {
+        "aliases": []
+      },
+      "São Paulo": {
+        "aliases": []
+      },
+      "Rio de Janeiro": {
+        "aliases": []
+      },
+      "Lima": {
+        "aliases": []
+      },
+      "Bogotá": {
+        "aliases": []
+      },
+      "Santiago": {
+        "aliases": []
+      },
+      "Beijing": {
+        "aliases": []
+      },
+      "Shanghai": {
+        "aliases": []
+      },
+      "Taipei": {
+        "aliases": []
+      },
+      "Bangkok": {
+        "aliases": []
+      },
+      "Kuala Lumpur": {
+        "aliases": []
+      },
+      "Jakarta": {
+        "aliases": []
+      },
+      "Manila": {
+        "aliases": []
+      },
+      "Mumbai": {
+        "aliases": []
+      },
+      "Delhi": {
+        "aliases": []
+      },
+      "Tehran": {
+        "aliases": []
+      },
+      "Dubai": {
+        "aliases": []
+      },
+      "Tel Aviv": {
+        "aliases": []
+      },
+      "Jerusalem": {
+        "aliases": []
+      },
+      "Cairo": {
+        "aliases": []
+      },
+      "Casablanca": {
+        "aliases": []
+      },
+      "Marrakesh": {
+        "aliases": []
+      },
+      "Lagos": {
+        "aliases": []
+      },
+      "Nairobi": {
+        "aliases": []
+      },
+      "Johannesburg": {
+        "aliases": []
+      },
+      "Cape Town": {
+        "aliases": []
+      },
+      "Reykjavik": {
+        "aliases": []
+      },
+      "Oslo": {
+        "aliases": []
+      },
+      "Stockholm": {
+        "aliases": []
+      },
+      "Copenhagen": {
+        "aliases": []
+      },
+      "Helsinki": {
+        "aliases": []
+      },
+      "Monte Carlo": {
+        "aliases": []
+      },
+      "Halloween": {
+        "aliases": []
+      },
+      "Suburban": {
+        "aliases": []
+      },
+      "Alaska": {
+        "aliases": []
+      },
+      "Hawaii": {
+        "aliases": []
+      },
+      "Guantanamo Bay": {
+        "aliases": []
+      },
+      "Amazon Rainforest": {
+        "aliases": []
+      },
+      "Silicon Valley": {
+        "aliases": []
+      },
+      "Oklahoma": {
+        "aliases": []
+      },
+      "Missouri": {
+        "aliases": []
+      },
+      "El Salvador": {
+        "aliases": []
+      },
+      "Savanna": {
+        "aliases": []
+      },
+      "River": {
+        "aliases": []
+      },
+      "Gotham City": {
+        "aliases": []
+      },
+      "Europe": {
+        "aliases": []
+      },
+      "Lake": {
+        "aliases": []
+      },
+      "Brooklyn": {
+        "aliases": []
+      },
+      "Restaurant": {
+        "aliases": []
+      },
+      "Swamp": {
+        "aliases": []
+      },
+      "Bayou": {
+        "aliases": []
+      },
+      "Middle School": {
+        "aliases": []
+      },
+      "Reno": {
+        "aliases": []
+      },
+      "Nevada": {
+        "aliases": []
+      },
+      "Madrid": {
+        "aliases": []
+      },
+      "Philadelphia": {
+        "aliases": []
+      },
+      "Oregon": {
+        "aliases": []
+      },
+      "Washington State": {
+        "aliases": []
+      },
+      "Arizona": {
+        "aliases": []
+      },
+      "Colorado": {
+        "aliases": []
+      },
+      "Utah": {
+        "aliases": []
+      },
+      "Idaho": {
+        "aliases": []
+      },
+      "Montana": {
+        "aliases": []
+      },
+      "Wyoming": {
+        "aliases": []
+      },
+      "North Dakota": {
+        "aliases": []
+      },
+      "South Dakota": {
+        "aliases": []
+      },
+      "Nebraska": {
+        "aliases": []
+      },
+      "Kansas": {
+        "aliases": []
+      },
+      "Arkansas": {
+        "aliases": []
+      },
+      "Louisiana": {
+        "aliases": []
+      },
+      "Mississippi": {
+        "aliases": []
+      },
+      "Alabama": {
+        "aliases": []
+      },
+      "Tennessee": {
+        "aliases": []
+      },
+      "Kentucky": {
+        "aliases": []
+      },
+      "Ohio": {
+        "aliases": []
+      },
+      "Michigan": {
+        "aliases": []
+      },
+      "Wisconsin": {
+        "aliases": []
+      },
+      "Minnesota": {
+        "aliases": []
+      },
+      "Iowa": {
+        "aliases": []
+      },
+      "Pennsylvania": {
+        "aliases": []
+      },
+      "Virginia": {
+        "aliases": []
+      },
+      "West Virginia": {
+        "aliases": []
+      },
+      "North Carolina": {
+        "aliases": []
+      },
+      "South Carolina": {
+        "aliases": []
+      },
+      "Maryland": {
+        "aliases": []
+      },
+      "Delaware": {
+        "aliases": []
+      },
+      "Connecticut": {
+        "aliases": []
+      },
+      "Rhode Island": {
+        "aliases": []
+      },
+      "Massachusetts": {
+        "aliases": []
+      },
+      "Vermont": {
+        "aliases": []
+      },
+      "New Hampshire": {
+        "aliases": []
+      },
+      "Maine": {
+        "aliases": []
+      },
+      "Atlanta": {
+        "aliases": []
+      },
+      "Denver": {
+        "aliases": []
+      },
+      "Phoenix": {
+        "aliases": []
+      },
+      "Portland": {
+        "aliases": []
+      },
+      "Salt Lake City": {
+        "aliases": []
+      },
+      "St. Louis": {
+        "aliases": []
+      },
+      "Minneapolis": {
+        "aliases": []
+      },
+      "Detroit": {
+        "aliases": []
+      },
+      "Nashville": {
+        "aliases": []
+      },
+      "Memphis": {
+        "aliases": []
+      },
+      "Honolulu": {
+        "aliases": []
+      },
+      "Anchorage": {
+        "aliases": []
+      },
+      "Santa Fe": {
+        "aliases": []
+      },
+      "Newark": {
+        "aliases": []
+      },
+      "Baltimore": {
+        "aliases": []
+      },
+      "Pittsburgh": {
+        "aliases": []
+      },
+      "Cleveland": {
+        "aliases": []
+      },
+      "Tucson": {
+        "aliases": []
+      },
+      "El Paso": {
+        "aliases": []
+      },
+      "Oklahoma City": {
+        "aliases": []
+      },
+      "Bar": {
+        "aliases": []
+      },
+      "Subway": {
+        "aliases": []
+      },
+      "Space Station": {
+        "aliases": []
+      },
+      "Cave": {
+        "aliases": []
+      },
+      "Warehouse": {
+        "aliases": []
+      },
+      "Laboratory": {
+        "aliases": []
+      },
+      "Chernobyl": {
+        "aliases": []
+      },
+      "Siberia": {
+        "aliases": []
+      },
+      "San Diego": {
+        "aliases": []
+      },
+      "The Hamptons": {
+        "aliases": []
+      },
+      "Salem": {
+        "aliases": []
+      },
+      "Normandy": {
+        "aliases": []
+      },
+      "Caribbean": {
+        "aliases": []
+      },
+      "Summer Camp": {
+        "aliases": []
+      },
+      "Sewer": {
+        "aliases": []
+      },
+      "Airplane": {
+        "aliases": []
+      },
+      "Beirut": {
+        "aliases": []
+      },
+      "Slum": {
+        "aliases": []
+      },
+      "1st Century": {
+        "aliases": []
+      },
+      "2nd Century": {
+        "aliases": []
+      },
+      "3rd Century": {
+        "aliases": []
+      },
+      "4th Century": {
+        "aliases": []
+      },
+      "5th Century": {
+        "aliases": []
+      },
+      "6th Century": {
+        "aliases": []
+      },
+      "7th Century": {
+        "aliases": []
+      },
+      "8th Century": {
+        "aliases": []
+      },
+      "9th Century": {
+        "aliases": []
+      },
+      "10th Century": {
+        "aliases": []
+      },
+      "11th Century": {
+        "aliases": []
+      },
+      "12th Century": {
+        "aliases": []
+      },
+      "13th Century": {
+        "aliases": []
+      },
+      "14th Century": {
+        "aliases": []
+      },
+      "Antiquity": {
+        "aliases": []
+      },
+      "Stadium": {
+        "aliases": []
+      },
+      "Long Island": {
+        "aliases": []
+      },
+      "New York State": {
+        "aliases": []
+      },
+      "Illinois": {
+        "aliases": []
+      },
+      "Belgrade": {
+        "aliases": []
+      },
+      "Balkans": {
+        "aliases": []
+      },
+      "Steppe": {
+        "aliases": []
+      },
+      "Alps": {
+        "aliases": []
+      },
+      "Library": {
+        "aliases": []
+      },
+      "Oakland": {
+        "aliases": []
+      },
+      "Tuscany": {
+        "aliases": []
+      },
+      "South America": {
+        "aliases": []
+      },
+      "Vatican": {
+        "aliases": []
+      },
+      "St. Petersburg": {
+        "aliases": []
+      },
+      "Marseille": {
+        "aliases": []
+      },
+      "Odessa": {
+        "aliases": []
+      },
+      "Genoa": {
+        "aliases": []
+      },
+      "Seville": {
+        "aliases": []
+      },
+      "Catalonia": {
+        "aliases": []
+      },
+      "Basque Country": {
+        "aliases": []
+      },
+      "Liège": {
+        "aliases": []
+      },
+      "Derbyshire": {
+        "aliases": []
+      },
+      "Croydon": {
+        "aliases": []
+      },
+      "Melbourne": {
+        "aliases": []
+      },
+      "Fairground": {
+        "aliases": []
+      },
+      "Playground": {
+        "aliases": []
+      },
+      "Brothel": {
+        "aliases": []
+      },
+      "Rave": {
+        "aliases": []
+      },
+      "Amusement Park": {
+        "aliases": []
+      },
+      "Aquarium": {
+        "aliases": []
+      },
+      "Sicily": {
+        "aliases": []
+      },
+      "Bristol": {
+        "aliases": []
+      },
+      "Beverly Hills": {
+        "aliases": []
+      },
+      "Greenland": {
+        "aliases": []
+      },
+      "Bucharest": {
+        "aliases": []
+      },
+      "New England": {
+        "aliases": []
+      },
+      "Black Sea": {
+        "aliases": []
+      },
+      "Pensacola": {
+        "aliases": []
+      }
+    },
+    "universeTypes": {
+      "Alternate History": {
+        "aliases": []
+      },
+      "Cosmic Horror": {
+        "aliases": []
+      },
+      "Cyberpunk": {
+        "aliases": []
+      },
+      "Dream": {
+        "aliases": []
+      },
+      "Dystopia": {
+        "aliases": []
+      },
+      "Fantasy": {
+        "aliases": []
+      },
+      "Game Lit": {
+        "aliases": []
+      },
+      "High Fantasy": {
+        "aliases": []
+      },
+      "Horror": {
+        "aliases": []
+      },
+      "Isekai": {
+        "aliases": []
+      },
+      "LitRPG": {
+        "aliases": []
+      },
+      "Low Fantasy": {
+        "aliases": []
+      },
+      "Magical Realism": {
+        "aliases": []
+      },
+      "Mecha": {
+        "aliases": []
+      },
+      "Post-Apocalyptic": {
+        "aliases": []
+      },
+      "Science Fiction": {
+        "aliases": []
+      },
+      "Shared Universe": {
+        "aliases": []
+      },
+      "Space Opera": {
+        "aliases": []
+      },
+      "Steampunk": {
+        "aliases": []
+      },
+      "Superhero": {
+        "aliases": []
+      },
+      "Supernatural": {
+        "aliases": []
+      },
+      "Urban Fantasy": {
+        "aliases": []
+      },
+      "Virtual Reality": {
+        "aliases": []
+      },
+      "Parallel Universe": {
+        "aliases": []
+      }
+    },
+    "demographics": {
+      "Josei": {
+        "aliases": ["Josei Demographic"]
+      },
+      "Kids": {
+        "aliases": []
+      },
+      "Kodomo": {
+        "aliases": ["Children", "Kodomo Demographic"]
+      },
+      "Seinen": {
+        "aliases": ["Seinen Demographic"]
+      },
+      "Shoujo": {
+        "aliases": ["Shoujo Demographic"]
+      },
+      "Shounen": {
+        "aliases": ["Shonen", "Shounen Demographic"]
+      }
+    },
+    "audiences": {
+      "Adults": {
+        "aliases": []
+      },
+      "All Ages": {
+        "aliases": []
+      },
+      "Children": {
+        "aliases": []
+      },
+      "Mature": {
+        "aliases": []
+      },
+      "Teens": {
+        "aliases": []
+      }
+    },
+    "gameplayMechanics": {
+      "4X": {
+        "aliases": ["4X Game", "4X Strategy"]
+      },
+      "Achievements": {
+        "aliases": [
+          "achievement system",
+          "achievements",
+          "online multiplayer achievements",
+          "secret achievements"
+        ]
+      },
+      "Action": {
+        "aliases": []
+      },
+      "Action-Adventure": {
+        "aliases": ["action adventure", "action-adventure"]
+      },
+      "Adventure": {
+        "aliases": []
+      },
+      "AI Companion": {
+        "aliases": ["a.i. companion", "ai companion", "ai companions", "companion ai"]
+      },
+      "Alternate Costumes": {
+        "aliases": ["alternate costume", "alternate costumes"]
+      },
+      "Arcade": {
+        "aliases": ["arcade"]
+      },
+      "Archery": {
+        "aliases": ["archery", "bow and arrow", "horse archery"]
+      },
+      "Attributes": {
+        "aliases": ["attribute system", "attributes", "character attributes"]
+      },
+      "Auto Battler": {
+        "aliases": []
+      },
+      "Auto-Saving": {
+        "aliases": ["auto-saving", "automatic saving", "autosave", "autosaving"]
+      },
+      "Backtracking": {
+        "aliases": ["back tracking", "back-tracking", "backtracking"]
+      },
+      "Base Building": {
+        "aliases": []
+      },
+      "Battle Royale": {
+        "aliases": ["Battle Royal"]
+      },
+      "Beat Em Up": {
+        "aliases": ["Beat 'em up", "Beat Em Up"]
+      },
+      "Board Game": {
+        "aliases": ["Board Games", "Card and Board Game"]
+      },
+      "Bonus Stages": {
+        "aliases": ["bonus level", "bonus levels", "bonus stage", "bonus stages"]
+      },
+      "Boss Fight": {
+        "aliases": [
+          "boss battle",
+          "boss battles",
+          "boss fight",
+          "boss fights",
+          "multiple enemy boss fights"
+        ]
+      },
+      "Bots": {
+        "aliases": ["ai bots", "bot matches", "bots"]
+      },
+      "Branching Storyline": {
+        "aliases": ["branching narrative", "branching story", "branching storyline"]
+      },
+      "Brawler": {
+        "aliases": ["brawl", "brawler", "brawling"]
+      },
+      "Breaking the Fourth Wall": {
+        "aliases": ["breaking the fourth wall", "fourth wall", "fourth wall break"]
+      },
+      "Building": {
+        "aliases": ["building construction", "construction", "construction mechanics"]
+      },
+      "Button Mashing": {
+        "aliases": ["button masher", "button mashing", "mashing buttons"]
+      },
+      "Card Battle": {
+        "aliases": ["Card Battle Game", "Card Battler"]
+      },
+      "Character Customization": {
+        "aliases": [
+          "Character Creation",
+          "Character Creator",
+          "character customization",
+          "customizable character",
+          "customizable characters",
+          "customization"
+        ]
+      },
+      "Character Select": {
+        "aliases": ["character select", "character select screen", "character selection"]
+      },
+      "Cheat Codes": {
+        "aliases": ["cheat code", "cheat codes"]
+      },
+      "Checkpoints": {
+        "aliases": ["checkpoint", "checkpoint system", "checkpoints"]
+      },
+      "City Building": {
+        "aliases": []
+      },
+      "Climbing": {
+        "aliases": ["climbing", "rock climbing", "wall climbing"]
+      },
+      "Collectibles": {
+        "aliases": ["collectible", "collectibles"]
+      },
+      "Combat": {
+        "aliases": []
+      },
+      "Cooking": {
+        "aliases": []
+      },
+      "Cover System": {
+        "aliases": ["cover mechanics", "cover system", "cover-based shooting"]
+      },
+      "Crafting": {
+        "aliases": []
+      },
+      "Creature Taming": {
+        "aliases": ["creature taming", "horse taming"]
+      },
+      "Dating Sim": {
+        "aliases": ["Dating Sim", "Dating Simulation"]
+      },
+      "Day-Night Cycle": {
+        "aliases": ["day night cycle", "day-night cycle", "day/night cycle"]
+      },
+      "Deckbuilding": {
+        "aliases": []
+      },
+      "Detective": {
+        "aliases": []
+      },
+      "Dialogue Trees": {
+        "aliases": ["branching dialogue", "dialogue choices", "dialogue tree", "dialogue trees"]
+      },
+      "Driving": {
+        "aliases": ["drivable vehicles", "usable vehicles", "useable vehicles"]
+      },
+      "Dual Wielding": {
+        "aliases": ["dual wield", "dual wielding", "dual-wielding"]
+      },
+      "Easter Eggs": {
+        "aliases": ["easter egg", "easter eggs", "hidden secrets"]
+      },
+      "Economy": {
+        "aliases": ["economic system", "economy", "in-game economy"]
+      },
+      "Environmental Destruction": {
+        "aliases": [
+          "destructible environment",
+          "destructible environments",
+          "environmental destruction"
+        ]
+      },
+      "Escort Missions": {
+        "aliases": ["escort mission", "escort missions", "escort quest"]
+      },
+      "Espionage": {
+        "aliases": []
+      },
+      "Exploration": {
+        "aliases": []
+      },
+      "Factions": {
+        "aliases": ["faction warfare", "factions", "rival factions", "rivaling factions"]
+      },
+      "Farming": {
+        "aliases": []
+      },
+      "Fetch Quests": {
+        "aliases": ["fetch quest", "fetch quests"]
+      },
+      "Fictional Currency": {
+        "aliases": [
+          "fictional currencies",
+          "fictional currency",
+          "game currency",
+          "virtual currency"
+        ]
+      },
+      "Fighting": {
+        "aliases": ["fight", "fighting", "Fighting Game", "fights"]
+      },
+      "Finishing Moves": {
+        "aliases": ["fatalities", "fatality", "finishing move", "finishing moves"]
+      },
+      "Fishing": {
+        "aliases": []
+      },
+      "Flight": {
+        "aliases": []
+      },
+      "Gender-Locked Equipment": {
+        "aliases": ["gender exclusive equipment", "gender locked equipment"]
+      },
+      "Grand Strategy": {
+        "aliases": []
+      },
+      "Grapple": {
+        "aliases": ["grapple", "grapple hook", "grappling", "grappling hook"]
+      },
+      "Gravity": {
+        "aliases": ["gravity"]
+      },
+      "Guns": {
+        "aliases": []
+      },
+      "Hack and Slash": {
+        "aliases": ["Hack and slash/Beat 'em up", "Hack and Slash/Beat Em Up"]
+      },
+      "Hacking": {
+        "aliases": []
+      },
+      "Healing": {
+        "aliases": []
+      },
+      "Horse Riding": {
+        "aliases": ["horse riding", "horseback riding"]
+      },
+      "Hunting": {
+        "aliases": []
+      },
+      "Immersive Sim": {
+        "aliases": ["immersive sim", "immersive simulation"]
+      },
+      "In-Game Map Editor": {
+        "aliases": ["in-game map editor", "level editor", "map editor"]
+      },
+      "Infinite Ammo": {
+        "aliases": ["infinite ammo", "unlimited ammo"]
+      },
+      "Instant Kill": {
+        "aliases": ["instant kill", "instant kills"]
+      },
+      "Leaderboards": {
+        "aliases": ["leaderboard", "leaderboards", "online leaderboards"]
+      },
+      "Level Selection": {
+        "aliases": ["level select", "level select screen", "level selection"]
+      },
+      "Leveling Up": {
+        "aliases": ["character leveling", "level up", "leveling up"]
+      },
+      "Loot Gathering": {
+        "aliases": ["loot collection", "loot gathering", "loot pickup"]
+      },
+      "Management": {
+        "aliases": ["business", "Business Simulation", "Management Sim"]
+      },
+      "Martial Arts": {
+        "aliases": []
+      },
+      "Mech Combat": {
+        "aliases": ["mech", "mech combat", "mecha combat", "mechs"]
+      },
+      "Melee Combat": {
+        "aliases": ["hand to hand combat", "hand-to-hand combat", "melee", "melee combat"]
+      },
+      "Metroidvania": {
+        "aliases": []
+      },
+      "Micromanagement": {
+        "aliases": ["micro management", "micromanagement"]
+      },
+      "Microtransactions": {
+        "aliases": [
+          "in-game purchases",
+          "micro-transactions",
+          "microtransaction",
+          "microtransactions"
+        ]
+      },
+      "Minigames": {
+        "aliases": ["mini game", "mini-games", "minigame", "minigames"]
+      },
+      "Moral Decisions": {
+        "aliases": ["moral choice", "moral choices", "moral decisions", "morality system"]
+      },
+      "Motion Controls": {
+        "aliases": ["motion control", "motion controls", "motion-controlled"]
+      },
+      "Moving Platforms": {
+        "aliases": ["moving platform", "moving platforms"]
+      },
+      "Music": {
+        "aliases": ["music", "music and rhythm", "music game", "rhythm game", "rhythm games"]
+      },
+      "New Game Plus": {
+        "aliases": ["new game plus", "new game+", "ng+"]
+      },
+      "Open World": {
+        "aliases": ["Open World Exploration", "Open-World"]
+      },
+      "Parkour": {
+        "aliases": []
+      },
+      "Party System": {
+        "aliases": ["party member system", "party system", "party-based system"]
+      },
+      "Permadeath": {
+        "aliases": []
+      },
+      "Platforming": {
+        "aliases": ["2D Platformer", "3D Platformer", "Platform", "Platformer"]
+      },
+      "Point and Click": {
+        "aliases": ["Point & Click", "Point-and-click"]
+      },
+      "Poisoning": {
+        "aliases": ["poison", "poison mechanics", "poisoning"]
+      },
+      "Potion": {
+        "aliases": ["potion", "potion brewing", "potion crafting", "potions"]
+      },
+      "Prison Escape": {
+        "aliases": ["escape from prison", "escaping imprisonment", "prison escape"]
+      },
+      "Procedural Generation": {
+        "aliases": ["Procedurally Generated", "Procgen"]
+      },
+      "Programming": {
+        "aliases": []
+      },
+      "Puzzle": {
+        "aliases": []
+      },
+      "Quick Time Events": {
+        "aliases": ["qte", "quick time event", "quick time events", "quick-time event"]
+      },
+      "Racing": {
+        "aliases": ["motor sports", "motorsport", "motorsports", "Racing Game"]
+      },
+      "Ragdoll Physics": {
+        "aliases": ["ragdoll", "ragdoll physics"]
+      },
+      "Real-Time": {
+        "aliases": [
+          "Real Time",
+          "Real Time Strategy",
+          "real time strategy (rts)",
+          "Real-Time Strategy",
+          "real-time strategy (rts)",
+          "rts"
+        ]
+      },
+      "Real-Time Combat": {
+        "aliases": ["real time combat", "real-time combat"]
+      },
+      "Regenerating Health": {
+        "aliases": ["health regen", "health regeneration", "regenerating health"]
+      },
+      "Resource Management": {
+        "aliases": ["gathering resources", "resource collection", "resource gathering"]
+      },
+      "Rhythm": {
+        "aliases": []
+      },
+      "Roguelike": {
+        "aliases": []
+      },
+      "Roguelite": {
+        "aliases": []
+      },
+      "Role-Playing": {
+        "aliases": [
+          "JRPG",
+          "Role Playing",
+          "Role-Playing (RPG)",
+          "role-playing elements",
+          "RPG",
+          "rpg elements",
+          "rpg mechanics"
+        ]
+      },
+      "Run and Gun": {
+        "aliases": ["run and gun", "run n gun", "run-and-gun"]
+      },
+      "Sandbox": {
+        "aliases": []
+      },
+      "Save Points": {
+        "aliases": ["save point", "save points"]
+      },
+      "Score Attack": {
+        "aliases": ["high score", "high scores", "score attack", "score chasing"]
+      },
+      "Scripted Events": {
+        "aliases": ["scripted events", "scripted sequence", "scripted sequences"]
+      },
+      "Secret Areas": {
+        "aliases": ["hidden area", "hidden areas", "secret area", "secret areas"]
+      },
+      "Shoot Em Up": {
+        "aliases": []
+      },
+      "Shooting": {
+        "aliases": ["First-Person Shooter", "Shooter", "Third-Person Shooter"]
+      },
+      "Shopping": {
+        "aliases": ["merchant system", "merchants", "shopping", "shopping system"]
+      },
+      "Side Quests": {
+        "aliases": ["optional quests", "side quest", "side quests"]
+      },
+      "Simulation": {
+        "aliases": ["Simulation Game", "Simulator"]
+      },
+      "Skill Tree": {
+        "aliases": ["skill system", "skill tree", "skill trees"]
+      },
+      "Skydiving": {
+        "aliases": ["skydiving"]
+      },
+      "Sleeping": {
+        "aliases": ["sleep mechanic", "sleep system", "sleeping"]
+      },
+      "Slow Motion": {
+        "aliases": ["bullet time", "slow motion", "slow-motion"]
+      },
+      "Sniping": {
+        "aliases": ["sniper", "sniper mechanics", "sniping"]
+      },
+      "Social Deduction": {
+        "aliases": ["social deduction"]
+      },
+      "Social Simulation": {
+        "aliases": []
+      },
+      "Soulslike": {
+        "aliases": ["souls-like", "soulslike"]
+      },
+      "Special Attacks": {
+        "aliases": ["special attack", "special attacks", "special moves"]
+      },
+      "Sports": {
+        "aliases": ["sport", "sports", "sports game", "sports games"]
+      },
+      "Sports Cars": {
+        "aliases": ["sports car", "sports cars"]
+      },
+      "Sprinting": {
+        "aliases": ["sprint", "sprinting", "sprinting mechanics"]
+      },
+      "Stat Tracking": {
+        "aliases": ["stat tracking", "stat tracking system", "statistics tracking"]
+      },
+      "Status Effects": {
+        "aliases": ["status ailments", "status effect", "status effects"]
+      },
+      "Stealth": {
+        "aliases": []
+      },
+      "Stealth Kills": {
+        "aliases": ["stealth kill", "stealth kills", "stealth takedown", "stealth takedowns"]
+      },
+      "Strategy": {
+        "aliases": ["Strategy Game"]
+      },
+      "Summoning": {
+        "aliases": ["summon mechanics", "summoning", "summoning support"]
+      },
+      "Survival": {
+        "aliases": []
+      },
+      "Survival Horror": {
+        "aliases": ["survival horror"]
+      },
+      "Swimming": {
+        "aliases": []
+      },
+      "Swordplay": {
+        "aliases": []
+      },
+      "Tactical": {
+        "aliases": [
+          "Tactical Role-Playing",
+          "Tactical RPG",
+          "tactical turn based combat",
+          "tactical turn-based combat"
+        ]
+      },
+      "Teleportation": {
+        "aliases": ["teleport", "teleportation", "teleports"]
+      },
+      "Text-Based": {
+        "aliases": ["text", "text adventure", "text-based"]
+      },
+      "Throwing Weapons": {
+        "aliases": ["throwing weapons"]
+      },
+      "Time Limit": {
+        "aliases": ["countdown timer", "time limit", "timer"]
+      },
+      "Time Loop": {
+        "aliases": []
+      },
+      "Time Travel": {
+        "aliases": []
+      },
+      "Touch Controls": {
+        "aliases": ["touch controls", "touch input", "touchscreen controls"]
+      },
+      "Tower Defense": {
+        "aliases": []
+      },
+      "Trading": {
+        "aliases": []
+      },
+      "Traps": {
+        "aliases": ["trap", "trap mechanics", "traps"]
+      },
+      "Treasure Chests": {
+        "aliases": ["treasure chest", "treasure chests"]
+      },
+      "Turn-Based": {
+        "aliases": [
+          "tbs",
+          "Turn Based",
+          "turn based combat",
+          "Turn Based Strategy",
+          "turn based strategy (tbs)",
+          "turn-based combat",
+          "Turn-Based Strategy",
+          "turn-based strategy (tbs)"
+        ]
+      },
+      "Turn-Based Role-Playing": {
+        "aliases": ["turn based rpg", "turn-based rpg"]
+      },
+      "Underwater Gameplay": {
+        "aliases": ["underwater gameplay", "underwater levels", "underwater swimming"]
+      },
+      "Unlockables": {
+        "aliases": ["unlockable content", "unlockables", "unlocks"]
+      },
+      "Vehicular Combat": {
+        "aliases": ["vehicle combat", "vehicular combat"]
+      },
+      "Vending Machines": {
+        "aliases": ["vending machine", "vending machine interaction", "vending machines"]
+      },
+      "Visual Novel": {
+        "aliases": ["Visual Novels"]
+      },
+      "Voice Chat": {
+        "aliases": ["proximity voice chat", "voice chat", "voice communication"]
+      },
+      "Wall Jump": {
+        "aliases": ["wall jump", "wall jumping", "wall-jump"]
+      },
+      "Warfare": {
+        "aliases": ["armed conflict", "modern military", "modern warfare", "war", "warfare"]
+      },
+      "WASD Movement": {
+        "aliases": ["wasd controls", "wasd movement"]
+      },
+      "Weapon Modification": {
+        "aliases": [
+          "upgradable weapons",
+          "upgradeable weapons",
+          "weapon customization",
+          "weapon modification",
+          "weapon upgrades"
+        ]
+      },
+      "Weapon Swapping": {
+        "aliases": ["weapon swap system", "weapon swapping", "weapons swap"]
+      }
+    },
+    "gameModes": {
+      "Asynchronous Multiplayer": {
+        "aliases": ["Async Multiplayer", "Asynchronous"]
+      },
+      "Battle Royale": {
+        "aliases": []
+      },
+      "Co-Op": {
+        "aliases": ["Co-op", "Co-operative", "Cooperative", "Cooperative Multiplayer"]
+      },
+      "Competitive": {
+        "aliases": []
+      },
+      "Local Multiplayer": {
+        "aliases": ["Local", "Local Multiplayer Mode"]
+      },
+      "Massively Multiplayer Online": {
+        "aliases": ["Massively Multiplayer Online (MMO)", "MMO"]
+      },
+      "Multiplayer": {
+        "aliases": []
+      },
+      "Online Multiplayer": {
+        "aliases": ["Online", "Online Multiplayer Mode"]
+      },
+      "Party": {
+        "aliases": ["party", "party game", "party games"]
+      },
+      "Single-Player": {
+        "aliases": ["Single Player", "single-player only", "Singleplayer"]
+      },
+      "Split Screen": {
+        "aliases": [
+          "Shared/Split Screen",
+          "Shared/Split Screen Co-op",
+          "split screen multiplayer",
+          "Split-Screen",
+          "split-screen multiplayer"
+        ]
+      },
+      "Text-Based": {
+        "aliases": ["Text", "Text Adventure", "Text-Based"]
+      }
+    },
+    "cameraPerspectives": {
+      "Augmented Reality": {
+        "aliases": ["AR", "Augmented Reality Perspective"]
+      },
+      "First-Person": {
+        "aliases": ["First Person", "First Person Perspective", "First-person Perspective"]
+      },
+      "Fixed Camera": {
+        "aliases": []
+      },
+      "Isometric": {
+        "aliases": [
+          "Bird view",
+          "Bird view / Isometric",
+          "Birds-eye view",
+          "Isometric Perspective",
+          "Isometric View"
+        ]
+      },
+      "Side-Scrolling": {
+        "aliases": ["2D", "Side Scrolling", "Side View", "Side-view"]
+      },
+      "Text": {
+        "aliases": ["Text", "Text Adventure", "Text-Based"]
+      },
+      "Third-Person": {
+        "aliases": ["Third Person", "Third Person Perspective", "Third-person Perspective"]
+      },
+      "Top-Down": {
+        "aliases": ["Top Down", "Top Down Perspective", "Top-down Perspective"]
+      },
+      "Virtual Reality": {
+        "aliases": ["Virtual Reality Perspective", "VR"]
+      }
+    },
+    "worldStructures": {
+      "Hub-Based": {
+        "aliases": []
+      },
+      "Instance-Based": {
+        "aliases": []
+      },
+      "Level-Based": {
+        "aliases": []
+      },
+      "Linear": {
+        "aliases": ["linear gameplay", "linear levels", "linear progression"]
+      },
+      "Maze": {
+        "aliases": ["maze", "maze levels", "mazes"]
+      },
+      "Metroidvania": {
+        "aliases": []
+      },
+      "Open World": {
+        "aliases": []
+      },
+      "Persistent World": {
+        "aliases": []
+      },
+      "Procedural": {
+        "aliases": []
+      },
+      "Sandbox": {
+        "aliases": []
+      },
+      "World Map": {
+        "aliases": ["overworld", "overworld map", "world map"]
+      }
+    },
+    "publicationFormats": {
+      "4-koma": {
+        "aliases": []
+      },
+      "Adult Animation": {
+        "aliases": ["adult animation"]
+      },
+      "Erotic Movie": {
+        "aliases": ["erotic film", "erotic films", "erotic movie", "erotic movies"]
+      },
+      "Full Color": {
+        "aliases": []
+      },
+      "Independent Film": {
+        "aliases": ["independent film", "independent films", "indie film", "indie films"]
+      },
+      "Long Strip": {
+        "aliases": []
+      },
+      "Miniseries": {
+        "aliases": ["mini-series", "miniseries"]
+      },
+      "One Shot": {
+        "aliases": []
+      },
+      "Short Film": {
+        "aliases": ["short film", "short films"]
+      },
+      "Short-Form Chapter": {
+        "aliases": []
+      },
+      "Silent Film": {
+        "aliases": ["silent film", "silent films", "silent movie", "silent movies"]
+      },
+      "Vertical Video": {
+        "aliases": []
+      },
+      "Web Series": {
+        "aliases": ["online series", "web series", "web-series"]
+      }
+    },
+    "productionTechniques": {
+      "2.5D": {
+        "aliases": ["2.5 d", "2.5d", "2.5d graphics"]
+      },
+      "Abstract": {
+        "aliases": ["abstract", "abstract art", "abstract visuals"]
+      },
+      "Achromatic": {
+        "aliases": ["black and white", "black-and-white", "monochrome"]
+      },
+      "Ambient Music": {
+        "aliases": ["ambient music", "ambient soundtrack"]
+      },
+      "Animated Cutscenes": {
+        "aliases": ["animated cutscenes"]
+      },
+      "Anime": {
+        "aliases": ["anime", "japanese animation"]
+      },
+      "Cartoon": {
+        "aliases": ["cartoon", "cartoon graphics", "cartoon style", "cartoony"]
+      },
+      "CGI": {
+        "aliases": ["3d", "3d animation", "3d graphics", "computer animation", "polygonal 3d"]
+      },
+      "Dolby Digital": {
+        "aliases": ["dolby digital", "dolby digital audio"]
+      },
+      "Explosions": {
+        "aliases": ["explosion", "explosion effects", "explosions"]
+      },
+      "Found Footage": {
+        "aliases": ["found footage", "found-footage"]
+      },
+      "Full CGI": {
+        "aliases": []
+      },
+      "Licensed Soundtrack": {
+        "aliases": ["licensed music", "licensed soundtrack"]
+      },
+      "Live Action and Animation": {
+        "aliases": [
+          "hybrid animation",
+          "live action and animation",
+          "live action/animation",
+          "live-action and animation"
+        ]
+      },
+      "Mixed Media": {
+        "aliases": []
+      },
+      "Motion Blur": {
+        "aliases": ["motion blur"]
+      },
+      "No Dialogue": {
+        "aliases": []
+      },
+      "Pixel Art": {
+        "aliases": ["pixel art", "pixel graphics", "pixel-art"]
+      },
+      "Ray Tracing": {
+        "aliases": ["ray tracing"]
+      },
+      "Realism": {
+        "aliases": ["realism", "realistic graphics"]
+      },
+      "Retro": {
+        "aliases": ["deliberately retro", "retro", "retro style"]
+      },
+      "Rotoscoping": {
+        "aliases": []
+      },
+      "Stop Motion": {
+        "aliases": []
+      },
+      "Vocal Synth": {
+        "aliases": []
+      },
+      "Voice Acting": {
+        "aliases": ["voice acted", "voice acting"]
+      },
+      "VTuber": {
+        "aliases": []
+      },
+      "Wilhelm Scream": {
+        "aliases": ["wilhelm scream"]
+      }
+    },
+    "characterProfile": {
+      "Damsel in Distress": {
+        "aliases": ["damsel in distress"]
+      },
+      "Elderly Protagonist": {
+        "aliases": []
+      },
+      "Ensemble Cast": {
+        "aliases": ["multiple main characters", "multiple protagonists"]
+      },
+      "Female Antagonist": {
+        "aliases": ["female antagonist"]
+      },
+      "Female Protagonist": {
+        "aliases": []
+      },
+      "Legacy Characters": {
+        "aliases": ["descendants of other characters", "legacy character", "legacy characters"]
+      },
+      "Male Protagonist": {
+        "aliases": []
+      },
+      "Mascot": {
+        "aliases": ["mascot", "mascot character"]
+      },
+      "Non-Humanoid Protagonist": {
+        "aliases": ["non human protagonist", "non-humanoid protagonist"]
+      },
+      "Primarily Adult Cast": {
+        "aliases": []
+      },
+      "Primarily Animal Cast": {
+        "aliases": []
+      },
+      "Primarily Child Cast": {
+        "aliases": []
+      },
+      "Primarily Female Cast": {
+        "aliases": []
+      },
+      "Primarily Male Cast": {
+        "aliases": []
+      },
+      "Primarily Teen Cast": {
+        "aliases": []
+      },
+      "Silent Protagonist": {
+        "aliases": ["silent main character", "silent protagonist"]
+      },
+      "Talking Animals": {
+        "aliases": ["talking animal", "talking animals"]
+      },
+      "Young Protagonist": {
+        "aliases": ["young main character", "young protagonist"]
+      }
+    },
+    "contentWarnings": {
+      "Alcohol": {
+        "aliases": []
+      },
+      "Cannibalism": {
+        "aliases": ["cannibal", "cannibalism", "cannibalistic", "cannibals"]
+      },
+      "Child Abuse": {
+        "aliases": ["child abuse", "child cruelty", "child maltreatment"]
+      },
+      "Death": {
+        "aliases": ["death", "deaths"]
+      },
+      "Drugs": {
+        "aliases": ["cannabis", "cocaine", "drug use", "drugs", "heroin", "marijuana", "narcotics"]
+      },
+      "Gambling": {
+        "aliases": []
+      },
+      "Gore": {
+        "aliases": ["blood splatter", "bloody", "gore"]
+      },
+      "Horror": {
+        "aliases": []
+      },
+      "Incest": {
+        "aliases": []
+      },
+      "Mature": {
+        "aliases": []
+      },
+      "Nudity": {
+        "aliases": []
+      },
+      "PTSD": {
+        "aliases": [
+          "post traumatic stress disorder",
+          "post-traumatic stress disorder",
+          "post-traumatic stress disorder (ptsd)",
+          "ptsd"
+        ]
+      },
+      "Scary": {
+        "aliases": []
+      },
+      "Sexual Assault": {
+        "aliases": ["rape", "sexual assault", "sexual violence"]
+      },
+      "Sexual Content": {
+        "aliases": [
+          "erotic film",
+          "erotic films",
+          "erotic movie",
+          "erotic movies",
+          "eroticism",
+          "sexual content"
+        ]
+      },
+      "Smoking": {
+        "aliases": []
+      },
+      "Strong Language": {
+        "aliases": ["profanity", "strong language", "swearing"]
+      },
+      "Suicide": {
+        "aliases": ["attempted suicide", "suicide", "suicide attempt", "suicide attempts"]
+      },
+      "Torture": {
+        "aliases": []
+      },
+      "Violence": {
+        "aliases": ["brutality", "extreme violence", "massacre", "massacres", "violence", "violent"]
+      }
+    }
+  },
+  "routeFields": ["demographics", "publicationFormats", "productionTechniques", "characterProfile"],
+  "excludedTerms": [
+    "Foreign",
+    "Advertisement",
+    "Heterosexual",
+    "Oyakodon",
+    "Inseki",
+    "Default Audience",
+    "based on novel",
+    "based on novel or book",
+    "based on book",
+    "based on comic",
+    "based on comic book",
+    "based on graphic novel",
+    "based on manga",
+    "based on webcomic or webtoon",
+    "based on webtoon",
+    "based on video game",
+    "based on play",
+    "based on short story",
+    "based on television series",
+    "aftercreditsstinger",
+    "duringcreditsstinger",
+    "sequel",
+    "indie",
+    "fanmade",
+    "unofficial",
+    "licensed game",
+    "backwards compatibility",
+    "fan translation - english",
+    "nasa",
+    "awestruck",
+    "bitter",
+    "drama",
+    "dramatic",
+    "audacious",
+    "enthusiastic",
+    "enhanced version",
+    "based on - board game",
+    "based on - comics",
+    "based on - comic",
+    "based on - novel",
+    "based on - book",
+    "based on - film",
+    "based on - movie",
+    "based on - tv",
+    "based on - anime",
+    "based on - manga",
+    "based on - visual novel",
+    "based on - tabletop",
+    "woman director",
+    "protagonist's name in the title",
+    "amused",
+    "admiring",
+    "adoring",
+    "appreciative",
+    "casual",
+    "human",
+    "non-player character",
+    "hard",
+    "bold",
+    "epic",
+    "aggressive",
+    "ambiguous",
+    "campy",
+    "playful",
+    "affectation",
+    "excited",
+    "whimsical",
+    "cheerful",
+    "vibrant",
+    "shocking",
+    "lighthearted",
+    "angry",
+    "baffled",
+    "comforting",
+    "compassionate",
+    "empathetic",
+    "complex",
+    "based on play or musical",
+    "based on young adult novel",
+    "based on tv series",
+    "based on children's book",
+    "witty",
+    "heartfelt",
+    "informative",
+    "intimate",
+    "joyful",
+    "loving",
+    "thoughtful",
+    "exhilarated",
+    "irreverent",
+    "gritty",
+    "curious",
+    "offbeat",
+    "sentimental",
+    "anxious",
+    "exciting",
+    "grand",
+    "powerful",
+    "wonder",
+    "candid",
+    "earnest",
+    "provocative",
+    "assertive",
+    "imaginative",
+    "cerebral",
+    "cautionary",
+    "familiar",
+    "introspective",
+    "sarcastic",
+    "antagonistic",
+    "disturbed",
+    "sympathetic",
+    "defiant",
+    "ambivalent",
+    "celebratory",
+    "complicated",
+    "macabre",
+    "frightened",
+    "critical",
+    "distressing",
+    "somber",
+    "frantic",
+    "ridiculous",
+    "bewildered",
+    "dreary",
+    "exuberant",
+    "horrified",
+    "blunt",
+    "harsh",
+    "serious",
+    "charming",
+    "sincere",
+    "optimistic",
+    "mischievous",
+    "questioning",
+    "understated",
+    "farcical",
+    "embarrassed",
+    "speculative",
+    "gamersgate",
+    "crowdfunding",
+    "crowdfunding - kickstarter",
+    "humble bundle",
+    "retail games with steam activation",
+    "ea app",
+    "launch titles",
+    "psone classics",
+    "pax west 2016",
+    "pax east 2016",
+    "pax west 2017",
+    "pax prime 2013",
+    "pax prime 2014",
+    "pax prime 2015",
+    "games with gold",
+    "onlive",
+    "pre-release public testing",
+    "gog preservation program",
+    "game critics awards",
+    "year in the title"
+  ],
+  "spoilerPatterns": [
+    "\\b(spoiler|ending explained|final twist|true killer|murderer is|killer is|dies in episode|death in episode)\\b",
+    "\\b(he|she|they) (was|were|is|are) (the )?(killer|murderer|traitor|villain)\\b"
+  ],
+  "tagEffects": {
+    "Cyberpunk": {
+      "settings": ["Cyberpunk"],
+      "universeTypes": ["Cyberpunk"]
+    },
+    "Dystopia": {
+      "settings": ["Dystopia"],
+      "universeTypes": ["Dystopia"]
+    },
+    "Post-Apocalyptic": {
+      "settings": ["Post-Apocalyptic"],
+      "universeTypes": ["Post-Apocalyptic"]
+    },
+    "Alternate History": {
+      "settings": ["Alternate History"],
+      "universeTypes": ["Alternate History"]
+    },
+    "Space Opera": {
+      "settings": ["Outer Space"],
+      "universeTypes": ["Space Opera"]
+    },
+    "Space Exploration": {
+      "settings": ["Outer Space"]
+    },
+    "Steampunk": {
+      "settings": ["Steampunk"],
+      "universeTypes": ["Steampunk"]
+    },
+    "Virtual Reality": {
+      "settings": ["Virtual Reality"],
+      "universeTypes": ["Virtual Reality"]
+    },
+    "Parallel Universe": {
+      "settings": ["Parallel Universe"]
+    },
+    "Time Loop": {
+      "settings": ["Time Loop"]
+    },
+    "Historical": {
+      "settings": ["Historical"]
+    },
+    "Medieval": {
+      "settings": ["Medieval", "Historical"]
+    },
+    "Ancient China": {
+      "settings": ["Ancient China", "Historical"]
+    },
+    "School": {
+      "settings": ["School"]
+    },
+    "College": {
+      "settings": ["College"]
+    },
+    "Office": {
+      "settings": ["Workplace"]
+    },
+    "Prison": {
+      "settings": ["Prison"]
+    },
+    "Military": {
+      "settings": ["Military"]
+    },
+    "Urban": {
+      "settings": ["Urban"]
+    },
+    "Rural": {
+      "settings": ["Rural"]
+    },
+    "Coastal": {
+      "settings": ["Coastal"]
+    },
+    "Desert": {
+      "settings": ["Desert"]
+    },
+    "Wilderness": {
+      "settings": ["Wilderness"]
+    },
+    "Isekai": {
+      "universeTypes": ["Isekai"]
+    },
+    "Urban Fantasy": {
+      "universeTypes": ["Urban Fantasy", "Fantasy"]
+    },
+    "High Fantasy": {
+      "universeTypes": ["High Fantasy", "Fantasy"]
+    },
+    "Low Fantasy": {
+      "universeTypes": ["Low Fantasy", "Fantasy"]
+    },
+    "Magical Realism": {
+      "universeTypes": ["Magical Realism", "Fantasy"]
+    },
+    "LitRPG": {
+      "universeTypes": ["LitRPG"]
+    },
+    "Game Lit": {
+      "universeTypes": ["Game Lit"]
+    },
+    "Cosmic Horror": {
+      "universeTypes": ["Cosmic Horror", "Horror"],
+      "moods": ["Disturbing"]
+    },
+    "Slow Burn": {
+      "pacing": "Slow Burn"
+    },
+    "Iyashikei": {
+      "moods": ["Wholesome", "Peaceful"]
+    },
+    "Surreal Comedy": {
+      "moods": ["Absurd", "Surreal"]
+    },
+    "Noir": {
+      "moods": ["Dark", "Mysterious"]
+    },
+    "Philosophy": {
+      "moods": ["Contemplative"]
+    },
+    "Existentialism": {
+      "moods": ["Contemplative"]
+    },
+    "Tragedy": {
+      "moods": ["Tragic"]
+    },
+    "Race Against Time": {
+      "pacing": "Fast-Paced"
+    },
+    "Shared Universe": {
+      "universeTypes": ["Shared Universe"]
+    },
+    "Small Town": {
+      "settings": ["Small Town"]
+    },
+    "Supernatural Horror": {
+      "universeTypes": ["Supernatural", "Horror"]
+    },
+    "Teen Drama": {
+      "audiences": ["Teens"]
+    },
+    "Teen Horror": {
+      "audiences": ["Teens"],
+      "universeTypes": ["Horror"]
+    },
+    "Tragic Romance": {
+      "moods": ["Tragic"]
+    },
+    "Black Comedy": {
+      "moods": ["Dark", "Humorous"]
+    },
+    "Dreams": {
+      "universeTypes": ["Dream"]
+    },
+    "Neo-Western": {
+      "tags": ["Western"]
+    },
+    "Romance": {
+      "moods": ["Romantic"]
+    },
+    "Space Adventure": {
+      "settings": ["Outer Space"]
+    },
+    "Thriller": {
+      "moods": ["Suspenseful"]
+    },
+    "Love": {
+      "moods": ["Romantic"]
+    },
+    "High School": {
+      "settings": ["School"]
+    },
+    "Christmas": {
+      "settings": ["Holiday"]
+    },
+    "Modern Warfare": {
+      "tags": ["War"]
+    },
+    "Mexican Cartel": {
+      "tags": ["Cartel"],
+      "settings": ["Mexico"]
+    },
+    "Grief": {
+      "moods": ["Melancholic"]
+    },
+    "Sword and Sorcery": {
+      "universeTypes": ["Fantasy"]
+    },
+    "Survival Horror": {
+      "tags": ["Survival"],
+      "universeTypes": ["Horror"],
+      "moods": ["Tense", "Disturbing"]
+    },
+    "Slasher": {
+      "universeTypes": ["Horror"],
+      "moods": ["Disturbing"]
+    },
+    "Snowscape": {
+      "settings": ["Snow"]
+    },
+    "Bank Robbery": {
+      "tags": ["Robbery"]
+    },
+    "Hitman": {
+      "tags": ["Assassins"]
+    },
+    "Stand-Up Comedy": {
+      "moods": ["Humorous"]
+    },
+    "Psychological Thriller": {
+      "tags": ["Thriller"],
+      "moods": ["Suspenseful"]
+    },
+    "Adult Animation": {
+      "audiences": ["Adults"]
+    },
+    "Dysfunctional Family": {
+      "tags": ["Family Relationships"]
+    },
+    "Organized Crime": {
+      "tags": ["Crime"]
+    },
+    "Nightmare": {
+      "moods": ["Disturbing"]
+    },
+    "Haunted House": {
+      "universeTypes": ["Supernatural", "Horror"]
+    },
+    "Depression": {
+      "moods": ["Melancholic"]
+    },
+    "Alcoholism": {
+      "tags": ["Addiction"]
+    },
+    "Loneliness": {
+      "moods": ["Melancholic"]
+    },
+    "Daughter": {
+      "tags": ["Family Relationships"]
+    },
+    "Whodunit": {
+      "tags": ["Murder Mystery"]
+    },
+    "Slapstick": {
+      "moods": ["Humorous"]
+    },
+    "Paranoia": {
+      "moods": ["Tense"]
+    },
+    "Sitcom": {
+      "moods": ["Humorous"]
+    },
+    "True Crime": {
+      "tags": ["Crime"]
+    },
+    "Workplace Comedy": {
+      "settings": ["Workplace"],
+      "moods": ["Humorous"]
+    },
+    "Historical Drama": {
+      "tags": ["Historical", "Period Drama"],
+      "settings": ["Historical"]
+    },
+    "Police Procedural": {
+      "tags": ["Police", "Investigation", "Crime"]
+    },
+    "Medical Drama": {
+      "settings": ["Hospital"]
+    },
+    "Bromance": {
+      "tags": ["Friendship"]
+    },
+    "Hidden Identity": {
+      "tags": ["Secrets"]
+    },
+    "Supernatural Power": {
+      "tags": ["Supernatural", "Super Power"],
+      "universeTypes": ["Supernatural"]
+    },
+    "First Love": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Family Drama": {
+      "tags": ["Family Relationships"]
+    },
+    "Historical Fiction": {
+      "tags": ["Historical"],
+      "settings": ["Historical"]
+    },
+    "Family Conflict": {
+      "tags": ["Family Relationships"]
+    },
+    "Missing Child": {
+      "tags": ["Missing Person"]
+    },
+    "Dark Fantasy": {
+      "universeTypes": ["Fantasy"],
+      "moods": ["Dark"]
+    },
+    "Sketch Comedy": {
+      "moods": ["Humorous"]
+    },
+    "Nature Documentary": {
+      "tags": ["Documentary"]
+    },
+    "Royal Family": {
+      "tags": ["Royal Affairs"]
+    },
+    "Horror Anthology": {
+      "universeTypes": ["Horror"]
+    },
+    "Alien Planet": {
+      "tags": ["Planet"],
+      "settings": ["Outer Space"]
+    },
+    "Reality Competition": {
+      "tags": ["Competition"]
+    },
+    "Group of Friends": {
+      "tags": ["Friendship"]
+    },
+    "Police Detective": {
+      "tags": ["Police", "Detective"]
+    },
+    "Female Detective": {
+      "tags": ["Detective"]
+    },
+    "Private Investigator": {
+      "tags": ["Detective", "Investigation"]
+    },
+    "Criminal Consultant": {
+      "tags": ["Investigation"]
+    },
+    "Nordic Noir": {
+      "tags": ["Noir"],
+      "moods": ["Dark", "Mysterious"]
+    },
+    "Childhood Friends": {
+      "tags": ["Friendship"]
+    },
+    "Secret Organization": {
+      "tags": ["Secrets"]
+    },
+    "FBI Agent": {
+      "tags": ["FBI"]
+    },
+    "Spy Thriller": {
+      "tags": ["Espionage", "Thriller"],
+      "moods": ["Suspenseful"]
+    },
+    "Courtroom Drama": {
+      "tags": ["Legal Drama"]
+    },
+    "Amnesia": {
+      "tags": ["Memory"]
+    },
+    "Palace Intrigue": {
+      "tags": ["Political Intrigue", "Royal Affairs"]
+    },
+    "Police Officer": {
+      "tags": ["Police"]
+    },
+    "Friends to Lovers": {
+      "tags": ["Friendship", "Love"],
+      "moods": ["Romantic"]
+    },
+    "Interspecies Romance": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Sibling Rivalry": {
+      "tags": ["Rivalry", "Family Relationships", "Sibling Relationship"]
+    },
+    "Spoof": {
+      "tags": ["Satire"],
+      "moods": ["Satirical"]
+    },
+    "Teen Superhero": {
+      "tags": ["Superhero"],
+      "audiences": ["Teens"]
+    },
+    "Teenage Romance": {
+      "tags": ["Love"],
+      "moods": ["Romantic"],
+      "audiences": ["Teens"]
+    },
+    "Supernatural": {
+      "universeTypes": ["Supernatural"]
+    },
+    "Western": {
+      "settings": ["Wild West"]
+    },
+    "Gay Romance": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Lesbian Romance": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Sports Documentary": {
+      "tags": ["Documentary", "Sports"]
+    },
+    "Slow Burn Romance": {
+      "tags": ["Slow Burn", "Love"],
+      "pacing": "Slow Burn",
+      "moods": ["Romantic"]
+    },
+    "Age Gap Romance": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Paranormal Investigation": {
+      "tags": ["Investigation", "Supernatural"],
+      "universeTypes": ["Supernatural"]
+    },
+    "Drug Trafficking": {
+      "tags": ["Crime"]
+    },
+    "Psychological Horror": {
+      "tags": ["Psychological"],
+      "universeTypes": ["Horror"]
+    },
+    "Political Satire": {
+      "tags": ["Satire", "Politics"],
+      "moods": ["Satirical"]
+    },
+    "Romantic Drama": {
+      "tags": ["Love"],
+      "moods": ["Romantic"]
+    },
+    "Cold War": {
+      "tags": ["Historical"],
+      "settings": ["Cold War"]
+    },
+    "Zombie Apocalypse": {
+      "tags": ["Apocalypse", "Post-Apocalyptic"],
+      "settings": ["Post-Apocalyptic"],
+      "universeTypes": ["Post-Apocalyptic"]
+    },
+    "Action Hero": {
+      "tags": ["Hero"]
+    },
+    "Kung Fu": {
+      "tags": ["Martial Arts"]
+    },
+    "Sword Fight": {
+      "tags": ["Swordplay", "Fight"]
+    },
+    "Prince": {
+      "tags": ["Royal Family"]
+    },
+    "Princess": {
+      "tags": ["Royal Family"]
+    },
+    "Hallucination": {
+      "tags": ["Psychological"]
+    },
+    "Jungle": {
+      "settings": ["Jungle"]
+    },
+    "Occult": {
+      "universeTypes": ["Supernatural"]
+    },
+    "Teen Movie": {
+      "audiences": ["Teens"]
+    },
+    "Farm": {
+      "settings": ["Farm"]
+    },
+    "Santa Claus": {
+      "tags": ["Christmas"]
+    },
+    "Giant Monster": {
+      "tags": ["Monster"]
+    },
+    "Sex Comedy": {
+      "moods": ["Humorous"],
+      "audiences": ["Adults"]
+    },
+    "US President": {
+      "tags": ["Politics"]
+    },
+    "World War I": {
+      "settings": ["World War I"]
+    },
+    "Vietnam War": {
+      "tags": ["War"],
+      "settings": ["Vietnam War"]
+    },
+    "Christianity": {
+      "tags": ["Religion"]
+    },
+    "Concert": {
+      "tags": ["Music"]
+    },
+    "Animal Horror": {
+      "universeTypes": ["Horror"]
+    },
+    "Demonic Possession": {
+      "tags": ["Possession"],
+      "universeTypes": ["Supernatural", "Horror"]
+    },
+    "Assassination": {
+      "tags": ["Murder"]
+    },
+    "Pseudo-Documentary": {
+      "tags": ["Documentary"]
+    },
+    "Devil": {
+      "tags": ["Religion"],
+      "universeTypes": ["Supernatural"]
+    },
+    "Breakup": {
+      "tags": ["Relationship"]
+    },
+    "Buddy Cop": {
+      "tags": ["Police", "Detective"]
+    },
+    "Mad Scientist": {
+      "tags": ["Scientist"]
+    },
+    "Police Brutality": {
+      "tags": ["Police"],
+      "contentWarnings": ["Violence"]
+    },
+    "Coming Out": {
+      "tags": ["Sexuality"]
+    },
+    "War Veteran": {
+      "tags": ["Soldier", "Military"]
+    },
+    "Music Documentary": {
+      "tags": ["Documentary", "Music"]
+    },
+    "Psychological Drama": {
+      "tags": ["Psychological"]
+    },
+    "Fistfight": {
+      "tags": ["Fight"]
+    },
+    "One-Man Army": {
+      "tags": ["Soldier", "Action Hero"]
+    },
+    "Castle": {
+      "settings": ["Castle"]
+    },
+    "Winter": {
+      "settings": ["Winter"]
+    },
+    "Painter": {
+      "tags": ["Artist"]
+    },
+    "Professor": {
+      "tags": ["Teacher"]
+    },
+    "Mask": {
+      "tags": ["Hidden Identity"]
+    },
+    "Prisoner": {
+      "tags": ["Prison"]
+    },
+    "Trial": {
+      "tags": ["Legal Drama"]
+    },
+    "Bomb": {
+      "productionTechniques": ["Explosions"]
+    },
+    "Marriage Crisis": {
+      "tags": ["Marriage"]
+    },
+    "Teacher-Student Relationship": {
+      "tags": ["Teacher"]
+    },
+    "Film Industry": {
+      "tags": ["Filmmaking"]
+    },
+    "Eroticism": {
+      "audiences": ["Adults"]
+    },
+    "Witchcraft": {
+      "universeTypes": ["Supernatural"]
+    },
+    "New Year's Eve": {
+      "settings": ["Holiday"]
+    },
+    "Boyfriend-Girlfriend Relationship": {
+      "tags": ["Relationship", "Love"],
+      "moods": ["Romantic"]
+    },
+    "Family Secrets": {
+      "tags": ["Family Relationships", "Secrets"]
+    },
+    "Blended Family": {
+      "tags": ["Family Relationships"]
+    },
+    "Family Business": {
+      "tags": ["Family Relationships", "Work"]
+    },
+    "Cold Case": {
+      "tags": ["Investigation", "Crime"]
+    },
+    "Politician": {
+      "tags": ["Politics"]
+    },
+    "Super Villain": {
+      "tags": ["Villain"]
+    },
+    "Forensic Science": {
+      "tags": ["Investigation"]
+    },
+    "Space Colony": {
+      "settings": ["Outer Space"]
+    },
+    "Social Satire": {
+      "tags": ["Satire"],
+      "moods": ["Satirical"]
+    },
+    "Bible": {
+      "tags": ["Religion", "Christianity"]
+    },
+    "Folk Horror": {
+      "universeTypes": ["Horror"]
+    },
+    "Enchantment": {
+      "tags": ["Magic"]
+    },
+    "Mother": {
+      "tags": ["Family Relationships"]
+    },
+    "Father": {
+      "tags": ["Family Relationships"]
+    },
+    "Brother": {
+      "tags": ["Family Relationships", "Sibling Relationship"]
+    },
+    "Sister": {
+      "tags": ["Family Relationships", "Sibling Relationship"]
+    },
+    "Psychiatrist": {
+      "tags": ["Mental Health"]
+    },
+    "Sword": {
+      "tags": ["Swordplay"]
+    },
+    "Serial Murders": {
+      "tags": ["Murder"]
+    },
+    "Buddy Comedy": {
+      "tags": ["Friendship"],
+      "moods": ["Humorous"]
+    },
+    "Childhood Trauma": {
+      "tags": ["Trauma"]
+    },
+    "Court Case": {
+      "tags": ["Legal Drama", "Trial"]
+    },
+    "Gothic Horror": {
+      "universeTypes": ["Horror"],
+      "moods": ["Dark"]
+    }
+  }
+}

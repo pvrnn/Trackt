@@ -116,6 +116,51 @@ describe.runIf(available)('retireFoldedDuplicates (postgres)', () => {
       .sort();
   }
 
+  it('publishes canonical genres and projects series terms from standard metadata', async () => {
+    await seedCatalog(db, {
+      catalog_media: [
+        {
+          ...otherSeason,
+          genres: ['Sci-Fi & Fantasy', 'Sport', 'sports'],
+          metadata: {
+            showTags: ['Magic', 'Dragons'],
+            tags: ['Magic'],
+            showMoods: ['Tense'],
+            showSettings: ['School'],
+            showUniverseTypes: ['Fantasy'],
+            showRecommendations: [anime.id],
+            credits: [{ role: 'Cast', name: 'Actor', providerId: 10, order: 0 }],
+          },
+        },
+      ],
+      catalog_media_relation: [],
+    });
+    const [row] = await db.select().from(catalogMedia);
+    expect(row).toMatchObject({
+      genres: ['science fiction and fantasy', 'sports'],
+      tags: ['Magic', 'Dragons'],
+      moods: ['Tense'],
+      settings: ['School'],
+      universeTypes: ['Fantasy'],
+    });
+    expect(row?.metadata).toEqual({
+      tags: ['Magic', 'Dragons'],
+      moods: ['Tense'],
+      settings: ['School'],
+      universeTypes: ['Fantasy'],
+      recommendations: [anime.id],
+      credits: [{ role: 'Cast', name: 'Actor' }],
+    });
+    await seedCatalog(db, {
+      catalog_media: [{ ...otherSeason, metadata: { tags: ['Updated'], settings: null } }],
+      catalog_media_relation: [],
+    });
+    expect((await db.select().from(catalogMedia))[0]).toMatchObject({
+      tags: ['Updated'],
+      settings: [],
+    });
+  });
+
   it('soft-deletes exactly the TMDB rows an anime row has absorbed, and is idempotent', async () => {
     await seedCatalog(db, {
       catalog_media: [anime, foldedSeason, otherSeason, animeFilm, foldedFilm, unrelatedFilm],

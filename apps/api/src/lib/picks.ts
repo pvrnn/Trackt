@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { media, type Db } from '@trackt/db';
-import type { MediaKind, LogStatus } from '@trackt/shared';
+import type { MediaKind, LogStatus, RecommendationFeatures } from '@trackt/shared';
 
 interface Signal extends Record<string, unknown> {
   id: string;
@@ -8,6 +8,7 @@ interface Signal extends Record<string, unknown> {
   title: string;
   genres: string[];
   metadata: Record<string, unknown>;
+  source: 'provider' | 'user';
   externalIds: Record<string, string | number>;
   seasonNumber: number | null;
   status: LogStatus | null;
@@ -29,7 +30,7 @@ export async function history(db: Db, userId: string) {
       UNION SELECT target_id FROM rating WHERE user_id = ${userId} AND target_type = 'media'
       UNION SELECT media_id FROM watched
     )
-    SELECT m.id, m.title, m.kind, m.genres, u.status, coalesce(u.repeats, 0) AS repeats,
+    SELECT m.id, m.title, m.kind, m.source, m.genres, u.status, coalesce(u.repeats, 0) AS repeats,
       m.metadata, m.external_ids AS "externalIds", m.season_number AS "seasonNumber",
       r.score::float AS score, f.media_id IS NOT NULL AS favorite,
       CURRENT_DATE - coalesce(greatest(w.last_seen::date, u.finished_at), u.started_at,
@@ -50,6 +51,7 @@ interface Profile {
   genres: Map<string, number>;
   credits: Map<string, number>;
   tags: Map<string, number>;
+  traits: Map<string, number>;
 }
 
 function names(value: unknown): string[] {
@@ -59,12 +61,26 @@ function names(value: unknown): string[] {
 }
 
 function contributors(metadata: Signal['metadata']) {
-  const people = ['directors', 'studios', 'writers', 'creators', 'authors'].flatMap((key) =>
-    names(metadata[key]),
+  const people = ['directors', 'studios', 'writers', 'creators', 'authors', 'developers'].flatMap(
+    (key) => names(metadata[key]),
   );
   if (Array.isArray(metadata.credits)) {
     for (const entry of metadata.credits) {
-      if (entry && typeof entry.name === 'string') people.push(entry.name);
+      if (
+        entry &&
+        [
+          'Director',
+          'Writer',
+          'Creator',
+          'Story',
+          'Story & Art',
+          'Original Creator',
+          'Author',
+          'Developer',
+        ].includes(entry.role) &&
+        typeof entry.name === 'string'
+      )
+        people.push(entry.name);
     }
   }
   return [...new Set(people)];
@@ -76,6 +92,17 @@ function tags(metadata: Signal['metadata']) {
     .map((tag) => tag.toLowerCase());
 }
 
+function traits(metadata: Signal['metadata']) {
+  return ['moods', 'settings', 'universeTypes', 'pacing'].flatMap((field) => {
+    const values = names(field === 'pacing' ? [metadata[field]] : metadata[field]);
+    return [...new Set(values.map((value) => field + '/' + value.toLowerCase()))];
+  });
+}
+
+function currentFacts(item: RecommendationFeatures, fresh?: RecommendationFeatures) {
+  return fresh ? { genres: fresh.genres, metadata: { ...item.metadata, ...fresh.metadata } } : item;
+}
+
 const statusWeight: Record<LogStatus, number> = {
   dropped: -2,
   completed: 2,
@@ -84,7 +111,7 @@ const statusWeight: Record<LogStatus, number> = {
   planned: 0,
 };
 
-export function tastes(rows: Signal[]) {
+export function tastes(rows: Signal[], features?: ReadonlyMap<string, RecommendationFeatures>) {
   const kinds = new Map<MediaKind, Profile>();
   for (const row of rows) {
     if (row.status === 'planned' && !row.favorite && row.score === null) continue;
@@ -94,6 +121,7 @@ export function tastes(rows: Signal[]) {
       genres: new Map<string, number>(),
       credits: new Map<string, number>(),
       tags: new Map<string, number>(),
+      traits: new Map<string, number>(),
     };
     const base = row.status ? statusWeight[row.status] : 1;
     // The recency bonus halves every 60 days, leaving long-term taste intact.
@@ -104,15 +132,19 @@ export function tastes(rows: Signal[]) {
         (row.score === null ? 0 : row.score - 6)) *
       (1 + 2 ** (-Math.max(0, row.age) / 60));
     profile.weight += Math.max(0, value);
-    for (const genre of row.genres)
+    const facts = currentFacts(row, features?.get(row.id));
+    for (const trait of traits(facts.metadata)) {
+      profile.traits.set(trait, (profile.traits.get(trait) ?? 0) + value);
+    }
+    for (const genre of facts.genres)
       profile.genres.set(
         genre,
-        (profile.genres.get(genre) ?? 0) + value / Math.sqrt(row.genres.length),
+        (profile.genres.get(genre) ?? 0) + value / Math.sqrt(facts.genres.length),
       );
-    for (const tag of tags(row.metadata)) {
+    for (const tag of tags(facts.metadata)) {
       profile.tags.set(tag, (profile.tags.get(tag) ?? 0) + value);
     }
-    for (const name of contributors(row.metadata)) {
+    for (const name of contributors(facts.metadata)) {
       profile.credits.set(name, (profile.credits.get(name) ?? 0) + value);
     }
     kinds.set(row.kind, profile);
@@ -137,6 +169,7 @@ export async function rankedShelf(
   known: Signal[],
   boosts: Map<string, number>,
   sequels: Set<string>,
+  features?: ReadonlyMap<string, RecommendationFeatures>,
 ) {
   const { kind, genres, preferred, credits } = profile;
   const knownTitles = known.map((r) => r.title);
@@ -183,7 +216,12 @@ export async function rankedShelf(
     )
     .limit(300);
   const popularity = new Map(popular.map((id, i) => [id, 1 / (1 + i)]));
-  const ranked = rows.map((item) => {
+  const ranked = rows.map((row) => {
+    const item = { ...row, ...currentFacts(row, features?.get(row.id)) };
+    const values = traits(item.metadata);
+    const semantic =
+      values.reduce((sum, key) => sum + (profile.traits.get(key) ?? 0), 0) /
+      Math.sqrt(values.length || 1);
     const affinity =
       item.genres.reduce((n, g) => n + (genres.get(g) ?? 0), 0) /
       Math.sqrt(item.genres.length || 1);
@@ -204,6 +242,7 @@ export async function rankedShelf(
         affinity +
         creators +
         thematic +
+        semantic +
         reach +
         (boosts.get(item.id) ?? 0) +
         (item.coverUrl ? 1 : 0) +

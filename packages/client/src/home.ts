@@ -79,6 +79,7 @@ export function usePicks() {
     queryKey: ['home', 'picks', viewer],
     enabled: !!viewer,
     staleTime: 300_000,
+    refetchInterval: 6 * 60 * 60_000,
     queryFn: async () => PicksSchema.parse(await http().get('me/picks').json()),
   });
 }
@@ -97,7 +98,8 @@ export async function askForPicks(messages: string[]) {
   );
 }
 
-export function previewPicks({ shelves }: Picks) {
+export function previewPicks({ shelves, preview }: Picks) {
+  if (preview) return preview;
   return Array.from({ length: 4 }, (_, i) =>
     shelves.filter((s) => !s.genre).flatMap(({ items }) => (items[i] ? [items[i]] : [])),
   )

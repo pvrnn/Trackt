@@ -28,7 +28,12 @@ describe('mediaFacts', () => {
         metadata: {
           endDate: '2025-03-01',
           studios: ['A', 'B', 'C'],
-          credits: [{ name: 'L. Okafor' }, { name: 'L. Okafor' }, { name: 'D. Marsh' }],
+          credits: [
+            { role: 'Cast', name: 'Actor' },
+            { role: 'Director', name: 'L. Okafor' },
+            { role: 'Writer', name: 'L. Okafor' },
+            { role: 'Writer', name: 'D. Marsh' },
+          ],
           duration: 43,
           volumes: 12,
         },
@@ -50,6 +55,17 @@ describe('mediaFacts', () => {
       'L. Okafor',
       'D. Marsh',
     ]);
+  });
+
+  it('uses the main creative fields first and never passes off cast as creators', () => {
+    const credits = [
+      { role: 'Cast', name: 'Actor' },
+      { role: 'Voice Actor', name: 'Voice' },
+      { name: 'Unspecified' },
+    ];
+    expect(mediaFacts(work({ metadata: { credits } }))).toEqual([]);
+    const metadata = { credits, creators: ['A'], directors: ['A', 'B'], writers: ['C'] };
+    expect(mediaFacts(work({ metadata }))).toEqual([{ key: 'createdBy', value: ['A', 'B'] }]);
   });
 
   it('marks a running work and falls back to the year for release', () => {

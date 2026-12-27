@@ -4,6 +4,7 @@ import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, media, mediaRelation, runMigrations, seedMedia, type Db } from '@trackt/db';
 import { canonicalMediaId, loadEnv, type MediaDetail } from '@trackt/shared';
+import { eligibleSuggestions } from '../src/lib/prerequisites.js';
 import { createAuth } from '../src/auth.js';
 import { buildApp, type App } from '../src/app.js';
 
@@ -58,9 +59,15 @@ function catalogStub(
   handler: (query: URLSearchParams) => { relations: unknown[] } | 'error',
   onRequest?: () => void,
   recommendations?: unknown[],
+  prerequisites?: Record<string, string[]>,
 ): Server {
   return createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
+    if (prerequisites && url.pathname === '/v1/catalog/prerequisites') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(prerequisites));
+      return;
+    }
     if (recommendations && url.pathname === '/v1/catalog/recommendations') {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ results: recommendations }));
@@ -153,6 +160,41 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
     expect(response.statusCode).toBe(200);
     return response.json();
   }
+
+  it('requires every season and the parent of a spin-off, including when season numbers are all one', async () => {
+    const second = absentTargetId;
+    const third = slugCollisionTargetId;
+    const side = softDeletedTargetId;
+    await db.insert(media).values(
+      [second, third, side].map((id) => ({
+        id,
+        title: id,
+        slug: id,
+        kind: 'anime' as const,
+        seasonNumber: 1,
+        source: 'provider' as const,
+        moderation: 'verified' as const,
+      })),
+    );
+    await db.insert(mediaRelation).values([
+      { fromId: bebopId, toId: second, type: 'sequel' },
+      { fromId: second, toId: third, type: 'sequel' },
+      { fromId: bebopId, toId: side, type: 'spinoff' },
+    ]);
+    const eligible = async (...done: string[]) =>
+      (
+        await eligibleSuggestions(
+          db,
+          { CATALOG_RELATIONS_TIMEOUT_MS: 400 },
+          [second, third, side].map((id) => ({ id })),
+          new Set(done),
+        )
+      ).map((item) => item.id);
+    expect(await eligible()).toEqual([]);
+    expect(await eligible(second)).toEqual([]);
+    expect(await eligible(bebopId)).toEqual([second, side]);
+    expect(await eligible(bebopId, second)).toContain(third);
+  });
 
   it('materializes a target it has never seen and answers with the persisted slug', async () => {
     server = catalogStub(() => ({
@@ -280,6 +322,38 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
         .where(eq(media.id, slugCollisionTargetId))
         .limit(1);
       expect(detail.related[0]!.slug).toBe(row!.slug);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('loads catalog recommendations for movies without an AniList identifier', async () => {
+    server = catalogStub(() => ({ relations: [] }), undefined, [
+      edge({ id: absentTargetId, title: 'A Recommended Film', kind: 'movie' }),
+    ]);
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app, 'interstellar-2014');
+      expect(detail.related.map((item) => item.id)).toContain(absentTargetId);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it('filters catalog-only prerequisites before serving anonymous suggestions', async () => {
+    server = catalogStub(
+      () => ({ relations: [] }),
+      undefined,
+      [
+        edge({ id: absentTargetId, title: 'Season 3' }),
+        edge({ id: slugCollisionTargetId, title: 'Standalone' }),
+      ],
+      { [absentTargetId]: [bebopId], [slugCollisionTargetId]: [] },
+    );
+    const app = await appWith(await listen(server));
+    try {
+      const detail = await detailVia(app);
+      expect(detail.related.map((item) => item.id)).toEqual([slugCollisionTargetId]);
     } finally {
       await app.close();
     }

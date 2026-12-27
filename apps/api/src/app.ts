@@ -12,6 +12,7 @@ import {
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
 import { AVATAR_MAX_BYTES, type Env } from '@trackt/shared';
+import type { Redis } from 'ioredis';
 import type { Db } from '@trackt/db';
 import type { Auth } from './auth.js';
 import { errorHandler } from './lib/error-handler.js';
@@ -27,6 +28,8 @@ export interface AppDeps {
   db?: Db;
   auth?: Auth;
   dbPing?: () => Promise<void>;
+  picksRedis?: Redis;
+  refreshPicks?: (userId: string) => void;
   redisPing?: () => Promise<void>;
   /** Absent in unit tests and when Redis is not wired: the import routes answer 503. */
   importQueue?: ImportQueue;

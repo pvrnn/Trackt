@@ -19,6 +19,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
+import { normalizeGenres as catalogGenres } from '../../packages/shared/src/media-metadata.ts';
 
 /* ------------------------------------------------------------------ *
  * The workspace facts this tool restates (guarded by test/scrape.test.ts)
@@ -748,27 +749,8 @@ export function mapStatus(status: string | null, kind: MediaKind): MediaStatus |
   return STATUS_BY_MAL[normalized] ?? null;
 }
 
-/**
- * MAL's genre chips mix in tags this catalog does not treat as genres
- * (`Award Winning`, `Gore`) and spell some differently from TMDB, which is the
- * source the instance-side genre-overlap heuristic compares against.
- */
-const GENRE_ALIASES: Record<string, string> = {
-  'sci-fi': 'science fiction',
-  scifi: 'science fiction',
-  supernatural: 'supernatural',
-};
-const GENRE_DENYLIST = new Set(['award winning']);
-
 export function normalizeGenres(genres: string[]): string[] {
-  const out: string[] = [];
-  for (const genre of genres) {
-    const key = genre.toLowerCase().trim().replace(/\s+/g, ' ');
-    if (key === '' || GENRE_DENYLIST.has(key)) continue;
-    const normalized = GENRE_ALIASES[key] ?? key;
-    if (!out.includes(normalized)) out.push(normalized);
-  }
-  return out;
+  return catalogGenres(genres).filter((genre) => genre !== 'award winning');
 }
 
 /** Works the catalog refuses outright, by provider genre (raw or normalized). */

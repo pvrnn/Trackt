@@ -501,6 +501,16 @@ describe('seed rows match the catalog schema', () => {
 
   it('names only real catalog_media columns', () => {
     const declared = columnsOf('catalogMedia');
+    const projections = [
+      'tags',
+      'moods',
+      'settings',
+      'universeTypes',
+      'searchFormat',
+      'searchScore',
+      'searchPopularity',
+      'searchRatingCount',
+    ];
     assert.deepEqual(declared, [
       'id',
       'kind',
@@ -513,6 +523,7 @@ describe('seed rows match the catalog schema', () => {
       'seasonNumber',
       'externalIds',
       'metadata',
+      ...projections,
       'description',
       'coverUrl',
       'bannerUrl',
@@ -534,7 +545,7 @@ describe('seed rows match the catalog schema', () => {
       assert.ok(declared.includes(key), `seed writes unknown column ${key}`);
     }
     // The database assigns these; a seed file that carried them would be stale.
-    for (const generated of ['seq', 'deletedAt', 'createdAt', 'updatedAt']) {
+    for (const generated of [...projections, 'seq', 'deletedAt', 'createdAt', 'updatedAt']) {
       assert.ok(!(generated in seed.catalog_media[0]!), `seed must not write ${generated}`);
     }
   });

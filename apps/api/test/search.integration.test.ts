@@ -626,6 +626,48 @@ describe.runIf(available)('GET /api/v1/search — federated with central catalog
     expect(row).toMatchObject({ source: 'provider', moderation: 'verified' });
   });
 
+  it('returns only card fields without truncating the materialized work', async () => {
+    const metadata = {
+      volumes: 7,
+      tags: ['Time Loop'],
+      credits: [{ name: 'Author', role: 'Story' }],
+    };
+    const game = { igdbType: 'Expansion', editionTitle: 'Deluxe', parentTitle: 'Quest' };
+    const hits = [
+      { ...slimHit({ id: bannerHitId, title: 'Card Probe Manga', kind: 'manga' }), metadata },
+      {
+        ...slimHit({ id: sequelHitId, title: 'Card Probe Game', kind: 'game' }),
+        metadata: { ...game, studios: ['Studio'] },
+      },
+    ].map((hit) => ({ ...hit, description: 'Full synopsis' }));
+    server = catalogStub(() => ({ results: hits }));
+    app = await buildAppWithCatalog(await listen(server));
+    const url = '/api/v1/search?q=Card%20Probe';
+    try {
+      const first = await app.inject(url + '&view=card');
+      expect(first.statusCode).toBe(200);
+      const cards = first.json() as { id: string; metadata: unknown; description: string | null }[];
+      expect(cards.find((row) => row.id === bannerHitId)?.metadata).toEqual({ volumes: 7 });
+      expect(cards.find((row) => row.id === sequelHitId)?.metadata).toEqual(game);
+      expect(cards.every((row) => row.description === null)).toBe(true);
+
+      await app.close();
+      app = await buildAppWithCatalog('');
+      const local = await app.inject(url + '&view=card');
+      expect(local.json()).toEqual(expect.arrayContaining(cards));
+      const full = await app.inject(url);
+      expect(full.json()).toContainEqual(
+        expect.objectContaining({
+          id: bannerHitId,
+          metadata,
+          description: 'Full synopsis',
+        }),
+      );
+    } finally {
+      await db.delete(media).where(inArray(media.id, [bannerHitId, sequelHitId]));
+    }
+  });
+
   it('carries the catalog banner through materialization to the detail page', async () => {
     const bannerUrl =
       'https://s4.anilist.co/file/anilistcdn/media/anime/banner/9253-JIhmKgBKsWUN.jpg';

@@ -63,6 +63,7 @@ describe('the genre tags the seed writes', () => {
     assert.equal(genreTag({ name: 'Role-Playing (RPG)' }), 'role playing');
     assert.equal(genreTag({ name: "Hack and slash/Beat 'em up" }), 'hack and slash beat em up');
     assert.equal(genreTag({ name: 'Card & Board Game' }), 'card and board game');
+    assert.equal(genreTag({ name: 'Sport' }), 'sports');
     assert.equal(genreTag({ name: 'Shooter' }), 'shooter');
     // Nothing left to print: fall back to the id, which is always a tag.
     assert.equal(genreTag({ name: '(RPG)', slug: 'role-playing-rpg' }), 'role-playing-rpg');

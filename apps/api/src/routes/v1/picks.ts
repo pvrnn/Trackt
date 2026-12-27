@@ -9,13 +9,16 @@ import {
   PicksAnswerSchema,
   SearchQuerySchema,
   type MediaKind,
+  type RecommendationFeatures,
   type RelatedWork,
   type SearchResult,
 } from '@trackt/shared';
 import type { Db } from '@trackt/db';
+import { createPicksCache, presentPicks, type PicksPool } from '../../lib/picks-cache.js';
 import { reservePipQuestion } from '../../lib/pip-quota.js';
 import { getSessionUser } from '../../lib/session.js';
 import { history, tastes, rankedShelf } from '../../lib/picks.js';
+import { eligibleSuggestions } from '../../lib/prerequisites.js';
 import { searchFederated } from '../../lib/federated-search.js';
 
 const errors = { 401: ApiErrorSchema, 503: ApiErrorSchema };
@@ -67,12 +70,116 @@ async function ask(key: string, messages: string[], kinds: readonly MediaKind[])
 }
 
 export const picksRoutes: FastifyPluginAsyncZod<{
+  onCatalogChange: () => void;
   neighbours: (
     db: Db,
     row: Awaited<ReturnType<typeof history>>[number],
+    features: Map<string, RecommendationFeatures>,
   ) => Promise<{ relations: RelatedWork[]; recommended: SearchResult[] }>;
   popular: (db: Db, kind: MediaKind, genre?: string) => Promise<string[]>;
-}> = async (app, { popular, neighbours }) => {
+}> = async (app, { popular, neighbours, onCatalogChange }) => {
+  const generate = async (userId: string) => {
+    const { db, env } = app.deps;
+    if (!db) throw new Error('database unavailable');
+    let cacheable = true;
+    const graph: PicksPool['graph'] = {};
+    const rows = await history(db, userId);
+    const completed = new Set(
+      rows.filter((row) => row.status === 'completed').map((row) => row.id),
+    );
+    const features = new Map<string, RecommendationFeatures>();
+    // Bound catalog fan-out independently of the size of an imported library.
+    const sources = rows
+      .filter(
+        (row) =>
+          row.status !== 'dropped' &&
+          (row.score === null || row.score >= 7) &&
+          (row.status === 'completed' || row.favorite || (row.score ?? 0) >= 7),
+      )
+      .slice(0, 3);
+    const boosts = new Map<string, number>();
+    const sequels = new Set<string>();
+    const boost = (id: string, weight: number) =>
+      boosts.set(id, Math.max(boosts.get(id) ?? 0, weight));
+    const initial = tastes(rows);
+    const [groups, batches] = await Promise.all([
+      Promise.all(sources.map((source) => neighbours(db, source, features))),
+      Promise.all(initial.map((profile) => popular(db, profile.kind, profile.preferred[0]))),
+    ]);
+    const profiles = features.size ? tastes(rows, features) : initial;
+    groups.forEach(({ relations, recommended }, index) => {
+      const source = sources[index]!;
+      recommended.forEach((item, i) => boost(item.id, 6 / (1 + i)));
+      for (const item of relations) {
+        if (item.relation === 'sequel') {
+          if (source.status !== 'completed') continue;
+          sequels.add(item.id);
+          boost(item.id, 12);
+        } else if (item.relation === 'adaptation' || item.relation === 'source') boost(item.id, 8);
+        else boost(item.id, 4);
+      }
+    });
+    const shelves = await Promise.all(
+      profiles.map(async (profile, index) => {
+        const { kind } = profile;
+        const ids = batches[index]!;
+        const ranked = await rankedShelf(
+          db,
+          profile,
+          ids,
+          rows.filter((r) => r.kind === kind),
+          boosts,
+          sequels,
+          features,
+        );
+        const seen = new Set<string>();
+        const eligible = await eligibleSuggestions(db, env, ranked, completed, graph, () => {
+          cacheable = false;
+        });
+        const unique = eligible.filter((item) => {
+          if (seen.has(item.title)) return false;
+          seen.add(item.title);
+          return true;
+        });
+        const cards = (items: typeof unique) =>
+          items.map(({ id, slug, title, kind, year, coverUrl, seasonNumber, status }) => ({
+            id,
+            slug,
+            title,
+            kind,
+            year,
+            coverUrl,
+            seasonNumber,
+            status,
+            description: null,
+          }));
+        const main = { kind, genre: null, items: cards(unique.slice(0, 50)) };
+        const used = new Set<string>();
+        const categories = profile.preferred.slice(0, 2).map((genre) => {
+          const items = unique
+            .slice(10)
+            .filter((item) => item.genres.includes(genre) && !used.has(item.id))
+            .slice(0, 10);
+          items.forEach((item) => used.add(item.id));
+          return { kind, genre, items: cards(items) };
+        });
+        return [main, ...categories];
+      }),
+    );
+    const rankedShelves = shelves.flat().filter((s) => s.items.length);
+    const required: PicksPool['graph'] = {};
+    const pending = rankedShelves.flatMap((s) => s.items.map((item) => item.id));
+    while (pending.length) {
+      const id = pending.pop()!;
+      const parents = graph[id];
+      if (!parents?.length || required[id]) continue;
+      required[id] = parents;
+      pending.push(...parents);
+    }
+    return { shelves: rankedShelves, graph: required, cacheable };
+  };
+  const getPicks = createPicksCache(app, generate, onCatalogChange);
+
   app.get(
     '/me/picks',
     { schema: { response: { 200: PicksSchema, ...errors } } },
@@ -82,85 +189,8 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
       reply.header('cache-control', 'private, no-store');
-      const rows = await history(db, user.id);
-      const profiles = tastes(rows);
-      // Bound catalog fan-out independently of the size of an imported library.
-      const sources = rows
-        .filter(
-          (row) =>
-            row.status !== 'dropped' &&
-            (row.score === null || row.score >= 7) &&
-            (row.status === 'completed' || row.favorite || (row.score ?? 0) >= 7),
-        )
-        .slice(0, 3);
-      const boosts = new Map<string, number>();
-      const sequels = new Set<string>();
-      const boost = (id: string, weight: number) =>
-        boosts.set(id, Math.max(boosts.get(id) ?? 0, weight));
-      const [groups, batches] = await Promise.all([
-        Promise.all(sources.map((source) => neighbours(db, source))),
-        Promise.all(profiles.map((profile) => popular(db, profile.kind, profile.preferred[0]))),
-      ]);
-      groups.forEach(({ relations, recommended }, index) => {
-        const source = sources[index]!;
-        recommended.forEach((item, i) => boost(item.id, 6 / (1 + i)));
-        for (const item of relations) {
-          if (item.relation === 'sequel') {
-            if (source.status !== 'completed') continue;
-            sequels.add(item.id);
-            boost(item.id, 12);
-          } else if (item.relation === 'adaptation' || item.relation === 'source')
-            boost(item.id, 8);
-          else boost(item.id, 4);
-        }
-      });
-      const shelves = await Promise.all(
-        profiles.map(async (profile, index) => {
-          const { kind } = profile;
-          const ids = batches[index]!;
-          const ranked = await rankedShelf(
-            db,
-            profile,
-            ids,
-            rows.filter((r) => r.kind === kind),
-            boosts,
-            sequels,
-          );
-          const seen = new Set<string>();
-          const unique = ranked.filter((item) => {
-            if (seen.has(item.title)) return false;
-            seen.add(item.title);
-            return true;
-          });
-          const cards = (items: typeof unique) =>
-            items.map(({ id, slug, title, kind, year, coverUrl, seasonNumber, status }) => ({
-              id,
-              slug,
-              title,
-              kind,
-              year,
-              coverUrl,
-              seasonNumber,
-              status,
-              description: null,
-            }));
-          const main = { kind, genre: null, items: cards(unique.slice(0, 10)) };
-          const used = new Set<string>();
-          const categories = profile.preferred.slice(0, 2).map((genre) => {
-            const items = unique
-              .slice(10)
-              .filter((item) => item.genres.includes(genre) && !used.has(item.id))
-              .slice(0, 10);
-            items.forEach((item) => used.add(item.id));
-            return { kind, genre, items: cards(items) };
-          });
-          return [main, ...categories];
-        }),
-      );
-      return {
-        chatEnabled: !!env.RECOMMENDATIONS_MISTRAL_API_KEY,
-        shelves: shelves.flat().filter((s) => s.items.length),
-      };
+      const pool = await getPicks(user.id);
+      return presentPicks(pool, !!env.RECOMMENDATIONS_MISTRAL_API_KEY);
     },
   );
 
@@ -225,7 +255,11 @@ export const picksRoutes: FastifyPluginAsyncZod<{
             return [{ ...item, reason }];
           }),
       );
-      return [...new Map(matches.flat().map((i) => [i.id, i])).values()];
+      const unique = [...new Map(matches.flat().map((i) => [i.id, i])).values()];
+      const completed = new Set(
+        rows.filter((row) => row.status === 'completed').map((row) => row.id),
+      );
+      return eligibleSuggestions(db, env, unique, completed);
     },
   );
 };

@@ -140,8 +140,10 @@ export function useShowcase(
   kind?: MediaKind,
   year?: number,
   filters?: DiscoverFilters,
+  enabled = true,
 ): ShowcaseState {
   const result = useInfiniteQuery({
+    enabled,
     queryKey: showcaseKey(kind, year, filters),
     placeholderData: keepPreviousData,
     initialPageParam: 0,
@@ -247,6 +249,39 @@ export type MediaFact =
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && v !== '') : [];
 
+const creativeRoles = new Set([
+  'Creator',
+  'Original Creator',
+  'Director',
+  'Author',
+  'Story',
+  'Story & Art',
+  'Art',
+  'Original Story',
+  'Writer',
+  'Screenplay',
+  'Script',
+  'Series Composition',
+  'Developer',
+]);
+
+export function principalCreators(meta: Record<string, unknown>): string[] {
+  const names = new Set<string>();
+  for (const field of ['creators', 'directors', 'authors', 'writers', 'developers']) {
+    for (const name of strings(meta[field])) {
+      if (name.trim()) names.add(name.trim());
+      if (names.size === 2) return [...names];
+    }
+  }
+  for (const credit of Array.isArray(meta.credits) ? meta.credits : []) {
+    if (!credit || typeof credit !== 'object') continue;
+    const { role, name } = credit;
+    if (creativeRoles.has(role) && typeof name === 'string' && name.trim()) names.add(name.trim());
+    if (names.size === 2) break;
+  }
+  return [...names];
+}
+
 /**
  * The FACTS strip: what the catalog states about a work, in display order. A
  * fact the provider did not publish is left out, never filled with a dash.
@@ -275,16 +310,8 @@ export function mediaFacts(media: MediaDetail): MediaFact[] {
   }
   const studios = strings(meta.studios);
   if (studios.length > 0) facts.push({ key: 'studio', value: studios.slice(0, 2) });
-  const creators = [
-    ...new Set(
-      (Array.isArray(meta.credits) ? meta.credits : [])
-        .map((credit: unknown) =>
-          credit && typeof credit === 'object' && 'name' in credit ? credit.name : null,
-        )
-        .filter((name): name is string => typeof name === 'string' && name !== ''),
-    ),
-  ];
-  if (creators.length > 0) facts.push({ key: 'createdBy', value: creators.slice(0, 2) });
+  const creators = principalCreators(meta);
+  if (creators.length > 0) facts.push({ key: 'createdBy', value: creators });
   const platforms = strings(meta.platforms);
   if (platforms.length > 0) facts.push({ key: 'platforms', value: platforms });
   const runtime = metadataRuntimeMinutes(meta);

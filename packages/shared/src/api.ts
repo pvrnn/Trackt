@@ -31,6 +31,7 @@ export const ReadyResponseSchema = z.object({
 export type ReadyResponse = z.infer<typeof ReadyResponseSchema>;
 
 export const SearchQuerySchema = z.object({
+  view: z.literal('card').optional(),
   watchable: z.literal('true').optional(),
   q: z.string().min(1).max(200),
   /** Optional filter — search is cross-kind by default. */
@@ -122,6 +123,7 @@ export const ApiErrorSchema = z.object({
 export type ApiError = z.infer<typeof ApiErrorSchema>;
 
 export const PicksSchema = z.object({
+  preview: z.array(SearchResultSchema).max(4).optional(),
   chatEnabled: z.boolean(),
   shelves: z.array(
     z.object({

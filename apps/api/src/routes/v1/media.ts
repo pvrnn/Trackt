@@ -28,10 +28,12 @@ import {
   fetchCatalogShowcase,
   type CatalogShowcaseQuery,
   type MediaDetail,
+  type RecommendationFeatures,
   type SearchResult,
   type ViewerState,
 } from '@trackt/shared';
 import { picksRoutes } from './picks.js';
+import { completedWorks, eligibleSuggestions } from '../../lib/prerequisites.js';
 import { loadRelations } from '../../lib/relations.js';
 import { ShowcaseCache } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
@@ -148,36 +150,35 @@ function toSearchResult(row: PersistedMediaRow): SearchResult {
   };
 }
 
-/**
- * What AniList's users recommend from this work, asked of the catalog rather than
- * read off the local row: `media.metadata` is a snapshot from when the work was
- * materialized, and nothing refreshes it. Any failure is an empty list.
- */
 async function loadRecommended(
   db: Db,
   catalogUrl: string | undefined,
-  row: { id: string; externalIds: Record<string, string | number> },
+  row: { id: string; source: string },
   {
     exclude,
     timeoutMs,
     logger,
     cache,
+    features,
   }: {
     exclude: ReadonlySet<string>;
     timeoutMs: number;
     logger: FastifyBaseLogger;
     cache: RecommendationsCache;
+    features?: Map<string, RecommendationFeatures>;
   },
 ): Promise<SearchResult[]> {
-  // Only the AniList import records recommendations.
-  if (!catalogUrl || row.externalIds.anilist === undefined) return [];
+  if (!catalogUrl || row.source !== 'provider') return [];
   try {
     const response = await cache.get(row.id, () =>
-      fetchCatalogRecommendations(catalogUrl, row.id, { timeoutMs }),
+      fetchCatalogRecommendations(catalogUrl, row.id, { timeoutMs, mode: 'hybrid' }),
     );
+    if (response?.source) features?.set(row.id, response.source);
     const works = (response?.results ?? [])
       .filter((work) => work.id !== row.id && !exclude.has(work.id))
-      .slice(0, RECOMMENDED_LIMIT);
+      .slice(0, 12);
+    for (const work of works)
+      features?.set(work.id, { genres: work.genres, metadata: work.metadata });
     const persisted = await insertNewProviderMedia(db, works.map(buildProviderMediaRow));
     const byId = new Map(persisted.map((work) => [work.id, work]));
     return works.flatMap((work) => {
@@ -213,11 +214,10 @@ async function loadGenreOverlap(
       AND m.genres && src.genres
       AND ${visibleMediaSql(sql.raw('m.'))}
     ORDER BY overlap DESC, m.year DESC NULLS LAST, m.title ASC
-    LIMIT ${GENRE_OVERLAP_LIMIT + exclude.size}
+    LIMIT ${GENRE_OVERLAP_LIMIT * 4 + exclude.size}
   `);
   return [...rows]
     .filter((related) => !exclude.has(related.id as string))
-    .slice(0, GENRE_OVERLAP_LIMIT)
     .map((related) => ({
       id: related.id as string,
       slug: related.slug as string,
@@ -448,7 +448,11 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
   });
 
   await app.register(picksRoutes, {
-    neighbours: async (db, row) => {
+    onCatalogChange() {
+      recommendationsCache.clear();
+      showcaseCache.clear();
+    },
+    neighbours: async (db, row, features) => {
       const options = { timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS, logger: app.log };
       const [relations, recommended] = await Promise.all([
         loadRelations(db, app.deps.env.CATALOG_URL, row, options),
@@ -456,6 +460,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
           ...options,
           exclude: new Set(),
           cache: recommendationsCache,
+          features,
         }),
       ]);
       return { relations, recommended };
@@ -573,6 +578,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
 
+      reply.header('cache-control', 'private, no-store');
       const { idOrSlug } = request.params;
       const byId = UUID_RE.test(idOrSlug);
       const [local] = await db
@@ -611,10 +617,14 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         });
         const related =
           recommended.length > 0 ? recommended : await loadGenreOverlap(db, row, exclude);
-        return { relations, related };
+        return {
+          relations,
+          related,
+          limit: recommended.length ? RECOMMENDED_LIMIT : GENRE_OVERLAP_LIMIT,
+        };
       };
 
-      const [community, { relations, related }, viewer, current] = await Promise.all([
+      const [community, { relations, related, limit }, viewer, current] = await Promise.all([
         loadCommunity(db, row.id),
         loadLinkedWorks(),
         user ? loadViewer(db, user.id, row.id) : Promise.resolve(null),
@@ -627,7 +637,10 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
         ),
       ]);
 
-      return { ...current, community, relations, related, viewer };
+      const completed =
+        user && related.length ? await completedWorks(db, user.id) : new Set<string>();
+      const suggestions = await eligibleSuggestions(db, app.deps.env, related, completed);
+      return { ...current, community, relations, related: suggestions.slice(0, limit), viewer };
     },
   );
 };

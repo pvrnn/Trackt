@@ -132,6 +132,7 @@ export function useMediaSearch(
     queryFn: async ({ pageParam, signal }) => {
       const searchParams: Record<string, string> = {
         q,
+        view: 'card',
         limit: String(MEDIA_SEARCH_LIMIT),
         offset: String(pageParam),
         ...filter.params,

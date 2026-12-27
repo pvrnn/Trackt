@@ -2,7 +2,12 @@ import { sql } from 'drizzle-orm';
 import type { CatalogDb } from './db/index.js';
 import { catalogMedia, catalogMediaRelation } from './db/index.js';
 import { checkCanonicalId } from './lib/canonical-id.js';
-import type { MediaRelationType, SlimMedia } from '@trackt/shared';
+import {
+  normalizeGenres,
+  normalizeMediaMetadata,
+  type MediaRelationType,
+  type SlimMedia,
+} from '@trackt/shared';
 
 /**
  * Load a scraper seed file into the catalog (ADR-0001's project-operated publish
@@ -69,11 +74,11 @@ export async function seedCatalog(db: CatalogDb, file: CatalogSeedFile): Promise
             synonyms: row.synonyms,
             year: row.year,
             status: row.status,
-            genres: row.genres,
+            genres: normalizeGenres(row.genres),
             partCount: row.partCount,
             seasonNumber: row.seasonNumber,
             externalIds: row.externalIds,
-            metadata: row.metadata,
+            metadata: normalizeMediaMetadata(row.metadata),
             description: row.description,
             coverUrl: row.coverUrl,
             bannerUrl: row.bannerUrl,

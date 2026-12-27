@@ -159,6 +159,8 @@ function SearchPage() {
     onStatus: (next: StatusFilter | undefined) =>
       navigate({ search: (previous) => ({ ...previous, status: next }) }),
   };
+  const browsing = q.trim().length < MIN_MEDIA_SEARCH_QUERY;
+  const tooShort = browsing && q.trim().length > 0;
   // What the page shows before anything is typed: the instance's own catalog,
   // narrowed by the same kind chips and year the results are. It survives a
   // query too short to run — there are no results to take its place, and a lone
@@ -169,10 +171,8 @@ function SearchPage() {
     hasMore: showcaseMore,
     loadMore: loadShowcase,
     loadingMore: showcaseLoadingMore,
-  } = useShowcase(kind, year, filters);
+  } = useShowcase(kind, year, filters, browsing);
   const resultGroups = groupGameSearchResults(results);
-  const tooShort = q.trim().length > 0 && q.trim().length < MIN_MEDIA_SEARCH_QUERY;
-  const browsing = !q || tooShort;
   const browseItems = browsing ? showcase : [];
   const shelfLoading = browsing && showcasePending && showcase.length === 0;
   const resultsLoading = status === 'loading' && results.length === 0;
