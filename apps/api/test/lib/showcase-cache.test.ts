@@ -3,6 +3,7 @@ import {
   SHOWCASE_FRESH_MS,
   SHOWCASE_STALE_MS,
   ShowcaseCache,
+  showcaseStore,
 } from '../../src/lib/showcase-cache.js';
 
 function setup() {
@@ -75,4 +76,80 @@ describe('ShowcaseCache', () => {
     expect(await cache.get('k', load)).toBeNull();
     expect(await cache.get('k', load)).toBe('a');
   });
+});
+
+describe('shared showcase batches', () => {
+  const batch = { results: [], skipped: [{ id: null, reason: 'unknown kind' }] };
+
+  function setupShared() {
+    const data = new Map<string, string>();
+    const redis = {
+      status: 'ready',
+      get: vi.fn(async (key: string) => data.get(key) ?? null),
+      set: vi.fn(async (key: string, value: string) => {
+        data.set(key, value);
+      }),
+    };
+    const cache = (now = 0) => new ShowcaseCache({ shared: showcaseStore(redis), now: () => now });
+    return { redis, cache };
+  }
+
+  it('shares isolated batches without renewing their lifetime', async () => {
+    const { cache, redis } = setupShared();
+    const load = vi.fn().mockResolvedValue(batch);
+    await cache().get('private-url', load);
+    expect(redis.set).toHaveBeenCalledWith(
+      expect.stringMatching(/^trackt:showcase:v1:[0-9a-f]{64}$/),
+      expect.any(String),
+      'PX',
+      SHOWCASE_FRESH_MS,
+    );
+    expect(await cache(SHOWCASE_FRESH_MS - 1).get('private-url', load)).toEqual(batch);
+    expect(redis.set).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
+    await cache().get('other', load);
+    await cache(SHOWCASE_FRESH_MS).get('private-url', load);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('ignores a shared batch cached before a catalog publication', async () => {
+    const { cache } = setupShared();
+    const local = cache();
+    await local.get('k', async () => batch);
+    local.clear();
+    const fresh = { results: [], skipped: [] };
+    expect(await local.get('k', async () => fresh)).toEqual(fresh);
+  });
+
+  it('treats broken data and failed commands as misses and never writes null', async () => {
+    const { cache, redis } = setupShared();
+    redis.get
+      .mockResolvedValueOnce('{')
+      .mockResolvedValueOnce('{"fetchedAt":0,"value":{}}')
+      .mockRejectedValueOnce(new Error('down'));
+    redis.set.mockRejectedValueOnce(new Error('down'));
+    const load = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue(batch);
+    const local = cache();
+    expect(await local.get('k', load)).toBeNull();
+    expect(await local.get('k', load)).toBeNull();
+    expect(await local.get('k', load)).toEqual(batch);
+    expect(await local.get('k', load)).toEqual(batch);
+    expect(redis.set).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('bounds slow reads, shares the fallback and does not wait on writes', async () => {
+    const { cache, redis } = setupShared();
+    redis.get.mockReturnValue(new Promise(() => {}));
+    redis.set.mockReturnValue(new Promise(() => {}));
+    const local = cache();
+    const load = vi.fn().mockResolvedValue(batch);
+    expect(await Promise.all([local.get('k', load), local.get('k', load)])).toEqual([batch, batch]);
+    expect(redis.get).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledTimes(1);
+  }, 1000);
 });

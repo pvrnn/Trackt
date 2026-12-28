@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { eq, inArray } from 'drizzle-orm';
 import { createDb, media, runMigrations, seedMedia, type Db } from '@trackt/db';
 import { SHOWCASE_LIMIT, SHOWCASE_MAX_OFFSET, SearchResultSchema, loadEnv } from '@trackt/shared';
-import { buildApp, type App } from '../src/app.js';
+import { buildApp, type App, type AppDeps } from '../src/app.js';
 
 /**
  * Postgres-backed tests for the landing page's cover band (`GET
@@ -331,9 +331,14 @@ describe.runIf(available)(
       });
     }
 
-    async function shelfVia(catalogUrl: string, query = '') {
+    async function shelfVia(
+      catalogUrl: string,
+      query = '',
+      showcaseRedis?: AppDeps['showcaseRedis'],
+    ) {
       app = await buildApp({
         env: loadEnv({ NODE_ENV: 'test', LOG_LEVEL: 'error', CATALOG_URL: catalogUrl }),
+        showcaseRedis,
         db,
       });
       const response = await app.inject({ method: 'GET', url: `/api/v1/media/showcase${query}` });
@@ -377,6 +382,31 @@ describe.runIf(available)(
       });
       const stored = await db.select().from(media).where(eq(media.id, ids.first));
       expect(stored[0]).toMatchObject({ source: 'provider', moderation: 'verified' });
+    });
+
+    it('rechecks moderation on a shared hit after an API restart', async () => {
+      const url = await catalog(200, {
+        results: [work(ids.first, 'Shelf Probe One'), work(ids.second, 'Shelf Probe Two')],
+      });
+      const data = new Map<string, string>();
+      const redis = {
+        status: 'ready',
+        get: async (key: string) => data.get(key) ?? null,
+        set: async (key: string, value: string) => data.set(key, value),
+      };
+      expect((await shelfVia(url, '', redis)).rows.map((row) => row.id)).toEqual([
+        ids.first,
+        ids.second,
+      ]);
+      await app?.close();
+      lastQuery = undefined;
+      try {
+        await db.update(media).set({ moderation: 'rejected' }).where(eq(media.id, ids.first));
+        expect((await shelfVia(url, '', redis)).rows.map((row) => row.id)).toEqual([ids.second]);
+        expect(lastQuery).toBeUndefined();
+      } finally {
+        await db.update(media).set({ moderation: 'verified' }).where(eq(media.id, ids.first));
+      }
     });
 
     it('says there is more when the catalog answers past the batch', async () => {

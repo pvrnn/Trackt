@@ -1,8 +1,10 @@
+import { eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { loadCatalogEnv } from '@trackt/shared';
+import { DERIVATIVE_FORMATS, loadCatalogEnv } from '@trackt/shared';
 import {
   catalogMedia,
+  catalogShowcase,
   createCatalogDb,
   runCatalogMigrations,
   type CatalogDb,
@@ -579,6 +581,77 @@ describe.runIf(available)('GET /v1/catalog/showcase (postgres)', () => {
     ]);
     const all = await shelf();
     expect(await shelf('?limit=2&offset=2')).toEqual(all.slice(2, 4));
+  });
+
+  it('demotes every derivative format in the shared vocabulary', async () => {
+    for (const [kind, formats] of Object.entries(DERIVATIVE_FORMATS)) {
+      for (const format of formats) {
+        await db
+          .update(catalogMedia)
+          .set({ kind: kind as keyof typeof DERIVATIVE_FORMATS, metadata: { format } })
+          .where(eq(catalogMedia.id, id(1)));
+        const [candidate] = await db
+          .select()
+          .from(catalogShowcase)
+          .where(eq(catalogShowcase.id, id(1)));
+        expect(candidate?.mainFormat, format).toBe(false);
+      }
+    }
+  });
+
+  it('chooses a representative after applying every filter', async () => {
+    await db
+      .update(catalogMedia)
+      .set({
+        year: 2009,
+        genres: ['drama', 'action'],
+        status: 'airing',
+      })
+      .where(eq(catalogMedia.id, id(9)));
+    expect((await shelf('?kind=series')).map((row) => row.id)).toEqual([id(10)]);
+    for (const query of ['year=2009', 'genres=drama,action', 'status=ongoing']) {
+      expect((await shelf(`?kind=series&${query}`)).map((row) => row.id)).toEqual([id(9)]);
+    }
+  });
+
+  it('refreshes title winners on cover, season, visibility and deletion changes', async () => {
+    const series = async () => (await shelf('?kind=series')).map((row) => row.id);
+    await db
+      .update(catalogMedia)
+      .set({ coverUrl: null })
+      .where(eq(catalogMedia.id, id(10)));
+    expect(await series()).toEqual([id(9)]);
+    await db
+      .update(catalogMedia)
+      .set({ coverUrl: cover, seasonNumber: null })
+      .where(eq(catalogMedia.id, id(10)));
+    expect(await series()).toEqual([id(10)]);
+    await db
+      .update(catalogMedia)
+      .set({ genres: ['HENTAI'] })
+      .where(eq(catalogMedia.id, id(10)));
+    expect(await series()).toEqual([id(9)]);
+    await db.delete(catalogMedia).where(eq(catalogMedia.id, id(9)));
+    expect(await series()).toEqual([]);
+  });
+
+  it('reorders a republished work and removes it when tombstoned again', async () => {
+    const movies = async () => (await shelf('?kind=movie&limit=1&offset=1')).map((row) => row.id);
+    await db
+      .update(catalogMedia)
+      .set({ deletedAt: null })
+      .where(eq(catalogMedia.id, id(8)));
+    expect(await movies()).toEqual([id(6)]);
+    await db
+      .update(catalogMedia)
+      .set({ metadata: { providerPopularity: 'invalid', ratingCount: 15000 } })
+      .where(eq(catalogMedia.id, id(8)));
+    expect(await movies()).toEqual([id(8)]);
+    await db
+      .update(catalogMedia)
+      .set({ deletedAt: new Date() })
+      .where(eq(catalogMedia.id, id(8)));
+    expect(await movies()).toEqual([id(7)]);
   });
 
   it('is cacheable', async () => {

@@ -35,7 +35,7 @@ import {
 import { picksRoutes } from './picks.js';
 import { completedWorks, eligibleSuggestions } from '../../lib/prerequisites.js';
 import { loadRelations } from '../../lib/relations.js';
-import { ShowcaseCache } from '../../lib/showcase-cache.js';
+import { ShowcaseCache, showcaseStore } from '../../lib/showcase-cache.js';
 import { mediaFilterSql } from '../../lib/search.js';
 import { getSessionUser } from '../../lib/session.js';
 
@@ -323,7 +323,7 @@ async function catalogShowcase(
     // Only the catalog's answer is cached: materializing and the moderation
     // filter below run per request, so a pulled work leaves the shelf at once.
     const response = await cache.get(
-      JSON.stringify([catalogUrl, kind, year, genres, status, offset]),
+      JSON.stringify([catalogUrl, kind, year, genres, status, offset, SHOWCASE_LIMIT + 1]),
       () =>
         fetchCatalogShowcase(catalogUrl, {
           kind,
@@ -440,6 +440,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
       app.log.warn({ err: error }, 'background recommendations refresh failed'),
   });
   const showcaseCache: CatalogShowcaseCache = new ShowcaseCache({
+    shared: app.deps.showcaseRedis ? showcaseStore(app.deps.showcaseRedis) : undefined,
     onRefreshError: (error) =>
       app.log.warn(
         { err: error },

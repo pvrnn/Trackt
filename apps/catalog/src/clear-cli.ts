@@ -41,10 +41,10 @@ async function main(): Promise<void> {
     `)) as unknown as { media: number; relations: number; news: number }[];
     const counts = before[0];
 
-    // One statement: news_article_media and catalog_media_relation both point at
-    // catalog_media, and Postgres refuses to truncate a table another one references
-    // unless they go together. News articles themselves survive; their media links do not.
-    await db.execute(sql`TRUNCATE TABLE catalog_media_relation, news_article_media, catalog_media`);
+    // TRUNCATE requires every table referencing catalog_media in the same statement.
+    await db.execute(sql`
+      TRUNCATE TABLE catalog_media_relation, catalog_media_part, news_article_media, catalog_showcase, catalog_media
+    `);
 
     console.log(
       `cleared ${env.DATABASE_URL}: ${counts?.media ?? 0} media, ${counts?.relations ?? 0} relations, ` +

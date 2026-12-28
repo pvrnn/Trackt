@@ -111,6 +111,41 @@ export const catalogMedia = pgTable(
   ],
 );
 
+/** Visible candidates, maintained by the catalog_media trigger in migration 0017. */
+export const catalogShowcase = pgTable(
+  'catalog_showcase',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .references(() => catalogMedia.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: MEDIA_KINDS }).notNull(),
+    title: text('title').notNull(),
+    year: integer('year'),
+    genres: text('genres').array().notNull(),
+    status: text('status', { enum: MEDIA_STATUSES }),
+    seasonNumber: integer('season_number'),
+    hasCover: boolean('has_cover').notNull(),
+    mainFormat: boolean('main_format').notNull(),
+    audience: bigint('audience', { mode: 'bigint' }).notNull(),
+  },
+  (t) => [
+    index('catalog_showcase_order_idx').on(
+      t.kind,
+      t.hasCover.desc(),
+      t.mainFormat.desc(),
+      t.audience.desc(),
+      t.id,
+    ),
+    index('catalog_showcase_title_idx').on(
+      t.kind,
+      t.title,
+      t.hasCover.desc(),
+      t.seasonNumber.asc().nullsFirst(),
+      t.id,
+    ),
+  ],
+);
+
 /**
  * Per-part facts for a work (ADR-0012): episode titles, runtimes and air dates.
  * Replaced wholesale by `PUT /v1/admin/media/:id/parts`; a work with no rows
