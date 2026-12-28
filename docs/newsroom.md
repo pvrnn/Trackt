@@ -39,6 +39,7 @@ offers new services no config-as-code):
 | Restart policy | never |
 | `CATALOG_URL` | `https://${{catalog.RAILWAY_PUBLIC_DOMAIN}}` |
 | `CATALOG_ADMIN_TOKEN` | `${{catalog.CATALOG_ADMIN_TOKEN}}` |
+| `OPENCODE_API_KEY` | Selects DeepSeek V4.1 Flash via OpenCode and overrides the provider settings below. Timeout and output token limits still apply. |
 | `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_JSON_MODE`, `LLM_EXTRA_BODY` | the model endpoint and generation settings, as in `.env.example` |
 | `NODE_ENV`, `LOG_LEVEL` | `production`, `info` |
 
@@ -130,7 +131,7 @@ in memory until the container stops.
 ## Running it locally
 
 ```sh
-cp apps/newsroom/.env.example .env            # fill CATALOG_ADMIN_TOKEN and LLM_API_KEY
+cp apps/newsroom/.env.example .env            # fill CATALOG_ADMIN_TOKEN and OPENCODE_API_KEY
 pnpm --filter @trackt/newsroom sources:seed   # once: registers the starting sources
 NEWSROOM_DRY_RUN=true pnpm --filter @trackt/newsroom exec tsx --env-file=../../.env src/index.ts
 ```

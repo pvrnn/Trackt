@@ -25,6 +25,31 @@ describe('loadNewsroomEnv', () => {
     });
   });
 
+  it('keeps the OpenCode key and DeepSeek settings separate from legacy provider settings', () => {
+    const source = {
+      CATALOG_ADMIN_TOKEN: TOKEN,
+      LLM_API_KEY: 'legacy',
+      LLM_BASE_URL: 'https://other.example/v1',
+      LLM_MODEL: 'other',
+      LLM_EXTRA_BODY: '{"reasoning_effort":"low"}',
+      LLM_TIMEOUT_MS: '60000',
+    };
+    expect(loadNewsroomEnv({ ...source, OPENCODE_API_KEY: 'test' }).llm).toEqual({
+      apiKey: 'test',
+      baseUrl: 'https://opencode.ai/inference/openai/v1',
+      model: 'deepseek-v4.1-flash',
+      jsonMode: 'json_object',
+      extraBody: { thinking: { type: 'disabled' } },
+      timeoutMs: 60000,
+      maxOutputTokens: 8000,
+    });
+    expect(loadNewsroomEnv({ ...source, OPENCODE_API_KEY: '' }).llm).toMatchObject({
+      apiKey: 'legacy',
+      baseUrl: source.LLM_BASE_URL,
+      model: 'other',
+    });
+  });
+
   it('reads the dry-run flag and strips a trailing slash from the catalog URL', () => {
     const env = loadNewsroomEnv({
       CATALOG_ADMIN_TOKEN: TOKEN,
