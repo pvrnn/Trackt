@@ -244,16 +244,14 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
         choices: [
           {
             message: {
-              content: [
-                { type: 'thinking', thinking: [{ type: 'text', text: 'not part of the answer' }] },
-                { type: 'text', text: JSON.stringify({ titles }) },
-              ],
+              reasoning_content: 'not part of the answer',
+              content: JSON.stringify({ titles }),
             },
           },
         ],
       }),
     );
-    app.deps.env.RECOMMENDATIONS_MISTRAL_API_KEY = 'test';
+    app.deps.env.OPENCODE_API_KEY = 'test';
     try {
       const response = await app.inject({
         method: 'POST',
@@ -265,15 +263,19 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
       expect(response.json()).toEqual([
         expect.objectContaining({ title: 'Interstellar', reason: 'Space' }),
       ]);
+      expect(mock.mock.calls[0]?.[0]).toBe(
+        'https://opencode.ai/inference/openai/v1/chat/completions',
+      );
       const request = mock.mock.calls[0]?.[1];
       expect(request?.headers).toMatchObject({ Authorization: 'Bearer test' });
       expect(JSON.parse(String(request?.body))).toMatchObject({
-        model: 'mistral-5-nano',
-        reasoning_effort: 'high',
+        model: 'deepseek-v4.1-flash',
+        thinking: { type: 'disabled' },
+        response_format: { type: 'json_object' },
       });
       expect(request?.body).not.toContain('The Matrix');
     } finally {
-      delete app.deps.env.RECOMMENDATIONS_MISTRAL_API_KEY;
+      delete app.deps.env.OPENCODE_API_KEY;
       mock.mockRestore();
     }
   });
@@ -307,7 +309,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     }
   });
 
-  it('refunds upstream failures, blocks before calling Mistral and bypasses the monthly quota locally', async () => {
+  it('refunds upstream failures, blocks before calling OpenCode and bypasses the monthly quota locally', async () => {
     const env = app.deps.env;
     const original = env.NODE_ENV;
     const month = new Date().toISOString().slice(0, 7) + '-01';
@@ -327,7 +329,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
       });
     try {
       env.NODE_ENV = 'production';
-      env.RECOMMENDATIONS_MISTRAL_API_KEY = 'test';
+      env.OPENCODE_API_KEY = 'test';
       expect((await ask()).statusCode).toBe(503);
       expect((await ask()).statusCode).toBe(200);
       const blocked = await ask();
@@ -342,7 +344,7 @@ describe.runIf(available)('GET /api/v1/me/home (postgres)', () => {
     } finally {
       mock.mockRestore();
       env.NODE_ENV = original;
-      delete env.RECOMMENDATIONS_MISTRAL_API_KEY;
+      delete env.OPENCODE_API_KEY;
       await db.delete(pipUsage).where(eq(pipUsage.userId, viewerId));
     }
   });

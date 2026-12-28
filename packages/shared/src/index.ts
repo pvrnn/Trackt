@@ -18,6 +18,7 @@ export * from './media-metadata.js';
 export * from './news.js';
 export * from './news-client.js';
 export * from './notifications.js';
+export * from './opencode.js';
 export * from './profile.js';
 export * from './queues.js';
 export * from './rating.js';

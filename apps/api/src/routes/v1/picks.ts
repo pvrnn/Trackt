@@ -4,6 +4,7 @@ import {
   ApiErrorSchema,
   MediaKindSchema,
   MEDIA_KINDS,
+  openCodeDeepSeek,
   PicksSchema,
   PicksChatSchema,
   PicksAnswerSchema,
@@ -35,25 +36,25 @@ const suggestions = z.object({
     .max(6),
 });
 async function ask(key: string, messages: string[], kinds: readonly MediaKind[]) {
-  const response = await fetch('https://api.mistral.ai/v1/chat/completions', {
+  const response = await fetch(`${openCodeDeepSeek.baseUrl}/chat/completions`, {
     method: 'POST',
     signal: AbortSignal.timeout(45000),
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'mistral-5-nano',
-      reasoning_effort: 'high',
-      response_format: { type: 'json_object' },
+      model: openCodeDeepSeek.model,
+      ...openCodeDeepSeek.extraBody,
+      response_format: { type: openCodeDeepSeek.jsonMode },
       max_tokens: 4096,
       messages: [
         {
           role: 'system',
-          content: `Recommend up to 6 real works matching the successive requests, latest refinement wins. Only these kinds: ${kinds.join(', ')}. Return JSON {"titles":[{"title":"canonical English title","kind":"...","year":2000,"reason":"one short sentence in the user's language"}]}. Omit year if unsure. No spoilers. Return an empty array for unrelated requests.`,
+          content: `Recommend up to 6 real works matching the successive requests, latest refinement wins. Only these kinds: ${kinds.join(', ')}. Return JSON {"titles":[{"title":"canonical English title","kind":"...","year":2000,"reason":"one short sentence in the user's language"}]}. Omit year if unsure. No spoilers. For unrelated requests return {"titles":[]}.`,
         },
         { role: 'user', content: messages.join('\n') },
       ],
     }),
   });
-  if (!response.ok) throw new Error('Mistral unavailable');
+  if (!response.ok) throw new Error('OpenCode unavailable');
   const content = z.union([
     z.string(),
     z.array(z.object({ type: z.string(), text: z.string().optional() })).transform((parts) =>
@@ -190,7 +191,7 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       if (!user) return reply.status(401).send({ error: 'authentication required' });
       reply.header('cache-control', 'private, no-store');
       const pool = await getPicks(user.id);
-      return presentPicks(pool, !!env.RECOMMENDATIONS_MISTRAL_API_KEY);
+      return presentPicks(pool, !!env.OPENCODE_API_KEY);
     },
   );
 
@@ -208,8 +209,7 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
-      if (!env.RECOMMENDATIONS_MISTRAL_API_KEY)
-        return reply.status(503).send({ error: 'chat disabled' });
+      if (!env.OPENCODE_API_KEY) return reply.status(503).send({ error: 'chat disabled' });
       const rows = await history(db, user.id);
       const active = tastes(rows).map((p) => p.kind);
       const kinds: readonly MediaKind[] = active.length ? active : MEDIA_KINDS;
@@ -221,11 +221,9 @@ export const picksRoutes: FastifyPluginAsyncZod<{
           .status(429)
           .send({ error: 'pip_monthly_limit' });
       }
-      const titles = await ask(
-        env.RECOMMENDATIONS_MISTRAL_API_KEY,
-        request.body.messages,
-        kinds,
-      ).catch(() => null);
+      const titles = await ask(env.OPENCODE_API_KEY, request.body.messages, kinds).catch(
+        () => null,
+      );
       if (!titles) {
         await quota?.refund();
         return reply.status(503).send({ error: 'chat unavailable' });

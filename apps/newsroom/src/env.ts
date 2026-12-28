@@ -1,3 +1,4 @@
+import { openCodeDeepSeek } from '@trackt/shared';
 import { z } from 'zod';
 import { loadLlmEnv, type LlmEnv } from '@trackt/llm';
 
@@ -87,6 +88,18 @@ export function loadNewsroomEnv(
     );
   }
   const raw = parsed.data;
+  // Never send an OpenCode credential to a previous provider's LLM_BASE_URL.
+  const llm = source.OPENCODE_API_KEY
+    ? loadLlmEnv({
+        LLM_BASE_URL: openCodeDeepSeek.baseUrl,
+        LLM_API_KEY: source.OPENCODE_API_KEY,
+        LLM_MODEL: openCodeDeepSeek.model,
+        LLM_JSON_MODE: openCodeDeepSeek.jsonMode,
+        LLM_EXTRA_BODY: JSON.stringify(openCodeDeepSeek.extraBody),
+        LLM_TIMEOUT_MS: source.LLM_TIMEOUT_MS,
+        LLM_MAX_OUTPUT_TOKENS: source.LLM_MAX_OUTPUT_TOKENS,
+      })
+    : loadLlmEnv(source);
   return {
     nodeEnv: raw.NODE_ENV,
     logLevel: raw.LOG_LEVEL,
@@ -106,6 +119,6 @@ export function loadNewsroomEnv(
     recordDir: raw.NEWSROOM_RECORD_DIR || undefined,
     intervalMinutes: raw.NEWSROOM_INTERVAL_MINUTES,
     userAgent: raw.NEWSROOM_USER_AGENT,
-    llm: loadLlmEnv(source),
+    llm,
   };
 }
