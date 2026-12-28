@@ -42,6 +42,7 @@ async function main(): Promise<void> {
     dbPing: async () => {
       await db.execute(sql`select 1`);
     },
+    showcaseRedis: redis,
     redisPing: async () => {
       await redis.ping();
     },

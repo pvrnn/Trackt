@@ -12,6 +12,7 @@ import {
   CatalogShowcaseResponseSchema,
   DERIVATIVE_FORMATS,
   GENRE_SUGGESTION_LIMIT,
+  MEDIA_KINDS,
   SEARCH_RANK_WEIGHTS,
   SEARCH_SORT_TEXT_FLOOR,
   UNKNOWN_POPULARITY,
@@ -63,7 +64,7 @@ function matchSql(q: string, filters: MatchFilters) {
     ${filterSql(filters)}`;
 }
 
-/** Discover's narrowing filters, as `AND` clauses over `catalog_media`. */
+/** Discover's narrowing filters, as `AND` clauses over media or showcase rows. */
 function filterSql({ year, genres, status }: MatchFilters) {
   return sql`AND (${year ?? null}::int IS NULL OR year = ${year ?? null}::int)
     ${
@@ -244,47 +245,52 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
       const { kind, offset, limit, ...filters } = request.query;
+      const kinds = kind ? [kind] : MEDIA_KINDS;
+      const titleOrder = sql`has_cover DESC NULLS LAST, season_number ASC NULLS FIRST, id`;
+      const rankOrder = sql`has_cover DESC NULLS LAST, main_format DESC NULLS LAST, audience DESC NULLS LAST, id`;
+
+      // A filter can change which season wins. Without filters, walk the rank
+      // index and check only the titles encountered before the page is full.
+      const candidates =
+        filters.year || filters.genres?.length || filters.status
+          ? sql`
+              SELECT DISTINCT ON (title) id, has_cover, main_format, audience
+              FROM catalog_showcase
+              WHERE kind = k.kind ${filterSql(filters)}
+              ORDER BY title, ${titleOrder}
+            `
+          : sql`
+              SELECT s.id, s.has_cover, s.main_format, s.audience
+              FROM catalog_showcase s
+              WHERE s.kind = k.kind AND NOT EXISTS (
+                SELECT 1 FROM catalog_showcase other
+                WHERE other.kind = s.kind AND other.title = s.title
+                  AND (NOT other.has_cover, other.season_number IS NOT NULL, COALESCE(other.season_number, 0), other.id)
+                    < (NOT s.has_cover, s.season_number IS NOT NULL, COALESCE(s.season_number, 0), s.id)
+              )
+            `;
+
       const rows = await db.execute(sql`
-        WITH visible AS (
-          SELECT id, kind, title, synonyms, year, status, genres,
-                 part_count, season_number,
-                 external_ids, metadata, description, cover_url, banner_url, runtime_minutes,
-                 (CASE WHEN ${derivativeFormatSql} THEN 0 ELSE 1 END) AS format_class,
-                 COALESCE(
-                   CASE WHEN search_popularity ~ '^[0-9]+$'
-                     THEN (search_popularity)::bigint END,
-                   CASE WHEN search_rating_count ~ '^[0-9]+$'
-                     THEN (search_rating_count)::bigint END,
-                   0
-                 ) AS audience
-          FROM catalog_media
-          WHERE deleted_at IS NULL
-            AND NOT EXISTS (
-              SELECT 1 FROM unnest(genres) AS genre
-              WHERE lower(genre) IN ('ecchi', 'hentai')
-            )
-            AND (${kind ?? null}::text IS NULL OR kind = ${kind ?? null}::text)
-            ${filterSql(filters)}
-        ),
-        one_per_title AS (
-          SELECT *, row_number() OVER (
-                   PARTITION BY kind, title
-                   ORDER BY (cover_url IS NOT NULL) DESC, season_number ASC NULLS FIRST, id
-                 ) AS title_rank
-          FROM visible
-        ),
-        ranked AS (
-          SELECT *, row_number() OVER (
-                   PARTITION BY kind
-                   ORDER BY (cover_url IS NOT NULL) DESC, format_class DESC, audience DESC, id
-                 ) AS kind_rank
-          FROM one_per_title
-          WHERE title_rank = 1
+        WITH page AS MATERIALIZED (
+          SELECT ranked.id, ranked.kind_rank, k.kind
+          FROM unnest(ARRAY[${sql.join(
+            kinds.map((value) => sql`${value}`),
+            sql`, `,
+          )}]::text[]) AS k(kind)
+          CROSS JOIN LATERAL (
+            SELECT id, row_number() OVER (ORDER BY ${rankOrder}) AS kind_rank
+            FROM (${candidates}) AS winners
+            ORDER BY ${rankOrder}
+            LIMIT ${offset + limit}
+          ) ranked
+          ORDER BY ranked.kind_rank, k.kind
+          LIMIT ${limit} OFFSET ${offset}
         )
-        SELECT * FROM ranked
-        ORDER BY kind_rank, kind
-        LIMIT ${limit}
-        OFFSET ${offset}
+        SELECT m.id, m.kind, m.title, m.synonyms, m.year, m.status, m.genres,
+               m.part_count, m.season_number, m.external_ids, m.metadata, m.description,
+               m.cover_url, m.banner_url, m.runtime_minutes
+        FROM page JOIN catalog_media m ON m.id = page.id
+        ORDER BY page.kind_rank, page.kind
       `);
       reply.header('cache-control', 'public, max-age=300');
       return {

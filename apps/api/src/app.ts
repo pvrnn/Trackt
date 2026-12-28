@@ -17,6 +17,7 @@ import type { Db } from '@trackt/db';
 import type { Auth } from './auth.js';
 import { errorHandler } from './lib/error-handler.js';
 import type { ImportQueue } from './lib/import-queue.js';
+import type { ShowcaseRedis } from './lib/showcase-cache.js';
 import type { WakeWorker } from './lib/worker-wake.js';
 import { toWebHeaders } from './lib/session.js';
 import { healthRoutes } from './routes/health.js';
@@ -30,6 +31,7 @@ export interface AppDeps {
   dbPing?: () => Promise<void>;
   picksRedis?: Redis;
   refreshPicks?: (userId: string) => void;
+  showcaseRedis?: ShowcaseRedis;
   redisPing?: () => Promise<void>;
   /** Absent in unit tests and when Redis is not wired: the import routes answer 503. */
   importQueue?: ImportQueue;
