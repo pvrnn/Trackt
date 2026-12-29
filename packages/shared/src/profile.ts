@@ -3,7 +3,7 @@ import { TrophyIdSchema } from './trophies.js';
 import { z } from 'zod';
 import { FriendStateSchema } from './friends.js';
 import { ActivityEntrySchema, InProgressEntrySchema } from './home.js';
-import { LogStatusSchema, MediaKindSchema } from './media.js';
+import { LogStatusSchema, MediaKindSchema, PreferredKindsSchema } from './media.js';
 
 /**
  * Own-profile summary (`GET /api/v1/me/profile`) and public profile
@@ -285,7 +285,10 @@ const ProfileBodyFields = {
 };
 
 export const ProfileSummarySchema = z.object({
-  user: ProfileUserSchema.extend({ hiddenSocialLinks: SocialLinksSchema.optional() }),
+  user: ProfileUserSchema.extend({
+    preferredKinds: PreferredKindsSchema.nullish(),
+    hiddenSocialLinks: SocialLinksSchema.optional(),
+  }),
   stats: ProfileStatsSchema.extend({
     friendCount: z.number().int().nonnegative(),
     incomingRequestCount: z.number().int().nonnegative(),
@@ -333,6 +336,7 @@ export const UpdateProfileBodySchema = z
     /** Full replacement of the links map (sparse — omit a platform to unlink it). */
     socialLinks: SocialLinksSchema,
     hiddenSocialLinks: SocialLinksSchema,
+    preferredKinds: PreferredKindsSchema,
     discordVisible: z.boolean(),
     steamVisible: z.boolean(),
   })

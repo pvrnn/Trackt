@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { favorite, media, visibleMediaSql, type Db } from '@trackt/db';
+import { favorite, media, users, visibleMediaSql, type Db } from '@trackt/db';
 import {
   MEDIA_KINDS,
   PART_KIND_BY_MEDIA,
@@ -12,6 +12,14 @@ import {
 } from '@trackt/shared';
 
 /** Subject-scoped tracking aggregates shared by the home and profile summaries. */
+
+export async function loadPreferredKinds(db: Db, userId: string) {
+  const [account] = await db
+    .select({ preferredKinds: users.preferredKinds })
+    .from(users)
+    .where(eq(users.id, userId));
+  return account?.preferredKinds ?? null;
+}
 
 /** Consecutive days with a check-in, ending today or yesterday (grace day). */
 export function computeStreak(days: string[], today: Date): number {

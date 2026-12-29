@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { usePreferredKinds } from './profile.js';
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -6,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import {
   LOG_DATE_FLOOR,
+  MEDIA_KINDS,
   LogDatesSchema,
   MediaDetailSchema,
   metadataRuntimeMinutes,
@@ -57,7 +60,11 @@ export interface ShowcasePage {
   hasMore: boolean;
 }
 
-function showcaseKey(kind?: MediaKind, year?: number, filters?: DiscoverFilters): unknown[] {
+function showcaseKey(
+  kind?: MediaKind | MediaKind[],
+  year?: number,
+  filters?: DiscoverFilters,
+): unknown[] {
   return ['showcase', kind ?? 'all', year ?? 'all', ...discoverFilterParams(filters).key];
 }
 
@@ -65,11 +72,13 @@ export async function fetchShowcasePage(
   offset: number,
   {
     kind,
+    kinds,
     year,
     filters,
     signal,
   }: {
     kind?: MediaKind;
+    kinds?: MediaKind[];
     year?: number;
     filters?: DiscoverFilters;
     signal?: AbortSignal;
@@ -80,6 +89,7 @@ export async function fetchShowcasePage(
     ...discoverFilterParams(filters).params,
   };
   if (kind) searchParams.kind = kind;
+  else if (kinds) searchParams.kinds = kinds.join(',');
   if (year) searchParams.year = String(year);
   const response = await http().get('media/showcase', { signal, searchParams });
   const rows = SearchResultSchema.array().parse(await response.json());
@@ -95,6 +105,38 @@ export function seedShowcase(queryClient: QueryClient, page: ShowcasePage): void
   const key = showcaseKey();
   if (queryClient.getQueryData(key)) return;
   queryClient.setQueryData(key, { pages: [page], pageParams: [0] });
+}
+
+export function useDiscoverShelf(
+  kind?: MediaKind,
+  year?: number,
+  filters?: DiscoverFilters,
+  browsing = true,
+) {
+  const { data: saved, isPending, isPaused } = usePreferredKinds();
+  const [override, setOverride] = useState<string>();
+  const showAll = !!saved && override === saved.join(',');
+  const setShowAll = (all: boolean) => setOverride(all ? saved?.join(',') : undefined);
+  const preferred =
+    browsing && !kind && saved && saved.length < MEDIA_KINDS.length ? saved : undefined;
+  const kinds = showAll ? undefined : preferred;
+  const waiting = !kind && isPending && !isPaused;
+  const shelf = useShowcase(
+    kind ?? (kinds?.length === 1 ? kinds[0] : undefined),
+    year,
+    filters,
+    browsing && !waiting,
+    kinds && kinds.length > 1 ? kinds : undefined,
+  );
+  const hidePrevious = waiting || (!!kinds && shelf.isPlaceholder);
+  return {
+    ...shelf,
+    data: hidePrevious ? [] : shelf.data,
+    isPending: hidePrevious || shelf.isPending,
+    preferred,
+    showAll,
+    setShowAll,
+  };
 }
 
 export interface ShowcaseState {
@@ -141,14 +183,15 @@ export function useShowcase(
   year?: number,
   filters?: DiscoverFilters,
   enabled = true,
+  kinds?: MediaKind[],
 ): ShowcaseState {
   const result = useInfiniteQuery({
     enabled,
-    queryKey: showcaseKey(kind, year, filters),
+    queryKey: showcaseKey(kind ?? kinds, year, filters),
     placeholderData: keepPreviousData,
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) =>
-      fetchShowcasePage(pageParam, { kind, year, filters, signal }),
+      fetchShowcasePage(pageParam, { kind, kinds, year, filters, signal }),
     getNextPageParam: (last): number | undefined => {
       if (!last.hasMore) return undefined;
       const next = last.offset + SHOWCASE_LIMIT;

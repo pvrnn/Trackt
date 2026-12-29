@@ -1,4 +1,7 @@
 {
+  "showAllKinds": "Tout afficher",
+  "useInterests": "Mes préférences",
+  "preferredKinds": "Mes préférences · {{kinds}}",
   "title": "Découvrir",
   "searchPlaceholder": "Rechercher des titres…",
   "searchAria": "rechercher des titres",

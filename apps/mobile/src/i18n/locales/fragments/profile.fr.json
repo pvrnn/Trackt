@@ -56,6 +56,10 @@
     "tooltip": "Toute personne disposant du lien de votre profil peut le consulter ; aucun réglage de visibilité par utilisateur pour l’instant (ADR-0006)"
   },
   "edit": {
+    "mediaTypes": "Types de médias",
+    "allKinds": "Tout sélectionner",
+    "clearKinds": "Tout désélectionner",
+    "kindsHint": "Choisissez au moins un type pour Découvrir et vos recommandations. Ce choix reste privé.",
     "title": "Modifier le profil",
     "photoInput": "Photo de profil",
     "changePhoto": "Changer la photo",

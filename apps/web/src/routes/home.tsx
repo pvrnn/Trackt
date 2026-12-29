@@ -26,7 +26,7 @@ import { useAuthedPage } from '../lib/auth-client';
 import { useLabels } from '../lib/labels';
 import {
   relativeTime,
-  useShowcase,
+  useDiscoverShelf,
   usePicks,
   previewPicks,
   useFriends,
@@ -243,10 +243,11 @@ function PicksShelf() {
 
 function DiscoverShelf({ summary }: { summary: HomeSummary }) {
   const { t } = useTranslation();
-  const { data, isPending } = useShowcase();
+  const { data, isPending } = useDiscoverShelf();
   const [start, setStart] = useState(0);
   const known = new Set([...summary.inProgress, ...summary.activity].map((entry) => entry.slug));
   const titles = data.filter((item) => item.coverUrl && !known.has(item.slug));
+  if (!isPending && !titles.length) return null;
   const visible = Array.from(
     { length: Math.min(titles.length, 8) },
     (_, i) => titles[(start + i) % titles.length]!,

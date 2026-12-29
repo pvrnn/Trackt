@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate } from '@tanstack/react-router';
+import { useEffect } from 'react';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useAuthedPage } from '../lib/auth-client';
 
 /** Kept so old links and bookmarks land: the profile lives at `/users/$username`. */
@@ -8,6 +9,10 @@ export const Route = createFileRoute('/profile')({
 
 function ProfileRedirect() {
   const { navUser } = useAuthedPage();
-  if (!navUser) return <div className="min-h-screen bg-ink" />;
-  return <Navigate to="/users/$username" params={{ username: navUser.username }} replace />;
+  const navigate = useNavigate();
+  const username = navUser?.username;
+  useEffect(() => {
+    if (username) void navigate({ to: '/users/$username', params: { username }, replace: true });
+  }, [navigate, username]);
+  return <div className="min-h-screen bg-ink" />;
 }

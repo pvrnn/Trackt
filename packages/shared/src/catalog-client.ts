@@ -171,6 +171,7 @@ export async function fetchCatalogGenres(
 }
 
 export interface FetchCatalogShowcaseOptions extends CatalogFilterOptions {
+  kinds?: readonly string[] | undefined;
   kind?: string | undefined;
   year?: number | undefined;
   offset?: number;
@@ -192,6 +193,7 @@ export async function fetchCatalogShowcase(
 ): Promise<FetchCatalogShowcaseResult | null> {
   const { kind, year, offset, limit, timeoutMs, fetchImpl = fetch } = options;
   const url = new URL('/v1/catalog/showcase', catalogUrl);
+  if (!kind && options.kinds) url.searchParams.set('kinds', options.kinds.join(','));
   if (kind) url.searchParams.set('kind', kind);
   if (year) url.searchParams.set('year', String(year));
   setFilterParams(url, options);

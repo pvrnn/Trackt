@@ -244,8 +244,8 @@ export const searchRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
-      const { kind, offset, limit, ...filters } = request.query;
-      const kinds = kind ? [kind] : MEDIA_KINDS;
+      const { kind, kinds: selected, offset, limit, ...filters } = request.query;
+      const kinds = kind ? [kind] : (selected ?? MEDIA_KINDS);
       const titleOrder = sql`has_cover DESC NULLS LAST, season_number ASC NULLS FIRST, id`;
       const rankOrder = sql`has_cover DESC NULLS LAST, main_format DESC NULLS LAST, audience DESC NULLS LAST, id`;
 

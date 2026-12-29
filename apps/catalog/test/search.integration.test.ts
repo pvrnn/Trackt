@@ -548,6 +548,11 @@ describe.runIf(available)('GET /v1/catalog/showcase (postgres)', () => {
     return (response.json() as { results: { id: string; kind: string; title: string }[] }).results;
   }
 
+  it('paginates over the selected kinds only', async () => {
+    const rows = await shelf('?kinds=movie,series&offset=1&limit=2');
+    expect(rows.map((row) => row.title)).toEqual(['Hit Show', 'Small Movie']);
+  });
+
   it('round-robins kinds, each led by its most-followed work', async () => {
     const rows = await shelf();
     expect(rows.slice(0, 3).map((row) => row.title)).toEqual([

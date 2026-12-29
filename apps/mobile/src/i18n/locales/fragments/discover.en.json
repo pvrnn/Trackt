@@ -1,4 +1,7 @@
 {
+  "showAllKinds": "Show all types",
+  "useInterests": "Use my preferences",
+  "preferredKinds": "My preferences · {{kinds}}",
   "title": "Discover",
   "searchPlaceholder": "Search titles…",
   "searchAria": "search titles",

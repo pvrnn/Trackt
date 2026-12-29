@@ -4,6 +4,7 @@ import {
   GenreListSchema,
   GenreQuerySchema,
   MediaKindSchema,
+  PreferredKindsSchema,
   MediaRelationTypeSchema,
   MediaStatusSchema,
   RelationDirectionSchema,
@@ -202,6 +203,11 @@ export type CatalogSearchResponse = z.infer<typeof CatalogSearchResponseSchema>;
  * `offset` under the same ceiling as the instance route that relays it.
  */
 export const CatalogShowcaseQuerySchema = z.object({
+  kinds: z
+    .string()
+    .transform((value) => value.split(','))
+    .pipe(PreferredKindsSchema)
+    .optional(),
   kind: MediaKindSchema.optional(),
   year: z.coerce.number().int().min(1800).max(2200).optional(),
   genres: GenreListSchema.optional(),

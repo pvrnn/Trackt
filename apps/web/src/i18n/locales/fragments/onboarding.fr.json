@@ -2,14 +2,21 @@
   "close": "Fermer la configuration et aller à l’accueil",
   "closeHint": "Fermer — terminer plus tard",
   "stepNames": {
+    "interests": "GOÛTS",
     "import": "IMPORT",
     "friends": "AMIS",
     "done": "C’EST PARTI"
   },
   "steps": {
-    "import": "1 · IMPORT",
-    "friends": "2 · AMIS",
-    "done": "3 · C’EST PARTI"
+    "interests": "1 · GOÛTS",
+    "import": "2 · IMPORT",
+    "friends": "3 · AMIS",
+    "done": "4 · C’EST PARTI"
+  },
+  "interests": {
+    "title": "Que voulez-vous suivre ?",
+    "lede": "Sélectionnez un ou plusieurs types de médias pour personnaliser Découvrir et vos recommandations. Vous pourrez modifier ce choix dans votre profil.",
+    "error": "Impossible d’enregistrer votre sélection. Réessayez."
   },
   "import": {
     "title": "Importez votre historique",

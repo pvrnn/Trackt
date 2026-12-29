@@ -1,6 +1,7 @@
 {
   "stepOf": "STEP {{n}} OF {{total}}",
   "stepNames": {
+    "interests": "INTERESTS",
     "import": "IMPORT",
     "friends": "FRIENDS",
     "done": "START"
@@ -9,6 +10,11 @@
   "back": "Back",
   "skip": "SKIP THIS STEP",
   "continue": "CONTINUE",
+  "interests": {
+    "title": "What do you want to track?",
+    "lede": "Choose one or more media types for Discover and your recommendations. You can change these later in your profile.",
+    "error": "Couldn’t save your selection. Please try again."
+  },
   "import": {
     "title": "Bring your history",
     "lede": "Already tracking somewhere else? Connect it and your log starts full. Pick as many as you like, or none.",

@@ -94,7 +94,7 @@ function tags(metadata: Signal['metadata']) {
 }
 
 function traits(metadata: Signal['metadata']) {
-  return ['moods', 'settings', 'universeTypes', 'pacing'].flatMap((field) => {
+  return ['moods', 'settings', 'universeTypes', 'universes', 'pacing'].flatMap((field) => {
     const values = names(field === 'pacing' ? [metadata[field]] : metadata[field]);
     return [...new Set(values.map((value) => field + '/' + value.toLowerCase()))];
   });
@@ -112,18 +112,28 @@ const statusWeight: Record<LogStatus, number> = {
   planned: 0,
 };
 
-export function tastes(rows: Signal[], features?: ReadonlyMap<string, RecommendationFeatures>) {
+function emptyProfile(kind: MediaKind): Profile {
+  return {
+    kind,
+    weight: 0,
+    genres: new Map<string, number>(),
+    credits: new Map<string, number>(),
+    tags: new Map<string, number>(),
+    traits: new Map<string, number>(),
+  };
+}
+
+export function tastes(
+  rows: Signal[],
+  features?: ReadonlyMap<string, RecommendationFeatures>,
+  preferredKinds?: readonly MediaKind[] | null,
+) {
   const kinds = new Map<MediaKind, Profile>();
+  for (const kind of preferredKinds ?? []) kinds.set(kind, emptyProfile(kind));
   for (const row of rows) {
+    if (preferredKinds && !kinds.has(row.kind)) continue;
     if (row.status === 'planned' && !row.favorite && row.score === null) continue;
-    const profile = kinds.get(row.kind) ?? {
-      kind: row.kind,
-      weight: 0,
-      genres: new Map<string, number>(),
-      credits: new Map<string, number>(),
-      tags: new Map<string, number>(),
-      traits: new Map<string, number>(),
-    };
+    const profile = kinds.get(row.kind) ?? emptyProfile(row.kind);
     const base = row.status ? statusWeight[row.status] : 1;
     // The recency bonus halves every 60 days, leaving long-term taste intact.
     const value =
@@ -151,7 +161,7 @@ export function tastes(rows: Signal[], features?: ReadonlyMap<string, Recommenda
     kinds.set(row.kind, profile);
   }
   return [...kinds.values()]
-    .filter((p) => p.weight > 0)
+    .filter((p) => preferredKinds || p.weight > 0)
     .sort((a, b) => b.weight - a.weight)
     .map((profile) => ({
       ...profile,

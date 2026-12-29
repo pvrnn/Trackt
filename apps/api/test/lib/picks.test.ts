@@ -42,6 +42,7 @@ describe('recommendation profiles', () => {
               moods: ['Hopeful'],
               settings: ['School'],
               universeTypes: ['Space'],
+              universes: ['Star Wars'],
               pacing: 'Slow Burn',
             },
           },
@@ -55,6 +56,7 @@ describe('recommendation profiles', () => {
       'moods/hopeful',
       'settings/school',
       'universeTypes/space',
+      'universes/star wars',
       'pacing/slow burn',
     ]) {
       expect(profile!.traits.get(key)).toBeGreaterThan(0);
@@ -77,6 +79,13 @@ describe('recommendation profiles', () => {
     expect(unlocked(third, graph, new Set([second]))).toBe(false);
     expect(unlocked(third, graph, new Set([first]))).toBe(false);
     expect(unlocked(third, graph, new Set([first, second]))).toBe(true);
+  });
+
+  it('keeps chosen kinds without history and excludes unselected kinds with history', () => {
+    const profiles = tastes([signal(), signal({ kind: 'anime' })], undefined, ['game', 'anime']);
+    expect(profiles.map((profile) => profile.kind)).toEqual(['anime', 'game']);
+    expect(profiles[0]?.preferred).toEqual(['drama']);
+    expect(profiles[1]?.preferred).toEqual([]);
   });
 
   it('ignores a plan and a type with only negative evidence', () => {

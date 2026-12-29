@@ -30,7 +30,7 @@ import {
   isSelectableYear,
   useMediaSearch,
   useSearchKindCounts,
-  useShowcase,
+  useDiscoverShelf,
 } from '@trackt/client';
 
 export interface SearchParams {
@@ -166,12 +166,15 @@ function SearchPage() {
   // query too short to run — there are no results to take its place, and a lone
   // "keep typing" line would blank the page the user arrived on.
   const {
+    preferred,
+    showAll,
+    setShowAll,
     data: showcase,
     isPending: showcasePending,
     hasMore: showcaseMore,
     loadMore: loadShowcase,
     loadingMore: showcaseLoadingMore,
-  } = useShowcase(kind, year, filters, browsing);
+  } = useDiscoverShelf(kind, year, filters, browsing);
   const resultGroups = groupGameSearchResults(results);
   const browseItems = browsing ? showcase : [];
   const shelfLoading = browsing && showcasePending && showcase.length === 0;
@@ -259,7 +262,8 @@ function SearchPage() {
 
   if (isPending || !navUser) return <div className="min-h-screen bg-ink" />;
 
-  const filtered = kind !== undefined || year !== undefined || panelActive > 0;
+  const filtered =
+    kind !== undefined || year !== undefined || panelActive > 0 || (!!preferred && !showAll);
   const gameContextLine = (item: SearchResult): string => {
     const context = gameSearchContext(item.kind, item.metadata ?? {});
     if (!context) return '';
@@ -275,6 +279,7 @@ function SearchPage() {
       .join(' · ');
   };
   const resetFilters = () => {
+    if (preferred) setShowAll(true);
     setInput('');
     navigate({ search: {} });
   };
@@ -316,9 +321,11 @@ function SearchPage() {
               <KindStrip
                 value={kind}
                 counts={browsing ? undefined : kindCounts}
-                onChange={(next) =>
-                  navigate({ search: (previous) => ({ ...previous, kind: next }) })
-                }
+                personalized={!!preferred && !showAll}
+                onChange={(next) => {
+                  setShowAll(!next);
+                  navigate({ search: (previous) => ({ ...previous, kind: next }) });
+                }}
               />
               <FiltersCell
                 ref={filtersButton}
@@ -342,6 +349,22 @@ function SearchPage() {
             )}
           </div>
 
+          {preferred && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+              {!showAll && (
+                <span>
+                  {t('discover.preferredKinds', { kinds: preferred.map(labels.kind).join(', ') })}
+                </span>
+              )}
+              <button
+                type="button"
+                className="cursor-pointer font-semibold text-pink-ink hover:underline"
+                onClick={() => setShowAll(!showAll)}
+              >
+                {t(showAll ? 'discover.useInterests' : 'discover.showAllKinds')}
+              </button>
+            </div>
+          )}
           <FilterTokens {...panelProps} />
 
           {/* Says why the shelf below hasn't turned into results, without

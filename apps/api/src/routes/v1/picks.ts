@@ -16,6 +16,7 @@ import {
 } from '@trackt/shared';
 import type { Db } from '@trackt/db';
 import { createPicksCache, presentPicks, type PicksPool } from '../../lib/picks-cache.js';
+import { loadPreferredKinds } from '../../lib/me.js';
 import { reservePipQuestion } from '../../lib/pip-quota.js';
 import { getSessionUser } from '../../lib/session.js';
 import { history, tastes, rankedShelf } from '../../lib/picks.js';
@@ -79,7 +80,7 @@ export const picksRoutes: FastifyPluginAsyncZod<{
   ) => Promise<{ relations: RelatedWork[]; recommended: SearchResult[] }>;
   popular: (db: Db, kind: MediaKind, genre?: string) => Promise<string[]>;
 }> = async (app, { popular, neighbours, onCatalogChange }) => {
-  const generate = async (userId: string) => {
+  const generate = async (userId: string, preferredKinds: MediaKind[] | null) => {
     const { db, env } = app.deps;
     if (!db) throw new Error('database unavailable');
     let cacheable = true;
@@ -93,6 +94,7 @@ export const picksRoutes: FastifyPluginAsyncZod<{
     const sources = rows
       .filter(
         (row) =>
+          (!preferredKinds || preferredKinds.includes(row.kind)) &&
           row.status !== 'dropped' &&
           (row.score === null || row.score >= 7) &&
           (row.status === 'completed' || row.favorite || (row.score ?? 0) >= 7),
@@ -102,12 +104,12 @@ export const picksRoutes: FastifyPluginAsyncZod<{
     const sequels = new Set<string>();
     const boost = (id: string, weight: number) =>
       boosts.set(id, Math.max(boosts.get(id) ?? 0, weight));
-    const initial = tastes(rows);
+    const initial = tastes(rows, undefined, preferredKinds);
     const [groups, batches] = await Promise.all([
       Promise.all(sources.map((source) => neighbours(db, source, features))),
       Promise.all(initial.map((profile) => popular(db, profile.kind, profile.preferred[0]))),
     ]);
-    const profiles = features.size ? tastes(rows, features) : initial;
+    const profiles = features.size ? tastes(rows, features, preferredKinds) : initial;
     groups.forEach(({ relations, recommended }, index) => {
       const source = sources[index]!;
       recommended.forEach((item, i) => boost(item.id, 6 / (1 + i)));
@@ -210,8 +212,11 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
       if (!env.OPENCODE_API_KEY) return reply.status(503).send({ error: 'chat disabled' });
-      const rows = await history(db, user.id);
-      const active = tastes(rows).map((p) => p.kind);
+      const [rows, preferredKinds] = await Promise.all([
+        history(db, user.id),
+        loadPreferredKinds(db, user.id),
+      ]);
+      const active = preferredKinds ?? tastes(rows).map((p) => p.kind);
       const kinds: readonly MediaKind[] = active.length ? active : MEDIA_KINDS;
       const quota =
         env.NODE_ENV === 'production' ? await reservePipQuestion(db, user.id, new Date()) : null;

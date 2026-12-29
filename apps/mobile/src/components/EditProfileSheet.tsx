@@ -1,6 +1,13 @@
+import { MediaInterests } from './MediaInterests';
 import { DiscordSettings } from './Discord';
-import { removeAvatar, updateProfile, uploadAvatar } from '@trackt/client';
-import { AVATAR_MAX_BYTES, AVATAR_MIME_TYPES, type ProfileUser } from '@trackt/shared';
+import { removeAvatar, useUpdateProfile, uploadAvatar } from '@trackt/client';
+import {
+  AVATAR_MAX_BYTES,
+  AVATAR_MIME_TYPES,
+  MEDIA_KINDS,
+  type MediaKind,
+  type ProfileSummary,
+} from '@trackt/shared';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
@@ -40,13 +47,16 @@ export function EditProfileSheet({
   onSaved,
   onClose,
 }: {
-  user: ProfileUser;
+  user: ProfileSummary['user'];
   /** Re-pull the summary and the session (the tab header reads both). */
   onSaved: () => Promise<void>;
   onClose: () => void;
 }) {
   const sheet = useSheetController(onClose);
   const { t } = useTranslation();
+  const update = useUpdateProfile();
+  const [preferredKinds, setPreferredKinds] = useState<MediaKind[]>();
+  const selected = preferredKinds ?? user.preferredKinds ?? MEDIA_KINDS;
   const [name, setName] = useState(user.name);
   const [bio, setBio] = useState(user.bio ?? '');
   const [avatar, setAvatar] = useState<AvatarChange>({ kind: 'keep' });
@@ -103,7 +113,7 @@ export function EditProfileSheet({
       // Fields first, photo second: the upload is the step that actually fails
       // (size, slow connection), and running it first leaves the avatar changed
       // on the server while the sheet still shows an error and a CANCEL.
-      await updateProfile({ name: name.trim(), bio: bio.trim() || null });
+      await update.mutateAsync({ preferredKinds, name: name.trim(), bio: bio.trim() || null });
       if (avatar.kind === 'replace') {
         try {
           await uploadAvatar(avatar.file);
@@ -187,9 +197,16 @@ export function EditProfileSheet({
         onChangeText={setBio}
       />
 
+      <MediaInterests selected={selected} onChange={setPreferredKinds} disabled={saving} />
+      <Text style={[type.bodySm, text.muted]}>{t('profile.edit.kindsHint')}</Text>
       {error ? <SheetError message={error} /> : null}
 
-      <PrismButton label={t('common.save')} busy={saving} onPress={() => void save()} />
+      <PrismButton
+        label={t('common.save')}
+        disabled={!selected.length}
+        busy={saving}
+        onPress={() => void save()}
+      />
     </Sheet>
   );
 }

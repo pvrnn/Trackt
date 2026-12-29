@@ -1,5 +1,6 @@
 import {
   useDebounced,
+  useOnboardingInterests,
   useImportSources,
   useSendFriendRequest,
   useStartImport,
@@ -28,6 +29,7 @@ import type { ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuraBackground } from '../../src/components/AuraBackground';
+import { MediaInterests } from '../../src/components/MediaInterests';
 import { StepHeader } from '../../src/components/HeaderControls';
 import { Avatar } from '../../src/components/Avatar';
 import { BrandTile } from '../../src/components/BrandTile';
@@ -54,16 +56,11 @@ import {
 import { displayLine, font, type } from '../../src/theme/typography';
 
 /**
- * First run, after sign-up (`Mobile App.dc.html` — "ONBOARDING"): import,
- * friends, start, as full pages rather than the web's dialog. Like web, it is
- * reached only from the register screen; leaving it any way lands on Home.
- *
- * Profile imports are queued when step 1 is continued — the design's "nothing
- * is imported until you continue". File sources need a document picker this
- * build does not ship, so their rows point at the web app instead.
+ * Profile imports are queued on Continue. File sources need a document
+ * picker this build does not ship, so their rows point at the web app.
  */
 
-const STEPS = ['import', 'friends', 'done'] as const;
+const STEPS = ['interests', 'import', 'friends', 'done'] as const;
 type Step = (typeof STEPS)[number];
 
 /** The design's order; a source the instance adds later goes last. */
@@ -83,7 +80,8 @@ export default function Onboarding() {
   const { user } = useAuthedScreen();
   const scroll = useRef<ScrollViewInstance>(null);
 
-  const [step, setStep] = useState<Step>('import');
+  const [step, setStep] = useState<Step>('interests');
+  const interests = useOnboardingInterests();
   const idx = STEPS.indexOf(step);
 
   const sourcesQuery = useImportSources();
@@ -178,14 +176,17 @@ export default function Onboarding() {
     go('done');
   };
 
-  const busy = starting || sending;
+  const busy = starting || sending || interests.busy;
   const ready =
-    step === 'import'
-      ? connectedSources.length > 0 || queuedSources.length > 0
-      : selected.size > 0 || requested.size > 0;
+    step === 'interests'
+      ? interests.selected.length > 0
+      : step === 'import'
+        ? connectedSources.length > 0 || queuedSources.length > 0
+        : selected.size > 0 || requested.size > 0;
   const next = () => {
     if (!ready || busy) return;
-    if (step === 'import' && pendingSources.length > 0) void queueImports();
+    if (step === 'interests') interests.advance(() => go('import'));
+    else if (step === 'import' && pendingSources.length > 0) void queueImports();
     else if (step === 'friends' && selected.size > 0) void sendSelected();
     else go(STEPS[idx + 1]!);
   };
@@ -229,7 +230,20 @@ export default function Onboarding() {
               <Text style={styles.lede}>{t(`onboarding.${step}.lede`)}</Text>
             </View>
 
-            {step === 'import' ? (
+            {step === 'interests' ? (
+              <>
+                <MediaInterests
+                  selected={interests.selected}
+                  onChange={interests.onChange}
+                  disabled={busy}
+                />
+                {interests.failed && (
+                  <Text accessibilityRole="alert" style={[type.bodySm, text.pink]}>
+                    {t('onboarding.interests.error')}
+                  </Text>
+                )}
+              </>
+            ) : step === 'import' ? (
               <ImportStep
                 sources={sources}
                 loading={sourcesQuery.isPending}
