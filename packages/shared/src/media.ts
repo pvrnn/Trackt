@@ -4,6 +4,11 @@ import { z } from 'zod';
 export const MEDIA_KINDS = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'] as const;
 export const MediaKindSchema = z.enum(MEDIA_KINDS);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
+export const PreferredKindsSchema = z
+  .array(MediaKindSchema)
+  .min(1)
+  .max(MEDIA_KINDS.length)
+  .refine((kinds) => new Set(kinds).size === kinds.length, 'Choose each kind once');
 export const WATCHABLE_KINDS: readonly MediaKind[] = ['movie', 'series', 'anime'];
 
 /** Publication/airing status of a work. */

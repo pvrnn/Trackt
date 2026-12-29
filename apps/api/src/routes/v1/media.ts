@@ -16,13 +16,10 @@ import {
 } from '@trackt/db';
 import {
   ApiErrorSchema,
-  GenreListSchema,
+  CatalogShowcaseQuerySchema,
   MediaDetailSchema,
-  MediaKindSchema,
   SHOWCASE_LIMIT,
-  SHOWCASE_MAX_OFFSET,
   SearchResultSchema,
-  StatusFilterSchema,
   fetchCatalogMedia,
   fetchCatalogRecommendations,
   fetchCatalogShowcase,
@@ -311,7 +308,7 @@ type CatalogShowcaseCache = ShowcaseCache<
 async function catalogShowcase(
   db: Db,
   catalogUrl: string | undefined,
-  { kind, year, genres, status, offset }: ShowcaseQuery,
+  { kind, kinds, year, genres, status, offset }: ShowcaseQuery,
   {
     timeoutMs,
     logger,
@@ -323,10 +320,11 @@ async function catalogShowcase(
     // Only the catalog's answer is cached: materializing and the moderation
     // filter below run per request, so a pulled work leaves the shelf at once.
     const response = await cache.get(
-      JSON.stringify([catalogUrl, kind, year, genres, status, offset, SHOWCASE_LIMIT + 1]),
+      JSON.stringify([catalogUrl, kind, kinds, year, genres, status, offset, SHOWCASE_LIMIT + 1]),
       () =>
         fetchCatalogShowcase(catalogUrl, {
           kind,
+          kinds,
           year,
           genres,
           status,
@@ -343,7 +341,10 @@ async function catalogShowcase(
       );
     }
     const hasMore = response.results.length + response.skipped.length > SHOWCASE_LIMIT;
-    const page = response.results.slice(0, SHOWCASE_LIMIT);
+    // Older catalogs ignore the multi-kind filter.
+    const page = response.results
+      .slice(0, SHOWCASE_LIMIT)
+      .filter((work) => kind || !kinds || kinds.includes(work.kind));
     const persisted = await insertNewProviderMedia(db, page.map(buildProviderMediaRow));
     const byId = new Map(persisted.map((row) => [row.id, row]));
     // A row this instance pulled or rejected stays off its shelf, as it does off search.
@@ -374,7 +375,7 @@ async function catalogShowcase(
 /** The shelf from this instance's own rows, for an instance with no reachable catalog. */
 async function localShowcase(
   db: Db,
-  { kind, year, offset, ...filters }: ShowcaseQuery,
+  { kind, kinds, year, offset, ...filters }: ShowcaseQuery,
 ): Promise<ShowcaseShelf> {
   const rows = await db.execute(sql`
     WITH visible AS (
@@ -386,7 +387,7 @@ async function localShowcase(
           SELECT 1 FROM unnest(genres) AS genre
           WHERE lower(genre) IN ('ecchi', 'hentai')
         )
-        ${kind ? sql`AND kind = ${kind}` : sql``}
+        ${kind ? sql`AND kind = ${kind}` : kinds ? sql`AND kind IN ${kinds}` : sql``}
         ${year ? sql`AND year = ${year}` : sql``}
         ${mediaFilterSql(filters)}
     ),
@@ -529,15 +530,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
       },
       schema: {
         tags: ['catalog'],
-        querystring: z.object({
-          kind: MediaKindSchema.optional(),
-          /** Narrows the shelf to one release year (Discover's year filter). */
-          year: z.coerce.number().int().min(1800).max(2200).optional(),
-          genres: GenreListSchema.optional(),
-          status: StatusFilterSchema.optional(),
-          /** Batches already read, in the same order the first one came in. */
-          offset: z.coerce.number().int().min(0).max(SHOWCASE_MAX_OFFSET).default(0),
-        }),
+        querystring: CatalogShowcaseQuerySchema.omit({ limit: true }),
         response: {
           200: z.array(SearchResultSchema),
           503: ApiErrorSchema,

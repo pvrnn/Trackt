@@ -1,6 +1,7 @@
 {
   "stepOf": "ÉTAPE {{n}} SUR {{total}}",
   "stepNames": {
+    "interests": "GOÛTS",
     "import": "IMPORT",
     "friends": "AMIS",
     "done": "C’EST PARTI"
@@ -9,6 +10,11 @@
   "back": "Retour",
   "skip": "PASSER CETTE ÉTAPE",
   "continue": "CONTINUER",
+  "interests": {
+    "title": "Que voulez-vous suivre ?",
+    "lede": "Sélectionnez un ou plusieurs types de médias pour personnaliser Découvrir et vos recommandations. Vous pourrez modifier ce choix dans votre profil.",
+    "error": "Impossible d’enregistrer votre sélection. Réessayez."
+  },
   "import": {
     "title": "Ramenez votre historique",
     "lede": "Vous suivez déjà ailleurs ? Connectez-le et votre journal démarre plein. Choisissez-en autant que vous voulez, ou aucun.",

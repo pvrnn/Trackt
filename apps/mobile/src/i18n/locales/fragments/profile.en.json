@@ -56,6 +56,10 @@
     "tooltip": "Anyone with your profile link can view it; no per-user visibility setting yet (ADR-0006)"
   },
   "edit": {
+    "mediaTypes": "Media types",
+    "allKinds": "Select all",
+    "clearKinds": "Clear all",
+    "kindsHint": "Choose at least one type for Discover and recommendations. Your choices are private.",
     "title": "Edit profile",
     "photoInput": "Profile photo",
     "changePhoto": "Change photo",

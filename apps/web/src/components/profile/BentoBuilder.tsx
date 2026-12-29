@@ -53,6 +53,7 @@ import { Modal, ModalTitle } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { photoSource } from './bento-photo';
 import { useBentoDrag } from './use-bento-drag';
+import { MediaInterests } from './MediaInterests';
 import { useProfileIdentity } from './ProfileIdentity';
 import type { ProfileSummary, ProfileUser } from '@trackt/shared';
 
@@ -251,7 +252,7 @@ export function BentoBuilder({
               </button>
               <Button
                 className="min-h-10"
-                disabled={busy || !tiles.length}
+                disabled={busy || !tiles.length || !identity.selectedKinds.length}
                 onClick={() =>
                   editor.save(draft, async (layout) => {
                     try {
@@ -315,6 +316,11 @@ export function BentoBuilder({
                   ref={settings}
                   className="flex min-h-0 [scrollbar-gutter:stable] flex-col gap-3 overflow-y-auto p-3 [overflow-anchor:none] motion-safe:scroll-smooth md:gap-5 md:p-5"
                 >
+                  <MediaInterests
+                    compact
+                    selected={identity.selectedKinds}
+                    onChange={identity.setPreferredKinds}
+                  />
                   <div className="flex items-center justify-between">
                     <h3 className={heading}>{t('profile.bento.library')}</h3>
                   </div>

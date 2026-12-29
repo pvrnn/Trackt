@@ -9,7 +9,9 @@ import {
   PrerequisiteGraphSchema,
   QUEUES,
   type Picks,
+  type MediaKind,
 } from '@trackt/shared';
+import { loadPreferredKinds } from './me.js';
 import { unlocked } from './prerequisites.js';
 
 const DAY = 86_400_000;
@@ -75,11 +77,15 @@ export async function filterCachedPicks(
 
 export function createPicksCache(
   app: FastifyInstance,
-  generate: (userId: string) => Promise<PicksPool & { cacheable?: boolean }>,
+  generate: (
+    userId: string,
+    preferredKinds: MediaKind[] | null,
+  ) => Promise<PicksPool & { cacheable?: boolean }>,
   onCatalogChange?: () => void,
 ) {
   const { picksRedis: redis, db, env } = app.deps;
-  if (!redis || !db) return generate;
+  if (!redis || !db)
+    return async (id: string) => generate(id, db ? await loadPreferredKinds(db, id) : null);
   const connection = { url: env.REDIS_URL };
   const queue = new Queue<{ userId: string }>(QUEUES.picks, {
     connection,
@@ -91,7 +97,8 @@ export function createPicksCache(
     },
   });
   const warn = (err: unknown) => app.log.warn({ err }, 'recommendation cache unavailable');
-  const key = (id: string) => `recommendations:v1:${id}`;
+  const key = (id: string, kinds: MediaKind[] | null) =>
+    `recommendations:v1:${id}${kinds ? ':' + kinds.join(',') : ''}`;
   let version: number | null = null;
   async function checkVersion() {
     if (!env.CATALOG_URL) return;
@@ -112,29 +119,30 @@ export function createPicksCache(
   const timer = setInterval(() => void checkVersion(), 300_000);
   timer.unref();
   const running = new Map<string, Promise<PicksPool & { cacheable?: boolean }>>();
-  function rebuild(userId: string) {
-    const pending = running.get(userId);
+  function rebuild(userId: string, kinds: MediaKind[] | null) {
+    const cacheKey = key(userId, kinds);
+    const pending = running.get(cacheKey);
     if (pending) return pending;
     const createdAt = Date.now();
     const snapshot = version;
-    const job = generate(userId)
+    const job = generate(userId, kinds)
       .then(async (pool) => {
         if (pool.cacheable !== false && redis?.status === 'ready') {
           if (pool.shelves.length)
             await redis
               .set(
-                key(userId),
+                cacheKey,
                 JSON.stringify({ ...pool, createdAt, version: snapshot }),
                 'PX',
                 7 * DAY,
               )
               .catch(warn);
-          else await redis.del(key(userId)).catch(warn);
+          else await redis.del(cacheKey).catch(warn);
         }
         return pool;
       })
-      .finally(() => running.delete(userId));
-    running.set(userId, job);
+      .finally(() => running.delete(cacheKey));
+    running.set(cacheKey, job);
     return job;
   }
   // The API owns the ranking dependencies. Its consumer stays available when imports sleep.
@@ -142,9 +150,10 @@ export function createPicksCache(
     QUEUES.picks,
     async (job) => {
       const { userId } = job.data;
-      const pending = running.get(userId);
+      const kinds = await loadPreferredKinds(db, userId);
+      const pending = running.get(key(userId, kinds));
       if (pending && job.name !== 'daily') await pending;
-      const pool = await rebuild(userId);
+      const pool = await rebuild(userId, kinds);
       if (pool.cacheable === false) throw new Error('Prerequisite lookup unavailable');
     },
     { connection, concurrency: 2 },
@@ -176,8 +185,9 @@ export function createPicksCache(
   };
   app.deps.refreshPicks = refresh;
   return async (userId: string) => {
-    if (redis.status !== 'ready') return rebuild(userId);
-    const raw = await redis.get(key(userId)).catch(warn);
+    const kinds = await loadPreferredKinds(db, userId);
+    if (redis.status !== 'ready') return rebuild(userId, kinds);
+    const raw = await redis.get(key(userId, kinds)).catch(warn);
     let pool;
     if (raw) {
       try {
@@ -191,10 +201,10 @@ export function createPicksCache(
       .add('daily', { userId }, { jobId: 'daily-' + userId, delay: DAY, removeOnFail: true })
       .catch(warn);
     if (!pool || age >= 7 * DAY || (version !== null && pool.version !== version))
-      return rebuild(userId);
+      return rebuild(userId, kinds);
     if (age >= DAY) refresh(userId, false);
     const filtered = await filterCachedPicks(db, userId, pool);
-    if (!filtered.shelves.some((s) => s.items.length)) return rebuild(userId);
+    if (!filtered.shelves.some((s) => s.items.length)) return rebuild(userId, kinds);
     return filtered;
   };
 }

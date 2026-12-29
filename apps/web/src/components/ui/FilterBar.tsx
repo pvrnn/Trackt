@@ -35,7 +35,8 @@ export function FilterCell({ label, value, onChange, items, className }: FilterC
 }
 
 export interface KindStripProps {
-  /** Undefined means every kind. */
+  personalized?: boolean;
+  /** Undefined means every kind unless personalized. */
   value: MediaKind | undefined;
   onChange: (kind: MediaKind | undefined) => void;
   /**
@@ -52,7 +53,13 @@ export interface KindStripProps {
  * ALL, then each kind by its icon, name and count. Picking the picked
  * one again goes back to ALL, so the strip never needs a separate clear.
  */
-export function KindStrip({ value, onChange, counts, total: totalProp }: KindStripProps) {
+export function KindStrip({
+  value,
+  onChange,
+  counts,
+  total: totalProp,
+  personalized,
+}: KindStripProps) {
   const { t } = useTranslation();
   const labels = useLabels();
   const total = counts
@@ -73,7 +80,7 @@ export function KindStrip({ value, onChange, counts, total: totalProp }: KindStr
       </span>
       <div className="kstrip">
         {chips.map(({ kind, label, count }) => {
-          const on = value === kind;
+          const on = !personalized && value === kind;
           const dim = kind !== undefined && count === 0 && !on;
           return (
             <button

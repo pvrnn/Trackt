@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "preferred_kinds" "media_kind"[];

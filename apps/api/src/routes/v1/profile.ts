@@ -12,12 +12,14 @@ import {
   DeleteAccountResponseSchema,
   PROFILE_IN_PROGRESS_LIMIT,
   ProfileSummarySchema,
+  PreferredKindsSchema,
   UpdateProfileBodySchema,
 } from '@trackt/shared';
 import { countFriends, countIncomingRequests } from '../../lib/friends.js';
 import {
   loadActivity,
   loadFavorites,
+  loadPreferredKinds,
   loadInProgress,
   loadProfileStats,
   loadTaste,
@@ -35,6 +37,27 @@ import { removeStoredUpload, storeUploadedImage } from '../../lib/uploads.js';
 const ACTIVITY_LIMIT = 10;
 
 export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
+  app.get(
+    '/me/preferred-kinds',
+    {
+      schema: {
+        response: {
+          200: PreferredKindsSchema.nullable(),
+          401: ApiErrorSchema,
+          503: ApiErrorSchema,
+        },
+      },
+    },
+    async (request, reply) => {
+      const db = app.deps.db;
+      if (!db) return reply.status(503).send({ error: 'database unavailable' });
+      const user = await getSessionUser(app, request);
+      if (!user) return reply.status(401).send({ error: 'authentication required' });
+      reply.header('cache-control', 'private, no-store');
+      return loadPreferredKinds(db, user.id);
+    },
+  );
+
   app.get(
     '/me/profile',
     {
@@ -58,6 +81,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
           name: users.name,
           username: users.displayUsername,
           bio: users.bio,
+          preferredKinds: users.preferredKinds,
           image: users.image,
           discord: discordLink,
           steam: steamLink,
@@ -89,6 +113,7 @@ export const profileRoutes: FastifyPluginAsyncZod = async (app) => {
           name: account?.name ?? user.name,
           username: account?.username ?? user.name,
           bio: account?.bio ?? null,
+          preferredKinds: account?.preferredKinds ?? null,
           image: account?.image ?? null,
           steam: account?.steam?.visible
             ? {

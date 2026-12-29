@@ -17,7 +17,11 @@ it.runIf(url)(
       second = randomUUID(),
       id = randomUUID();
     const env = loadEnv({ NODE_ENV: 'test', REDIS_URL: url!, CATALOG_URL: '' });
-    const db = { execute: async () => [{ id, known: false, completed: false }] } as unknown as Db;
+    let preferredKinds: string[] | null = null;
+    const db = {
+      select: () => ({ from: () => ({ where: async () => [{ preferredKinds }] }) }),
+      execute: async () => [{ id, known: false, completed: false }],
+    } as unknown as Db;
     app.decorate('deps', { db, env, picksRedis: redis });
     const generate = vi.fn(async (userId: string) => ({
       graph: {},
@@ -60,9 +64,14 @@ it.runIf(url)(
       for (let i = 0; i < 20; i++) app.deps.refreshPicks!(second);
       await vi.waitFor(() => expect(generate).toHaveBeenCalledTimes(4), { timeout: 5000 });
       expect((await read(first)).shelves[0]?.items[0]?.title).toBe(first);
+      preferredKinds = ['movie'];
+      await read(first);
+      expect(generate).toHaveBeenLastCalledWith(first, ['movie']);
+      await read(first);
+      expect(generate).toHaveBeenCalledTimes(5);
       redis.disconnect();
       await read(second);
-      expect(generate).toHaveBeenCalledTimes(5);
+      expect(generate).toHaveBeenCalledTimes(6);
     } finally {
       await app.close();
       redis.disconnect();

@@ -103,6 +103,16 @@ describe.runIf(available)('GET /api/v1/media/showcase (postgres)', () => {
     expect(new Set(leading).size).toBe(leading.length);
   });
 
+  it('interleaves only selected kinds and honors an explicit kind override', async () => {
+    const { rows } = await showcase('?kinds=anime,movie');
+    expect(new Set(rows.map((item) => item.kind))).toEqual(new Set(['anime', 'movie']));
+    expect((await showcase('?kinds=anime,movie&kind=series')).rows).toEqual(
+      (await showcase('?kind=series')).rows,
+    );
+    expect((await showcase('?kinds=anime,anime')).statusCode).toBe(400);
+    expect((await showcase('?kinds=anime,unknown')).statusCode).toBe(400);
+  });
+
   it('narrows to one kind when asked, and lets that kind fill a whole page', async () => {
     // The seed carries three distinct series titles — too few to fill a page,
     // and too few to tell the round-robin apart from a single-kind shelf, so
@@ -382,6 +392,18 @@ describe.runIf(available)(
       });
       const stored = await db.select().from(media).where(eq(media.id, ids.first));
       expect(stored[0]).toMatchObject({ source: 'provider', moderation: 'verified' });
+    });
+
+    it('passes selected kinds through and filters responses from older catalogs', async () => {
+      const url = await catalog(200, {
+        results: [
+          work(ids.first, 'Shelf Probe One'),
+          { ...work(ids.second, 'Shelf Probe Two'), kind: 'series' },
+        ],
+      });
+      const { rows } = await shelfVia(url, '?kinds=movie,anime');
+      expect(lastQuery?.get('kinds')).toBe('movie,anime');
+      expect(rows.map((row) => row.id)).toEqual([ids.first]);
     });
 
     it('rechecks moderation on a shared hit after an API restart', async () => {

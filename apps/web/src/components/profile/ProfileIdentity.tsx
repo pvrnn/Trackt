@@ -10,6 +10,8 @@ import { Avatar, PixelPortrait } from '../ui/Avatar';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 
 import {
+  MEDIA_KINDS,
+  type MediaKind,
   AVATAR_MAX_BYTES,
   AVATAR_MIME_TYPES,
   normalizeSocialLink,
@@ -28,7 +30,7 @@ import {
   connectSteam,
   useDiscordLink,
   useUnlinkDiscord,
-  updateProfile,
+  useUpdateProfile,
   uploadAvatar,
   removeAvatar,
 } from '@trackt/client';
@@ -121,6 +123,8 @@ export function useProfileIdentity(user: ProfileSummary['user']) {
   const actions = useDiscordActions(linked ?? null);
   const [discordVisible, setDiscordVisible] = useState<boolean>();
   const [hidden, setHidden] = useState(() => new Set(Object.keys(user.hiddenSocialLinks ?? {})));
+  const update = useUpdateProfile();
+  const [preferredKinds, setPreferredKinds] = useState<MediaKind[]>();
   const [name, setName] = useState(user.name);
   const [bio, setBio] = useState(user.bio ?? '');
   const [avatar, setAvatar] = useState<AvatarChange>({ kind: 'keep' });
@@ -204,7 +208,8 @@ export function useProfileIdentity(user: ProfileSummary['user']) {
     setError(null);
     setBusy(true);
     try {
-      await updateProfile({
+      await update.mutateAsync({
+        preferredKinds,
         layout,
         name: name.trim(),
         bio: bio.trim() || null,
@@ -597,5 +602,13 @@ export function useProfileIdentity(user: ProfileSummary['user']) {
       )}
     </fieldset>
   );
-  return { header, social, user: draftUser, save, error };
+  return {
+    header,
+    social,
+    user: draftUser,
+    save,
+    error,
+    selectedKinds: preferredKinds ?? user.preferredKinds ?? MEDIA_KINDS,
+    setPreferredKinds,
+  };
 }

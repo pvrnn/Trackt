@@ -2,14 +2,21 @@
   "close": "Close setup and go to home",
   "closeHint": "Close — finish this later",
   "stepNames": {
+    "interests": "INTERESTS",
     "import": "IMPORT",
     "friends": "FRIENDS",
     "done": "START"
   },
   "steps": {
-    "import": "1 · IMPORT",
-    "friends": "2 · FRIENDS",
-    "done": "3 · START"
+    "interests": "1 · INTERESTS",
+    "import": "2 · IMPORT",
+    "friends": "3 · FRIENDS",
+    "done": "4 · START"
+  },
+  "interests": {
+    "title": "What do you want to track?",
+    "lede": "Choose one or more media types for Discover and your recommendations. You can change these later in your profile.",
+    "error": "Couldn’t save your selection. Please try again."
   },
   "import": {
     "title": "Bring your story",

@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { userRoleEnum } from './enums.js';
+import { mediaKindEnum, userRoleEnum } from './enums.js';
 
 /**
  * Auth tables follow better-auth's core schema (user/session/account/verification),
@@ -30,6 +30,7 @@ export const users = pgTable(
     /** Raw-cased username as typed at signup; `username` holds the lowercase form (better-auth username plugin). */
     displayUsername: text('display_username'),
     bio: text('bio'),
+    preferredKinds: mediaKindEnum('preferred_kinds').array(),
     /** {"x": "https://x.com/…", "anilist": …} — platform keys from @trackt/shared SOCIAL_PLATFORMS. */
     socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
     hiddenSocialLinks: jsonb('hidden_social_links')

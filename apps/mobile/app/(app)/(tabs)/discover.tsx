@@ -4,7 +4,7 @@ import {
   useDebounced,
   useMediaSearch,
   useSearchKindCounts,
-  useShowcase,
+  useDiscoverShelf,
 } from '@trackt/client';
 import { useLabels } from '../../../src/lib/labels';
 import { useTranslation } from 'react-i18next';
@@ -95,7 +95,6 @@ export default function DiscoverTab() {
   const [sortOpen, setSortOpen] = useState(false);
   const filters = { genres, status: mediaStatus };
   const panelActive = activeFilterCount({ year, genres, status: mediaStatus });
-  const narrowed = kind !== undefined || panelActive > 0;
   const debounced = useDebounced(query, 250);
   const trimmed = debounced.trim();
   const tooShort = trimmed.length > 0 && trimmed.length < MIN_MEDIA_SEARCH_QUERY;
@@ -117,13 +116,16 @@ export default function DiscoverTab() {
         : MEDIA_KINDS.reduce((sum, value) => sum + (kindCounts[value] ?? 0), 0)
       : undefined;
   const {
+    preferred,
+    showAll,
+    setShowAll,
     data: showcase,
     isPending: showcasePending,
     isPlaceholder: showcasePlaceholder,
     hasMore: showcaseMore,
     loadMore: loadShowcase,
     loadingMore: showcaseLoadingMore,
-  } = useShowcase(kind, year, filters, browsing);
+  } = useDiscoverShelf(kind, year, filters, browsing);
   const bottomInset = useTabContentInset();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -151,7 +153,7 @@ export default function DiscoverTab() {
   // heading gone. Every switch starts at the top instead.
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [browsing, kind, year, sort, genres, mediaStatus]);
+  }, [browsing, kind, year, sort, genres, mediaStatus, showAll, preferred]);
 
   // The server's count when it has one; otherwise only a fully loaded list's.
   const resultCount =
@@ -176,6 +178,7 @@ export default function DiscoverTab() {
     onStatus: setMediaStatus,
   };
 
+  const narrowed = kind !== undefined || panelActive > 0 || (!!preferred && !showAll);
   const emptyBrowse = narrowed ? t('discover.browseEmpty') : t('discover.emptyInitial');
   // The year has sentences of its own; only status and genres fall back to "these filters".
   const emptyResults =
@@ -243,11 +246,37 @@ export default function DiscoverTab() {
                 style={styles.input}
               />
             </View>
-            <KindDock kind={kind} onKind={setKind} counts={browsing ? undefined : kindCounts} />
+            <KindDock
+              kind={kind}
+              personalized={!!preferred && !showAll}
+              onKind={(next) => {
+                setShowAll(!next);
+                setKind(next);
+              }}
+              counts={browsing ? undefined : kindCounts}
+            />
             <SlabRow row>
               <FiltersCell active={panelActive} onPress={() => setSheetOpen(true)} />
             </SlabRow>
           </FilterSlab>
+          {preferred && (
+            <View style={styles.preferences}>
+              {!showAll && (
+                <Text style={[type.bodySm, text.muted, { flex: 1 }]}>
+                  {t('discover.preferredKinds', { kinds: preferred.map(labels.kind).join(', ') })}
+                </Text>
+              )}
+              <Pressable
+                accessibilityRole="button"
+                hitSlop={8}
+                onPress={() => setShowAll(!showAll)}
+              >
+                <Text style={[type.bodySm, text.pinkInk]}>
+                  {t(showAll ? 'discover.useInterests' : 'discover.showAllKinds')}
+                </Text>
+              </Pressable>
+            </View>
+          )}
           <FilterTokens {...panelProps} />
         </View>
         {sheetOpen ? (
@@ -376,6 +405,7 @@ function SortSheet({
 }
 
 const styles = StyleSheet.create({
+  preferences: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm },
   slab: {
     marginTop: space.lg,
     marginBottom: space.lg,

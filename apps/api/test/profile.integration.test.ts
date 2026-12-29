@@ -65,6 +65,7 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
       NODE_ENV: 'test',
       LOG_LEVEL: 'error',
       AUTH_EMAIL_VERIFICATION: 'off',
+      CATALOG_URL: '',
     });
     app = await buildApp({ env, db, auth: createAuth(db, env) });
 
@@ -118,6 +119,39 @@ describe.runIf(available)('profile + favourites (postgres)', () => {
       incomingRequestCount: 0,
     });
     expect(profile.favorites).toEqual([]);
+  });
+
+  it('keeps preferred kinds private and seeds recommendations before tracking', async () => {
+    const url = '/api/v1/me/preferred-kinds';
+    const headers = { cookie };
+    expect((await app.inject({ url })).statusCode).toBe(401);
+    expect((await app.inject({ url, headers })).json()).toBeNull();
+    const update = (preferredKinds: string[]) =>
+      app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/profile',
+        headers,
+        payload: { preferredKinds },
+      });
+    for (const invalid of [[], ['movie', 'movie'], ['book']])
+      expect((await update(invalid)).statusCode).toBe(400);
+    for (const kinds of [['anime', 'movie'], ['manga']]) {
+      expect((await update(kinds)).statusCode).toBe(200);
+      expect((await app.inject({ url, headers })).json()).toEqual(kinds);
+      const profile = await getProfile();
+      expect(profile.user.preferredKinds).toEqual(kinds);
+      const visitor = await app.inject({
+        url: '/api/v1/users/' + profile.user.username + '/profile',
+      });
+      expect(visitor.statusCode).toBe(200);
+      expect(visitor.json().user).not.toHaveProperty('preferredKinds');
+      const picks = await app.inject({ url: '/api/v1/me/picks', headers });
+      expect(picks.statusCode).toBe(200);
+      expect(picks.json().shelves.map((s: { kind: string }) => s.kind)).toEqual(kinds);
+      expect(
+        picks.json().preview.every((item: { kind: string }) => kinds.includes(item.kind)),
+      ).toBe(true);
+    }
   });
 
   it('ranks favourites per kind in insertion order, idempotently', async () => {

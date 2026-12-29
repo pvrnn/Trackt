@@ -1,12 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AvatarResponseSchema,
+  MEDIA_KINDS,
+  PreferredKindsSchema,
+  type MediaKind,
   ProfileSummarySchema,
   type ProfileSummary,
   type UpdateProfileBody,
 } from '@trackt/shared';
 import { toError } from './http.js';
-import { http, useIsAuthed } from './runtime.js';
+import { http, useIsAuthed, useViewerId } from './runtime.js';
 
 /** Fetch the authenticated own-profile summary. */
 export async function fetchProfileSummary(): Promise<ProfileSummary> {
@@ -23,7 +27,64 @@ export function useProfileSummary() {
   return useQuery({ queryKey: ['profile'], queryFn: fetchProfileSummary, enabled: isAuthed });
 }
 
-/** Update display name / bio. */
+const preferredKindsKey = (viewer: string | null) => ['preferred-kinds', viewer] as const;
+
+export function usePreferredKinds() {
+  const viewer = useViewerId();
+  return useQuery({
+    queryKey: preferredKindsKey(viewer),
+    queryFn: async ({ signal }) =>
+      PreferredKindsSchema.nullable().parse(
+        await http().get('me/preferred-kinds', { signal }).json(),
+      ),
+    enabled: !!viewer,
+    retry: false,
+  });
+}
+
+export function useUpdateProfile() {
+  const client = useQueryClient();
+  const viewer = useViewerId();
+  return useMutation({
+    mutationFn: updateProfile,
+    onSuccess: async (_, { preferredKinds }) => {
+      if (!preferredKinds) return;
+      const queryKey = preferredKindsKey(viewer);
+      await client.cancelQueries({ queryKey });
+      client.setQueryData(queryKey, preferredKinds);
+      void client.invalidateQueries({ queryKey: ['profile'] });
+      void client.resetQueries({ queryKey: ['home', 'picks', viewer] });
+    },
+  });
+}
+
+export function toggleMediaKind(selected: readonly MediaKind[], kind: MediaKind) {
+  return MEDIA_KINDS.filter((item) =>
+    item === kind ? !selected.includes(item) : selected.includes(item),
+  );
+}
+
+export function useOnboardingInterests() {
+  const saved = usePreferredKinds();
+  const [draft, setDraft] = useState<MediaKind[]>();
+  const mutation = useUpdateProfile();
+  const selected = draft ?? saved.data ?? [];
+  return {
+    selected,
+    onChange: (kinds: MediaKind[]) => {
+      mutation.reset();
+      setDraft(kinds);
+    },
+    busy: mutation.isPending,
+    failed: mutation.isError,
+    advance: (next: () => void) => {
+      if (!draft?.length || mutation.isSuccess) next();
+      else mutation.mutate({ preferredKinds: draft }, { onSuccess: next });
+    },
+  };
+}
+
+/** Update editable profile fields. */
 export async function updateProfile(body: UpdateProfileBody): Promise<void> {
   try {
     await http().patch('me/profile', { json: body });

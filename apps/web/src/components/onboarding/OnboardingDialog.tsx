@@ -1,3 +1,4 @@
+import { MediaInterests } from '../profile/MediaInterests';
 import { SteamImportField } from '../profile/SteamImportField';
 import {
   ArrowLeft,
@@ -11,6 +12,7 @@ import {
   Users,
   Sparkles,
   Download,
+  LayoutGrid,
 } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { FilePicker, placeholderKey } from '../profile/ImportDialog';
@@ -25,6 +27,7 @@ import { useTranslation } from 'react-i18next';
 import type { UserSearchResult } from '@trackt/shared';
 import {
   useDebounced,
+  useOnboardingInterests,
   useImportSources,
   useSendFriendRequest,
   useStartImport,
@@ -38,7 +41,7 @@ import { BrandTile, sourceBrand } from '../ui/BrandLogo';
 import { Bone, SkeletonRegion } from '../ui/Skeleton';
 import { InlineIcon } from '../ui/InlineIcon';
 
-const STEPS = ['import', 'friends', 'done'] as const;
+const STEPS = ['interests', 'import', 'friends', 'done'] as const;
 type Step = (typeof STEPS)[number];
 
 const SLIDE_PX = 48;
@@ -53,13 +56,13 @@ const slide: Variants = {
 };
 
 /**
- * The first-run layer over Home (docs/design/Onboarding.dc.html): import, find
- * friends, done. Connecting a source queues its import on the spot; friend
- * requests go out on Continue.
+ * Connecting a source queues its import on the spot. Interests and friend
+ * requests are saved on Continue.
  */
 export function OnboardingDialog({ username, onClose }: { username: string; onClose: () => void }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<Step>('import');
+  const [step, setStep] = useState<Step>('interests');
+  const interests = useOnboardingInterests();
   /** +1 forward, -1 back: which side the next step slides in from. */
   const [dir, setDir] = useState(1);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -104,16 +107,22 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
 
   const idx = STEPS.indexOf(step);
   const connected = [...imports.values()];
-  const picked = step === 'import' ? connected.length > 0 : selected.size > 0 || requested.size > 0;
+  const picked =
+    step === 'interests'
+      ? interests.selected.length > 0
+      : step === 'import'
+        ? connected.length > 0
+        : selected.size > 0 || requested.size > 0;
   const close = onClose;
 
   const go = (next: Step) => {
-    if (startImport.isPending || sending || finishing) return;
+    if (startImport.isPending || sending || finishing || interests.busy) return;
     if (active) choose(null);
     if (next === step) return;
     setSendError(false);
     setDir(STEPS.indexOf(next) > STEPS.indexOf(step) ? 1 : -1);
-    setStep(next);
+    if (step === 'interests') interests.advance(() => setStep(next));
+    else setStep(next);
   };
 
   const sendSelected = async () => {
@@ -151,11 +160,13 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
           ? t('onboarding.friends.sentFoot', { count: requested.size })
           : '';
 
-  const nextLabel = sending
-    ? t('onboarding.friends.sending')
-    : step === 'friends' && selected.size > 0
-      ? t('onboarding.friends.send', { count: selected.size })
-      : t('onboarding.continue');
+  const nextLabel = interests.busy
+    ? t('common.saving')
+    : sending
+      ? t('onboarding.friends.sending')
+      : step === 'friends' && selected.size > 0
+        ? t('onboarding.friends.send', { count: selected.size })
+        : t('onboarding.continue');
 
   return (
     <Dialog.Root
@@ -189,15 +200,12 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
             <div className="flex items-center justify-between gap-2 px-4 pt-4 sm:px-7 sm:pt-6">
               <ol className="flex min-w-0 items-center gap-2 sm:gap-4">
                 {STEPS.map((item, i) => {
-                  const Icon = i < idx ? Check : [Download, Users, Sparkles][i]!;
+                  const Icon = i < idx ? Check : [LayoutGrid, Download, Users, Sparkles][i]!;
                   return (
                     <li key={item} className="flex items-center gap-2 sm:gap-4">
                       {i > 0 && (
                         <span
-                          className={clsx(
-                            'h-px w-4 sm:w-10',
-                            i <= idx ? 'bg-prism' : 'bg-white/15',
-                          )}
+                          className={clsx('h-px w-2 sm:w-6', i <= idx ? 'bg-prism' : 'bg-white/15')}
                         />
                       )}
                       <button
@@ -222,7 +230,9 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                         >
                           <Icon size={16} />
                         </span>
-                        <span className={idx === i ? '' : 'hidden sm:inline'}>
+                        <span
+                          className={idx === i ? 'hidden min-[400px]:inline' : 'hidden md:inline'}
+                        >
                           {t(`onboarding.stepNames.${item}`)}
                         </span>
                       </button>
@@ -282,6 +292,21 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                       {t(`onboarding.${step}.lede`)}
                     </p>
                   </div>
+
+                  {step === 'interests' && (
+                    <>
+                      <MediaInterests
+                        selected={interests.selected}
+                        onChange={interests.onChange}
+                        disabled={interests.busy}
+                      />
+                      {interests.failed && (
+                        <p role="alert" className="text-sm text-red-300">
+                          {t('onboarding.interests.error')}
+                        </p>
+                      )}
+                    </>
+                  )}
 
                   {step === 'import' &&
                     (active ? (
@@ -495,7 +520,7 @@ export function OnboardingDialog({ username, onClose }: { username: string; onCl
                         </button>
                       )}
                       <Button
-                        disabled={sending}
+                        disabled={sending || interests.busy}
                         onClick={() => (picked ? next() : go(STEPS[idx + 1]!))}
                       >
                         {picked ? nextLabel : t('onboarding.skip')}

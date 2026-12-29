@@ -1,4 +1,4 @@
-import { relativeTime, useShowcase, useFriends } from '@trackt/client';
+import { relativeTime, useDiscoverShelf, useFriends } from '@trackt/client';
 import { LOG_STATUSES, type ActivityEntry, type HomeSummary } from '@trackt/shared';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -31,7 +31,7 @@ export function HomeLink({ href, label }: { href: Href; label: string }) {
 
 export function HomeDiscovery({ summary }: { summary: HomeSummary }) {
   const { t } = useTranslation();
-  const { data, isPending } = useShowcase();
+  const { data, isPending } = useDiscoverShelf();
   const width = Math.min(164, Math.round(useWindowDimensions().width * 0.36));
   const known = new Set([...summary.inProgress, ...summary.activity].map((entry) => entry.slug));
   const titles = data.filter((item) => item.coverUrl && !known.has(item.slug)).slice(0, 24);

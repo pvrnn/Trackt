@@ -38,6 +38,7 @@ export function KindDock({
   onKind,
   counts,
   first = false,
+  personalized = false,
 }: {
   kind: MediaKind | undefined;
   onKind: (kind: MediaKind | undefined) => void;
@@ -45,6 +46,7 @@ export function KindDock({
   counts?: Partial<Record<MediaKind, number>> | undefined;
   /** The slab's opening row, with no rule above it. */
   first?: boolean;
+  personalized?: boolean;
 }) {
   const { t } = useTranslation();
   const labels = useLabels();
@@ -56,7 +58,7 @@ export function KindDock({
       style={[!first && styles.rule, styles.dock]}
     >
       {options.map((option) => {
-        const on = option === kind;
+        const on = !personalized && option === kind;
         const name = option ? labels.kindSingular(option).toUpperCase() : t('common.all');
         const count = counts
           ? option
