@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
+import { UNIVERSES } from './universes.mjs';
 import {
   DEFAULT_WORK_DIR,
   KIND_ORDER,
@@ -12,7 +13,10 @@ import {
   isIndependentSource,
   present,
   readJson,
+  resolveBatchCopies,
+  readCopyResolutions,
   same,
+  semanticPatch,
   semanticResultsFingerprint,
   writeJson,
 } from './common.mjs';
@@ -57,6 +61,7 @@ function error(report, batch, line, id, message) {
 }
 
 function allowedValues(vocabulary, field) {
+  if (field === 'universes') return UNIVERSES;
   const values = vocabulary.fields[field];
   return Array.isArray(values) ? values : Object.keys(values ?? {});
 }
@@ -162,6 +167,7 @@ export async function validateSemanticResults(options = {}) {
   const workDir = resolve(options.workDir ?? DEFAULT_WORK_DIR);
   const allowPartial = options.allowPartial ?? false;
   const manifest = await readJson(resolve(workDir, 'manifest.json'));
+  const resolutions = await readCopyResolutions(workDir, manifest);
   const vocabulary = await readJson(resolve(workDir, 'vocabulary.json'));
   const sourceVocabulary = await readJson(manifest.vocabulary.path);
   const coverageBefore = await readJson(resolve(workDir, 'coverage-before.json'));
@@ -210,7 +216,7 @@ export async function validateSemanticResults(options = {}) {
         return;
       }
       if (works.has(work.id)) error(report, batch.name, lineNumber, work.id, 'Duplicate work UUID');
-      works.set(work.id, work);
+      works.set(work.id, resolveBatchCopies(work, resolutions));
       order.push(work.id);
     });
 
@@ -256,7 +262,7 @@ export async function validateSemanticResults(options = {}) {
         report.processedWorks++;
         report.statuses[entry.status]++;
         const finalMetadata = { ...work.metadata };
-        for (const [field, value] of Object.entries(entry.metadata)) {
+        for (const [field, value] of Object.entries(semanticPatch(work, entry))) {
           finalMetadata[field] = value;
           report.modifiedFields[work.kind][field]++;
         }

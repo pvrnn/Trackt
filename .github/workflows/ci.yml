@@ -28,7 +28,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
       postgres-catalog:
-        image: postgres:16-alpine
+        image: pgvector/pgvector:0.8.2-pg16-trixie
         env:
           POSTGRES_USER: trackt
           POSTGRES_PASSWORD: trackt

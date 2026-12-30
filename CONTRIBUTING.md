@@ -34,6 +34,127 @@ pnpm --filter @trackt/catalog db:clear -- --yes        # empty media + edges, th
 catalog after re-scraping. `db:clear` deletes published rows and requires
 `--yes`; it leaves news, feedback and the `catalog_seq` cursor alone.
 
+### Similar works
+
+The catalog seed CLIs refresh the recommendations after the last input file.
+For an existing deployment, after an HTTP publication batch or when changing
+ranking weights, run the following against the catalog's `DATABASE_URL`.
+It can also run as a separate scheduled job (`node dist/recommendations-cli.js`
+in the built catalog). Run it away from the single-writer publish path.
+
+```sh
+pnpm --filter @trackt/catalog db:recommendations
+```
+
+The job reads one consistent snapshot, computes normalized popularity and
+quality and publishes the ordered top six as `catalog_media.metadata.similarIds`.
+It preserves provider `metadata.recommendations` and stores up to 50 ranked
+candidates per source in `catalog_media_recommendation` in the same transaction.
+Only changes to the six IDs cause media writes and advance the sync cursor.
+The first two eligible hybrid suggestions stay in place. The first four
+slots keep the original format. Slots five and six can go to a qualifying
+alternate format that scores at least 35 points and matches or beats the
+next same-format result. Movies and series need a common named universe,
+genre and theme. Anime and manga need matching mood and sufficient theme
+and genre overlap. Games and webtoons stay within their format.
+A failed run leaves the previous rankings intact. Increment
+`RECOMMENDATION_VERSION` when changing the algorithm. The API reads
+`/v1/catalog/recommendations?mode=similar` for details and keeps `mode=hybrid`
+for personalized shelves. A new or edited source uses the live ranking until
+refreshed. Changed targets, deleted rows and newly related works are excluded
+at catalog read time. Instances still filter local relations and prerequisites
+for each viewer before limiting to six. No model or vector index is involved.
+
+Audience comes from provider popularity or rating count. Within each medium,
+popularity is the fraction of the other positive audiences strictly below the
+title's audience (SQL `percent_rank()`). Ties share a rank. Missing counts
+score zero. Catalog ranks use the full eligible medium and personalized
+shelves use their local candidates.
+
+Recommendation quality uses `ratingMean` (AniList's unweighted mean when
+available) or the provider's 0–100 rating for sources without that field.
+Within each medium, the prior is the mean across eligible rated titles and
+its weight is the lower quartile of their positive vote counts. The adjusted
+rating is `(votes * rating + priorVotes * prior) / (votes + priorVotes)`.
+The stored quality combines 60% adjusted rating and 40% within-kind midrank
+of that adjusted rating, both on a 0–1 scale. Missing ratings and zero votes
+use the prior and a neutral rank. Title search keeps the provider rating
+under ADR-0010. The similar-work ranking uses approach A with two retained
+eligible titles. See the [benchmark](scripts/catalog-research/benchmark/README.md)
+for vote backfill and comparison commands.
+
+### Catalog embeddings
+
+Only the central catalog needs [pgvector](https://github.com/pgvector/pgvector)
+0.8+. For an existing development volume, run
+`docker compose -f docker-compose.dev.yml up -d --build postgres-catalog`.
+This keeps the PostgreSQL 16 Alpine data directory. Start the catalog or run
+its seed command to apply its migrations before indexing.
+
+Use [uv](https://docs.astral.sh/uv/) on the operator's machine. The first run
+downloads the pinned [multilingual E5 small](https://huggingface.co/intfloat/multilingual-e5-small)
+ONNX model and tokenizer to `~/.cache/trackt/multilingual-e5-small/` and checks
+both digests. Inference runs on CPU. Keep the model and catalog data out of Git.
+The commands use the development catalog on port 5433 by default. Override
+`CATALOG_DATABASE_URL` for a different catalog, using a direct connection.
+
+```sh
+# Run after publishing the catalog, with no concurrent catalog edits.
+uv run apps/catalog/embeddings.py
+uv run apps/catalog/embeddings.py --neighbors
+uv run apps/catalog/embeddings.py --query "un voyage dans le temps" --kind movie
+```
+
+The first pass reads live works, embeds the title, English metadata and
+available synopsis (up to 256 tokens), and removes retired vectors. It commits
+every 512 works and skips unchanged inputs on restart. Bump `VERSION` when
+changing pooling or tokenization. A dimension change also needs migrations.
+The neighbor pass considers the whole collection again, one kind at a time,
+so new works can enter old lists. It stores up to 50 same-kind cosine matches
+per work and excludes identical titles and numbered seasons above one from
+targets. These are candidates. Viewer eligibility still belongs at read time.
+The query command tests raw semantic search and does not invoke Pip.
+
+To import vectors for works already present on a local instance, build and
+migrate `@trackt/db` first. The instance command uses `DATABASE_URL` (development
+default on port 5432). The ordered snapshot streams from catalog to instance.
+This offline command sends no user history to the catalog.
+
+```sh
+uv run apps/catalog/embeddings.py --export | pnpm --filter @trackt/db db:embeddings --import
+# After tracking changes, recompute profiles from local vectors only.
+pnpm --filter @trackt/db db:embeddings
+```
+
+The instance stores 384-element PostgreSQL arrays. Each profile is a normalized
+weighted sum using the existing taste weights, split by media kind and sign.
+An empty group has no row. Reimport after a catalog refresh or after materializing
+additional works. Both jobs are manual. The export includes a fourth tab-separated field with
+hex-encoded JSON containing genres, theme and setting metadata, vote counts,
+ratings, audience and precomputed similar titles. The importer keeps these in
+`media_embedding.pick_features` so they do not overwrite local media detail.
+Three-column snapshots still work with local metadata.
+
+With `CATALOG_URL` configured, the personal shelves at `GET /api/v1/me/picks`
+search the central `catalog_media` table. No local vector import is required.
+Deploy the catalog routes before updating the API. Each format sends its
+preferred genres and up to 20 provider work IDs to `POST /v1/catalog/picks`.
+These references can reveal preferences. The request omits user identifiers,
+ratings, completion statuses and the rest of the history. The catalog builds
+clusters from its own embeddings, searches pgvector and merges candidates
+from metadata, precomputed neighbors, popularity and Bayesian ratings.
+
+The instance ranks these candidates, checks prerequisites and excludes known
+or locally hidden works. Redis caches the reserve and dependency graph.
+`POST /v1/catalog/picks/items` fetches missing records only for displayed cards
+and the rotating preview. A catalog failure never substitutes an instance-only
+candidate list. Standalone installations with no catalog URL use local records
+and can optionally import vectors with the command above.
+
+To exercise the real model against the
+isolated seed test database, run
+`TEST_CATALOG_EMBEDDINGS=1 pnpm --filter @trackt/catalog exec vitest run test/seed.integration.test.ts`.
+
 ## Running the mobile app
 
 `pnpm dev` already starts Metro — `@trackt/mobile:dev` is `expo start`, so port 8081 is taken from the moment the stack is up and its output is in the turbo stream prefixed `@trackt/mobile:dev:`. Running `expo start` again in `apps/mobile` collides with it and, being non-interactive, exits with `Skipping dev server` rather than prompting for another port. There is only ever one Metro.

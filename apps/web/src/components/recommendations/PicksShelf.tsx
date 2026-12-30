@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useInView } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Picks, SearchResult } from '@trackt/shared';
@@ -9,9 +10,23 @@ import { DiscoverPoster } from '../search/DiscoverPoster';
 const arrow =
   'grid size-9 cursor-pointer place-items-center rounded-full border border-glass-border-strong bg-glass transition-colors hover:bg-white/15 disabled:cursor-default disabled:opacity-30';
 
-export function PicksShelf({ kind, genre, items }: Picks['shelves'][number]) {
+export function PicksShelf({ kind, type, genre, sourceTitle, items }: Picks['shelves'][number]) {
   const labels = useLabels();
-  return <PosterShelf title={labels.kind(kind)} genre={genre} items={items} />;
+  const { t } = useTranslation();
+  const title = type
+    ? t(`home.picks.shelves.${type}`, { source: sourceTitle ?? '', genre: genre ?? '' })
+    : labels.kind(kind);
+  const shelf = useRef<HTMLDivElement>(null);
+  const visible = useInView(shelf, { once: true, margin: '600px 0px' });
+  return (
+    <div ref={shelf}>
+      <PosterShelf
+        title={title}
+        genre={type ? labels.kind(kind) : genre}
+        items={visible ? items : items.map((item) => ({ ...item, coverUrl: null }))}
+      />
+    </div>
+  );
 }
 
 export function PosterShelf({

@@ -4,11 +4,14 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { loadCatalogEnv, type CatalogRelationEdge } from '@trackt/shared';
 import {
   catalogMedia,
+  catalogMediaEmbedding,
   catalogMediaRelation,
+  catalogMediaRecommendation,
   createCatalogDb,
   runCatalogMigrations,
   type CatalogDb,
 } from '../src/db/index.js';
+import { refreshRecommendations } from '../src/recommendation-build.js';
 import { buildApp, type App } from '../src/app.js';
 
 /**
@@ -130,6 +133,54 @@ describe.runIf(available)('GET /v1/catalog/relations (postgres)', () => {
     await app?.close();
   });
 
+  it('finds central candidates using catalog vectors and provides their prerequisite graph', async () => {
+    const vector = Array.from({ length: 384 }, (_, i) => Number(i === 0));
+    await db.insert(catalogMediaEmbedding).values(
+      [animeId, spinoffId].map((mediaId) => ({
+        mediaId,
+        model: 'fixture',
+        contentHash: mediaId,
+        embedding: vector,
+      })),
+    );
+    const url = '/v1/catalog/picks';
+    const payload = { kind: 'anime', genres: ['action'], sources: [animeId] };
+    const res = await app.inject({ method: 'POST', url, payload });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().candidates).toMatchObject([{ id: spinoffId, semantic: 1 }]);
+    expect(res.json().graph[spinoffId]).toContain(animeId);
+    expect(res.json().sources[0]).not.toHaveProperty('vector');
+    const cards = await app.inject({
+      method: 'POST',
+      url: url + '/items',
+      payload: { ids: [spinoffId, tombstonedId] },
+    });
+    expect(cards.json()).toMatchObject([{ id: spinoffId }]);
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          payload: { ...payload, sources: Array(21).fill(animeId) },
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(
+      (await app.inject({ method: 'POST', url, payload: { ...payload, userId: animeId } }))
+        .statusCode,
+    ).toBe(400);
+  });
+
+  it('can start from an empty set of references without catalog embeddings', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/catalog/picks',
+      payload: { kind: 'manga', genres: [], sources: [] },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().candidates).toMatchObject([{ id: mangaId, semantic: null }]);
+  });
+
   async function relations(
     query: string,
   ): Promise<{ statusCode: number; relations: CatalogRelationEdge[] }> {
@@ -221,6 +272,108 @@ describe.runIf(available)('GET /v1/catalog/relations (postgres)', () => {
       })
       .where(eq(catalogMedia.id, animeId));
     expect((await query()).results.map((r: { id: string }) => r.id)).toEqual([other, match]);
+  });
+
+  it('publishes the pinned order atomically and revalidates the reserve against live changes', async () => {
+    const ids = Array.from({ length: 8 }, (_, i) => '55555555-5555-5555-8555-55555555555' + i);
+    const [first, second, third, fourth] = ids as [string, string, string, string];
+    const query = async (mode = 'similar') => {
+      const response = await app.inject({
+        url: `/v1/catalog/recommendations?id=${animeId}&mode=${mode}&limit=6`,
+      });
+      expect(response.statusCode).toBe(200);
+      return response.json().results.map((r: { id: string }) => r.id);
+    };
+    await db.insert(catalogMedia).values(
+      ids.map((id, i) => ({
+        id,
+        kind: 'anime' as const,
+        title: 'Candidate ' + i,
+        genres: i < 2 ? [] : ['action'],
+        metadata: { ratingCount: i * 50000, providerScore: i * 10 },
+      })),
+    );
+    await db
+      .update(catalogMedia)
+      .set({ metadata: { recommendations: [spinoffId, first, second, first] } })
+      .where(eq(catalogMedia.id, animeId));
+    expect(await query()).toEqual(await query('hybrid'));
+    await refreshRecommendations(db);
+    const get = async () =>
+      (
+        await db
+          .select()
+          .from(catalogMediaRecommendation)
+          .where(eq(catalogMediaRecommendation.sourceId, animeId))
+      )[0]!;
+    const saved = await get();
+    expect(saved.targets.slice(0, 2)).toEqual([first, second]);
+    expect(saved.scores[2]).toBeGreaterThan(saved.scores[0]!);
+    expect(saved.targets).toHaveLength(8);
+    const detail = await app.inject({ url: '/v1/catalog/media/' + animeId });
+    expect(detail.json().metadata.similarIds).toEqual(saved.targets.slice(0, 6));
+    expect(detail.json().metadata.recommendations).toEqual([spinoffId, first, second, first]);
+    expect(await query()).toEqual(saved.targets.slice(0, 6));
+    expect(await query('provider')).toEqual([spinoffId, first, second]);
+    await refreshRecommendations(db);
+    expect((await get()).updatedAt).toEqual(saved.updatedAt);
+    await db.insert(catalogMediaRelation).values({ fromId: first, toId: animeId, type: 'related' });
+    await db.update(catalogMedia).set({ deletedAt: new Date() }).where(eq(catalogMedia.id, second));
+    expect(await query()).toEqual(saved.targets.slice(2));
+    await db
+      .update(catalogMedia)
+      .set({ metadata: { recommendations: [fourth, third] } })
+      .where(eq(catalogMedia.id, animeId));
+    expect((await query()).slice(0, 2)).toEqual([fourth, third]);
+  });
+
+  it('weights the vote mean by actual votes independently of list popularity', async () => {
+    const ids = Array.from({ length: 5 }, (_, i) => '55555555-5555-5555-8555-55555555555' + i);
+    await db.insert(catalogMedia).values(
+      ids.map((id, i) => ({
+        id,
+        kind: 'anime' as const,
+        title: 'Rated ' + i,
+        metadata: {
+          providerScore: 100,
+          providerPopularity: 5000,
+          ratingMean: [100, 50, 50, 50, 100][i],
+          ratingCount: [1, 100, 200, 300, 400][i],
+        },
+      })),
+    );
+    await refreshRecommendations(db);
+    const saved = await db.select().from(catalogMediaRecommendation);
+    const values = ids.map((id) => saved.find((r) => r.sourceId === id)!);
+    expect(values[0]!.popularity).toEqual(values[4]!.popularity);
+    expect(values[0]!.quality).toBeCloseTo((0.6 * 71) / 101 + 0.4 * 0.75);
+    expect(values[4]!.quality).toBeGreaterThan(values[0]!.quality);
+    expect(values[2]!.quality).toBeLessThan(values[0]!.quality);
+  });
+
+  it('matches named universes independently of a generic shared-universe label', async () => {
+    const match = '55555555-5555-5555-8555-555555555555';
+    const other = '66666666-6666-5666-8666-666666666666';
+    const later = '77777777-7777-5777-8777-777777777777';
+    const metadata = { universes: ['Runeterra'] };
+    const base = { kind: 'anime' as const, metadata };
+    await db.insert(catalogMedia).values([
+      { ...base, id: match, title: 'Same universe' },
+      {
+        ...base,
+        id: other,
+        title: 'Other universe',
+        metadata: { universeTypes: ['Shared Universe'], universes: ['Bleach'] },
+      },
+      { ...base, id: later, title: 'Later season', seasonNumber: 2 },
+    ]);
+    await db.update(catalogMedia).set({ metadata }).where(eq(catalogMedia.id, animeId));
+    const response = await app.inject({
+      url: `/v1/catalog/recommendations?id=${animeId}&mode=hybrid`,
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json().source.metadata).toEqual(metadata);
+    expect(response.json().results.map((r: { id: string }) => r.id)).toEqual([match]);
   });
 
   it('follows AniList season links and requires the original before a later-released prequel', async () => {

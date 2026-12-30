@@ -9,7 +9,10 @@ import {
   TARGET_FIELDS,
   argValue,
   readJson,
+  resolveBatchCopies,
+  readCopyResolutions,
   same,
+  semanticPatch,
   semanticResultsFingerprint,
   serializeSeed,
   sha256,
@@ -36,7 +39,7 @@ async function exists(path) {
   }
 }
 
-async function readWorksAndResults(root, manifest) {
+async function readWorksAndResults(root, manifest, resolutions) {
   const works = new Map();
   const entries = new Map();
   for (const batch of manifest.batches) {
@@ -44,7 +47,7 @@ async function readWorksAndResults(root, manifest) {
     for (const line of workText.split('\n')) {
       if (!line.trim()) continue;
       const work = JSON.parse(line);
-      works.set(work.id, work);
+      works.set(work.id, resolveBatchCopies(work, resolutions));
     }
     const resultText = await readFile(resolve(root, batch.resultPath), 'utf8');
     for (const line of resultText.split('\n')) {
@@ -123,7 +126,8 @@ export async function mergeSemantic(options = {}) {
     report.qa = { ok: qa.ok, complete: qa.complete, sampleCount: qa.sampleCount ?? null };
   }
 
-  const { works, entries } = await readWorksAndResults(root, manifest);
+  const resolutions = await readCopyResolutions(root, manifest);
+  const { works, entries } = await readWorksAndResults(root, manifest, resolutions);
   if ((await semanticResultsFingerprint(root, manifest)) !== validation.resultsSha256) {
     report.blockingErrors.push('Result files changed during merge preparation');
   }
@@ -134,7 +138,7 @@ export async function mergeSemantic(options = {}) {
     const path = resolve(manifest.seedDir, seed.name);
     const text = await readFile(path, 'utf8');
     const currentHash = sha256(text);
-    const baselineHash = manifest.seedHashes[seed.name];
+    const baselineHash = resolutions?.afterHashes[seed.name] ?? manifest.seedHashes[seed.name];
     const allowedHashes = new Set(
       [baselineHash, lastApply?.afterHashes?.[seed.name]].filter(Boolean),
     );
@@ -157,8 +161,7 @@ export async function mergeSemantic(options = {}) {
   const changedUuids = new Set();
   const patchEntries = [];
   for (const [id, entry] of entries) {
-    const metadata = entry.metadata ?? {};
-    if (!Object.keys(metadata).length) continue;
+    if (!Object.keys(entry.metadata).length) continue;
     const work = works.get(id);
     if (!work) {
       report.blockingErrors.push(`${id}: missing batch work`);
@@ -168,6 +171,8 @@ export async function mergeSemantic(options = {}) {
       report.skippedReview++;
       continue;
     }
+    const metadata = semanticPatch(work, entry);
+    if (!Object.keys(metadata).length) continue;
     const copies = homes.get(id) ?? [];
     if (!copies.length) {
       report.blockingErrors.push(`${id}: no seed copy found`);
@@ -206,9 +211,12 @@ export async function mergeSemantic(options = {}) {
           report.alreadySame++;
           continue;
         }
-        if (state.currentHash !== state.baselineHash) {
+        if (
+          state.currentHash !== state.baselineHash ||
+          !same(row.metadata?.[field], work.metadata[field])
+        ) {
           report.blockingErrors.push(
-            `${id}: ${field} differs in an already-modified seed; refusing to overwrite`,
+            `${id}: ${field} differs from the original seed; refusing to overwrite`,
           );
           eligible = false;
           break;

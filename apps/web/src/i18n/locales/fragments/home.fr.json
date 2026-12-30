@@ -66,6 +66,14 @@
   "chaptersThisYear": "Chapitres",
   "completedThisYear": "Terminés",
   "picks": {
+    "shelves": {
+      "top": "Nos choix pour vous",
+      "because": "Parce que vous avez aimé {{source}}",
+      "gems": "Pépites méconnues",
+      "popular": "Populaires dans vos genres préférés",
+      "genre": "Plus de titres · {{genre}}",
+      "explore": "Pour changer un peu"
+    },
     "title": "Pour vous",
     "more": "Toutes les recommandations",
     "empty": "Suivez ou notez un premier titre pour personnaliser cette sélection.",

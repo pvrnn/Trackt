@@ -7,6 +7,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { EnvValidationError, loadCatalogEnv } from '@trackt/shared';
+import { refreshRecommendations } from './recommendation-build.js';
 import { createCatalogDb, runCatalogMigrations } from './db/index.js';
 import { seedCatalog, type CatalogSeedFile } from './seed.js';
 
@@ -55,6 +56,7 @@ async function main(): Promise<void> {
     for (const rejected of report.media.rejected.slice(0, 5)) {
       console.error(`rejected ${rejected.id}: ${rejected.reason}`);
     }
+    console.log(`refreshed recommendations for ${await refreshRecommendations(db)} works`);
   } finally {
     await db.$client.end();
   }

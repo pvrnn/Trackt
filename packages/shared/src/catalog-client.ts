@@ -2,6 +2,9 @@ import { PrerequisiteGraphSchema } from './prerequisites.js';
 import { z } from 'zod';
 import {
   CatalogGenresResponseSchema,
+  CatalogPicksSchema,
+  CatalogPickItemsSchema,
+  type CatalogPicksQuery,
   RecommendationFeaturesSchema,
   type RecommendationFeatures,
   CatalogPartsResponseSchema,
@@ -259,7 +262,7 @@ export interface FetchCatalogRecommendationsResult {
 export async function fetchCatalogRecommendations(
   catalogUrl: string,
   id: string,
-  options: FetchCatalogRelationsOptions & { mode?: 'provider' | 'hybrid' },
+  options: FetchCatalogRelationsOptions & { mode?: 'provider' | 'hybrid' | 'similar' },
 ): Promise<FetchCatalogRecommendationsResult | null> {
   const { limit, timeoutMs, fetchImpl = fetch } = options;
   const url = new URL('/v1/catalog/recommendations', catalogUrl);
@@ -335,4 +338,25 @@ export async function fetchCatalogPrerequisites(
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`catalog prerequisites failed: ${response.status}`);
   return PrerequisiteGraphSchema.parse(await response.json());
+}
+
+async function postCatalogPicks(url: string, path: string, body: unknown, timeoutMs: number) {
+  const response = await fetch(new URL('/v1/catalog/picks' + path, url), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!response.ok) throw new Error('catalog picks failed: ' + response.status);
+  return response.json();
+}
+export async function fetchCatalogPicks(url: string, query: CatalogPicksQuery, timeoutMs: number) {
+  return CatalogPicksSchema.parse(await postCatalogPicks(url, '', query, timeoutMs));
+}
+export async function fetchCatalogPickItems(url: string, ids: string[], timeoutMs: number) {
+  const items = CatalogPickItemsSchema.parse(
+    await postCatalogPicks(url, '/items', { ids }, timeoutMs),
+  );
+  const wanted = new Set(ids);
+  return items.filter((x) => wanted.has(x.id));
 }

@@ -10,9 +10,11 @@ import {
   numeric,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 import {
   FEEDBACK_CATEGORIES,
@@ -63,6 +65,9 @@ export const catalogMedia = pgTable(
     universeTypes: text('universe_types')
       .array()
       .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'universeTypes')`),
+    universes: text('universes')
+      .array()
+      .generatedAlwaysAs(sql`trackt_metadata_terms(metadata->'universes')`),
     // Ranking every candidate must not decompress the full provider payload.
     searchFormat: text('search_format').generatedAlwaysAs(sql`metadata->>'format'`),
     searchScore: text('search_score').generatedAlwaysAs(sql`metadata->>'providerScore'`),
@@ -104,10 +109,72 @@ export const catalogMedia = pgTable(
     index('catalog_media_moods_gin_idx').using('gin', t.moods),
     index('catalog_media_settings_gin_idx').using('gin', t.settings),
     index('catalog_media_universe_types_gin_idx').using('gin', t.universeTypes),
+    index('catalog_media_universes_gin_idx').using('gin', t.universes),
     // Typo-tolerant search indexes sit on the unaccented, lowercased expressions
     // rather than on the raw columns, in hand-written migrations 0009 and 0011:
     // drizzle-kit cannot express `immutable_unaccent(lower(...))` in a table
     // definition.
+  ],
+);
+
+export const catalogMediaEmbedding = pgTable(
+  'catalog_media_embedding',
+  {
+    mediaId: uuid('media_id')
+      .primaryKey()
+      .references(() => catalogMedia.id, { onDelete: 'cascade' }),
+    model: text('model').notNull(),
+    contentHash: text('content_hash').notNull(),
+    embedding: vector('embedding', { dimensions: 384 }).notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('catalog_media_embedding_cosine_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+  ],
+);
+
+export const catalogMediaNeighbor = pgTable(
+  'catalog_media_neighbor',
+  {
+    sourceId: uuid('source_id')
+      .notNull()
+      .references(() => catalogMediaEmbedding.mediaId, { onDelete: 'cascade' }),
+    targetId: uuid('target_id')
+      .notNull()
+      .references(() => catalogMediaEmbedding.mediaId, { onDelete: 'cascade' }),
+    similarity: real('similarity').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sourceId, t.targetId] }),
+    index('catalog_media_neighbor_target_idx').on(t.targetId),
+    check('catalog_media_neighbor_no_self', sql`${t.sourceId} <> ${t.targetId}`),
+  ],
+);
+
+// Rank is the array position. One indexed read returns the whole reserve list.
+export const catalogMediaRecommendation = pgTable(
+  'catalog_media_recommendation',
+  {
+    sourceId: uuid('source_id')
+      .primaryKey()
+      .references(() => catalogMedia.id, { onDelete: 'cascade' }),
+    sourceSeq: bigint('source_seq', { mode: 'number' }).notNull(),
+    version: integer('version').notNull(),
+    popularity: real('popularity').notNull(),
+    quality: real('quality').notNull(),
+    targets: uuid('targets').array().notNull(),
+    scores: real('scores').array().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      'recommendation_scores_range',
+      sql`${t.popularity} between 0 and 1 and ${t.quality} between 0 and 1`,
+    ),
+    check(
+      'recommendation_targets',
+      sql`cardinality(${t.targets}) = cardinality(${t.scores}) and cardinality(${t.targets}) <= 50 and not ${t.sourceId} = any(${t.targets})`,
+    ),
   ],
 );
 

@@ -53,7 +53,7 @@ it.runIf(url)(
       expect((await read(second)).shelves[0]?.items[0]?.title).toBe(second);
       expect((await read(first)).shelves[0]?.items[0]?.title).toBe(first);
       expect(generate).toHaveBeenCalledTimes(2);
-      const key = 'recommendations:v1:' + first;
+      const key = 'recommendations:v3:offline:' + first;
       expect(await redis.ttl(key)).toBeGreaterThan(6 * 86400);
       const entry = JSON.parse((await redis.get(key))!);
       entry.createdAt -= 86400001;

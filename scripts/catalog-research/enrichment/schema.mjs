@@ -29,6 +29,7 @@ export const CATEGORICAL_LIST_FIELDS = [
 ];
 
 export const NAME_LIST_FIELDS = [
+  'universes',
   'directors',
   'writers',
   'creators',

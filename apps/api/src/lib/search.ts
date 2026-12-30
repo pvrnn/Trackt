@@ -6,7 +6,7 @@ import {
   WATCHABLE_KINDS,
   SEARCH_RANK_WEIGHTS,
   SEARCH_SORT_TEXT_FLOOR,
-  UNKNOWN_POPULARITY,
+  UNKNOWN_QUALITY,
   mediaStatusesFor,
   type MediaKind,
   type SearchKindsQuery,
@@ -161,7 +161,7 @@ export async function searchLocalMedia(
            + ${SEARCH_RANK_WEIGHTS.text} * scored.text_score
            + ${SEARCH_RANK_WEIGHTS.formatClass}
              * (CASE WHEN scored.tier >= 4 THEN scored.format_class ELSE 0 END)
-           + ${SEARCH_RANK_WEIGHTS.popularity} * scored.popularity AS rank
+           + ${SEARCH_RANK_WEIGHTS.quality} * scored.quality AS rank
     FROM (
       SELECT id, slug, kind, title, year, status, season_number, cover_url,
              ${
@@ -184,8 +184,8 @@ export async function searchLocalMedia(
              (CASE
                 WHEN metadata->>'providerScore' ~ '^[0-9]+([.][0-9]+)?$'
                   THEN LEAST(100, GREATEST(0, (metadata->>'providerScore')::double precision)) / 100
-                ELSE ${UNKNOWN_POPULARITY}
-              END) AS popularity
+                ELSE ${UNKNOWN_QUALITY}
+              END) AS quality
       FROM media
       WHERE ${matchSql(q, filters)}
         ${

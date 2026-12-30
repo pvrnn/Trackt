@@ -66,6 +66,14 @@
   "chaptersThisYear": "Chapters",
   "completedThisYear": "Completed",
   "picks": {
+    "shelves": {
+      "top": "Top picks for you",
+      "because": "Because you liked {{source}}",
+      "gems": "Hidden gems",
+      "popular": "Popular in your favourite genres",
+      "genre": "More {{genre}}",
+      "explore": "Something different"
+    },
     "title": "For you",
     "more": "All recommendations",
     "empty": "Track or rate a title to personalise this selection.",

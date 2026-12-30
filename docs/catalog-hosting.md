@@ -27,7 +27,7 @@ Decision doc behind the shipped **catalog service deployment** (ROADMAP → Done
 `apps/catalog` is deliberately easy to host (see [ADR-0001](adr/0001-central-slim-catalog.md)):
 
 - One tiny Fastify container (Node 22), self-migrates on boot, `/healthz` + `/readyz`.
-- One small dedicated Postgres. Nine tables: `catalog_media`, `catalog_media_part` (ADR-0012), `catalog_media_relation` (ADR-0004), the five `news_*` tables (ADR-0005) and `feedback`. Populated catalog likely **0.5–2 GB**, essentially all of it `catalog_media` (anime-offline-database + TVmaze + Wikidata movies + manga ≈ a few hundred thousand slim rows); relations, news and feedback are rounding errors beside it.
+- A dedicated PostgreSQL database with pgvector 0.8+ available before boot. Reserve space for the 384-dimensional embeddings, the HNSW index, and up to 50 neighbor rows per work in addition to the provider metadata. See [offline indexing](../CONTRIBUTING.md#catalog-embeddings).
 - **Read path is live, not polled** — the three endpoints in the callout above, each timeout-bounded and each degrading rather than failing.
 - Write path is a single-writer admin path (`POST /v1/admin/media`, `PUT /v1/admin/media/:id/parts`, `/v1/admin/relations`, `/v1/admin/news`), hit occasionally by the operator or an importer. The one public write is `POST /v1/feedback`, rate-limited per IP: it is the intake every instance forwards its users' reports to. An importer should send `runtimeMinutes` with each work and publish episode lists through the parts route: Discord watch parties read both (ADR-0012).
 - No account data in the catalog. A feedback report carries the message, the page it was filed from, the work it is about when filed from a media page (its canonical id and the title as shown) and the instance's URL — never the reporter's identity — and EU hosting is a nice-to-have (project operator is in France).
@@ -155,11 +155,10 @@ section), skip this step entirely — Railway builds straight from
 2. Create a database (or use the default, renamed if you like).
 3. Copy the **pooled** connection string (Neon's "Connect" panel → pooled
    connection) — this becomes `DATABASE_URL`.
-4. No manual migration step: `apps/catalog` runs its own migrations at boot
-   (`runCatalogMigrations`, `apps/catalog/src/db/index.ts`). The first boot
-   against a fresh database creates `catalog_media` and its indexes/extensions
-   (`pg_trgm`) automatically — Neon's default role has the privileges needed
-   for `CREATE EXTENSION`.
+4. Check that the database offers pgvector 0.8+ and the migration role can
+   enable `vector` and `pg_trgm`, or have the database administrator enable
+   them first. The catalog migrates on boot. Use a direct, session-preserving
+   connection for the offline indexer, which holds a session advisory lock.
 
 ### 3. Container — Scaleway Serverless Containers
 
@@ -227,7 +226,7 @@ takes one to two hours; `--limit <n>` caps it, most popular first.
 1. New Railway project → deploy from the same `ghcr.io/pvrnn/trackt-catalog`
    image (or "Deploy from Dockerfile" pointed at `apps/catalog/Dockerfile`
    in this repo).
-2. Add a Railway Postgres plugin to the project; wire its `DATABASE_URL`
+2. Use a Postgres service with pgvector 0.8+ installed and pass its `DATABASE_URL`
    into the catalog service's variables.
 3. Set `CATALOG_ADMIN_TOKEN` and `NODE_ENV=production` as service variables,
    same values/generation as above.

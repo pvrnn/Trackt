@@ -13,6 +13,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { EnvValidationError, loadCatalogEnv } from '@trackt/shared';
+import { refreshRecommendations } from './recommendation-build.js';
 import { createCatalogDb, runCatalogMigrations } from './db/index.js';
 import {
   retireFoldedDuplicates,
@@ -91,6 +92,7 @@ async function main(): Promise<void> {
     }
     const retired = await retireFoldedDuplicates(db);
     console.log(`retired ${retired} TMDB rows already folded into an anime row`);
+    console.log(`refreshed recommendations for ${await refreshRecommendations(db)} works`);
   } finally {
     await db.$client.end();
   }

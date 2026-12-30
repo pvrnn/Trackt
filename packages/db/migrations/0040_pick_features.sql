@@ -1,0 +1,1 @@
+ALTER TABLE "media_embedding" ADD COLUMN "pick_features" jsonb;

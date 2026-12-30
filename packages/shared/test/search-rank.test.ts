@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DERIVATIVE_FORMATS,
   SEARCH_RANK_WEIGHTS,
-  UNKNOWN_POPULARITY,
+  UNKNOWN_QUALITY,
   compareSearchHits,
   type SortableSearchHit,
 } from '../src/index.js';
@@ -33,8 +33,8 @@ describe('search rank', () => {
   });
 
   it('treats an unscored row as neutral rather than worthless', () => {
-    expect(UNKNOWN_POPULARITY).toBeGreaterThan(0);
-    expect(UNKNOWN_POPULARITY).toBeLessThan(1);
+    expect(UNKNOWN_QUALITY).toBeGreaterThan(0);
+    expect(UNKNOWN_QUALITY).toBeLessThan(1);
   });
 });
 

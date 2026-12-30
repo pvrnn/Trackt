@@ -151,9 +151,77 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
       LOG_LEVEL: 'error',
       CATALOG_URL: catalogUrl,
       CATALOG_RELATIONS_TIMEOUT_MS: '400',
+      AUTH_EMAIL_VERIFICATION: 'off',
     });
     return buildApp({ env, db, auth: createAuth(db, env) });
   }
+
+  it('ranks central-only works, blocks unmet prerequisites and materializes just displayed IDs', async () => {
+    const candidate = (id: string) => ({
+      ...edge({ id, title: 'Central ' + id }),
+      metadata: {},
+      quality: 0.8,
+      popularity: 0.9,
+      abovePrior: true,
+      semantic: null,
+    });
+    const requests: unknown[] = [];
+    server = createServer(async (req, res) => {
+      let text = '';
+      for await (const part of req) text += part;
+      requests.push(JSON.parse(text));
+      res.setHeader('content-type', 'application/json');
+      if (req.url === '/v1/catalog/picks') {
+        res.end(
+          JSON.stringify({
+            sources: [],
+            graph: { [slugCollisionTargetId]: [bebopId], [absentTargetId]: [] },
+            candidates: [candidate(absentTargetId), candidate(slugCollisionTargetId)],
+          }),
+        );
+      } else if (req.url === '/v1/catalog/picks/items')
+        res.end(JSON.stringify([candidate(absentTargetId)]));
+      else res.writeHead(404).end();
+    });
+    const app = await appWith(await listen(server));
+    try {
+      const stamp = Date.now();
+      const session = await app.inject({
+        method: 'POST',
+        url: '/api/auth/sign-up/email',
+        payload: {
+          username: 'rec' + stamp,
+          name: 'Tester',
+          email: 'picks' + stamp + '@example.com',
+          password: 'a-strong-password-1',
+        },
+      });
+      const headers = { cookie: String(session.headers['set-cookie']).split(';')[0]! };
+      const profile = await app.inject({
+        method: 'PATCH',
+        url: '/api/v1/me/profile',
+        headers,
+        payload: { preferredKinds: ['anime'] },
+      });
+      expect(profile.statusCode).toBe(200);
+      const picks = await app.inject({ url: '/api/v1/me/picks', headers });
+      expect(picks.statusCode).toBe(200);
+      expect(picks.json().shelves).toMatchObject([
+        { type: 'top', items: [{ id: absentTargetId }] },
+      ]);
+      expect(requests).toEqual([
+        { kind: 'anime', genres: [], sources: [] },
+        { ids: [absentTargetId] },
+      ]);
+      const rows = await db
+        .select({ id: media.id, slug: media.slug })
+        .from(media)
+        .where(inArray(media.id, [absentTargetId, slugCollisionTargetId]));
+      expect(rows).toEqual([{ id: absentTargetId, slug: picks.json().shelves[0].items[0].slug }]);
+    } finally {
+      await app.close();
+    }
+  });
 
   async function detailVia(app: App, idOrSlug = bebopSlug): Promise<MediaDetail> {
     const response = await app.inject({ method: 'GET', url: `/api/v1/media/${idOrSlug}` });
@@ -310,9 +378,15 @@ describe.runIf(available)('media detail relations — federated (postgres)', () 
         edge({ id: frierenId, title: 'Frieren' }),
       ],
     );
+    const modes: (string | null)[] = [];
+    server.on('request', (req) => {
+      const url = new URL(req.url!, 'http://localhost');
+      if (url.pathname === '/v1/catalog/recommendations') modes.push(url.searchParams.get('mode'));
+    });
     const app = await appWith(await listen(server));
     try {
       const detail = await detailVia(app);
+      expect(modes).toEqual(['similar']);
       expect(detail.relations.map((item) => item.id)).toEqual([absentTargetId]);
       expect(detail.related.map((item) => item.id)).toEqual([slugCollisionTargetId, frierenId]);
       // Materialized, so the card links to a page that exists.

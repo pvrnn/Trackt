@@ -1,3 +1,5 @@
+import { blend, RECOMMENDATION_VERSION } from '../../recommendation-ranking.js';
+import { catalogPrerequisites } from '../../prerequisites.js';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -5,7 +7,7 @@ import {
   ApiErrorSchema,
   PrerequisiteGraphSchema,
   PrerequisiteQuerySchema,
-  prerequisiteGraph,
+  similarSlots,
   CatalogRecommendationsQuerySchema,
   CatalogRecommendationsResponseSchema,
   type SlimMedia,
@@ -14,7 +16,9 @@ import { catalogMedia, type CatalogDb } from '../../db/index.js';
 
 const IdSchema = z.uuid();
 
-function overlap(column: 'tags' | 'genres' | 'moods' | 'settings' | 'universe_types') {
+function overlap(
+  column: 'tags' | 'genres' | 'moods' | 'settings' | 'universe_types' | 'universes',
+) {
   const name = sql.identifier(column);
   return sql`cardinality(ARRAY(SELECT unnest(m.${name}) INTERSECT SELECT unnest(s.${name})))
     / sqrt(greatest(1,cardinality(m.${name}) * cardinality(s.${name})))`;
@@ -30,13 +34,14 @@ async function similarWorks(db: CatalogDb, id: string, limit: number) {
         4 * (m.tags && s.tags)::int +
         2 * (m.moods && s.moods)::int +
         2 * (m.universe_types && s.universe_types)::int +
+        2 * (m.universes && s.universes)::int +
         (m.settings && s.settings)::int +
         (m.genres && s.genres)::int AS score
       FROM catalog_media s JOIN catalog_media m ON m.kind = s.kind
       WHERE s.id = ${id} AND s.deleted_at IS NULL AND m.deleted_at IS NULL
         AND m.id <> s.id AND m.title <> s.title AND coalesce(m.season_number,1) <= 1
         AND NOT m.genres && ARRAY['ecchi','hentai']
-        AND (m.tags && s.tags OR m.universe_types && s.universe_types
+        AND (m.tags && s.tags OR m.universe_types && s.universe_types OR m.universes && s.universes
              OR m.genres && s.genres OR (m.moods && s.moods AND m.settings && s.settings))
         AND m.id NOT IN (
           SELECT to_id FROM catalog_media_relation WHERE from_id = ${id}
@@ -48,7 +53,8 @@ async function similarWorks(db: CatalogDb, id: string, limit: number) {
     SELECT m.id FROM shortlist c JOIN catalog_media m ON m.id=c.id
     JOIN catalog_media s ON s.id=${id}
     ORDER BY 4 * ${overlap('tags')} + 2 * ${overlap('moods')} +
-      2 * ${overlap('universe_types')} + ${overlap('settings')} + ${overlap('genres')} +
+      2 * ${overlap('universe_types')} + 2 * ${overlap('universes')} +
+      ${overlap('settings')} + ${overlap('genres')} +
       CASE WHEN m.metadata->>'pacing' = s.metadata->>'pacing' THEN 1 ELSE 0 END DESC,
       c.audience DESC NULLS LAST, m.id
     LIMIT ${limit}
@@ -56,16 +62,20 @@ async function similarWorks(db: CatalogDb, id: string, limit: number) {
   return rows.map((row) => row.id);
 }
 
-function blend(provider: string[], similar: string[], limit: number) {
-  const ids = new Set<string>();
-  while (ids.size < limit && (provider.length || similar.length)) {
-    const next =
-      ids.size % 3 === 2
-        ? (similar.shift() ?? provider.shift())
-        : (provider.shift() ?? similar.shift());
-    if (next) ids.add(next);
-  }
-  return [...ids];
+async function savedTargets(db: CatalogDb, id: string, limit: number) {
+  const [stored] = await db.execute<{ targets: string[] }>(sql`
+    SELECT ARRAY(
+      SELECT m.id FROM unnest(r.targets) WITH ORDINALITY AS item(id,rank)
+      JOIN catalog_media m ON m.id=item.id AND m.deleted_at IS NULL
+      JOIN catalog_media_recommendation t ON t.source_id=m.id AND t.source_seq=m.seq
+      WHERE NOT EXISTS (SELECT FROM catalog_media_relation WHERE from_id=r.source_id AND to_id=m.id)
+        AND NOT EXISTS (SELECT FROM catalog_media_relation WHERE to_id=r.source_id AND from_id=m.id)
+      ORDER BY item.rank LIMIT ${limit + 2}
+    ) AS targets
+    FROM catalog_media_recommendation r JOIN catalog_media s ON s.id=r.source_id AND s.seq=r.source_seq
+    WHERE r.source_id=${id} AND r.version=${RECOMMENDATION_VERSION} AND s.deleted_at IS NULL
+  `);
+  return stored?.targets;
 }
 
 export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -81,36 +91,7 @@ export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
     async (request, reply) => {
       const db = app.deps.db;
       if (!db) return reply.status(503).send({ error: 'database unavailable' });
-      // A prequel spin-off can point back to the main work as its sequel.
-      return prerequisiteGraph(request.body.ids, async (batch) => {
-        const rows = await db.execute<{
-          id: string;
-          kind: string;
-          season: number | null;
-          show: string | null;
-          parents: string[];
-        }>(sql`
-          SELECT m.id, m.kind, m.season_number AS season, m.external_ids->>'tmdb' AS show,
-            ARRAY(
-              SELECT r.from_id FROM catalog_media_relation r
-              JOIN catalog_media prev ON prev.id=r.from_id
-              WHERE r.to_id = m.id AND r.type IN ('sequel','spinoff')
-              AND NOT (r.type='sequel' AND (prev.year > m.year IS TRUE OR EXISTS (
-                SELECT 1 FROM catalog_media_relation back
-                WHERE back.from_id=m.id AND back.to_id=r.from_id AND back.type='spinoff'
-              )))
-              UNION
-              SELECT r.to_id FROM catalog_media_relation r
-              JOIN catalog_media original ON original.id=r.to_id
-              WHERE r.from_id=m.id AND r.type='sequel' AND original.year<m.year
-            ) AS parents
-          FROM catalog_media m WHERE m.id IN (${sql.join(
-            batch.map((id) => sql`${id}`),
-            sql`,`,
-          )})
-        `);
-        return [...rows];
-      });
+      return catalogPrerequisites(db, request.body.ids);
     },
   );
 
@@ -129,7 +110,11 @@ export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
 
       const { id, limit, mode } = request.query;
       const [source] = await db
-        .select({ genres: catalogMedia.genres, metadata: catalogMedia.metadata })
+        .select({
+          kind: catalogMedia.kind,
+          genres: catalogMedia.genres,
+          metadata: catalogMedia.metadata,
+        })
         .from(catalogMedia)
         .where(and(eq(catalogMedia.id, id), isNull(catalogMedia.deletedAt)))
         .limit(1);
@@ -142,43 +127,47 @@ export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
           ),
         ),
       ];
-      const hybrid = mode === 'hybrid';
+      const hybrid = mode === 'hybrid' || mode === 'similar';
+      const stored = mode === 'similar' ? await savedTargets(db, id, limit) : undefined;
       const features = hybrid
         ? {
             source: {
               genres: source.genres,
               metadata: Object.fromEntries(
-                ['tags', 'moods', 'settings', 'universeTypes', 'pacing'].flatMap((key) =>
-                  source.metadata[key] == null ? [] : [[key, source.metadata[key]]],
+                ['tags', 'moods', 'settings', 'universeTypes', 'universes', 'pacing'].flatMap(
+                  (key) => (source.metadata[key] == null ? [] : [[key, source.metadata[key]]]),
                 ),
               ),
             },
           }
         : {};
-      const live = provider.length
-        ? await db
-            .select({ id: catalogMedia.id })
-            .from(catalogMedia)
-            .where(
-              and(
-                inArray(catalogMedia.id, provider),
-                isNull(catalogMedia.deletedAt),
-                hybrid
-                  ? sql`coalesce(season_number,1)<=1 AND NOT genres && ARRAY['ecchi','hentai']
+      const live =
+        !stored && provider.length
+          ? await db
+              .select({ id: catalogMedia.id })
+              .from(catalogMedia)
+              .where(
+                and(
+                  inArray(catalogMedia.id, provider),
+                  isNull(catalogMedia.deletedAt),
+                  hybrid
+                    ? sql`coalesce(season_number,1)<=1 AND NOT genres && ARRAY['ecchi','hentai']
                       AND id NOT IN (
                         SELECT to_id FROM catalog_media_relation WHERE from_id = ${id}
                         UNION ALL SELECT from_id FROM catalog_media_relation WHERE to_id = ${id}
                       )`
-                  : undefined,
-              ),
-            )
-        : [];
+                    : undefined,
+                ),
+              )
+          : [];
       const available = new Set(live.map((row) => row.id));
       const ordered = provider.filter((target) => available.has(target));
       const poolSize = limit * 2;
-      const ids = hybrid
-        ? blend(ordered, await similarWorks(db, id, poolSize), poolSize)
-        : ordered.slice(0, limit);
+      const ids =
+        stored ??
+        (hybrid
+          ? blend(ordered, await similarWorks(db, id, poolSize), poolSize)
+          : ordered.slice(0, limit));
       if (!ids.length) return { ...features, results: [] };
 
       const rows = await db
@@ -187,37 +176,39 @@ export const recommendationsRoutes: FastifyPluginAsyncZod = async (app) => {
         .where(and(inArray(catalogMedia.id, ids), isNull(catalogMedia.deletedAt)));
       const byId = new Map(rows.map((row) => [row.id, row]));
       const seenTitles = new Set<string>();
-      const results = ids
-        .flatMap((target): SlimMedia[] => {
-          const row = byId.get(target);
-          if (!row) return [];
-          if (hybrid) {
-            const title = row.title.trim().toLowerCase();
-            if (seenTitles.has(title)) return [];
-            seenTitles.add(title);
-          }
-          return [
-            {
-              id: row.id,
-              kind: row.kind,
-              title: row.title,
-              synonyms: row.synonyms,
-              year: row.year,
-              status: row.status,
-              genres: row.genres,
-              partCount: row.partCount,
-              seasonNumber: row.seasonNumber,
-              externalIds: row.externalIds,
-              metadata: row.metadata,
-              description: row.description,
-              coverUrl: row.coverUrl,
-              bannerUrl: row.bannerUrl,
-              runtimeMinutes: row.runtimeMinutes,
-            },
-          ];
-        })
-        .slice(0, limit);
-      return { ...features, results };
+      const results = ids.flatMap((target): SlimMedia[] => {
+        const row = byId.get(target);
+        if (!row || (mode === 'similar' && !stored && row.kind !== source.kind)) return [];
+        if (hybrid) {
+          const title = row.title.trim().toLowerCase();
+          if (seenTitles.has(title)) return [];
+          seenTitles.add(title);
+        }
+        return [
+          {
+            id: row.id,
+            kind: row.kind,
+            title: row.title,
+            synonyms: row.synonyms,
+            year: row.year,
+            status: row.status,
+            genres: row.genres,
+            partCount: row.partCount,
+            seasonNumber: row.seasonNumber,
+            externalIds: row.externalIds,
+            metadata: row.metadata,
+            description: row.description,
+            coverUrl: row.coverUrl,
+            bannerUrl: row.bannerUrl,
+            runtimeMinutes: row.runtimeMinutes,
+          },
+        ];
+      });
+      return {
+        ...features,
+        results:
+          mode === 'similar' ? similarSlots(results, source.kind, limit) : results.slice(0, limit),
+      };
     },
   );
 };

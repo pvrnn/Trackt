@@ -127,6 +127,27 @@
       "when": 1798418024251,
       "tag": "0017_showcase",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798492030526,
+      "tag": "0018_named_universes",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798563171215,
+      "tag": "0019_media_embeddings",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798583776266,
+      "tag": "0020_media_recommendations",
+      "breakpoints": true
     }
   ]
 }

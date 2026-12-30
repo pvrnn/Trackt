@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trackt · Les quatre moteurs</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color: #172938;
+      background: #f4f6f9;
+      font:
+        15px/1.48 system-ui,
+        sans-serif;
+      --muted: #526478;
+      --border: #dae2eb;
+      --ink: #172938;
+    }
+    body,
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    main {
+      width: min(1440px, 94%);
+      margin: 24px auto 110px;
+    }
+    header,
+    .row,
+    .toolbar,
+    .switch,
+    .legend,
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header,
+    .row,
+    .head {
+      justify-content: space-between;
+    }
+    header {
+      border-bottom: 1px solid #cdd7e0;
+      padding-bottom: 15px;
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 780;
+      letter-spacing: -0.6px;
+    }
+    small,
+    .muted,
+    .desc {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    h1 {
+      font-size: clamp(28px, 3vw, 46px);
+      letter-spacing: -0.05em;
+      line-height: 1.13;
+    }
+    .head {
+      margin: 27px 0 11px;
+    }
+    h2 {
+      font-size: 24px;
+      letter-spacing: -0.7px;
+      line-height: 1.2;
+    }
+    h3 {
+      font-size: 16px;
+      letter-spacing: -0.28px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button,
+    summary,
+    select {
+      cursor: pointer;
+    }
+    button,
+    input,
+    select,
+    .switch {
+      border: 1px solid #c6d1de;
+      background: white;
+      border-radius: 8px;
+      font-size: 14px;
+      padding: 9px 11px;
+    }
+    button:hover,
+    select:hover {
+      border-color: #788ea3;
+      background: #f4f7fb;
+    }
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #0e7490;
+      outline-offset: 2px;
+    }
+    .switch {
+      padding: 3px;
+      gap: 3px;
+    }
+    .switch button {
+      border: 0;
+      font-weight: 600;
+      background: transparent;
+      padding: 7px 12px;
+    }
+    .switch [aria-pressed='true'] {
+      color: white;
+      background: #20384c;
+      border-radius: 6px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 13px;
+    }
+    .v4 {
+      display: none;
+    }
+    .pinned-only .v4 {
+      display: block;
+    }
+    .pinned-only .v3 {
+      display: none;
+    }
+    .pinned-only .grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .pinned-only .badge {
+      min-width: 30px;
+    }
+    .pinned-only .switch {
+      display: none;
+    }
+    .pinned-only dialog {
+      max-width: min(730px, 96vw);
+    }
+    .pinned-only .rating {
+      padding: 12px 14px;
+      background: #edf5f3;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+    @media (max-width: 850px) {
+      .pinned-only .grid,
+      .pinned-only #metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+    .A {
+      --color: #096853;
+      --soft: #ddf4ec;
+    }
+    .B,
+    [class~='A+'] {
+      --color: #2456ae;
+      --soft: #e6eeff;
+    }
+    .C {
+      --color: #9e4b10;
+      --soft: #fff0dd;
+    }
+    .D {
+      --color: #6e44a8;
+      --soft: #f0e9fe;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 3px #16232306;
+    }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 25px;
+      height: 25px;
+      color: white;
+      background: var(--color);
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 720;
+    }
+    #metrics {
+      margin: 20px 0 12px;
+    }
+    #metrics .card {
+      padding: 16px 18px;
+      border-top: 3px solid var(--color);
+    }
+    #metrics .row {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      gap: 3px;
+    }
+    #metrics b {
+      color: var(--ink);
+      font-weight: 620;
+      font-variant-numeric: tabular-nums;
+    }
+    .num {
+      font-size: 33px;
+      letter-spacing: -1px;
+      font-weight: 720;
+      color: var(--color);
+    }
+    .track {
+      background: var(--soft);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .track div {
+      height: 5px;
+      background: var(--color);
+    }
+    details {
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    summary {
+      font-weight: 630;
+      color: #354b64;
+    }
+    details p {
+      max-width: 99ch;
+      margin: 8px 0;
+    }
+    .toolbar {
+      position: sticky;
+      z-index: 2;
+      top: 0;
+      padding: 13px 0;
+      border-block: 1px solid #cdd7e0;
+      background: #f4f6f9fa;
+      gap: 8px;
+    }
+    input[type='search'] {
+      flex: 1;
+      min-width: 150px;
+    }
+    select {
+      max-width: 100%;
+    }
+    label {
+      font-size: 14px;
+      cursor: pointer;
+    }
+    input[type='checkbox'] {
+      accent-color: #20384c;
+      vertical-align: -1px;
+    }
+    .legend {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    article {
+      margin: 26px 0 40px;
+      scroll-margin-top: 94px;
+    }
+    article > .row {
+      margin-bottom: 6px;
+      justify-content: start;
+      gap: 9px;
+    }
+    .kind,
+    .extra,
+    .alt {
+      color: #485b72;
+      background: #e6ebf2;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 650;
+    }
+    .alt {
+      color: #693ca6;
+      background: #efe8ff;
+    }
+    .extra {
+      color: #94510f;
+      background: #ffeccf;
+    }
+    .refs {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    article .grid {
+      margin-top: 12px;
+    }
+    article h3 {
+      padding: 12px;
+      background: var(--soft);
+      color: var(--color);
+      font-size: 14px;
+      gap: 7px;
+    }
+    article h3 small {
+      margin-left: auto;
+      color: var(--color);
+      font-weight: 700;
+    }
+    .item {
+      display: flex;
+      width: 100%;
+      border: 0;
+      border-top: 1px solid #edf0f3;
+      border-radius: 0;
+      text-align: left;
+      padding: 11px 12px;
+      gap: 8px;
+      align-items: baseline;
+      line-height: 1.35;
+      min-height: 64px;
+    }
+    .item:hover,
+    .item.match {
+      background: var(--soft);
+      border-color: transparent;
+    }
+    .item .name {
+      flex: 1;
+      font-weight: 590;
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    .item small {
+      font-size: 12px;
+      display: block;
+      margin-top: 3px;
+      font-weight: 430;
+    }
+    .place {
+      font-size: 12px;
+      color: #62768b;
+      width: 11px;
+    }
+    .value {
+      font-size: 12px;
+      color: var(--color);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    mark {
+      background: #d7f4df;
+      color: #165136;
+      padding: 0 2px;
+      border-radius: 3px;
+      box-decoration-break: clone;
+    }
+    .new {
+      color: #234ea7;
+      font-weight: 680;
+    }
+    dialog {
+      max-width: min(660px, 95vw);
+      max-height: 90vh;
+      width: 100%;
+      padding: 22px;
+      border: 0;
+      border-radius: 16px;
+      color: inherit;
+    }
+    dialog::backdrop {
+      background: #14243785;
+    }
+    dialog p {
+      margin: 10px 0;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    dialog h2 {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    table {
+      width: 100%;
+      text-align: right;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      border-collapse: collapse;
+      margin: 15px 0;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #e8ecf1;
+      padding: 6px 5px;
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    th {
+      color: var(--color);
+    }
+    td.active,
+    th.active {
+      background: var(--soft);
+      font-weight: 700;
+    }
+    #empty {
+      margin-top: 28px;
+    }
+    @media (max-width: 1100px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .toolbar {
+        position: static;
+      }
+    }
+    @media (max-width: 620px) {
+      main {
+        margin-top: 14px;
+      }
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      #metrics {
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+      }
+      #metrics .card {
+        padding: 10px;
+      }
+      #metrics h3 {
+        font-size: 13px;
+      }
+      #metrics .row {
+        font-size: 12px;
+        display: block;
+      }
+      #metrics b {
+        display: block;
+      }
+      .toolbar > * {
+        max-width: 100%;
+      }
+      input[type='search'] {
+        flex-basis: 100%;
+      }
+      .switch button {
+        font-size: 12px;
+        padding: 7px;
+      }
+      dialog {
+        padding: 14px;
+      }
+      td,
+      th {
+        font-size: 12px;
+        padding: 5px 3px;
+      }
+      .num {
+        font-size: 25px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="brand">Trackt <small> &nbsp; / &nbsp; Laboratoire de recommandations</small></div>
+      <small id="meta"></small>
+    </header>
+    <div class="head">
+      <h1>Que changent les embeddings ?</h1>
+      <div class="switch" aria-label="Classement">
+        <button id="free" aria-pressed="true">Classement libre</button
+        ><button id="pinned" aria-pressed="false">2 places conservées</button>
+      </div>
+    </div>
+    <p class="muted" id="intro"></p>
+    <div class="grid" id="metrics"></div>
+    <div class="desc" id="context"></div>
+    <details id="protocol">
+      <summary>Comment lire les scores et les limites du test</summary>
+      <p>
+        Les chiffres portent sur les 60 œuvres du premier test, dont 18 avec trois références
+        choisies avant les comparaisons. Les quatre exemples supplémentaires restent hors calcul.
+        Les références ne couvrent pas toutes les découvertes pertinentes.
+        <span class="v3"
+          >Le classement libre laisse chaque méthode choisir ses six titres. L’autre vue garde les
+          deux premières propositions admissibles du moteur actuel, puis remplit la liste avec le
+          score de chaque méthode.</span
+        >
+      </p>
+      <p>
+        Toutes les méthodes évaluent le même ensemble admissible, sans présélection par un moteur.
+        Les cinq premières places sont réservées au même format. En sixième place, une passerelle
+        doit obtenir au moins 35 points et égaler ou dépasser le sixième résultat du même format.
+        Film et série doivent partager un univers nommé, un genre et un thème. Anime et manga
+        doivent partager une ambiance et atteindre au moins 0,30 de proximité des thèmes et 0,50 des
+        genres. Les jeux et webtoons restent dans leur format.
+      </p>
+      <p>
+        Les exclusions communes couvrent les relations directes du catalogue, les prérequis sans
+        historique, les titres identiques, les saisons après la première, les genres ecchi et
+        hentai, les identifiants de collection, de série ou de jeu Steam communs et les sous-titres
+        préfixés dans un même univers. Les liens propres à une instance ne sont pas simulés.
+      </p>
+      <div class="v4">
+        <p>
+          <b>nDCG sur les places 3 à 6.</b> Une référence rapporte plus de points en troisième
+          position qu’en sixième. Pour chaque cas avec des références encore disponibles, on compare
+          les points obtenus au meilleur ordre possible, puis on fait la moyenne. Un résultat de 100
+          % représente un classement idéal selon ces références.
+        </p>
+        <p>
+          <b>24 points communs.</b> Recommandations fournisseur 10, popularité dans le format 8,
+          qualité 5 et univers nommé 1.
+        </p>
+        <p>
+          <b>Qualité.</b> La moyenne bayésienne combine la note et la moyenne du format. Le premier
+          quartile des nombres de votes sert de poids à cette moyenne de référence. La qualité
+          finale combine 60 % de moyenne corrigée et 40 % de rang relatif de cette moyenne dans le
+          format. Sans note exploitable, on utilise la moyenne du format et un rang neutre de 50 %.
+        </p>
+        <p>
+          <b>A et C.</b> Les thèmes, genres, ambiance, cadre, univers et rythme valent
+          respectivement 22, 15, 10, 4, 3 et 2 points. A répartit les 20 points restants
+          proportionnellement sur ces critères. C les attribue au synopsis.
+        </p>
+        <p>
+          <b>A+.</b> Le synopsis vaut 10 points. Les six critères passent à 25, 17, 12, 5, 4 et 3
+          points. A+ modifie donc aussi la pondération des métadonnées. Pour les jeux, chaque
+          méthode transfère 12 points des thèmes et 8 des genres au gameplay.
+        </p>
+        <p>
+          Les deux premières places sont identiques dans les trois listes. Une référence trouvée sur
+          ces places ne départage pas les classements. Les entrées et sorties comparent les places 3
+          à 6, sans compter une simple permutation.
+        </p>
+      </div>
+      <div class="v3">
+        <p>
+          <b>24 points communs.</b> Recommandations fournisseur 10, popularité 8, note 5 et univers
+          nommé 1. La popularité dépend du rang de l’audience parmi les titres du même format. La
+          note du fournisseur est ramenée sur 5, avec 2,5 si elle manque. La V2 utilisait d’autres
+          poids.
+        </p>
+        <p>
+          <b>56 points de caractéristiques.</b> Thèmes 22, genres 15, ambiance 10, cadre 4, type
+          d’univers 3 et rythme 2. Pour les jeux, 12 points des thèmes et 8 des genres vont au
+          gameplay. A, B et C comparent directement les listes de valeurs. D utilise trois vecteurs
+          pour les thèmes, l’ambiance et l’environnement (cadre et type d’univers réunis).
+        </p>
+        <p>
+          <b>20 points de contenu.</b> A reprend la moyenne pondérée des 56 points. B utilise le
+          vecteur E5 existant de la fiche complète, titre compris. C et D utilisent le synopsis
+          seul. Si un champ manque d’un côté, la méthode reprend le score direct correspondant. Les
+          quatre vecteurs de D sont indépendants. Aucun bonus explicite n’est attribué au titre.
+        </p>
+      </div>
+      <p>
+        Les similarités vectorielles sont calculées par cosinus. Pour comparer des échelles
+        différentes, on classe les candidats par similarité pour chaque champ et chaque source. On
+        attribue au candidat le nombre de points du même rang dans la distribution des scores
+        directs. Les ex æquo reçoivent la moyenne des points correspondants. Les scores servent à
+        ordonner une liste et ne prédisent pas un pourcentage de satisfaction.
+      </p>
+      <p id="coverage"></p>
+    </details>
+    <details class="v4">
+      <summary>Voir les notes et les seuils de confiance par format</summary>
+      <p>
+        Les deux premières colonnes chiffrées indiquent la couverture du catalogue. Pour calculer la
+        moyenne et le seuil de chaque format, on retient les œuvres admissibles avec une note et au
+        moins un vote. Au seuil indiqué, la note de l’œuvre et la moyenne du format ont le même
+        poids.
+      </p>
+      <div style="overflow-x: auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Format</th>
+              <th>Nombre de votes connu</th>
+              <th>Note exploitable</th>
+              <th>Moyenne sur 100</th>
+              <th>Seuil en votes</th>
+            </tr>
+          </thead>
+          <tbody id="cohorts"></tbody>
+        </table>
+      </div>
+    </details>
+    <div class="toolbar">
+      <input
+        id="search"
+        aria-label="Rechercher une œuvre de départ"
+        type="search"
+        placeholder="Rechercher une œuvre de départ…"
+      />
+      <select id="kind" aria-label="Format">
+        <option value="">Tous les formats</option>
+      </select>
+      <select id="group" aria-label="Sélection">
+        <option value="">Tous les cas</option>
+        <option value="fixed">Avec références</option>
+        <option value="diff">Top 6 différents</option>
+        <option value="hit">Références différentes</option>
+        <option value="cross">Changement de format</option>
+        <option value="story">Sans synopsis de départ</option>
+        <option value="sample">Échantillon complémentaire</option>
+        <option value="demo">Exemples hors calcul</option>
+      </select>
+      <label><input type="checkbox" id="delta" /> Masquer les titres communs</label>
+      <button id="reset">Réinitialiser</button>
+      <small id="count" aria-live="polite"></small>
+    </div>
+    <div class="legend">
+      <mark>Référence retrouvée</mark><span class="new">+ Absent du top A</span
+      ><span class="alt">Autre format</span
+      ><span>Cliquer sur un titre pour comparer ses points dans chaque méthode.</span>
+    </div>
+    <div id="cases"></div>
+  </main>
+  <dialog id="detail">
+    <div class="row">
+      <h2 id="title"></h2>
+      <button id="close" aria-label="Fermer">Fermer</button>
+    </div>
+    <div id="body"></div>
+  </dialog>
+  <script type="application/json" id="data">
+    <!--DATA-->
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const {
+      works: w,
+      cases,
+      catalog,
+      counts,
+      indexed,
+      pinnedOnly,
+      evaluation,
+      cohorts,
+    } = JSON.parse($('data').textContent);
+    if (pinnedOnly) {
+      document.body.classList.add('pinned-only');
+      document.title = 'Trackt · A, A+ et C';
+      document.querySelector('h1').textContent = 'Quel poids donner au synopsis ?';
+    }
+    const names = pinnedOnly
+      ? { A: 'Métadonnées seules', 'A+': 'Synopsis · 10 points', C: 'Synopsis · 20 points' }
+      : {
+          A: 'Métadonnées',
+          B: 'Vecteur global',
+          C: 'Vecteur du synopsis',
+          D: '4 vecteurs',
+        };
+    const methods = Object.keys(names);
+    const kinds = {
+      movie: 'Film',
+      series: 'Série',
+      anime: 'Anime',
+      manga: 'Manga',
+      webtoon: 'Webtoon',
+      game: 'Jeu',
+    };
+    const labels = {
+      content: 'Contenu',
+      themes: 'Thèmes',
+      mood: 'Ambiance',
+      environment: 'Environnement',
+      genres: 'Genres',
+      gameplay: 'Gameplay',
+      pacing: 'Rythme',
+      universe: 'Univers nommé',
+      provider: 'Fournisseur',
+      audience: 'Popularité',
+      rating: 'Note',
+    };
+    const esc = (s) =>
+      String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const title = (id) => esc(w[id].title);
+    const num = (v) => v.toLocaleString('fr-FR');
+    const dec = (v) => v.toFixed(1).replace('.', ',');
+    const total = (p) => Object.values(p).reduce((a, b) => a + b, 0);
+    if (cohorts)
+      $('cohorts').innerHTML = Object.entries(kinds)
+        .map(([key, label]) => {
+          const g = cohorts[key];
+          return (
+            '<tr><td>' +
+            label +
+            '</td><td>' +
+            num(g.known) +
+            ' / ' +
+            num(g.size) +
+            '</td><td>' +
+            num(g.rated) +
+            ' / ' +
+            num(g.size) +
+            '</td><td>' +
+            dec(g.prior * 100) +
+            '</td><td>' +
+            num(g.priorVotes) +
+            '</td></tr>'
+          );
+        })
+        .join('');
+    const sample = cases.filter((c) => !c.demo);
+    const fixed = sample.filter((c) => c.references.length);
+    const refs = fixed.flatMap((c) => c.references).length;
+    const provider = fixed.flatMap((c) =>
+      c.references.filter((id) => c.provider.includes(id)),
+    ).length;
+    const badge = (m) => '<span class="badge">' + m + '</span>';
+    let mode = pinnedOnly ? 'pinned' : 'free';
+    const hits = (c, m) => c[mode][m].filter((id) => c.references.includes(id));
+    const cross = (c, id) => w[c.id].kind !== w[id].kind;
+    const norm = (s) =>
+      s
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    for (const [id, name] of Object.entries(kinds)) $('kind').add(new Option(name, id));
+    $('meta').textContent =
+      num(catalog.size) +
+      ' œuvres · ' +
+      sample.length +
+      ' cas + ' +
+      (cases.length - sample.length) +
+      ' exemples hors calcul';
+    $('coverage').textContent =
+      num(indexed) +
+      ' fiches admissibles ou de départ ont été traitées. Le modèle multilingual-e5-small a encodé ' +
+      num(total(counts)) +
+      (pinnedOnly
+        ? ' synopsis distincts. '
+        : ' textes distincts par champ, en plus des vecteurs globaux existants. ') +
+      sample.filter((c) => !c.stories).length +
+      ' œuvres de départ sur ' +
+      sample.length +
+      ' ne permettent pas de comparaison de synopsis. Les calculs concernent les recommandations par œuvre, sans historique personnel.';
+    function overview() {
+      $('intro').textContent = pinnedOnly
+        ? 'Les deux premières recommandations sont conservées. Compare les quatre places suivantes, puis clique sur un titre pour voir sa note corrigée et le détail des points. Les indicateurs portent sur les 60 cas.'
+        : mode === 'free'
+          ? 'A compare les métadonnées. B et C ajoutent un vecteur. D en utilise quatre. Les indicateurs couvrent les 60 cas, quels que soient les filtres.'
+          : 'Les deux premières suggestions admissibles du moteur actuel sont conservées. Les indicateurs portent sur les 60 cas, quels que soient les filtres.';
+      for (const key of ['pinned', 'free']) $(key).setAttribute('aria-pressed', mode === key);
+      $('metrics').innerHTML = methods
+        .map((m) => {
+          const found = fixed.flatMap((c) => hits(c, m)).length;
+          const casesHit = fixed.filter((c) => hits(c, m).length).length;
+          const changes = sample.flatMap((c) =>
+            c[mode][m].filter((id) => !c[mode].A.includes(id)),
+          ).length;
+          const slots = sample.flatMap((c) => c[mode][m]).length;
+          const changedCases = sample.filter((c) =>
+            c[mode][m].some((id) => !c[mode].A.includes(id)),
+          ).length;
+          const metrics = [
+            ['Avec une référence', casesHit + ' / ' + fixed.length],
+            [
+              'Référence en tête',
+              fixed.filter((c) => c.references.includes(c[mode][m][0])).length +
+                ' / ' +
+                fixed.length,
+            ],
+            ['Absents du top 6 de A', m === 'A' ? 'Base' : changes + ' / ' + slots],
+            [
+              'Autre format',
+              sample.flatMap((c) => c[mode][m].filter((id) => cross(c, id))).length + ' / ' + slots,
+            ],
+          ];
+          if (pinnedOnly)
+            metrics.splice(
+              1,
+              2,
+              [
+                'Références aux places 3 à 6',
+                evaluation[m].found + ' / ' + evaluation[m].remaining,
+              ],
+              ['nDCG · places 3 à 6', dec(100 * evaluation[m].ndcg) + ' %'],
+              [
+                'Nouveaux titres face à A',
+                m === 'A' ? 'Base' : changes + ' / ' + (slots - 2 * sample.length),
+              ],
+              [
+                'Listes avec de nouveaux titres',
+                m === 'A' ? 'Base' : changedCases + ' / ' + sample.length,
+              ],
+            );
+          return (
+            '<section class="card ' +
+            m +
+            '"><h3>' +
+            badge(m) +
+            names[m] +
+            '</h3><span class="num">' +
+            found +
+            '</span> <small>/ ' +
+            refs +
+            ' références</small><div class="track"><div style="width:' +
+            (100 * found) / refs +
+            '%"></div></div>' +
+            metrics.map(([k, v]) => '<div class="row">' + k + '<b>' + v + '</b></div>').join('') +
+            '</section>'
+          );
+        })
+        .join('');
+      $('context').textContent =
+        (pinnedOnly
+          ? fixed.flatMap((c) => c.pinned.A.slice(0, 2).filter((id) => c.references.includes(id)))
+              .length + ' références sont déjà dans les deux places conservées. '
+          : '') +
+        'Sur les ' +
+        3 * fixed.length +
+        ' références choisies pour ' +
+        fixed.length +
+        ' œuvres, ' +
+        (3 * fixed.length - refs) +
+        ' sont exclues par les règles communes. ' +
+        provider +
+        ' des ' +
+        refs +
+        ' restantes figurent déjà chez les fournisseurs. Cette mesure favorise les associations connues.';
+    }
+    function list(c, m, shared) {
+      const ids = c[mode][m];
+      return (
+        '<section class="card ' +
+        m +
+        '"><h3>' +
+        badge(m) +
+        names[m] +
+        '<small>' +
+        (c.references.length ? hits(c, m).length + ' / ' + c.references.length : '') +
+        '</small></h3>' +
+        ids
+          .map((id, i) => {
+            if ($('delta').checked && shared.includes(id)) return '';
+            const ref = c.references.includes(id),
+              newcomer = !c[mode].A.includes(id);
+            const note = mode === 'pinned' && i < 2 ? ' · conservé' : '';
+            const alt = cross(c, id) ? ' <span class="alt">' + kinds[w[id].kind] + '</span>' : '';
+            return (
+              '<button class="item" data-id="' +
+              id +
+              '" data-method="' +
+              m +
+              '"><span class="place">' +
+              (i + 1) +
+              '</span><span class="name">' +
+              (ref ? '<mark>' + title(id) + '</mark>' : title(id)) +
+              '<small>' +
+              (newcomer ? '<span class="new">+ </span>' : '') +
+              (w[id].year || '—') +
+              note +
+              alt +
+              '</small></span><span class="value">' +
+              dec(total(c.scores[id].points[m])) +
+              '</span></button>'
+            );
+          })
+          .join('') +
+        '</section>'
+      );
+    }
+    const differing = (lists) => new Set(lists.map((ids) => [...ids].sort().join(','))).size > 1;
+    function show() {
+      const q = norm($('search').value.trim()),
+        type = $('kind').value,
+        group = $('group').value;
+      const subset = cases.filter((c) => {
+        const s = w[c.id];
+        if ((type && s.kind !== type) || !norm(s.title).includes(q)) return false;
+        const diff = differing(Object.values(c[mode]));
+        if ($('delta').checked && !diff) return false;
+        switch (group) {
+          case 'fixed':
+            return c.references.length;
+          case 'diff':
+            return diff;
+          case 'hit':
+            return differing(methods.map((m) => hits(c, m)));
+          case 'cross':
+            return methods.some((m) => c[mode][m].some((id) => cross(c, id)));
+          case 'story':
+            return !c.stories;
+          case 'sample':
+            return !c.demo && !c.references.length;
+          case 'demo':
+            return c.demo;
+          default:
+            return true;
+        }
+      });
+      $('count').textContent = subset.length + ' / ' + cases.length;
+      $('cases').innerHTML =
+        subset
+          .map((c) => {
+            const shared = c[mode].A.filter((id) => methods.every((m) => c[mode][m].includes(id)));
+            return (
+              '<article data-source="' +
+              c.id +
+              '"><div class="row"><h2>' +
+              title(c.id) +
+              '</h2><span class="kind">' +
+              kinds[w[c.id].kind] +
+              ' · ' +
+              (w[c.id].year || '—') +
+              '</span>' +
+              (c.demo ? '<span class="extra">Hors calcul</span>' : '') +
+              (!c.stories ? '<span class="extra">Sans synopsis · C reprend A</span>' : '') +
+              '<small>' +
+              num(c.size) +
+              ' candidats · ' +
+              shared.length +
+              ' titres communs</small></div>' +
+              (c.references.length
+                ? '<p class="refs">Références · ' +
+                  c.references.map(title).join(' / ') +
+                  (c.excluded.length ? ' &nbsp; Exclu · ' + c.excluded.map(title).join(', ') : '') +
+                  '</p>'
+                : '') +
+              '<div class="grid">' +
+              methods.map((m) => list(c, m, shared)).join('') +
+              '</div></article>'
+            );
+          })
+          .join('') || '<p id="empty">Aucun cas ne correspond à ces filtres.</p>';
+    }
+    function inspect(c, id, m) {
+      const { points, cos } = c.scores[id],
+        work = w[id];
+      const cells = (f) =>
+        methods
+          .map((k) => '<td class="' + (k === m ? m + ' active' : '') + '">' + f(k) + '</td>')
+          .join('');
+      const ranks = (k) => {
+        const rank = c[mode][k].indexOf(id);
+        return rank < 0 ? '—' : rank + 1;
+      };
+      const intersection = (key) => w[c.id][key].filter((v) => work[key].includes(v));
+      const terms = [...intersection('genres'), ...intersection('tags'), ...intersection('moods')];
+      const quality = work.adjusted;
+      const note = work.mean;
+      const providerName =
+        work.rating_source ??
+        { movie: 'tmdb', series: 'tmdb', game: 'igdb' }[work.kind] ??
+        'anilist';
+      const rating = quality
+        ? '<p class="rating"><b>Qualité · ' +
+          dec(100 * quality.quality) +
+          '/100</b> · ' +
+          esc(providerName.toUpperCase()) +
+          '<br/>' +
+          (work.search_rating_count == null
+            ? 'Votes inconnus'
+            : num(Number(work.search_rating_count)) + ' votes') +
+          ' · Note de départ ' +
+          (note == null ? 'absente' : dec(Number(note)) + '/100') +
+          '<br/>Moyenne du format ' +
+          dec(100 * quality.prior) +
+          ' · Poids de référence ' +
+          num(quality.priorVotes) +
+          ' votes' +
+          '<br/>Moyenne bayésienne ' +
+          dec(100 * quality.bayesian) +
+          ' · Rang relatif ' +
+          dec(100 * quality.percentile) +
+          ' %</p>'
+        : '';
+      $('title').textContent = work.title;
+      $('body').innerHTML =
+        '<p class="muted">' +
+        kinds[work.kind] +
+        ' · ' +
+        (work.year || '—') +
+        ' · Depuis ' +
+        title(c.id) +
+        '</p>' +
+        rating +
+        '<table><thead><tr><th>Points</th>' +
+        methods
+          .map((k) => '<th class="' + k + (k === m ? ' active' : '') + '">' + k + '</th>')
+          .join('') +
+        '</tr></thead><tbody><tr><td>Rang affiché</td>' +
+        cells(ranks) +
+        '</tr>' +
+        Object.entries(labels)
+          .filter(([k]) => k !== 'gameplay' || work.kind === 'game')
+          .map(
+            ([key, label]) =>
+              '<tr><td>' + label + '</td>' + cells((k) => dec(points[k][key])) + '</tr>',
+          )
+          .join('') +
+        '<tr><th>Total</th>' +
+        cells((k) => '<b>' + dec(total(points[k])) + '</b>') +
+        '</tr></tbody></table>' +
+        '<p><b>En commun</b> · ' +
+        (terms.length ? esc(terms.join(', ')) : 'Aucun genre, thème ou mood renseigné en commun.') +
+        '</p>' +
+        '<p class="muted">Cosinus avant conversion en points · ' +
+        Object.entries(
+          pinnedOnly
+            ? { story: 'Synopsis' }
+            : {
+                global: 'Fiche',
+                story: 'Synopsis',
+                themes: 'Thèmes',
+                mood: 'Ambiance',
+                world: 'Environnement',
+              },
+        )
+          .map(([k, label]) => label + ' ' + (cos[k] === null ? 'absent' : cos[k].toFixed(3)))
+          .join(' · ') +
+        '</p>' +
+        '<p class="muted">Audience ' +
+        num(Number(work.search_popularity ?? work.search_rating_count)) +
+        ' · Note fournisseur ' +
+        (work.search_score ? dec(Number(work.search_score)) + '/100' : 'absente') +
+        '</p>' +
+        (Object.values(cos).includes(null)
+          ? '<p>Pour chaque champ absent, le score direct a été conservé.</p>'
+          : '') +
+        (pinnedOnly
+          ? '<details><summary>Comparer les deux synopsis</summary>' +
+            [c.id, id]
+              .map(
+                (key) =>
+                  '<p><b>' +
+                  title(key) +
+                  '</b><br/>' +
+                  esc((w[key].description || 'Indisponible').replace(/<[^>]+>/g, ' ')) +
+                  '</p>',
+              )
+              .join('') +
+            '</details>'
+          : '') +
+        '<p class="muted">Un tiret indique une absence du top 6. Les règles de format, de doublons et de places conservées peuvent modifier l’ordre des scores.</p>';
+      $('detail').showModal();
+    }
+    const sourceOf = (el) => cases.find((c) => c.id === el.closest('article').dataset.source);
+    $('cases').onclick = (e) => {
+      const el = e.target.closest('.item');
+      if (el) inspect(sourceOf(el), el.dataset.id, el.dataset.method);
+    };
+    $('cases').onmouseover = (e) => {
+      const el = e.target.closest('.item');
+      if (el)
+        for (const item of el.closest('article').querySelectorAll('.item'))
+          item.classList.toggle('match', item.dataset.id === el.dataset.id);
+    };
+    $('cases').onmouseout = (e) => {
+      const el = e.target.closest('.item');
+      if (el && !el.contains(e.relatedTarget))
+        for (const item of el.closest('article').querySelectorAll('.match'))
+          item.classList.remove('match');
+    };
+    $('close').onclick = () => $('detail').close();
+    for (const id of ['kind', 'group', 'search', 'delta']) $(id).oninput = show;
+    $('reset').onclick = () => {
+      for (const id of ['kind', 'group', 'search']) $(id).value = '';
+      $('delta').checked = false;
+      show();
+    };
+    for (const key of ['pinned', 'free'])
+      $(key).onclick = () => {
+        mode = key;
+        overview();
+        show();
+      };
+    overview();
+    show();
+  </script>
+</html>
