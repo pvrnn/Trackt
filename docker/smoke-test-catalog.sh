@@ -24,7 +24,7 @@ trap cleanup EXIT
 docker network create "$NETWORK" >/dev/null
 docker run -d --name "$PG" --network "$NETWORK" \
   -e POSTGRES_USER=trackt -e POSTGRES_PASSWORD=trackt -e POSTGRES_DB=trackt_catalog \
-  postgres:16-alpine >/dev/null
+  pgvector/pgvector:0.8.2-pg16-trixie >/dev/null
 
 echo "[smoke] waiting for postgres..."
 i=0

@@ -26,6 +26,7 @@ export async function eligibleSuggestions<T extends { id: string }>(
   completed: ReadonlySet<string>,
   graph?: PrerequisiteGraph,
   onUnavailable?: () => void,
+  provided?: PrerequisiteGraph,
 ): Promise<T[]> {
   if (!items.length) return [];
   const ids = items.map((item) => item.id);
@@ -62,13 +63,15 @@ export async function eligibleSuggestions<T extends { id: string }>(
     return [...rows];
   });
   const candidates = ids.filter((id) => providers.has(id));
-  if (env.CATALOG_URL && candidates.length) {
+  if (provided || (env.CATALOG_URL && candidates.length)) {
     try {
-      const remote = await fetchCatalogPrerequisites(
-        env.CATALOG_URL,
-        candidates,
-        env.CATALOG_RELATIONS_TIMEOUT_MS,
-      );
+      const remote =
+        provided ??
+        (await fetchCatalogPrerequisites(
+          env.CATALOG_URL!,
+          candidates,
+          env.CATALOG_RELATIONS_TIMEOUT_MS,
+        ));
       for (const [id, parents] of Object.entries(remote ?? {})) {
         const stored = local[id] ?? [];
         // AniList seasons may have a number but only the catalog has their edges.

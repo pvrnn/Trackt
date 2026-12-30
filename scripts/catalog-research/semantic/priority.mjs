@@ -2,12 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DEFAULT_WORK_DIR, KIND_ORDER, readJson } from './common.mjs';
 
-// Top-50% priority view over the existing batches, by seed priority/order.
+// Top-N% priority view over the existing batches, by seed priority/order.
 // Usage: node priority.mjs status [--json]
 //        node priority.mjs next <batch> [count]
+//        node priority.mjs progress <batch>
+// PRIORITY_PERCENT overrides the default 100% cutoff.
 
 const root = DEFAULT_WORK_DIR;
 const manifest = await readJson(resolve(root, 'manifest.json'));
+const percentile = Number(process.env.PRIORITY_PERCENT ?? 100);
 
 const byKind = Object.fromEntries(KIND_ORDER.map((kind) => [kind, []]));
 for (const batch of manifest.batches) byKind[batch.kind].push(batch);
@@ -16,7 +19,7 @@ for (const kind of KIND_ORDER) byKind[kind].sort((a, b) => a.start - b.start);
 const cutoffs = Object.fromEntries(
   KIND_ORDER.map((kind) => {
     const total = byKind[kind].reduce((sum, batch) => sum + batch.count, 0);
-    return [kind, Math.ceil(total / 2)];
+    return [kind, Math.ceil((total * percentile) / 100)];
   }),
 );
 

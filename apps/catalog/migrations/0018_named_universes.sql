@@ -1,0 +1,2 @@
+ALTER TABLE "catalog_media" ADD COLUMN "universes" text[] GENERATED ALWAYS AS (trackt_metadata_terms(metadata->'universes')) STORED;--> statement-breakpoint
+CREATE INDEX "catalog_media_universes_gin_idx" ON "catalog_media" USING gin ("universes");

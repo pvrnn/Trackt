@@ -112,7 +112,9 @@ function RecommendationsPage({ navUser }: { navUser: AppNavUser }) {
           ) : (
             data.shelves
               .filter((s) => !filter || s.kind === filter)
-              .map((shelf) => <PicksShelf key={shelf.kind + '-' + shelf.genre} {...shelf} />)
+              .map((shelf) => (
+                <PicksShelf key={[shelf.kind, shelf.type, shelf.genre].join('-')} {...shelf} />
+              ))
           )}
         </main>
       </div>

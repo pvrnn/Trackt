@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>Trackt · Banc d’essai des recommandations</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #17243b;
+        --muted: #586980;
+        --line: #dce4ec;
+        --bg: #f4f6fa;
+        --a: #3756bd;
+        --b: #a74810;
+        --c: #04745e;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main,
+      nav {
+        max-width: 1220px;
+        margin: auto;
+        padding: 0 28px;
+      }
+      header {
+        background: #122139;
+        color: white;
+      }
+      nav,
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav {
+        min-height: 58px;
+        font-size: 13px;
+        color: #d3dfee;
+      }
+      nav b {
+        font-size: 20px;
+        letter-spacing: -0.7px;
+        color: white;
+      }
+      nav b:before {
+        content: '◩';
+        color: #61ddba;
+        margin-right: 8px;
+      }
+      nav a {
+        color: inherit;
+        text-decoration: none;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 43px);
+        line-height: 1.13;
+        letter-spacing: -0.045em;
+        margin: 28px 0 8px;
+      }
+      h2 {
+        font-size: 22px;
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        font-size: 16px;
+      }
+      p,
+      small,
+      .muted,
+      label {
+        color: var(--muted);
+      }
+      small,
+      label,
+      .small {
+        font-size: 13px;
+      }
+      section,
+      details,
+      .box,
+      article {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 20px;
+      }
+      section,
+      details,
+      .box,
+      .cards {
+        margin-top: 16px;
+      }
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 13px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        font-weight: 600;
+        min-width: 0;
+      }
+      select,
+      input,
+      button {
+        background: white;
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        border: 1px solid #c8d3df;
+        border-radius: 8px;
+        padding: 9px 10px;
+        max-width: 100%;
+        min-width: 0;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--a);
+      }
+      :focus-visible {
+        outline: 3px solid #7098ee;
+        outline-offset: 2px;
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+      article {
+        border-top: 4px solid var(--color);
+        padding: 17px 19px;
+      }
+      article h3,
+      .accent {
+        color: var(--color);
+      }
+      .big {
+        font-size: 36px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      .track {
+        height: 8px;
+        margin: 6px 0 13px;
+        border-radius: 6px;
+        background: #e9eef4;
+        overflow: hidden;
+      }
+      .track i {
+        display: block;
+        background: var(--color);
+        height: 100%;
+      }
+      .stats {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .stats strong {
+        display: block;
+        font-size: 18px;
+      }
+      .note {
+        font-size: 14px;
+        margin-top: 12px;
+        padding: 12px 15px;
+        border-radius: 9px;
+        color: #29445a;
+        background: #e6eef7;
+      }
+      .note b {
+        color: #152f46;
+      }
+      .wrap {
+        overflow: auto;
+        margin-top: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        text-align: right;
+      }
+      td,
+      th {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e6ecf2;
+        white-space: nowrap;
+      }
+      th {
+        background: #f4f6fa;
+        color: #4b5c72;
+        font-weight: 600;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      .best {
+        background: #e8f6f0;
+        color: #01634b;
+        font-weight: 700;
+      }
+      .link {
+        border: none;
+        background: none;
+        padding: 0;
+        color: #294cad;
+        text-align: left;
+        font-weight: 600;
+      }
+      .link:hover {
+        text-decoration: underline;
+      }
+      .flow {
+        margin-top: 14px;
+        display: flex;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #e4e9ef;
+        height: 13px;
+      }
+      .flow i {
+        background: var(--color);
+      }
+      .legend {
+        display: flex;
+        gap: 10px 24px;
+        flex-wrap: wrap;
+        font-size: 14px;
+        margin: 9px 0 5px;
+      }
+      .legend span:before {
+        content: '●';
+        color: var(--color);
+        margin-right: 6px;
+      }
+      #works {
+        max-height: 405px;
+      }
+      #works th {
+        position: sticky;
+        top: 0;
+      }
+      #works td:first-child {
+        white-space: normal;
+        min-width: 220px;
+        max-width: 430px;
+      }
+      #works tr.selected {
+        background: #f0f3ff;
+      }
+      #works tr:hover {
+        background: #f6f8fc;
+      }
+      #case {
+        scroll-margin: 10px;
+      }
+      #caseChoice {
+        max-width: 100%;
+      }
+      #lists article {
+        padding: 12px;
+        border: 1px solid var(--line);
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0;
+      }
+      li {
+        display: flex;
+        gap: 10px;
+        font-size: 14px;
+        border-top: 1px solid #e6ecf2;
+        padding: 8px 6px;
+        overflow-wrap: anywhere;
+      }
+      li span {
+        color: var(--muted);
+        min-width: 19px;
+      }
+      li.hit {
+        background: #def5eb;
+        font-weight: 600;
+        color: #095540;
+      }
+      li.hit:after {
+        content: '✓';
+        margin-left: auto;
+      }
+      summary {
+        font-weight: 700;
+      }
+      details p {
+        margin: 12px 0;
+        max-width: 95ch;
+      }
+      footer {
+        padding: 22px 0 36px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 850px) {
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        .cards {
+          grid-template-columns: 1fr;
+        }
+        main,
+        nav {
+          padding: 0 14px;
+        }
+        section,
+        article,
+        .box,
+        details {
+          padding: 14px;
+        }
+        .stats {
+          justify-content: flex-start;
+          gap: 24px;
+        }
+        nav {
+          gap: 6px;
+        }
+        nav .row {
+          font-size: 12px;
+        }
+        .big {
+          font-size: 30px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+      }
+      @media (max-width: 480px) {
+        .filters {
+          grid-template-columns: 1fr;
+        }
+        nav a:first-child {
+          display: none;
+        }
+        .stats {
+          gap: 15px;
+        }
+        .row input {
+          width: 100%;
+        }
+      }
+      .tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin-top: 22px;
+      }
+      .tabs button {
+        padding: 12px 14px;
+        text-align: left;
+        background: white;
+        font-weight: 650;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      .tabs button[aria-pressed='true'] {
+        background: var(--ink);
+        color: white;
+        border-color: var(--ink);
+      }
+      .tabs small {
+        display: block;
+        color: inherit;
+        opacity: 0.82;
+        font-weight: 400;
+        margin-top: 4px;
+      }
+      .filters {
+        grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      }
+      #summary {
+        padding-top: 2px;
+      }
+      #summary th,
+      #summary td {
+        padding: 8px 11px;
+      }
+      .method {
+        font-weight: 650;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .method i {
+        height: 11px;
+        width: 11px;
+        border-radius: 4px;
+        background: var(--color);
+      }
+      .track {
+        min-width: 120px;
+        display: inline-block;
+        width: clamp(120px, 16vw, 240px);
+        vertical-align: middle;
+        margin: 0 12px 0 0;
+      }
+      .score {
+        display: inline-block;
+        width: 60px;
+        font-weight: 650;
+      }
+      .loss {
+        background: #ffede8;
+        color: #963919;
+      }
+      li.loss:after {
+        content: '×';
+        margin-left: auto;
+      }
+      #clusters article {
+        border-top: 3px solid #8254b6;
+        padding: 12px;
+        overflow-wrap: anywhere;
+      }
+      #clusters p {
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      #lists article {
+        max-height: 520px;
+        overflow: auto;
+      }
+      #lists h3 {
+        position: sticky;
+        top: 0;
+        background: white;
+        padding: 6px 0;
+      }
+      .pairRows {
+        padding: 12px 0;
+      }
+      .pairRows span {
+        color: #01634b;
+      }
+      .pairRows em {
+        font-style: normal;
+        color: #983b21;
+      }
+      #summary td:first-child,
+      #breakdown td:first-child {
+        position: sticky;
+        left: 0;
+        background: white;
+        z-index: 1;
+      }
+      summary {
+        font-weight: 650;
+      }
+      .subtle {
+        font-weight: 500;
+        display: block;
+        font-size: 13px;
+      }
+      .navInfo {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.11em;
+      }
+      @media (max-width: 850px) {
+        .tabs {
+          grid-template-columns: 1fr 1fr;
+        }
+        .track {
+          display: none;
+        }
+        .tabs button {
+          padding: 9px;
+          font-size: 14px;
+        }
+        .filters {
+          grid-template-columns: 1fr 1fr;
+        }
+        .filters label {
+          font-size: 12px;
+        }
+        #summary td,
+        #summary th {
+          padding: 7px 5px;
+          font-size: 13px;
+        }
+        .score {
+          width: auto;
+        }
+      }
+      @media (max-width: 450px) {
+        .filters {
+          grid-template-columns: 1fr;
+        }
+        .tabs small {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b>Trackt</b>
+        <div class="row">
+          <a href="#summary">Comparatif</a><a href="#examples">Œuvres</a><a href="#case">Listes</a
+          ><a href="#method">Méthode</a>
+        </div>
+      </nav>
+    </header>
+    <main>
+      <h1>Que retrouve chaque moteur ?</h1>
+      <p>Six classements sur les historiques locaux · Les mêmes candidats pour chaque méthode.</p>
+      <div class="tabs" id="tabs">
+        <button data-mode="mask" aria-pressed="true">
+          Œuvres aimées<small>Retrouver les titres masqués</small>
+        </button>
+        <button data-mode="pair" aria-pressed="false">
+          Préférences<small>Distinguer les goûts</small>
+        </button>
+        <button data-mode="discovery" aria-pressed="false">
+          Nouveaux univers<small>Masquer les franchises</small>
+        </button>
+        <button data-mode="time" aria-pressed="false">
+          Chronologie<small>Prédire la période suivante</small>
+        </button>
+      </div>
+      <div class="box filters">
+        <label
+          >Profils<select id="cohort">
+            <option value="main">Profils retenus</option>
+            <option value="all">Tous les profils</option>
+            <option value="distinct">Sans doublons</option>
+          </select></label
+        >
+        <label>Format<select id="kind"></select></label>
+        <label
+          >Candidats<select id="scope">
+            <option value="0">Présélection</option>
+            <option value="6">Fonds élargi</option>
+          </select></label
+        >
+        <label id="objective"
+          >Cible<select id="label">
+            <option value="liked">Favori ou ≥ 8/10</option>
+            <option value="done">Œuvre terminée</option>
+          </select></label
+        >
+        <label id="depth"
+          >Profondeur<select id="k">
+            <option value="5">Top 5</option>
+            <option value="10" selected>Top 10</option>
+            <option value="20">Top 20</option>
+            <option value="50">Top 50</option>
+          </select></label
+        >
+        <label id="seeds"
+          >Masquage<select id="seed">
+            <option value="1">Découpage 1</option>
+            <option value="2">Découpage 2</option>
+            <option value="3">Découpage 3</option>
+            <option value="4">Découpage 4</option>
+            <option value="5">Découpage 5</option>
+          </select></label
+        >
+      </div>
+      <div class="note" id="sample"></div>
+      <div id="summary" aria-live="polite"></div>
+      <div id="results">
+        <section id="coverage"></section>
+        <section>
+          <div class="row">
+            <h2>Résultats détaillés</h2>
+            <select aria-label="Regrouper par" id="group">
+              <option value="user">Par profil</option>
+              <option value="kind">Par format</option>
+              <option value="step">Par étape</option>
+            </select>
+          </div>
+          <div class="wrap" id="breakdown"></div>
+          <small
+            >Cliquez sur un profil ou un format pour l’isoler. Les cellules vertes indiquent le
+            meilleur résultat non nul.</small
+          >
+        </section>
+        <section id="examples">
+          <div class="row">
+            <h2 id="worksTitle"></h2>
+            <div class="row">
+              <input
+                type="search"
+                placeholder="Chercher un titre…"
+                id="search"
+                aria-label="Chercher une œuvre"
+              /><select id="focus" aria-label="Filtrer les résultats"></select>
+            </div>
+          </div>
+          <p class="small" id="count"></p>
+          <div id="works" class="wrap"></div>
+          <small id="rankHelp"></small>
+        </section>
+        <section id="case">
+          <div class="row">
+            <h2>Les six listes</h2>
+            <select id="caseChoice" aria-label="Choisir l’essai"></select>
+          </div>
+          <p id="info" class="small"></p>
+          <div id="pairInfo"></div>
+          <details id="taste">
+            <summary id="tasteTitle"></summary>
+            <div id="clusters" class="cards"></div>
+          </details>
+          <div id="lists" class="cards"></div>
+        </section>
+      </div>
+      <details id="method">
+        <summary>Protocole, limites et profils retenus</summary>
+        <p id="source"></p>
+        <div class="wrap" id="users"></div>
+        <p>
+          <b>Profils.</b> Il faut au moins 20 œuvres connues. La sélection principale écarte les
+          domaines réservés aux tests ou exemples et les copies probables. Deux historiques sont
+          considérés comme proches si au moins 90 % du plus petit coïncide avec le plus grand sur
+          l’œuvre, le statut, la note et la date de fin, avec au moins 20 correspondances. Ces
+          heuristiques ne garantissent pas l’indépendance des profils.
+        </p>
+        <p>
+          <b>Masquage.</b> Cinq groupes équilibrés par format selon un hachage fixe des
+          identifiants. Chaque groupe est caché à son tour, tous formats confondus. Chaque titre est
+          testé une fois par découpage. Les cinq découpages disponibles pour la sélection principale
+          réutilisent les mêmes œuvres. La plage min–max décrit leur variabilité. Une suite peut
+          être connue avant un préquel.
+        </p>
+        <p>
+          <b>Préférences.</b> Dans le même essai, on forme toutes les paires entre un favori ou une
+          note ≥ 8 hors abandon et une note ≤ 5 hors favori. Les deux titres doivent avoir un rang
+          dans les six listes complètes. On mesure la part des paires où l’œuvre appréciée passe
+          devant. Les égalités de score suivent l’ordre final du classement. Un titre peut
+          intervenir plusieurs fois. Les paires ne sont donc pas des observations indépendantes. Les
+          listes affichent les 10 premiers résultats.
+        </p>
+        <p>
+          <b>Nouveaux univers.</b> Les œuvres partageant un univers nommé ou reliées par des liens
+          de suite, adaptation, spin-off ou remake dans le fonds local sont regroupées
+          transitivement, tous formats confondus. Cinq groupes sont équilibrés par nombre d’œuvres
+          et cachés à tour de rôle. Seules les cibles avec univers nommé comptent. Les liens
+          manquants et les alias peuvent laisser passer des rapprochements.
+        </p>
+        <p>
+          <b>Chronologie.</b> On garde les œuvres terminées avec date de fin, à partir de cinq dates
+          distinctes. Environ 40 %, 60 % puis 80 % des œuvres servent de passé pour prédire la
+          tranche suivante. Les fins du même jour restent ensemble. La récence est recalculée à
+          chaque coupure. Les notes, favoris, répétitions et le catalogue sont ceux disponibles
+          aujourd’hui. La disponibilité historique des œuvres est inconnue.
+        </p>
+        <p>
+          <b>P · Popularité.</b> Score de popularité du catalogue par format.
+          <b>Q · Qualité.</b> Moyenne bayésienne pure recalculée par format avec le nombre de votes,
+          la moyenne des titres notés et le premier quartile des volumes de votes. Les deux
+          classements sont impersonnels après présélection.
+        </p>
+        <p>
+          <b>A · Actuel.</b> Ordre de rankedShelf pour la liste principale du format, avec
+          métadonnées, audience, couverture, sélection populaire et bonus des voisins de trois
+          œuvres récentes. Simulation locale figée, sans importer de fiches. Dans la vue élargie, on
+          réapplique la formule de score à tout le fonds admissible et on recalcule les percentiles
+          d’audience. C’est une simulation du classement au-delà de sa limite normale de 300
+          candidats.
+        </p>
+        <p>
+          <b>M · Moyenne.</b> Pour chaque format, moyennes vectorielles E5 positives et négatives
+          pondérées par le statut, la note, les favoris, la récence et les répétitions. Score égal
+          au cosinus positif moins un quart du cosinus négatif lorsqu’il existe. Utilisation des
+          vecteurs stockés, dont certaines fiches peuvent avoir été enrichies depuis.
+        </p>
+        <p>
+          <b>G · Clusters.</b> K-means sphérique déterministe sur les favoris et les notes ≥ 8 hors
+          abandon du format visible. On prend la partie entière de √(n/2), entre 1 et 6 groupes. Les
+          centres sont normalisés. On retient le meilleur cosinus, avec la même pénalité négative
+          que M. En l’absence de signal explicite, on reprend M. Le changement de sélection et de
+          pondération des exemples contribue aussi à l’écart entre G et M.
+        </p>
+        <p>
+          <b>H · Hybride.</b> Somme des rangs relatifs sur les mêmes candidats. 40 % pour A, 30 %
+          pour G, 15 % pour P et 15 % pour Q. Les ex æquo de chaque score reçoivent le rang moyen.
+          Les poids sont fixés avant les tests. Le moteur actuel contient déjà un signal d’audience.
+        </p>
+        <p>
+          <b>Candidats.</b> Même format, titres connus et contenus filtrés exclus, contrôle des
+          saisons et prérequis sur le passé visible. Les six méthodes utilisent les mêmes fiches
+          avec vecteur, puis gardent une occurrence par titre après tri. On peut comparer la
+          présélection actuelle au fonds local admissible. Aucune cible n’est injectée. Un essai
+          regroupe un profil, un format et une étape avec un profil positif exploitable.
+        </p>
+        <p>
+          <b>Mesures.</b> Le rappel divise les succès dans le top choisi par toutes les cibles
+          évaluées, y compris celles hors sélection. Le rappel moyen par profil donne le même poids
+          à chaque profil. Le nDCG entre 0 et 1 valorise les premiers rangs et se calcule par essai,
+          puis en moyenne. Les œuvres inconnues ne sont pas forcément de mauvaises recommandations.
+          Aucune de ces mesures ne démontre à elle seule une amélioration de satisfaction.
+        </p>
+      </details>
+      <footer>
+        Rapport local · Données pseudonymisées · Les listes peuvent révéler des goûts personnels.
+        Conserver ce fichier en privé.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      <!--DATA-->
+    </script>
+    <script>
+      /*METRICS*/
+      const $ = (id) => document.getElementById(id);
+      const d = JSON.parse($('data').textContent);
+      const names = [
+        'Popularité',
+        'Qualité bayésienne',
+        'Moteur actuel',
+        'Vecteur moyen',
+        'Clusters de goûts',
+        'Hybride',
+      ];
+      const short = ['P', 'Q', 'A', 'M', 'G', 'H'];
+      const colors = ['#64748b', '#bd5b12', '#3657bb', '#8c56b7', '#b03c6b', '#057562'];
+      const formats = {
+        anime: 'Anime',
+        movie: 'Film',
+        series: 'Série',
+        manga: 'Manga',
+        webtoon: 'Webtoon',
+        game: 'Jeu vidéo',
+      };
+      const esc = (s) =>
+        String(s)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      const num = (x) => x.toLocaleString('fr-FR');
+      const pct = (x) => (x == null ? '—' : (100 * x).toFixed(1).replace('.', ',') + ' %');
+      const opt = (k, s) => '<option value="' + esc(k) + '">' + esc(s) + '</option>';
+      const table = (cols, rows) =>
+        '<table><thead><tr>' +
+        cols.map((h) => '<th>' + h + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        rows.map((r) => '<tr>' + r + '</tr>').join('') +
+        '</tbody></table>';
+      const td = (x) => '<td>' + x + '</td>';
+      const main = (u) => !u.copy && !u.reserved;
+      const methods = names.map((_, i) => i);
+      const heads = names.map((name, i) => '<abbr title="' + name + '">' + short[i] + '</abbr>');
+      const countUsers = (cs) => new Set(cs.map((c) => c.user)).size;
+      $('cohort').innerHTML += d.users
+        .map((u) => opt(u.user, u.user + ' · ' + u.count + (main(u) ? ' œuvres' : ' · écarté')))
+        .join('');
+      $('kind').innerHTML =
+        opt('all', 'Tous les formats') +
+        Object.entries(formats)
+          .map(([v, s]) => opt(v, s))
+          .join('');
+      $('source').textContent =
+        'Extraction du ' +
+        d.created +
+        ' · ' +
+        d.accounts +
+        ' comptes locaux, ' +
+        d.users.length +
+        ' historiques assez fournis, ' +
+        num(d.vectors) +
+        ' vecteurs disponibles pour ' +
+        num(d.media) +
+        ' fiches vérifiées.';
+      $('users').innerHTML = table(
+        ['Profil', 'Œuvres', 'Fins datées', 'Sélection'],
+        d.users.map((u) =>
+          [
+            u.user,
+            u.count,
+            u.dated,
+            main(u)
+              ? 'Retenu'
+              : [u.reserved ? 'Domaine de test' : '', u.copy ? 'Proche de ' + u.copy : '']
+                  .filter(Boolean)
+                  .join(' · '),
+          ]
+            .map(td)
+            .join(''),
+        ),
+      );
+      let mode = 'mask',
+        pair,
+        rows,
+        offset,
+        label,
+        k,
+        examples;
+      const isHit = (r) => r > 0 && r <= k;
+      const title = (c) =>
+        c.user +
+        ' · ' +
+        formats[c.kind] +
+        ' · ' +
+        (c.mode === 'time' ? 'Période ' : 'Groupe ') +
+        c.step;
+      function evaluate(cs, i) {
+        if (!pair) return metrics(cs, offset + i, k, label);
+        const pairs = cs.flatMap((c) => c.pairs);
+        const hits = pairs.filter((p) => p.wins[i]).length;
+        const users = [...new Set(cs.map((c) => c.user))];
+        const rates = users
+          .map((u) => cs.filter((c) => c.user === u).flatMap((c) => c.pairs))
+          .map((xs) => xs.filter((p) => p.wins[i]).length / xs.length);
+        return {
+          hits,
+          targets: pairs.length,
+          recall: pairs.length ? hits / pairs.length : null,
+          macro: rates.reduce((a, b) => a + b, 0) / rates.length,
+        };
+      }
+      function update() {
+        pair = mode === 'pair';
+        const cohort = $('cohort').value,
+          kind = $('kind').value;
+        const users = d.users.filter(
+          (u) =>
+            cohort === 'all' ||
+            (cohort === 'main' ? main(u) : cohort === 'distinct' ? !u.copy : u.user === cohort),
+        );
+        const repeated = (mode === 'mask' || pair) && users.every(main);
+        $('seeds').hidden = !repeated;
+        $('objective').hidden = pair;
+        $('depth').hidden = pair;
+        const seed = repeated ? Number($('seed').value) : 1;
+        label = pair ? 'liked' : $('label').value;
+        k = pair ? 10 : Number($('k').value);
+        offset = Number($('scope').value);
+        const all = d.cases.filter(
+          (c) =>
+            users.some((u) => u.user === c.user) &&
+            c.mode === (pair ? 'mask' : mode) &&
+            (kind === 'all' || kind === c.kind) &&
+            c.targets.some((t) => t[label]),
+        );
+        const cold = all
+          .filter((c) => c.repeat === seed && c.cold)
+          .flatMap((c) => c.targets.filter((t) => t[label])).length;
+        const active = all
+          .filter((c) => !c.cold)
+          .map((c) => (pair ? { ...c, pairs: preferencePairs(c.targets, offset) } : c))
+          .filter((c) => !pair || c.pairs.length);
+        rows = active.filter((c) => c.repeat === seed);
+        const ms = methods.map((i) => evaluate(rows, i));
+        const total = ms[0].targets;
+        $('sample').innerHTML =
+          '<b>Profils · ' +
+          countUsers(rows) +
+          ' &nbsp; Essais · ' +
+          rows.length +
+          ' &nbsp; ' +
+          (pair ? 'Paires' : 'Cibles') +
+          ' · ' +
+          num(total) +
+          '</b> &nbsp; ' +
+          {
+            mask: 'Une œuvre est cachée une fois sur cinq.',
+            pair: 'Une note ≥ 8 ou un favori face à une note ≤ 5. Les paires peuvent partager des œuvres.',
+            time: 'Trois périodes sur les fins datées. Les données du catalogue sont actuelles.',
+            discovery: 'Univers nommés uniquement. Les œuvres liées sont cachées ensemble.',
+          }[mode] +
+          (cold && !pair ? ' ' + cold + ' cibles sans profil exploitable exclues.' : '') +
+          (offset ? ' Le moteur actuel est simulé sur le fonds élargi.' : '');
+        $('results').hidden = !total;
+        if (!total) {
+          $('summary').innerHTML =
+            '<section>Aucun essai pour cette sélection. ' +
+            (pair
+              ? 'Il faut au moins deux titres de notes opposées classés dans le même essai. '
+              : '') +
+            'Essayez un autre format ou un autre profil.</section>';
+          return;
+        }
+        const top = Math.max(...ms.map((m) => m.recall));
+        const body = methods.map((i) => {
+          const m = ms[i];
+          const range = repeated
+            ? [1, 2, 3, 4, 5]
+                .map(
+                  (r) =>
+                    evaluate(
+                      active.filter((c) => c.repeat === r),
+                      i,
+                    ).recall,
+                )
+                .filter((x) => x != null)
+            : [];
+          return (
+            td(
+              '<span class="method" style="--color:' +
+                colors[i] +
+                '"><i></i>' +
+                short[i] +
+                ' · ' +
+                names[i] +
+                '</span>',
+            ) +
+            '<td class="' +
+            (top && m.recall === top ? 'best' : '') +
+            '"><span class="track" style="--color:' +
+            colors[i] +
+            '"><i style="width:' +
+            100 * m.recall +
+            '%"></i></span><span class="score">' +
+            pct(m.recall) +
+            '</span></td>' +
+            td(m.hits + ' / ' + m.targets) +
+            td(pct(m.macro)) +
+            (pair ? '' : td(m.ndcg.toFixed(3).replace('.', ','))) +
+            (repeated ? td(pct(Math.min(...range)) + ' – ' + pct(Math.max(...range))) : '')
+          );
+        });
+        $('summary').innerHTML =
+          '<section><div class="row"><h2>' +
+          (pair ? 'Quelle méthode préfère le bon titre ?' : 'Rappel dans le top ' + k) +
+          '</h2><small>Échantillon exploratoire · ' +
+          (offset ? 'Fonds local' : 'Présélection actuelle') +
+          '</small></div><div class="wrap">' +
+          table(
+            [
+              'Classement',
+              pair ? 'Paires réussies' : 'Rappel',
+              'Succès',
+              'Par profil',
+              ...(pair ? [] : ['nDCG']),
+              ...(repeated ? ['Sur 5 découpages'] : []),
+            ],
+            body,
+          ) +
+          '</div><small>' +
+          (pair
+            ? '50 % correspond au hasard.'
+            : 'La colonne « Par profil » donne autant de poids à chaque profil. Le nDCG favorise les succès en tête.') +
+          (repeated
+            ? ' La dernière colonne indique le minimum et le maximum sur les découpages exploitables.'
+            : '') +
+          '</small></section>';
+        examples = rows.flatMap((c, index) =>
+          pair
+            ? c.pairs.map((p) => ({ ...p, index, h: p.wins }))
+            : c.targets
+                .filter((t) => t[label])
+                .map((t) => ({ t, index, h: methods.map((i) => isHit(t.ranks[offset + i])) })),
+        );
+        const count = (f) => examples.filter(f).length;
+        const onlyG = count((e) => e.h[4] && !e.h[3]),
+          onlyM = count((e) => e.h[3] && !e.h[4]);
+        let message =
+          '<h2>Clusters ou vecteur moyen ?</h2><p>Les clusters réussissent ' +
+          onlyG +
+          ' fois là où le vecteur moyen échoue. L’inverse se produit ' +
+          onlyM +
+          ' fois.</p>';
+        if (pair) {
+          message +=
+            '<p class="small">Ces paires mobilisent ' +
+            new Set(examples.map((e) => rows[e.index].user + '/' + e.a.id)).size +
+            ' titres aimés et ' +
+            new Set(examples.map((e) => rows[e.index].user + '/' + e.b.id)).size +
+            ' titres peu appréciés, comptés par profil.</p>';
+        } else {
+          const blocked = count((e) => !e.t.eligible),
+            outside = count((e) => e.t.eligible && !offset && !e.t.pool),
+            missing = count((e) => e.t.eligible && (offset || e.t.pool) && !e.t.vector);
+          const reachable = total - blocked - outside - missing;
+          const segments = [
+            [reachable, 'classables', '#057562'],
+            [outside, 'hors présélection', '#db9848'],
+            [missing, 'sans vecteur', '#925692'],
+            [blocked, 'écartées par les règles', '#9daabd'],
+          ];
+          message +=
+            '<div class="flow">' +
+            segments
+              .map(
+                ([v, s, b]) => '<i style="--color:' + b + ';width:' + (100 * v) / total + '%"></i>',
+              )
+              .join('') +
+            '</div><div class="legend">' +
+            segments
+              .filter(([v]) => v)
+              .map(
+                ([v, s, b]) => '<span style="--color:' + b + '"><b>' + v + '</b> ' + s + '</span>',
+              )
+              .join('') +
+            '</div><p class="small">Avant dédoublonnage des titres, ' +
+            pct(reachable / total) +
+            ' des cibles peuvent atteindre le classement. Les autres restent dans le dénominateur.</p>';
+        }
+        $('coverage').innerHTML = message;
+        breakdown();
+        $('caseChoice').innerHTML = rows.map((c, i) => opt(i, title(c))).join('');
+        $('search').value = '';
+        $('worksTitle').textContent = pair ? 'Paires masquées' : 'Œuvres masquées';
+        $('rankHelp').textContent = pair
+          ? 'Chaque cellule donne les deux rangs, titre aimé puis titre peu apprécié. Le vert indique un ordre correct.'
+          : 'Le vert indique un succès dans le top choisi. Un tiret indique un titre absent du classement. Cliquez sur un titre pour voir les listes.';
+        $('focus').innerHTML =
+          opt('all', 'Tout voir') +
+          opt('difference', 'Désaccords') +
+          opt('gain', 'Succès des clusters seuls face à la moyenne') +
+          opt('hit', pair ? 'Toutes d’accord, bon ordre' : 'Retrouvées') +
+          opt('miss', pair ? 'Toutes en échec' : 'Manquées par les six') +
+          (pair ? '' : opt('out', 'Hors présélection') + opt('blocked', 'Écartées par les règles'));
+        $('focus').value = count((e) => e.h.some(Boolean) && !e.h.every(Boolean))
+          ? 'difference'
+          : 'all';
+        works();
+        showCase(examples.find((e) => e.h.some(Boolean) && !e.h.every(Boolean)) ?? examples[0]);
+      }
+
+      function breakdown() {
+        if (!rows.length) return;
+        const key = $('group').value;
+        const keys = [...new Set(rows.map((c) => c[key]))].sort();
+        $('breakdown').innerHTML = table(
+          ['Groupe', 'Essais', pair ? 'Paires' : 'Cibles', ...heads],
+          keys.map((v) => {
+            const cs = rows.filter((c) => c[key] === v);
+            const ms = methods.map((i) => evaluate(cs, i));
+            return (
+              td(
+                key === 'step'
+                  ? 'Étape ' + v
+                  : '<button class="link" data-key="' + v + '">' + (formats[v] ?? v) + '</button>',
+              ) +
+              td(cs.length) +
+              td(ms[0].targets) +
+              ms
+                .map(
+                  (m) =>
+                    '<td class="' +
+                    (m.hits && m.hits === Math.max(...ms.map((s) => s.hits)) ? 'best' : '') +
+                    '">' +
+                    m.hits +
+                    ' · ' +
+                    pct(m.recall) +
+                    '</td>',
+                )
+                .join('')
+            );
+          }),
+        );
+        $('breakdown')
+          .querySelectorAll('button')
+          .forEach(
+            (b) =>
+              (b.onclick = () => {
+                $(key === 'user' ? 'cohort' : 'kind').value = b.dataset.key;
+                update();
+              }),
+          );
+      }
+      const display = (t) => esc(d.titles[t.id]);
+      function works() {
+        const q = $('search').value.toLowerCase(),
+          f = $('focus').value;
+        const filtered = examples.filter(
+          ({ h, t, a, b }) =>
+            (pair ? [a, b] : [t]).some((x) => d.titles[x.id].toLowerCase().includes(q)) &&
+            {
+              all: true,
+              difference: h.some(Boolean) && !h.every(Boolean),
+              gain: h[4] && !h[3],
+              hit: pair ? h.every(Boolean) : h.some(Boolean),
+              miss: !h.some(Boolean),
+              out: t?.eligible && !t.pool,
+              blocked: !t?.eligible,
+            }[f],
+        );
+        $('count').textContent =
+          filtered.length +
+          ' sur ' +
+          examples.length +
+          ' · Cliquez sur un titre pour comparer les listes.';
+        $('works').innerHTML = filtered.length
+          ? table(
+              [
+                pair ? 'Aimé / peu apprécié' : 'Titre',
+                'Essai',
+                ...heads,
+                ...(pair ? [] : ['Accès']),
+              ],
+              filtered.map(
+                ({ t, index, a, b, h }, j) =>
+                  td(
+                    '<button class="link" data-index="' +
+                      index +
+                      '" data-row="' +
+                      j +
+                      '">' +
+                      (pair
+                        ? display(a) + '<span class="subtle">' + display(b) + '</span>'
+                        : display(t) +
+                          (mode === 'discovery'
+                            ? '<span class="subtle">' + esc(t.universe) + '</span>'
+                            : '')) +
+                      '</button>',
+                  ) +
+                  td(title(rows[index])) +
+                  methods
+                    .map(
+                      (i) =>
+                        '<td class="' +
+                        (h[i] ? 'best' : pair ? 'loss' : '') +
+                        '">' +
+                        (pair
+                          ? a.ranks[offset + i] + ' / ' + b.ranks[offset + i]
+                          : (t.ranks[offset + i] ?? '—')) +
+                        '</td>',
+                    )
+                    .join('') +
+                  (pair
+                    ? ''
+                    : td(
+                        !t.eligible
+                          ? esc(t.reason)
+                          : !offset && !t.pool
+                            ? 'Hors sélection'
+                            : !t.vector
+                              ? 'Sans vecteur'
+                              : offset
+                                ? 'Fonds local'
+                                : 'Présélection',
+                      )),
+              ),
+            )
+          : '<p>Aucune œuvre pour ce filtre.</p>';
+        $('works')
+          .querySelectorAll('button')
+          .forEach(
+            (b) =>
+              (b.onclick = () => {
+                showCase(filtered[Number(b.dataset.row)]);
+                $('case').scrollIntoView();
+              }),
+          );
+        mark();
+      }
+      function mark() {
+        $('works')
+          .querySelectorAll('button')
+          .forEach((b) =>
+            b.closest('tr').classList.toggle('selected', b.dataset.index === $('caseChoice').value),
+          );
+      }
+      function showCase(e) {
+        const c = rows[e.index];
+        $('caseChoice').value = String(e.index);
+        mark();
+        const wanted = new Set(c.targets.filter((t) => t[label]).map((t) => t.id));
+        const negatives = new Set(c.targets.filter((t) => t.low).map((t) => t.id));
+        $('info').textContent =
+          c.train +
+          ' œuvres visibles du format · ' +
+          c.samples +
+          ' signaux positifs · ' +
+          num(offset ? c.full : c.pool) +
+          ' candidats. Les bonnes réponses sont cochées.' +
+          (pair ? ' Les notes faibles sont en rouge.' : '');
+        $('pairInfo').innerHTML =
+          '<div class="pairRows">' +
+          (pair
+            ? '<span>' + display(e.a) + '</span> face à <em>' + display(e.b) + '</em>'
+            : display(e.t)) +
+          ' · ' +
+          short
+            .map(
+              (s, i) =>
+                s +
+                ' ' +
+                (pair
+                  ? e.a.ranks[offset + i] + '/' + e.b.ranks[offset + i]
+                  : (e.t.ranks[offset + i] ?? '—')),
+            )
+            .join(' · ') +
+          '</div>';
+        $('tasteTitle').textContent = c.clusters.length
+          ? 'Groupes de goûts · ' +
+            c.clusters.length +
+            ' sur ' +
+            c.clusters.reduce((a, g) => a + g.size, 0) +
+            ' œuvres appréciées visibles'
+          : 'Aucune œuvre appréciée vectorisée · Repli sur le vecteur moyen';
+        $('clusters').innerHTML = c.clusters
+          .map(
+            (g, i) =>
+              '<article><b>Groupe ' +
+              (i + 1) +
+              ' · ' +
+              g.size +
+              ' titre(s)</b><p>' +
+              g.examples.map((id) => esc(d.titles[id])).join('<br>') +
+              '</p><small>Exemples les plus proches du centre</small></article>',
+          )
+          .join('');
+        $('lists').innerHTML = methods
+          .map((i) => {
+            const m = evaluate([c], i);
+            return (
+              '<article style="--color:' +
+              colors[i] +
+              '"><h3>' +
+              short[i] +
+              ' · ' +
+              names[i] +
+              ' · ' +
+              m.hits +
+              '/' +
+              m.targets +
+              '</h3><ol>' +
+              c.lists[offset + i]
+                .slice(0, k)
+                .map(
+                  (id, j) =>
+                    '<li class="' +
+                    (wanted.has(id) ? 'hit' : pair && negatives.has(id) ? 'loss' : '') +
+                    '"><span>' +
+                    (j + 1) +
+                    '</span>' +
+                    esc(d.titles[id]) +
+                    '</li>',
+                )
+                .join('') +
+              '</ol></article>'
+            );
+          })
+          .join('');
+      }
+      document.querySelectorAll('.filters select').forEach((el) => (el.onchange = update));
+      document.querySelectorAll('#tabs button').forEach(
+        (b) =>
+          (b.onclick = () => {
+            mode = b.dataset.mode;
+            document
+              .querySelectorAll('#tabs button')
+              .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+            update();
+          }),
+      );
+      $('group').onchange = breakdown;
+      $('caseChoice').onchange = () =>
+        showCase(examples.find((e) => e.index === Number($('caseChoice').value)));
+      $('search').oninput = works;
+      $('focus').onchange = works;
+      document.querySelector('a[href="#method"]').onclick = () => ($('method').open = true);
+      update();
+    </script>
+  </body>
+</html>

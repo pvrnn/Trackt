@@ -132,8 +132,28 @@ export interface AniListDate {
   day?: number | null;
 }
 
+export interface AniListRatings {
+  meanScore?: number | null;
+  stats?: { scoreDistribution?: { amount: number }[] | null } | null;
+}
+
+export function aniListRatings(media: AniListRatings) {
+  const buckets = media.stats?.scoreDistribution;
+  if (!Array.isArray(buckets)) return {};
+  let ratingCount = 0;
+  for (const bucket of buckets) {
+    if (!Number.isSafeInteger(bucket?.amount) || bucket.amount < 0)
+      throw new Error('Invalid vote count');
+    ratingCount += bucket.amount;
+  }
+  const mean = media.meanScore;
+  if (mean != null && (!Number.isFinite(mean) || mean < 0 || mean > 100))
+    throw new Error('Invalid rating mean');
+  return { ratingCount, ratingMean: ratingCount > 0 ? (mean ?? null) : null };
+}
+
 /** The node fields a relation *target* needs to be publishable in its own right. */
-export interface AniListNode {
+export interface AniListNode extends AniListRatings {
   id: number;
   idMal: number | null;
   type: 'ANIME' | 'MANGA';
@@ -208,7 +228,7 @@ export interface AniListPage<T> {
 const NODE_FIELDS = `
   id idMal type format isAdult status seasonYear episodes chapters
   title { romaji english native }
-  synonyms genres averageScore popularity startDate { year month day } endDate { year month day }
+  synonyms genres averageScore meanScore stats { scoreDistribution { amount } } popularity startDate { year month day } endDate { year month day }
   duration volumes coverImage { extraLarge large } bannerImage
   source(version: 3) countryOfOrigin
 `;

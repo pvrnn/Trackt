@@ -129,6 +129,8 @@ export const PicksSchema = z.object({
     z.object({
       kind: MediaKindSchema,
       genre: z.string().nullable(),
+      type: z.enum(['top', 'because', 'gems', 'popular', 'genre', 'explore']).optional(),
+      sourceTitle: z.string().optional(),
       items: z.array(SearchResultSchema),
     }),
   ),

@@ -1,3 +1,4 @@
+import { tasteVectors } from '@trackt/db';
 import { describe, expect, it } from 'vitest';
 import { canonicalSeriesSeasonId, prerequisiteGraph } from '@trackt/shared';
 import { unlocked } from '../../src/lib/prerequisites.js';
@@ -22,6 +23,49 @@ function signal(changes: Partial<Parameters<typeof tastes>[0][number]> = {}) {
   return { ...movie, genres: ['drama'], ...changes };
 }
 describe('recommendation profiles', () => {
+  it('normalizes each positive and negative vector separately by kind and skips missing or neutral evidence', () => {
+    const groups = tasteVectors(
+      [
+        signal({ id: 'a', favorite: true }),
+        signal({ id: 'b' }),
+        signal({ id: 'c', status: 'dropped' }),
+        signal({ id: 'd', kind: 'anime', score: 9 }),
+        signal({ id: 'e', status: 'planned' }),
+        signal({ id: 'unmatched' }),
+      ],
+      new Map([
+        ['a', [1, 0]],
+        ['b', [0, 1]],
+        ['c', [0, 1]],
+        ['d', [1, 0]],
+        ['e', [0, 1]],
+      ]),
+    );
+    expect(groups).toEqual([
+      {
+        kind: 'movie',
+        negative: false,
+        samples: 2,
+        embedding: [expect.closeTo(3 / Math.sqrt(10)), expect.closeTo(1 / Math.sqrt(10))],
+      },
+      { kind: 'movie', negative: true, samples: 1, embedding: [0, 1] },
+      { kind: 'anime', negative: false, samples: 1, embedding: [1, 0] },
+    ]);
+  });
+
+  it('omits empty and cancelling taste directions', () => {
+    expect(tasteVectors([signal()], new Map())).toEqual([]);
+    expect(
+      tasteVectors(
+        [signal(), signal({ id: '2' })],
+        new Map([
+          ['1', [1, 0]],
+          ['2', [-1, 0]],
+        ]),
+      ),
+    ).toEqual([]);
+  });
+
   it('uses published features for stale snapshots and keeps negative tastes and dimensions separate', () => {
     const [profile] = tastes(
       [

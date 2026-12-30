@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
+    "db:recommendations": "tsx src/recommendations-cli.ts",
     "db:normalize": "tsx src/normalize-cli.ts",
     "db:seed": "tsx src/seed-cli.ts",
     "db:seed:all": "tsx src/seed-all-cli.ts",

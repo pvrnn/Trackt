@@ -1,8 +1,13 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { cosineDistance, eq } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { canonicalMediaId, canonicalSeriesSeasonId, type SlimMedia } from '@trackt/shared';
 import {
   catalogMedia,
+  catalogMediaEmbedding,
+  catalogMediaNeighbor,
   createCatalogDb,
   runCatalogMigrations,
   type CatalogDb,
@@ -116,6 +121,96 @@ describe.runIf(available)('retireFoldedDuplicates (postgres)', () => {
       .sort();
   }
 
+  it.runIf(process.env.TEST_CATALOG_EMBEDDINGS === '1')(
+    'indexes changed text only, handles French queries and refreshes neighbors without an LLM',
+    async () => {
+      const cli = async (...args: string[]) =>
+        (
+          await promisify(execFile)('uv', ['run', 'embeddings.py', ...args], {
+            env: { ...process.env, CATALOG_DATABASE_URL: TEST_DATABASE_URL },
+          })
+        ).stdout;
+      const space = {
+        ...unrelatedFilm,
+        title: 'Starship',
+        description: 'Astronauts explore distant planets and galaxies in a spaceship.',
+      };
+      const food = {
+        ...foldedFilm,
+        title: 'The Kitchen',
+        description: 'A chef bakes cakes in a small bakery.',
+      };
+      await seedCatalog(db, { catalog_media: [space, food], catalog_media_relation: [] });
+      expect(await cli()).toContain('updated=2');
+      expect(await cli()).toContain('updated=0');
+      const exported = (await cli('--export')).trim().split('\n').slice(1);
+      expect(exported).toHaveLength(2);
+      for (const line of exported) {
+        const [id, , , extra] = line.split('\t');
+        const features = JSON.parse(Buffer.from(extra!, 'hex').toString('utf8'));
+        expect(features.genres).toEqual(id === food.id ? food.genres : space.genres);
+        expect(features.metadata).toBeDefined();
+        expect(features.targets).toEqual([]);
+      }
+      expect(
+        (
+          await cli(
+            '--query',
+            'des astronautes explorent une galaxie en vaisseau spatial',
+            '--kind',
+            'movie',
+          )
+        ).split('\n')[0],
+      ).toContain('Starship');
+      await cli('--neighbors');
+      expect(await db.select().from(catalogMediaNeighbor)).toHaveLength(2);
+      await db
+        .update(catalogMedia)
+        .set({ description: 'A violinist plays in an orchestra.' })
+        .where(eq(catalogMedia.id, food.id));
+      expect(await cli()).toContain('updated=1');
+      await db
+        .update(catalogMedia)
+        .set({ deletedAt: new Date() })
+        .where(eq(catalogMedia.id, food.id));
+      expect(await cli()).toContain('removed=1');
+      expect(await db.select().from(catalogMediaNeighbor)).toHaveLength(0);
+    },
+    120_000,
+  );
+
+  it('keeps catalog embeddings searchable by cosine distance and cascades neighbor deletion', async () => {
+    await seedCatalog(db, {
+      catalog_media: [foldedFilm, unrelatedFilm],
+      catalog_media_relation: [],
+    });
+    const first = [1, ...Array<number>(383).fill(0)];
+    const second = [0, 1, ...Array<number>(382).fill(0)];
+    await db.insert(catalogMediaEmbedding).values([
+      { mediaId: foldedFilm.id, model: 'test', contentHash: 'first', embedding: first },
+      { mediaId: unrelatedFilm.id, model: 'test', contentHash: 'second', embedding: second },
+    ]);
+    const result = await db
+      .select()
+      .from(catalogMediaEmbedding)
+      .orderBy(cosineDistance(catalogMediaEmbedding.embedding, second));
+    expect(result.map((r) => r.mediaId)).toEqual([unrelatedFilm.id, foldedFilm.id]);
+    await db.insert(catalogMediaNeighbor).values([
+      { sourceId: foldedFilm.id, targetId: unrelatedFilm.id, similarity: 0 },
+      { sourceId: unrelatedFilm.id, targetId: foldedFilm.id, similarity: 0 },
+    ]);
+    await expect(
+      db.insert(catalogMediaNeighbor).values({
+        sourceId: foldedFilm.id,
+        targetId: foldedFilm.id,
+        similarity: 1,
+      }),
+    ).rejects.toThrow();
+    await db.delete(catalogMedia).where(eq(catalogMedia.id, foldedFilm.id));
+    expect(await db.select().from(catalogMediaNeighbor)).toHaveLength(0);
+    expect(await db.select().from(catalogMediaEmbedding)).toHaveLength(1);
+  });
+
   it('publishes canonical genres and projects series terms from standard metadata', async () => {
     await seedCatalog(db, {
       catalog_media: [
@@ -128,6 +223,7 @@ describe.runIf(available)('retireFoldedDuplicates (postgres)', () => {
             showMoods: ['Tense'],
             showSettings: ['School'],
             showUniverseTypes: ['Fantasy'],
+            universes: ['Runeterra'],
             showRecommendations: [anime.id],
             credits: [{ role: 'Cast', name: 'Actor', providerId: 10, order: 0 }],
           },
@@ -142,12 +238,14 @@ describe.runIf(available)('retireFoldedDuplicates (postgres)', () => {
       moods: ['Tense'],
       settings: ['School'],
       universeTypes: ['Fantasy'],
+      universes: ['Runeterra'],
     });
     expect(row?.metadata).toEqual({
       tags: ['Magic', 'Dragons'],
       moods: ['Tense'],
       settings: ['School'],
       universeTypes: ['Fantasy'],
+      universes: ['Runeterra'],
       recommendations: [anime.id],
       credits: [{ role: 'Cast', name: 'Actor' }],
     });
@@ -158,6 +256,7 @@ describe.runIf(available)('retireFoldedDuplicates (postgres)', () => {
     expect((await db.select().from(catalogMedia))[0]).toMatchObject({
       tags: ['Updated'],
       settings: [],
+      universes: ['Runeterra'],
     });
   });
 

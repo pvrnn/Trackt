@@ -28,6 +28,8 @@ import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   ANILIST_MAX_PER_PAGE,
+  aniListRatings,
+  type AniListRatings,
   createAniListClient,
   mediaByMalIdsQuery,
   mediaBySortQuery,
@@ -417,7 +419,7 @@ export function isoDate(
   return [year, month, day].filter((part) => part !== null && part !== undefined).join('-');
 }
 
-type AniListNodeLike = {
+type AniListNodeLike = AniListRatings & {
   id: number;
   idMal: number | null;
   type?: string | null;
@@ -486,21 +488,24 @@ export function rowFromMedia(media: AniListNodeLike, options: RowOptions = {}): 
     partCount: kind === 'anime' ? (media.episodes ?? null) : (media.chapters ?? null),
     seasonNumber: null,
     externalIds: externalIdsOf(media),
-    metadata: providerMetadata({
-      score: media.averageScore ?? null,
-      popularity: media.popularity ?? null,
-      format: media.format ?? null,
-      startDate: isoDate(media.startDate),
-      endDate: isoDate(media.endDate),
-      duration: media.duration ?? null,
-      volumes: media.volumes ?? null,
-      studios: studiosOf(media),
-      credits: creditsOf(media, kind),
-      source: media.source ?? null,
-      country: media.countryOfOrigin ?? null,
-      tags: tagsOf(media),
-      recommendations: recommendationsOf(media),
-    }),
+    metadata: {
+      ...aniListRatings(media),
+      ...providerMetadata({
+        score: media.averageScore ?? null,
+        popularity: media.popularity ?? null,
+        format: media.format ?? null,
+        startDate: isoDate(media.startDate),
+        endDate: isoDate(media.endDate),
+        duration: media.duration ?? null,
+        volumes: media.volumes ?? null,
+        studios: studiosOf(media),
+        credits: creditsOf(media, kind),
+        source: media.source ?? null,
+        country: media.countryOfOrigin ?? null,
+        tags: tagsOf(media),
+        recommendations: recommendationsOf(media),
+      }),
+    },
     description: options.withDescription ? meaningfulDescription(media.description) : null,
     // `large` is ~230px wide (AniList files it under `/cover/medium/`); the media
     // page prints the cover at 220px and blurs it across the header without a banner.

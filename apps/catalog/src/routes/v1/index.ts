@@ -5,6 +5,7 @@ import { adminNewsroomRoutes } from './admin-newsroom.js';
 import { catalogRoutes } from './catalog.js';
 import { feedbackRoutes } from './feedback.js';
 import { newsRoutes } from './news.js';
+import { catalogPicksRoutes } from './picks.js';
 import { recommendationsRoutes } from './recommendations.js';
 import { relationsRoutes } from './relations.js';
 import { searchRoutes } from './search.js';
@@ -14,6 +15,7 @@ export const v1Routes: FastifyPluginAsyncZod = async (app) => {
   await app.register(searchRoutes);
   await app.register(relationsRoutes);
   await app.register(recommendationsRoutes);
+  await app.register(catalogPicksRoutes);
   await app.register(newsRoutes);
   await app.register(feedbackRoutes);
   await app.register(adminRoutes);

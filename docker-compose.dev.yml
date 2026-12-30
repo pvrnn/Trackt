@@ -42,7 +42,9 @@ services:
   # Dev DB for apps/catalog — the central slim catalog is a project-operated
   # service (ADR-0001), NOT part of self-hosted deployments (docker-compose.yml).
   postgres-catalog:
-    image: postgres:16-alpine
+    build:
+      context: docker
+      dockerfile: catalog-postgres.Dockerfile
     environment:
       POSTGRES_USER: trackt
       POSTGRES_PASSWORD: trackt

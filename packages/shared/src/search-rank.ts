@@ -8,7 +8,7 @@ import type { MediaKind } from './media.js';
  * stop the composite drifting: a hit's `rank` is compared across both result
  * streams when federation merges them (ADR-0002).
  *
- * `rank = tier + text + formatClass + popularity`, where the tier is the
+ * `rank = tier + text + formatClass + quality`, where the tier is the
  * integer part (5 exact, 4 prefix, 3 substring, 2 synonym substring, 1
  * similarity-only hit) and the weights deliberately sum to 0.95, so no
  * combination of signals can reach the next tier. Inside a tier:
@@ -23,14 +23,14 @@ import type { MediaKind } from './media.js';
  *   because its shorter title trigrams better. Elsewhere the query is a
  *   description rather than a name, and a short that matches it best is the
  *   right answer.
- * - `popularity` — `providerScore / 100`, worth 0.25 of similarity, which
+ * - `quality` — `providerScore / 100`, worth 0.25 of similarity, which
  *   separates equally-relevant rows (adjacent seasons) without letting a
  *   better-rated sequel overtake the original.
  */
 export const SEARCH_RANK_WEIGHTS = {
   text: 0.6,
   formatClass: 0.2,
-  popularity: 0.15,
+  quality: 0.15,
 } as const;
 
 /**
@@ -48,13 +48,6 @@ export const DERIVATIVE_FORMATS = {
   anime: ['tv short', 'special', 'ova', 'music', 'pv', 'cm'],
   manga: ['one shot'],
 } as const satisfies Partial<Record<MediaKind, readonly string[]>>;
-
-/**
- * Popularity assumed for rows whose provider publishes no score — every TMDB
- * row. A neutral 0.5 keeps the signal from punishing whole catalogs that simply
- * do not report ratings, rather than reading "unknown" as "bad".
- */
-export const UNKNOWN_POPULARITY = 0.5;
 
 /** Discover's SORT. `relevance` is the rank above; the others reorder the hits that survive the floor below. */
 export const SEARCH_SORTS = ['relevance', 'newest', 'az'] as const;

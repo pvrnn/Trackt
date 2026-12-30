@@ -23,6 +23,7 @@ import {
   type FromAniListOptions,
 } from '../from-anilist.ts';
 import {
+  aniListRatings,
   createAniListClient,
   cooldownMs,
   mediaByMalIdsQuery,
@@ -38,6 +39,25 @@ const payload = JSON.parse(readFileSync(join(here, 'fixtures', 'anilist-media.js
 };
 const frieren = payload.data.Page.media.find((media) => media.id === 154587)!;
 const fmab = payload.data.Page.media.find((media) => media.id === 5114)!;
+
+it('counts score buckets independently from list users and the weighted rating', () => {
+  const { row } = rowFromMedia({
+    ...frieren,
+    meanScore: 93,
+    popularity: 1000,
+    stats: { scoreDistribution: [{ amount: 2 }, { amount: 17 }] },
+  });
+  assert.equal(row?.metadata.ratingMean, 93);
+  assert.equal(row?.metadata.providerScore, 91);
+  assert.equal(row?.metadata.ratingCount, 19);
+  assert.equal(row?.metadata.providerPopularity, 1000);
+  assert.deepEqual(aniListRatings({}), {});
+  assert.deepEqual(aniListRatings({ stats: { scoreDistribution: [] } }), {
+    ratingCount: 0,
+    ratingMean: null,
+  });
+  assert.throws(() => aniListRatings({ stats: { scoreDistribution: [{ amount: -1 }] } }));
+});
 
 describe('curating synonyms', () => {
   it('keeps the romaji original and the English title, and nothing else Latin', () => {

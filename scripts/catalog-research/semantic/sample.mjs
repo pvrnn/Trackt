@@ -5,6 +5,8 @@ import {
   DEFAULT_WORK_DIR,
   argValue,
   readJson,
+  readCopyResolutions,
+  resolveBatchCopies,
   semanticResultsFingerprint,
   writeJson,
 } from './common.mjs';
@@ -16,6 +18,7 @@ export async function sampleSemanticResults(options = {}) {
   const perBatch = options.perBatch ?? 3;
   const seed = options.seed ?? 42;
   const manifest = await readJson(resolve(root, 'manifest.json'));
+  const resolutions = await readCopyResolutions(root, manifest);
   const beforeFingerprint = await semanticResultsFingerprint(root, manifest);
   const samples = [];
   const batches = [];
@@ -32,7 +35,7 @@ export async function sampleSemanticResults(options = {}) {
     for (const line of workText.split('\n')) {
       if (!line.trim()) continue;
       const work = JSON.parse(line);
-      works.set(work.id, work);
+      works.set(work.id, resolveBatchCopies(work, resolutions));
     }
     const entries = resultText
       .split('\n')

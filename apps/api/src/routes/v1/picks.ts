@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import {
+  fetchCatalogPicks,
   ApiErrorSchema,
   MediaKindSchema,
   MEDIA_KINDS,
@@ -10,16 +11,26 @@ import {
   PicksAnswerSchema,
   SearchQuerySchema,
   type MediaKind,
-  type RecommendationFeatures,
-  type RelatedWork,
-  type SearchResult,
 } from '@trackt/shared';
-import type { Db } from '@trackt/db';
-import { createPicksCache, presentPicks, type PicksPool } from '../../lib/picks-cache.js';
+import {
+  rankCatalogPicks,
+  hybridCandidates,
+  pickInventory,
+  pickShelves,
+  pickSources,
+} from '@trackt/db';
+import { loadRelations } from '../../lib/relations.js';
+import { materializePicks } from '../../lib/materialize-picks.js';
+import {
+  filterCachedPicks,
+  createPicksCache,
+  presentPicks,
+  type PicksPool,
+} from '../../lib/picks-cache.js';
 import { loadPreferredKinds } from '../../lib/me.js';
 import { reservePipQuestion } from '../../lib/pip-quota.js';
 import { getSessionUser } from '../../lib/session.js';
-import { history, tastes, rankedShelf } from '../../lib/picks.js';
+import { history, tastes } from '../../lib/picks.js';
 import { eligibleSuggestions } from '../../lib/prerequisites.js';
 import { searchFederated } from '../../lib/federated-search.js';
 
@@ -73,103 +84,79 @@ async function ask(key: string, messages: string[], kinds: readonly MediaKind[])
 
 export const picksRoutes: FastifyPluginAsyncZod<{
   onCatalogChange: () => void;
-  neighbours: (
-    db: Db,
-    row: Awaited<ReturnType<typeof history>>[number],
-    features: Map<string, RecommendationFeatures>,
-  ) => Promise<{ relations: RelatedWork[]; recommended: SearchResult[] }>;
-  popular: (db: Db, kind: MediaKind, genre?: string) => Promise<string[]>;
-}> = async (app, { popular, neighbours, onCatalogChange }) => {
+}> = async (app, { onCatalogChange }) => {
   const generate = async (userId: string, preferredKinds: MediaKind[] | null) => {
     const { db, env } = app.deps;
     if (!db) throw new Error('database unavailable');
-    let cacheable = true;
+
     const graph: PicksPool['graph'] = {};
     const rows = await history(db, userId);
     const completed = new Set(
       rows.filter((row) => row.status === 'completed').map((row) => row.id),
     );
-    const features = new Map<string, RecommendationFeatures>();
-    // Bound catalog fan-out independently of the size of an imported library.
-    const sources = rows
-      .filter(
-        (row) =>
-          (!preferredKinds || preferredKinds.includes(row.kind)) &&
-          row.status !== 'dropped' &&
-          (row.score === null || row.score >= 7) &&
-          (row.status === 'completed' || row.favorite || (row.score ?? 0) >= 7),
-      )
-      .slice(0, 3);
-    const boosts = new Map<string, number>();
-    const sequels = new Set<string>();
-    const boost = (id: string, weight: number) =>
-      boosts.set(id, Math.max(boosts.get(id) ?? 0, weight));
     const initial = tastes(rows, undefined, preferredKinds);
-    const [groups, batches] = await Promise.all([
-      Promise.all(sources.map((source) => neighbours(db, source, features))),
-      Promise.all(initial.map((profile) => popular(db, profile.kind, profile.preferred[0]))),
-    ]);
-    const profiles = features.size ? tastes(rows, features, preferredKinds) : initial;
-    groups.forEach(({ relations, recommended }, index) => {
-      const source = sources[index]!;
-      recommended.forEach((item, i) => boost(item.id, 6 / (1 + i)));
-      for (const item of relations) {
-        if (item.relation === 'sequel') {
-          if (source.status !== 'completed') continue;
-          sequels.add(item.id);
-          boost(item.id, 12);
-        } else if (item.relation === 'adaptation' || item.relation === 'source') boost(item.id, 8);
-        else boost(item.id, 4);
-      }
-    });
-    const shelves = await Promise.all(
-      profiles.map(async (profile, index) => {
-        const { kind } = profile;
-        const ids = batches[index]!;
-        const ranked = await rankedShelf(
-          db,
-          profile,
-          ids,
-          rows.filter((r) => r.kind === kind),
-          boosts,
-          sequels,
-          features,
-        );
-        const seen = new Set<string>();
-        const eligible = await eligibleSuggestions(db, env, ranked, completed, graph, () => {
-          cacheable = false;
-        });
-        const unique = eligible.filter((item) => {
-          if (seen.has(item.title)) return false;
-          seen.add(item.title);
-          return true;
-        });
-        const cards = (items: typeof unique) =>
-          items.map(({ id, slug, title, kind, year, coverUrl, seasonNumber, status }) => ({
-            id,
-            slug,
-            title,
+    let shelves: PicksPool['shelves'][];
+    if (env.CATALOG_URL) {
+      const url = env.CATALOG_URL;
+      shelves = await Promise.all(
+        initial.map(async ({ kind, preferred }) => {
+          const seeds = pickSources(
+            rows.filter((r) => r.kind === kind && r.source === 'provider'),
+          ).slice(0, 20);
+          const result = await fetchCatalogPicks(
+            url,
+            { kind, genres: preferred, sources: seeds.map((s) => s.id) },
+            Math.max(12000, env.CATALOG_SEARCH_TIMEOUT_MS),
+          );
+          const pool = rankCatalogPicks(kind, rows, result);
+          const eligible = await eligibleSuggestions(
+            db,
+            env,
+            pool.candidates,
+            completed,
+            graph,
+            undefined,
+            result.graph,
+          );
+          return pickShelves(pool, eligible);
+        }),
+      );
+    } else {
+      // Standalone installations without CATALOG_URL only. A catalog outage never switches inventories.
+      shelves = await Promise.all(
+        initial.map(async ({ kind }) => {
+          const seeds = pickSources(rows.filter((x) => x.kind === kind)).slice(0, 3);
+          const sequels = new Set<string>();
+          const boosts = new Map<string, number>();
+          for (const seed of seeds) {
+            const relations = await loadRelations(db, undefined, seed, {
+              timeoutMs: env.CATALOG_RELATIONS_TIMEOUT_MS,
+              logger: app.log,
+            });
+            for (const item of relations) {
+              if (item.relation === 'sequel') {
+                if (seed.status !== 'completed') continue;
+                sequels.add(item.id);
+              }
+              boosts.set(item.id, sequels.has(item.id) ? 12 : 4);
+            }
+          }
+          const pool = hybridCandidates(
             kind,
-            year,
-            coverUrl,
-            seasonNumber,
-            status,
-            description: null,
-          }));
-        const main = { kind, genre: null, items: cards(unique.slice(0, 50)) };
-        const used = new Set<string>();
-        const categories = profile.preferred.slice(0, 2).map((genre) => {
-          const items = unique
-            .slice(10)
-            .filter((item) => item.genres.includes(genre) && !used.has(item.id))
-            .slice(0, 10);
-          items.forEach((item) => used.add(item.id));
-          return { kind, genre, items: cards(items) };
-        });
-        return [main, ...categories];
-      }),
-    );
-    const rankedShelves = shelves.flat().filter((s) => s.items.length);
+            await pickInventory(db, kind),
+            rows,
+            [],
+            boosts,
+            sequels,
+          );
+          const eligible = await eligibleSuggestions(db, env, pool.candidates, completed, graph);
+          return pickShelves(pool, eligible);
+        }),
+      );
+    }
+    const rankedShelves = shelves
+      .flat()
+      .sort((a, b) => Number(b.type === 'top') - Number(a.type === 'top'));
     const required: PicksPool['graph'] = {};
     const pending = rankedShelves.flatMap((s) => s.items.map((item) => item.id));
     while (pending.length) {
@@ -179,7 +166,8 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       required[id] = parents;
       pending.push(...parents);
     }
-    return { shelves: rankedShelves, graph: required, cacheable };
+    const pool = { shelves: rankedShelves, graph: required, central: !!env.CATALOG_URL };
+    return pool.central ? filterCachedPicks(db, userId, pool) : pool;
   };
   const getPicks = createPicksCache(app, generate, onCatalogChange);
 
@@ -192,8 +180,16 @@ export const picksRoutes: FastifyPluginAsyncZod<{
       const user = await getSessionUser(app, request);
       if (!user) return reply.status(401).send({ error: 'authentication required' });
       reply.header('cache-control', 'private, no-store');
-      const pool = await getPicks(user.id);
-      return presentPicks(pool, !!env.OPENCODE_API_KEY);
+      try {
+        const pool = await getPicks(user.id);
+        const picks = presentPicks(pool, !!env.OPENCODE_API_KEY);
+        return pool.central && env.CATALOG_URL
+          ? await materializePicks(db, env.CATALOG_URL, picks, env.CATALOG_SEARCH_TIMEOUT_MS)
+          : picks;
+      } catch (err) {
+        request.log.warn({ err }, 'personal recommendations unavailable');
+        return reply.status(503).send({ error: 'recommendations unavailable' });
+      }
     },
   );
 

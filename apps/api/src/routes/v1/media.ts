@@ -22,10 +22,10 @@ import {
   SearchResultSchema,
   fetchCatalogMedia,
   fetchCatalogRecommendations,
+  similarSlots,
   fetchCatalogShowcase,
   type CatalogShowcaseQuery,
   type MediaDetail,
-  type RecommendationFeatures,
   type SearchResult,
   type ViewerState,
 } from '@trackt/shared';
@@ -156,26 +156,23 @@ async function loadRecommended(
     timeoutMs,
     logger,
     cache,
-    features,
+    mode,
   }: {
     exclude: ReadonlySet<string>;
     timeoutMs: number;
     logger: FastifyBaseLogger;
     cache: RecommendationsCache;
-    features?: Map<string, RecommendationFeatures>;
+    mode: 'hybrid' | 'similar';
   },
 ): Promise<SearchResult[]> {
   if (!catalogUrl || row.source !== 'provider') return [];
   try {
-    const response = await cache.get(row.id, () =>
-      fetchCatalogRecommendations(catalogUrl, row.id, { timeoutMs, mode: 'hybrid' }),
+    const response = await cache.get(mode + '/' + row.id, () =>
+      fetchCatalogRecommendations(catalogUrl, row.id, { timeoutMs, mode }),
     );
-    if (response?.source) features?.set(row.id, response.source);
     const works = (response?.results ?? [])
       .filter((work) => work.id !== row.id && !exclude.has(work.id))
       .slice(0, 12);
-    for (const work of works)
-      features?.set(work.id, { genres: work.genres, metadata: work.metadata });
     const persisted = await insertNewProviderMedia(db, works.map(buildProviderMediaRow));
     const byId = new Map(persisted.map((work) => [work.id, work]));
     return works.flatMap((work) => {
@@ -454,32 +451,6 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
       recommendationsCache.clear();
       showcaseCache.clear();
     },
-    neighbours: async (db, row, features) => {
-      const options = { timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS, logger: app.log };
-      const [relations, recommended] = await Promise.all([
-        loadRelations(db, app.deps.env.CATALOG_URL, row, options),
-        loadRecommended(db, app.deps.env.CATALOG_URL, row, {
-          ...options,
-          exclude: new Set(),
-          cache: recommendationsCache,
-          features,
-        }),
-      ]);
-      return { relations, recommended };
-    },
-    popular: async (db, kind, genre) => {
-      const shelf = await catalogShowcase(
-        db,
-        app.deps.env.CATALOG_URL,
-        { kind, genres: genre ? [genre] : undefined, offset: 0 },
-        {
-          timeoutMs: app.deps.env.CATALOG_SEARCH_TIMEOUT_MS,
-          logger: app.log,
-          cache: showcaseCache,
-        },
-      );
-      return shelf?.results.map((item) => item.id) ?? [];
-    },
   });
 
   /**
@@ -608,6 +579,7 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
           timeoutMs: app.deps.env.CATALOG_RELATIONS_TIMEOUT_MS,
           logger: request.log,
           cache: recommendationsCache,
+          mode: 'similar',
         });
         const related =
           recommended.length > 0 ? recommended : await loadGenreOverlap(db, row, exclude);
@@ -634,7 +606,13 @@ export const mediaRoutes: FastifyPluginAsyncZod = async (app) => {
       const completed =
         user && related.length ? await completedWorks(db, user.id) : new Set<string>();
       const suggestions = await eligibleSuggestions(db, app.deps.env, related, completed);
-      return { ...current, community, relations, related: suggestions.slice(0, limit), viewer };
+      return {
+        ...current,
+        community,
+        relations,
+        related: similarSlots(suggestions, current.kind, limit),
+        viewer,
+      };
     },
   );
 };

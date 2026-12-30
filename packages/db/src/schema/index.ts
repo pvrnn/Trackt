@@ -11,3 +11,4 @@ export * from './trophies.js';
 export * from './notifications.js';
 export * from './steam.js';
 export * from './pip.js';
+export * from './embeddings.js';

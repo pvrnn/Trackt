@@ -16,6 +16,7 @@
  * Run: `node scripts/mal-scrape/scrape.ts <url|id> [options]` (`--help`).
  */
 
+import { aniListRatings, type AniListRatings } from './anilist.ts';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -124,6 +125,7 @@ export interface MalPage {
   serialization: string[];
   authors: string[];
   score: number | null;
+  ratingCount: number | null;
   rank: number | null;
   popularity: number | null;
   members: number | null;
@@ -162,6 +164,7 @@ export interface ProviderCredit {
  */
 export function providerMetadata(facts: {
   score?: number | null;
+  ratingCount?: number | null;
   popularity?: number | null;
   format?: string | null;
   startDate?: string | null;
@@ -179,6 +182,7 @@ export function providerMetadata(facts: {
   const format = facts.format?.trim().toLowerCase().replaceAll('_', ' ');
   if (format) metadata[FORMAT_KEY] = format;
   if (facts.score !== null && facts.score !== undefined) metadata[PROVIDER_SCORE_KEY] = facts.score;
+  if (facts.ratingCount != null) metadata.ratingCount = facts.ratingCount;
   if (facts.popularity !== null && facts.popularity !== undefined)
     metadata[PROVIDER_POPULARITY_KEY] = facts.popularity;
   if (facts.startDate) metadata.startDate = facts.startDate;
@@ -546,12 +550,14 @@ export function parseRelations(html: string): MalRelationRef[] {
 function parseStatistics(html: string) {
   const stats = section(html, 'Statistics') ?? html;
   const score = /<span itemprop="ratingValue"[^>]*>([\d.]+)<\/span>/.exec(stats);
+  const count = /<span itemprop="ratingCount"[^>]*>([\d,]+)<\/span>/.exec(stats);
   const rank = /Ranked[^#]{0,60}#(\d+)/.exec(stats);
   const popularity = /Popularity:<\/span>\s*#(\d+)/.exec(stats);
   const members = /Members:<\/span>\s*([\d,]+)/.exec(stats);
   const favorites = /Favorites:<\/span>\s*([\d,]+)/.exec(stats);
   return {
     score: score ? Number(score[1]) : null,
+    ratingCount: count ? toNumber(count[1]) : null,
     rank: rank ? Number(rank[1]) : null,
     popularity: popularity ? Number(popularity[1]) : null,
     members: members ? toNumber(members[1]) : null,
@@ -913,6 +919,7 @@ export function buildWork(
     // MAL's page score is a 0–10 mean; every provider is stored on one 0–100
     // scale so an AniList and a MAL import agree.
     metadata: providerMetadata({
+      ratingCount: page.score === null ? null : page.ratingCount,
       score: page.score === null ? null : Math.round(page.score * 10),
       format: page.format,
     }),
@@ -1032,7 +1039,7 @@ export function canonicalMediaId(
  * AniList identity resolution
  * ------------------------------------------------------------------ */
 
-export interface AniListRecord {
+export interface AniListRecord extends AniListRatings {
   id: number;
   idMal: number | null;
   title: { romaji?: string | null; english?: string | null; native?: string | null };
@@ -1051,7 +1058,7 @@ export interface AniListRecord {
   format?: string | null;
 }
 
-const ANILIST_FIELDS = `id idMal title { romaji english native } synonyms genres averageScore popularity isAdult format episodes chapters volumes status seasonYear coverImage { extraLarge large } bannerImage`;
+const ANILIST_FIELDS = `id idMal title { romaji english native } synonyms genres averageScore meanScore stats {scoreDistribution {amount}} popularity isAdult format episodes chapters volumes status seasonYear coverImage { extraLarge large } bannerImage`;
 
 const ANILIST_STATUS: Record<string, MediaStatus> = {
   RELEASING: 'airing',
@@ -1258,6 +1265,8 @@ export function applyAniList(work: ScrapedWork, record: AniListRecord): void {
   if (media.status === null) media.status = ANILIST_STATUS[record.status ?? ''] ?? null;
   // MAL's og:image is a poster, so AniList is the only source of a banner.
   if (media.bannerUrl === null) media.bannerUrl = record.bannerImage ?? null;
+  if (media.metadata[PROVIDER_SCORE_KEY] === undefined)
+    Object.assign(media.metadata, aniListRatings(record));
   const backfill = providerMetadata({
     score: media.metadata[PROVIDER_SCORE_KEY] === undefined ? record.averageScore : null,
     popularity: record.popularity,

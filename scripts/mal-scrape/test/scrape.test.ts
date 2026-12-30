@@ -277,7 +277,7 @@ describe('buildWork', () => {
     assert.deepEqual(work.media.externalIds, { mal: 52991, anidb: 17617, ann: 26334 });
     // The page's format and 0–10 score ride in metadata, the format lowercased
     // and the score rescaled to the catalog's one 0–100 scale.
-    assert.deepEqual(work.media.metadata, { format: 'tv', providerScore: 92 });
+    assert.deepEqual(work.media.metadata, { format: 'tv', providerScore: 92, ratingCount: 947724 });
   });
 
   it('plans the adaptation edge from the manga, and the sequel forwards', () => {
@@ -506,6 +506,7 @@ describe('seed rows match the catalog schema', () => {
       'moods',
       'settings',
       'universeTypes',
+      'universes',
       'searchFormat',
       'searchScore',
       'searchPopularity',

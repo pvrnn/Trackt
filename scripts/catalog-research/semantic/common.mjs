@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { namedUniverses, UNIVERSES } from './universes.mjs';
 
 export const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(SCRIPT_DIR, '../../..');
@@ -16,8 +17,8 @@ export const DEFAULT_PATCH_PATH = resolve(SCRIPT_DIR, '../semantic-patch.jsonl')
 export const DEFAULT_PATCH_MANIFEST_PATH = resolve(SCRIPT_DIR, '../semantic-patch-manifest.json');
 
 export const KIND_ORDER = ['movie', 'series', 'anime', 'manga', 'webtoon', 'game'];
-export const TARGET_FIELDS = ['tags', 'moods', 'settings', 'universeTypes', 'pacing'];
-export const LIST_FIELDS = ['tags', 'moods', 'settings', 'universeTypes'];
+export const LIST_FIELDS = ['tags', 'moods', 'settings', 'universeTypes', 'universes'];
+export const TARGET_FIELDS = [...LIST_FIELDS, 'pacing'];
 export const BATCH_SIZE = 300;
 
 export const SEED_FILES = [
@@ -52,6 +53,23 @@ export const present = (value) =>
 
 export const same = (left, right) => isDeepStrictEqual(left ?? null, right ?? null);
 
+export function semanticPatch(work, entry) {
+  const patch = {};
+  if (work.copyConflictReasons?.length) return patch;
+  for (const field of LIST_FIELDS) {
+    const proposed = entry.metadata[field];
+    if (!proposed?.length) continue;
+    // Keep provider ranking: personalized picks use only the first ten tags.
+    const original = work.metadata[field] ?? [];
+    const additions = proposed.filter((value) => !original.includes(value));
+    if (additions.length) patch[field] = [...original, ...additions];
+  }
+  if (!present(work.metadata.pacing) && present(entry.metadata.pacing)) {
+    patch.pacing = entry.metadata.pacing;
+  }
+  return patch;
+}
+
 export function sha256(value) {
   return createHash('sha256').update(value).digest('hex');
 }
@@ -62,6 +80,39 @@ export async function readJson(path) {
 
 export async function writeJson(path, value) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+export async function readCopyResolutions(root, manifest) {
+  const report = await readJson(resolve(root, 'copy-resolutions.json')).catch((error) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+  if (!report) return null;
+  for (const [seed, hash] of Object.entries(report.beforeHashes)) {
+    if (hash !== manifest.seedHashes[seed]) throw new Error(`Stale copy resolution for ${seed}`);
+  }
+  return report;
+}
+
+// The original batch files remain immutable, including their per-copy season numbers.
+export function resolveBatchCopies(work, resolutions) {
+  const change = resolutions?.changes[work.id];
+  if (!change) return work;
+  if (
+    work.kind !== change.kind ||
+    work.externalIds?.anilist !== change.anilist ||
+    work.copies.length !== 2 ||
+    work.copies.some((copy) => copy.kind !== work.kind || !resolutions.afterHashes[copy.seed])
+  ) {
+    throw new Error(`Stale copy identity for ${work.id}`);
+  }
+  const seasonNumber = change.seasonNumber ?? work.seasonNumber;
+  return {
+    ...work,
+    seasonNumber,
+    copyConflictReasons: [],
+    copies: work.copies.map((copy) => ({ ...copy, seasonNumber })),
+  };
 }
 
 export function targetMetadata(metadata = {}) {
@@ -87,6 +138,7 @@ export function contextMetadata(metadata = {}) {
 }
 
 export function slimRow(row, sourceSeed) {
+  const universes = namedUniverses(row);
   return {
     id: row.id,
     sourceSeed,
@@ -100,7 +152,10 @@ export function slimRow(row, sourceSeed) {
     seasonNumber: row.seasonNumber ?? null,
     externalIds: row.externalIds ?? {},
     metadata: targetMetadata(row.metadata),
-    context: contextMetadata(row.metadata),
+    context: {
+      ...contextMetadata(row.metadata),
+      ...(universes.length ? { suggestedUniverses: universes } : {}),
+    },
     description: (row.description ?? '').slice(0, 3000),
   };
 }
@@ -110,6 +165,10 @@ export async function loadVocabulary(path = DEFAULT_VOCABULARY_PATH) {
   const source = JSON.parse(bytes.toString('utf8'));
   const fields = {};
   for (const field of TARGET_FIELDS) {
+    if (field === 'universes') {
+      fields.universes = UNIVERSES;
+      continue;
+    }
     const values = source.fields?.[field];
     if (!values || typeof values !== 'object' || Array.isArray(values)) {
       throw new Error(`Vocabulary field ${field} is missing or invalid`);

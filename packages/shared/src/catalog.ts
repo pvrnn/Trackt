@@ -1,3 +1,4 @@
+import { PrerequisiteGraphSchema } from './prerequisites.js';
 import { z } from 'zod';
 import {
   ExternalIdsSchema,
@@ -41,12 +42,14 @@ export const SlimMediaSchema = z.object({
   externalIds: ExternalIdsSchema,
   /**
    * Provider facts that are not part of the slim contract's fixed columns, keyed
-   * by the importer: `providerScore` (0–100, AniList's `averageScore`), `format`
+   * by the importer: `providerScore` (0–100, AniList's `averageScore`),
+   * `ratingMean` (unweighted mean when reported), `ratingCount` (votes), `format`
    * (the source's own vocabulary — `tv`, `ova`, `special`…), and from AniList
    * `startDate`/`endDate` (partial, `YYYY`/`YYYY-MM`/`YYYY-MM-DD`), `duration`,
    * `volumes`, `studios`, `credits` (`[{role, name, character?}]` in billing order), `source`
    * (what the story was adapted from), `country`, `tags` (strongest first) and
    * `recommendations` (canonical ids, most votes first; a target may not exist).
+   * `similarIds` is the ordered catalog top six, independent of provider recommendations.
    * Season rows inherit series facts under the same keys. Copied into the
    * instance's own `media.metadata` when a hit is materialized.
    */
@@ -259,7 +262,7 @@ export type CatalogRelationsResponse = z.infer<typeof CatalogRelationsResponseSc
 /** Query for `GET /v1/catalog/recommendations`: provider users' suggestions, not edges. */
 export const CatalogRecommendationsQuerySchema = z.object({
   id: z.uuid(),
-  mode: z.enum(['provider', 'hybrid']).optional(),
+  mode: z.enum(['provider', 'hybrid', 'similar']).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(12),
 });
 export type CatalogRecommendationsQuery = z.infer<typeof CatalogRecommendationsQuerySchema>;
@@ -308,3 +311,34 @@ export const CatalogPublishRelationResponseSchema = z.object({
   created: z.boolean(),
 });
 export type CatalogPublishRelationResponse = z.infer<typeof CatalogPublishRelationResponseSchema>;
+
+export const CatalogPicksQuerySchema = z.strictObject({
+  kind: MediaKindSchema,
+  genres: z.array(GenreSchema).max(8),
+  sources: z.array(z.uuid()).max(20),
+});
+export type CatalogPicksQuery = z.infer<typeof CatalogPicksQuerySchema>;
+
+const CatalogPickFactsSchema = RecommendationFeaturesSchema.extend({ id: z.uuid() });
+export const CatalogPicksSchema = z.object({
+  graph: PrerequisiteGraphSchema,
+  sources: z.array(CatalogPickFactsSchema.extend({ targets: z.array(z.uuid()) })).max(20),
+  candidates: z
+    .array(
+      CatalogPickFactsSchema.extend({
+        title: z.string().min(1),
+        year: z.number().int().nullable(),
+        status: MediaStatusSchema.nullable(),
+        coverUrl: z.string().nullable(),
+        seasonNumber: z.number().int().nullable(),
+        quality: z.number().min(0).max(1),
+        abovePrior: z.boolean(),
+        popularity: z.number().min(0).max(1),
+        semantic: z.number().nullable(),
+      }),
+    )
+    .max(800),
+});
+export type CatalogPicks = z.infer<typeof CatalogPicksSchema>;
+export const CatalogPickItemsQuerySchema = z.object({ ids: z.array(z.uuid()).min(1).max(300) });
+export const CatalogPickItemsSchema = z.array(SlimMediaSchema).max(300);

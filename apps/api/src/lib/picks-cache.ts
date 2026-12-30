@@ -15,12 +15,15 @@ import { loadPreferredKinds } from './me.js';
 import { unlocked } from './prerequisites.js';
 
 const DAY = 86_400_000;
-const PoolSchema = PicksSchema.pick({ shelves: true }).extend({ graph: PrerequisiteGraphSchema });
+const PoolSchema = PicksSchema.pick({ shelves: true }).extend({
+  graph: PrerequisiteGraphSchema,
+  central: z.boolean().optional(),
+});
 export type PicksPool = z.infer<typeof PoolSchema>;
 const Entry = PoolSchema.extend({ createdAt: z.number(), version: z.number().nullable() });
 
 export function presentPicks(pool: PicksPool, chatEnabled: boolean, now = Date.now()): Picks {
-  const main = pool.shelves.filter((s) => !s.genre);
+  const main = pool.shelves.filter((s) => (s.type ? s.type === 'top' : !s.genre));
   const slot = Math.floor(now / (DAY / 4));
   const preview = [];
   // Rotate through the best matches more often than the long tail.
@@ -52,22 +55,23 @@ export async function filterCachedPicks(
   for (const parents of Object.values(pool.graph)) for (const parent of parents) ids.add(parent);
   if (!ids.size) return pool;
   const rows = await db.execute<{ id: string; completed: boolean; known: boolean }>(sql`
-    SELECT m.id, u.status='completed' AS completed,
+    SELECT requested.id, u.status='completed' AS completed,
       (u.media_id IS NOT NULL OR f.media_id IS NOT NULL OR r.target_id IS NOT NULL OR EXISTS(
         SELECT 1 FROM progress p JOIN media_part mp ON mp.id=p.part_id
         WHERE p.user_id=${userId} AND mp.media_id=m.id
       )) AS known
-    FROM media m
+    FROM unnest(string_to_array(${[...ids].join(',')}, ',')::uuid[]) AS requested(id)
+    LEFT JOIN media m ON m.id=requested.id
     LEFT JOIN user_media u ON u.media_id=m.id AND u.user_id=${userId}
     LEFT JOIN favorite f ON f.media_id=m.id AND f.user_id=${userId}
     LEFT JOIN rating r ON r.target_id=m.id AND r.target_type='media' AND r.user_id=${userId}
-    WHERE m.id=ANY(string_to_array(${[...ids].join(',')}, ',')::uuid[])
-      AND ${visibleMediaSql(sql.raw('m.'))}
+    WHERE (m.id IS NULL AND ${!!pool.central}) OR ${visibleMediaSql(sql.raw('m.'))}
   `);
   const completed = new Set(rows.filter((r) => r.completed).map((r) => r.id));
   const unseen = new Set(rows.filter((r) => !r.known).map((r) => r.id));
   return {
     graph: pool.graph,
+    central: pool.central,
     shelves: pool.shelves.map((s) => ({
       ...s,
       items: s.items.filter((i) => unseen.has(i.id) && unlocked(i.id, pool.graph, completed)),
@@ -98,7 +102,7 @@ export function createPicksCache(
   });
   const warn = (err: unknown) => app.log.warn({ err }, 'recommendation cache unavailable');
   const key = (id: string, kinds: MediaKind[] | null) =>
-    `recommendations:v1:${id}${kinds ? ':' + kinds.join(',') : ''}`;
+    `recommendations:v3:${env.CATALOG_URL ? 'central' : 'offline'}:${id}${kinds ? ':' + kinds.join(',') : ''}`;
   let version: number | null = null;
   async function checkVersion() {
     if (!env.CATALOG_URL) return;

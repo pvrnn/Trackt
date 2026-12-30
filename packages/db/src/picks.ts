@@ -1,9 +1,15 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
 import { media } from './schema/index.js';
 import type { Db } from './index.js';
-import type { MediaKind, LogStatus, RecommendationFeatures } from '@trackt/shared';
+import {
+  mediaAudience,
+  popularityScores,
+  type MediaKind,
+  type LogStatus,
+  type RecommendationFeatures,
+} from '@trackt/shared';
 
-interface Signal extends Record<string, unknown> {
+export interface Signal extends Record<string, unknown> {
   id: string;
   kind: MediaKind;
   title: string;
@@ -112,6 +118,49 @@ const statusWeight: Record<LogStatus, number> = {
   planned: 0,
 };
 
+function signalWeight(row: Signal) {
+  if (row.status === 'planned' && !row.favorite && row.score === null) return 0;
+  const base = row.status ? statusWeight[row.status] : 1;
+  // The recency bonus halves every 60 days, leaving long-term taste intact.
+  return (
+    (base +
+      (row.favorite ? 4 : 0) +
+      Math.min(row.repeats, 3) +
+      (row.score === null ? 0 : row.score - 6)) *
+    (1 + 2 ** (-Math.max(0, row.age) / 60))
+  );
+}
+
+export function tasteVectors(rows: Signal[], embeddings: ReadonlyMap<string, readonly number[]>) {
+  const sums = new Map<
+    string,
+    { kind: MediaKind; negative: boolean; samples: number; embedding: number[] }
+  >();
+  for (const row of rows) {
+    const vector = embeddings.get(row.id);
+    const weight = signalWeight(row);
+    if (!vector || !weight) continue;
+    const negative = weight < 0;
+    const key = row.kind + '/' + negative;
+    const group = sums.get(key) ?? {
+      kind: row.kind,
+      negative,
+      samples: 0,
+      embedding: new Array<number>(vector.length).fill(0),
+    };
+    for (const [i, component] of vector.entries()) {
+      group.embedding[i] = group.embedding[i]! + component * Math.abs(weight);
+    }
+    group.samples++;
+    sums.set(key, group);
+  }
+  return [...sums.values()].flatMap((group) => {
+    const norm = Math.hypot(...group.embedding);
+    if (!norm) return [];
+    return [{ ...group, embedding: group.embedding.map((value) => value / norm) }];
+  });
+}
+
 function emptyProfile(kind: MediaKind): Profile {
   return {
     kind,
@@ -134,14 +183,7 @@ export function tastes(
     if (preferredKinds && !kinds.has(row.kind)) continue;
     if (row.status === 'planned' && !row.favorite && row.score === null) continue;
     const profile = kinds.get(row.kind) ?? emptyProfile(row.kind);
-    const base = row.status ? statusWeight[row.status] : 1;
-    // The recency bonus halves every 60 days, leaving long-term taste intact.
-    const value =
-      (base +
-        (row.favorite ? 4 : 0) +
-        Math.min(row.repeats, 3) +
-        (row.score === null ? 0 : row.score - 6)) *
-      (1 + 2 ** (-Math.max(0, row.age) / 60));
+    const value = signalWeight(row);
     profile.weight += Math.max(0, value);
     const facts = currentFacts(row, features?.get(row.id));
     for (const trait of traits(facts.metadata)) {
@@ -226,21 +268,21 @@ export async function rankedShelf(
       media.id,
     )
     .limit(300);
-  const popularity = new Map(popular.map((id, i) => [id, 1 / (1 + i)]));
-  const ranked = rows.map((row) => {
+  const shelfRank = new Map(popular.map((id, i) => [id, 1 / (1 + i)]));
+  const audience = rows.map(({ metadata }) =>
+    mediaAudience(metadata.providerPopularity, metadata.ratingCount),
+  );
+  const reach = popularityScores(audience);
+  const ranked = rows.map((row, index) => {
     const item = { ...row, ...currentFacts(row, features?.get(row.id)) };
-    const audience = Number(item.metadata.providerPopularity ?? item.metadata.ratingCount);
-    const reach =
-      Number.isFinite(audience) && audience > 0 ? Math.min(1, Math.log10(1 + audience) / 6) : 0;
-
     return {
       item,
       score:
         tasteScore(profile, item) +
-        reach +
+        (reach.get(audience[index]!) ?? 0) +
         (boosts.get(item.id) ?? 0) +
         (item.coverUrl ? 1 : 0) +
-        (popularity.get(item.id) ?? 0),
+        (shelfRank.get(item.id) ?? 0),
     };
   });
   return ranked.sort((a, b) => b.score - a.score).map(({ item }) => item);

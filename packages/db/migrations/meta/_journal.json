@@ -274,6 +274,20 @@
       "when": 1798483261173,
       "tag": "0038_absurd_mimic",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798563365588,
+      "tag": "0039_taste_embeddings",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798657409105,
+      "tag": "0040_pick_features",
+      "breakpoints": true
     }
   ]
 }

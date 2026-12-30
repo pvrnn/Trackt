@@ -101,7 +101,9 @@ export async function askForPicks(messages: string[]) {
 export function previewPicks({ shelves, preview }: Picks) {
   if (preview) return preview;
   return Array.from({ length: 4 }, (_, i) =>
-    shelves.filter((s) => !s.genre).flatMap(({ items }) => (items[i] ? [items[i]] : [])),
+    shelves
+      .filter((s) => (s.type ? s.type === 'top' : !s.genre))
+      .flatMap(({ items }) => (items[i] ? [items[i]] : [])),
   )
     .flat()
     .slice(0, 4);

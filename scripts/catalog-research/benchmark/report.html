@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trackt · Banc d’essai des recommandations</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #19272a;
+      background: #f6f6f1;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(1240px, 94%);
+      margin: 38px auto 110px;
+    }
+    header,
+    nav,
+    .top,
+    .line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid #bec6c4;
+      padding-bottom: 14px;
+      color: #516566;
+    }
+    header strong {
+      font-size: 21px;
+      color: #1a3030;
+      letter-spacing: -0.7px;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 50px);
+      letter-spacing: -0.04em;
+      line-height: 1.12;
+      margin: 26px 0 12px;
+    }
+    h2 {
+      font-size: clamp(22px, 3vw, 30px);
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    .intro {
+      color: #496063;
+      max-width: 85ch;
+      margin-bottom: 24px;
+    }
+    .cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .current {
+      --accent: #00705b;
+    }
+    .weighted,
+    .vector {
+      --accent: #934125;
+    }
+    .anchored,
+    .combined {
+      --accent: #5445a5;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 17px 20px;
+      box-shadow: 0 1px 3px #16232316;
+      border-top: 4px solid var(--accent);
+    }
+    h3 {
+      font-size: 17px;
+      color: var(--accent);
+      font-weight: 680;
+    }
+    .num {
+      font-size: 35px;
+      font-weight: 720;
+      letter-spacing: -1px;
+      color: var(--accent);
+    }
+    small,
+    .muted {
+      color: #526465;
+      font-weight: 400;
+      font-size: 14px;
+    }
+    meter {
+      width: 100%;
+      height: 12px;
+      display: block;
+      margin: 6px 0 12px;
+    }
+    meter::-webkit-meter-bar {
+      background: #ecf0ee;
+      border: none;
+    }
+    meter::-webkit-meter-optimum-value {
+      background: var(--accent);
+    }
+    details {
+      margin-top: 16px;
+      padding: 12px 0;
+    }
+    summary {
+      font-weight: 650;
+      cursor: pointer;
+      color: #274f4c;
+    }
+    details p {
+      max-width: 100ch;
+      margin: 12px 0;
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      background: #f6f6f1f7;
+      padding: 15px 0;
+      border-block: 1px solid #bac5c1;
+      z-index: 2;
+      margin: 16px 0 24px;
+    }
+    input,
+    select {
+      font: inherit;
+      font-size: 15px;
+      border: 1px solid #aeb9b6;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: white;
+      color: inherit;
+      max-width: 100%;
+    }
+    input {
+      flex: 1;
+      min-width: 170px;
+    }
+    article {
+      margin: 0 0 38px;
+      scroll-margin-top: 100px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid #bcc8c5;
+    }
+    .top {
+      margin-bottom: 10px;
+    }
+    .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #516566;
+      font-weight: 650;
+    }
+    .note {
+      margin: 7px 0 15px;
+    }
+    ol {
+      padding: 0;
+      list-style: none;
+      margin: 12px 0 0;
+      counter-reset: place;
+    }
+    li {
+      counter-increment: place;
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      border-top: 1px solid #e6ebe9;
+      padding: 10px 0;
+      font-size: 15px;
+    }
+    li:before {
+      content: counter(place);
+      min-width: 13px;
+      font-size: 13px;
+      color: #627373;
+      font-variant-numeric: tabular-nums;
+    }
+    li span {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+    mark {
+      background: #dbf4d8;
+      color: #164e20;
+      font-weight: 650;
+      border-radius: 4px;
+      padding: 0 3px;
+      box-decoration-break: clone;
+    }
+    b.score {
+      font:
+        600 13px ui-monospace,
+        monospace;
+      color: #4f6262;
+    }
+    .bridge {
+      color: #5445a5;
+      font-weight: 700;
+    }
+    .card details {
+      margin-top: 5px;
+    }
+    .card summary {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    article details {
+      padding: 0;
+      font-size: 14px;
+    }
+    article details p {
+      margin: 6px 0;
+    }
+    @media (max-width: 780px) {
+      .cols {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        position: static;
+      }
+      main {
+        margin-top: 16px;
+      }
+      .card {
+        padding: 14px;
+      }
+      input {
+        flex-basis: 100%;
+      }
+    }
+    @media print {
+      body {
+        background: white;
+      }
+      nav {
+        display: none;
+      }
+      article {
+        break-inside: avoid;
+      }
+      .cols {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+  </style>
+  <main>
+    <header><strong>Trackt &nbsp; / &nbsp; Recommandations</strong><span id="meta"></span></header>
+    <h1>Quelles œuvres proposer ensuite ?</h1>
+    <p class="intro" id="intro"></p>
+    <div id="totals" class="cols"></div>
+    <details>
+      <summary>Comprendre le protocole et ses limites</summary>
+      <div id="protocol">
+        <p>
+          Le benchmark reproduit la sélection du catalogue pour un visiteur sans historique. Pour
+          chaque média, le moteur actuel combine fournisseurs et métadonnées. E5 utilise les 50
+          voisins cosinus précalculés. On retient jusqu’à 12 candidats par méthode. L’hybride
+          additionne 1 / (3 + rang) sur ces deux listes, avec priorité à la liste actuelle en cas
+          d’égalité.
+        </p>
+        <p>
+          Chaque classement conserve au plus six œuvres du même type. Il écarte les titres
+          identiques, les doublons, les liens directs du catalogue, les saisons numérotées après la
+          première, les genres ecchi et hentai et les œuvres avec prérequis connus. Des erreurs
+          restent possibles dans les relations et la numérotation.
+        </p>
+      </div>
+      <p id="source"></p>
+      <p id="ratings">
+        La lecture éditoriale utilise une intention par œuvre. J’ai noté les candidats regroupés par
+        titre de départ, sans afficher le nom du moteur ni le rang lors de cette étape. 0 signifie
+        un lien faible ou non établi, 1 une proximité partielle et 2 une bonne correspondance. Cette
+        appréciation de l’assistant ne remplace pas un vote des utilisateurs. Un même candidat
+        conserve sa note dans chaque colonne.
+      </p>
+      <p id="probe"></p>
+    </details>
+    <nav>
+      <input
+        id="search"
+        type="search"
+        aria-label="Recherche par titre"
+        placeholder="Rechercher une œuvre de départ…"
+      />
+      <select id="kind" aria-label="Type de média">
+        <option value="">Tous les médias</option>
+      </select>
+      <select id="group" aria-label="Échantillon">
+        <option value="">Tous les cas</option>
+        <option value="rated">Avec notes</option>
+        <option value="fixed">Avec références</option>
+        <option value="sample">Échantillon complémentaire</option>
+      </select>
+      <small id="count" aria-live="polite"></small>
+    </nav>
+    <div id="cases"></div>
+  </main>
+  <script type="application/json" id="results">
+    <!--RESULTS-->
+  </script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const {
+      works,
+      cases,
+      summary,
+      methods,
+      referenceCount,
+      fromProvider,
+      review,
+      scored,
+      titleCheck,
+      catalog,
+    } = JSON.parse($('results').textContent);
+    const names = {
+      current: 'Moteur actuel',
+      vector: 'Embeddings seuls',
+      combined: 'Hybride',
+      weighted: 'Pondéré',
+      anchored: 'Pondéré · 2 places conservées',
+    };
+    const kinds = {
+      movie: 'Films',
+      series: 'Séries',
+      anime: 'Anime',
+      manga: 'Mangas',
+      webtoon: 'Webtoons',
+      game: 'Jeux',
+    };
+    const esc = (s) =>
+      String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const title = (id) => esc(works[id].title);
+    const v2 = methods.includes('anchored');
+    const sample = cases.filter((c) => !c.demo);
+    const bridge = (c, m) => c[m].some((id) => works[id].kind !== works[c.id].kind);
+    const common = (c, id, key) => works[c.id][key].filter((v) => works[id][key].includes(v));
+    const hits = (m) =>
+      sample.flatMap((c) => c[m].filter((id) => c.references.includes(id))).length;
+    const fixed = cases.filter((c) => c.references.length);
+    $('meta').textContent =
+      catalog.size.toLocaleString('fr-FR') + ' œuvres  ·  ' + cases.length + ' cas  ·  Top 6';
+    $('intro').textContent =
+      'Sur ' +
+      fixed.length +
+      ' œuvres connues, combien de titres de référence chaque méthode retrouve-t-elle dans ses six premières suggestions ? Les ' +
+      (cases.length - fixed.length) +
+      ' autres cas permettent de comparer la couverture du catalogue. Les chiffres ci-dessous portent sur le benchmark complet.';
+    if (v2) {
+      document.title = 'Trackt · Pondération des recommandations';
+      document.querySelector('h1').textContent = 'Quand changer de format ?';
+      $('meta').textContent =
+        catalog.size.toLocaleString('fr-FR') +
+        ' œuvres · ' +
+        sample.length +
+        ' cas + ' +
+        (cases.length - sample.length) +
+        ' exemples hors calcul';
+      $('intro').textContent =
+        'Les cinq premières places restent dans le même format. À la sixième, une autre œuvre peut se qualifier. La dernière colonne garde en tête les deux premières suggestions admissibles du moteur actuel. Les chiffres portent sur les ' +
+        sample.length +
+        ' cas du benchmark initial.';
+      $('ratings').hidden = true;
+      $('group').querySelector('[value=rated]').remove();
+      $('group').add(new Option('Avec changement de format', 'bridge'));
+      $('group').add(new Option('Exemples hors calcul', 'demo'));
+      $('protocol').innerHTML =
+        '<p>Le moteur actuel combine recommandations fournisseurs et métadonnées. Les deux variantes pondérées examinent un ensemble plus large. Elles écartent aussi les autres éditions Steam, les films de la même collection, les saisons de la même série et les sous-titres préfixés du même univers. Les trois colonnes écartent les relations directes du catalogue, les doublons de titre, les prérequis connus sans historique, les saisons après la première et les genres ecchi et hentai. Les relations propres à une instance ne sont pas simulées.</p>' +
+        '<p>Maximum de 100 points. Thèmes 30, genres 18, ambiance 10, cadre 5, type d’univers 5, rythme 2, univers nommé 2, recommandations fournisseurs 13, audience 5 et similarité E5 10. Pour les jeux, 15 points de thèmes et 5 de genres passent aux mécaniques de jeu. Ces poids sont expérimentaux. La présence d’un genre et d’un thème communs mesure la proximité de deux fiches, sans garantir que la suggestion plaira.</p>' +
+        '<p>Un autre format doit obtenir au moins 35 points et égaler ou dépasser le sixième candidat du même format. Il faut un genre et un thème communs. Film et série doivent partager un univers nommé. Anime et manga doivent partager une ambiance et dépasser ou atteindre les seuils de similarité de 0,30 sur les thèmes et 0,50 sur les genres. Les jeux et les webtoons restent dans leur format.</p>' +
+        '<p>Dans la dernière colonne, limiter les résultats au même format donne ' +
+        hits('anchoredStrict') +
+        ' références. Retirer le poids E5 en gardant les mêmes candidats donne ' +
+        hits('noVector') +
+        ' références et change ' +
+        sample.flatMap((c) => c.anchored.filter((id) => !c.noVector.includes(id))).length +
+        ' suggestions. Les voisins E5 font toujours partie des candidats.</p>';
+    }
+    $('totals').innerHTML = methods
+      .map((m) => {
+        const s = summary[m];
+        return (
+          '<section class="card ' +
+          m +
+          '"><h3>' +
+          names[m] +
+          '</h3><span class="num">' +
+          s.found +
+          '</span> <small>/ ' +
+          referenceCount +
+          ' références</small><meter max="' +
+          referenceCount +
+          '" value="' +
+          s.found +
+          '"></meter>' +
+          [
+            ['Au moins une référence', s.hitCases + ' / ' + fixed.length],
+            ['Référence en première place', s.first + ' / ' + fixed.length],
+            ...(v2
+              ? [
+                  [
+                    'Genre et thème communs',
+                    sample.flatMap((c) =>
+                      c[m].filter(
+                        (id) => common(c, id, 'genres').length && common(c, id, 'tags').length,
+                      ),
+                    ).length +
+                      ' / ' +
+                      s.slots,
+                  ],
+                  ['Autre format', sample.filter((c) => bridge(c, m)).length + ' / ' + s.slots],
+                ]
+              : [['Lecture éditoriale', s.points + ' / ' + scored * 12]]),
+            ['Listes de six titres', s.full + ' / ' + sample.length],
+          ]
+            .map(([k, v]) => '<div class="line"><small>' + k + '</small><b>' + v + '</b></div>')
+            .join('') +
+          '</section>'
+        );
+      })
+      .join('');
+    $('source').textContent =
+      'Trois titres de référence ont été choisis avant le test pour chacune des ' +
+      fixed.length +
+      ' œuvres. ' +
+      (fixed.length * 3 - referenceCount) +
+      ' ont été exclus par les règles communes. Parmi les ' +
+      referenceCount +
+      ' autres, ' +
+      fromProvider +
+      ' figurent dans les listes fournisseurs. Sur les ' +
+      summary.current.found +
+      ' références retrouvées par le moteur actuel, ' +
+      summary.current.supplierHits +
+      ' y figurent déjà. Cette mesure favorise les associations connues et ne récompense pas toutes les découvertes pertinentes.';
+    $('probe').textContent = titleCheck
+      ? 'Test du titre sur les fiches de départ uniquement. En réencodant les sources avec puis sans titre et en gardant les vecteurs cibles fixes, les suggestions partageant un mot significatif du titre passent de ' +
+        titleCheck[0].shared +
+        ' à ' +
+        titleCheck[1].shared +
+        ' sur ' +
+        titleCheck[0].slots +
+        (titleCheck[0].hits === titleCheck[1].hits
+          ? '. Le nombre de références retrouvées reste identique (' + titleCheck[0].hits + ')'
+          : '. Nombre de références retrouvées avec le titre (' +
+            titleCheck[0].hits +
+            ') et sans le titre (' +
+            titleCheck[1].hits +
+            ')') +
+        '. Le calcul est exhaustif. Les deux variantes sont distinctes du classement précalculé.'
+      : '';
+    for (const [id, label] of Object.entries(kinds)) $('kind').add(new Option(label, id));
+    const labels = {
+      themes: 'Thèmes',
+      genres: 'Genres',
+      mood: 'Ambiance',
+      gameplay: 'Gameplay',
+      setting: 'Cadre',
+      world: 'Type d’univers',
+      universe: 'Univers',
+      pacing: 'Rythme',
+      provider: 'Fournisseur',
+      audience: 'Audience',
+      vector: 'E5',
+    };
+    function why(c, m, id) {
+      if (!v2 || m === 'current') return '';
+      const parts = Object.entries(c.scores[id])
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const total = parts.reduce((sum, [, v]) => sum + v, 0);
+      const points = parts.map(([k, v]) => labels[k] + ' ' + v.toFixed(1)).join(' · ');
+      const terms = [...common(c, id, 'genres'), ...common(c, id, 'tags')];
+      const cross = works[c.id].kind !== works[id].kind;
+      const replaced = c[m === 'weighted' ? 'strict' : 'anchoredStrict'][5];
+      const badge = cross
+        ? '<br><span class="bridge">↳ ' +
+          kinds[works[id].kind] +
+          (replaced ? ' · remplace ' + title(replaced) : '') +
+          '</span>'
+        : '';
+      const fixed = m === 'anchored' && c.pinned.includes(id);
+      return (
+        badge +
+        '<details><summary>' +
+        (fixed ? 'Rang conservé · ' : '') +
+        total.toFixed(1) +
+        ' pts</summary><p>' +
+        esc(points) +
+        '</p><p>' +
+        (terms.length
+          ? 'En commun · ' + esc(terms.join(', '))
+          : 'Aucun genre ou thème commun renseigné.') +
+        '</p></details>'
+      );
+    }
+    function list(c, m) {
+      return (
+        '<section class="card ' +
+        m +
+        '"><div class="line"><h3>' +
+        names[m] +
+        '</h3>' +
+        (c.points ? '<b class="score">' + c.points[m] + '/12</b>' : '') +
+        '</div><ol>' +
+        c[m]
+          .map(
+            (id) =>
+              '<li><div style="flex:1;overflow-wrap:anywhere">' +
+              (c.references.includes(id) ? '<mark>' + title(id) + '</mark>' : title(id)) +
+              ' <small>' +
+              (works[id].year || '') +
+              '</small>' +
+              why(c, m, id) +
+              '</div>' +
+              (c.points ? '<b class="score">' + review[c.id].ratings[id] + '/2</b>' : '') +
+              '</li>',
+          )
+          .join('') +
+        '</ol></section>'
+      );
+    }
+    function show() {
+      const q = $('search').value.toLowerCase().trim(),
+        kind = $('kind').value,
+        group = $('group').value;
+      const subset = cases.filter((c) => {
+        const w = works[c.id];
+        return (
+          (!kind || kind === w.kind) &&
+          w.title.toLowerCase().includes(q) &&
+          (!group ||
+            (group === 'demo'
+              ? c.demo
+              : group === 'bridge'
+                ? bridge(c, 'anchored') || bridge(c, 'weighted')
+                : group === 'rated'
+                  ? c.points
+                  : group === 'fixed'
+                    ? c.references.length
+                    : !c.demo && !c.references.length))
+        );
+      });
+      $('count').textContent = subset.length + ' / ' + cases.length;
+      $('cases').innerHTML =
+        subset
+          .map((c) => {
+            const w = works[c.id];
+            return (
+              '<article><div class="top"><h2>' +
+              title(c.id) +
+              '</h2><span class="label">' +
+              kinds[w.kind] +
+              ' · ' +
+              (w.year || '—') +
+              (c.demo ? ' · Hors calcul' : '') +
+              '</span></div>' +
+              (c.points ? '<p>' + esc(review[c.id].intent) + '</p>' : '') +
+              (c.references.length
+                ? '<p class="note muted"><mark>Références</mark> ' +
+                  c.references.map(title).join(' · ') +
+                  (c.excluded.length
+                    ? ' &nbsp; / &nbsp; Hors calcul — ' + c.excluded.map(title).join(', ')
+                    : '') +
+                  '</p>'
+                : '') +
+              '<div class="cols">' +
+              methods.map((m) => list(c, m)).join('') +
+              '</div>' +
+              (v2
+                ? '<details><summary>Comparer la dernière colonne avec et sans poids E5</summary><p><strong>Avec E5</strong> · ' +
+                  c.anchored.map(title).join(' / ') +
+                  '</p><p><strong>Sans poids E5</strong> · ' +
+                  c.noVector.map(title).join(' / ') +
+                  '</p></details>'
+                : '') +
+              (c.control
+                ? '<details><summary>Mesurer l’effet du titre sur E5</summary><p><strong>Avec titre</strong> · ' +
+                  c.control.map(title).join(' / ') +
+                  '</p><p><strong>Sans titre</strong> · ' +
+                  c.noTitle.map(title).join(' / ') +
+                  '</p></details>'
+                : '') +
+              '</article>'
+            );
+          })
+          .join('') || '<p>Aucun titre de départ ne correspond à ces filtres.</p>';
+    }
+    for (const id of ['kind', 'group', 'search']) $(id).addEventListener('input', show);
+    show();
+  </script>
+</html>

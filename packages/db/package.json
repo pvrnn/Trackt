@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/bin/migrate.js",
+    "db:embeddings": "node dist/bin/embeddings.js",
     "db:seed": "node dist/bin/seed.js",
     "db:set-role": "node dist/bin/set-role.js",
     "db:flag": "node dist/bin/flag.js",

@@ -43,7 +43,7 @@ async function main(): Promise<void> {
 
     // TRUNCATE requires every table referencing catalog_media in the same statement.
     await db.execute(sql`
-      TRUNCATE TABLE catalog_media_relation, catalog_media_part, news_article_media, catalog_showcase, catalog_media
+      TRUNCATE TABLE catalog_media_recommendation, catalog_media_neighbor, catalog_media_embedding, catalog_media_relation, catalog_media_part, news_article_media, catalog_showcase, catalog_media
     `);
 
     console.log(

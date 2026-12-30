@@ -1,0 +1,105 @@
+{
+  "8d02380f-2f2e-5bc6-ae65-0227f014b891": {
+    "intent": "Exploration spatiale, survie de l’humanité et coût intime des choix.",
+    "ratings": {
+      "0613d380-ef18-5af4-91d6-e0657fca206a": 1,
+      "14212b99-6f38-5286-b48f-204996c39fd4": 1,
+      "4370abfe-8635-516b-982c-b87700a6d2e1": 2,
+      "447fc96d-4569-5150-91ef-696a59e7fa80": 2,
+      "614e08e6-df81-52b7-9ce2-8e4f6a7de9e7": 1,
+      "66d5f1b5-000c-565e-bf62-9c14a99ee73d": 1,
+      "6bddd266-da51-59e2-ab7b-656d572499e6": 0,
+      "79c91502-7d8c-52c6-80b4-0da392927f89": 2,
+      "91e103fe-eb49-5897-9579-e3d078aa45bb": 1,
+      "bd2c9739-4680-5d6d-b349-093e001bc836": 2,
+      "dc372310-08dd-5077-ba6c-61a07ecf1a76": 0,
+      "e908a280-c169-5926-9238-77d2183e9b01": 2
+    }
+  },
+  "1e0dc134-bd15-5639-91b7-f6003a0dd9e4": {
+    "intent": "Disparition, secrets de petite ville et mystère temporel ou surnaturel.",
+    "ratings": {
+      "0a9bac1c-22e2-5c28-910c-917c1d6f2ea0": 1,
+      "0cdffd16-57ca-5773-a651-5a942ccb747c": 2,
+      "15f3ba69-0655-5175-9afb-cba3a34792df": 2,
+      "947bf5df-05fb-5408-8704-91138cd7aa0f": 1,
+      "990ee11e-4230-5fc1-bc01-ca56bd49086a": 1,
+      "ac6c56fd-4757-5f51-9e11-12c9a9ea487b": 2,
+      "b085fc22-d3c5-5c58-9b46-6ac35f827399": 0,
+      "bd5f6170-0a13-58f4-888b-be7c2068f86f": 1,
+      "cc823f63-ff1b-5535-84e7-4179abb0d15c": 1,
+      "d021ae1b-321f-5cc8-b778-edec4b2343df": 2,
+      "deca2b31-3b07-5a78-84a9-fd68e77073e1": 1,
+      "e731fd33-ba27-5642-9710-d656b3fb42e7": 1,
+      "faf6d502-c911-597b-9d15-c0c2431ac583": 1
+    }
+  },
+  "4cbd5288-266b-578c-a19f-5b333f16b9be": {
+    "intent": "Duel psychologique, pouvoir dangereux et ambiguïté morale.",
+    "ratings": {
+      "3e759bd2-7e6f-5d87-9a48-b21621e32cda": 1,
+      "75a7ba22-7491-5376-9964-77c2056c3ef5": 0,
+      "792599bd-703b-528f-aa2d-83b0c8d33678": 1,
+      "7e3acea5-a9a3-5ed9-b22b-5de7d4f49eaf": 0,
+      "90680a5a-1465-5ed0-83bf-e56524b05d83": 2,
+      "b07ba3ca-fecb-5358-aa54-8f227134fa53": 1,
+      "c0076325-885c-5f88-ad9c-928b9e8f1c13": 0,
+      "c4888174-7d9b-5d6b-9f67-d14d9c07413d": 2,
+      "eaddb1c0-edf4-584b-ba7d-b4542c139ebe": 1,
+      "ebd89bbc-f7f5-5d03-8f25-5d0fab2fc2a4": 2,
+      "f206e192-e791-55aa-a5b7-20797cb9191b": 2,
+      "f2799f13-fde5-5e53-b940-b345c9caacf1": 2
+    }
+  },
+  "2fd4f720-553f-5bd6-be6f-b273320f990b": {
+    "intent": "Grande aventure, équipage, humour et progression dans un monde à explorer.",
+    "ratings": {
+      "114f93b7-e646-5e71-9a64-80e879f9d221": 0,
+      "1ebf53ce-1d91-53c4-b34e-29ee7ae3e094": 0,
+      "22d6fab9-c296-54de-88ce-fc3ad8714837": 1,
+      "44e3f2a1-151f-5081-9c8e-7d730d32d5f3": 0,
+      "5a17eef0-c3a5-57b1-88f2-8a4e196368c3": 0,
+      "62f97ae3-7f88-5c19-9544-d2a74ba110e4": 2,
+      "69fdeef5-d899-5b9e-938e-c642d7a1ed68": 1,
+      "73f4c26d-8146-5158-9618-71f0654e62dd": 0,
+      "7d8ad978-beb8-5f85-8361-435ca76eb165": 2,
+      "88dfaee7-7bc3-5304-97bc-f9a5ddf9d09b": 2,
+      "ad456106-2076-5b2f-96d8-f80a185074b5": 2,
+      "dcd789d8-ea4a-5d44-b2c6-671e72ca2c1e": 1
+    }
+  },
+  "61e5ad93-ca50-5b9b-8dde-93a502474a27": {
+    "intent": "Montée en puissance, donjons et système de niveaux dans un univers dangereux.",
+    "ratings": {
+      "081b6c43-9127-5836-9f1c-619dc25ee5fd": 1,
+      "0c1dadeb-6e29-5748-9de7-d497254172f6": 1,
+      "241d063f-e654-5413-8c6d-1cfa97a0fc97": 2,
+      "31066c17-e952-56b2-aa6b-ca8bb511640c": 0,
+      "3adf90ea-499b-5e06-a2bc-18039b5e9561": 2,
+      "3f7ddaea-a474-56df-806a-c950364a74a1": 2,
+      "70ab6e53-90b7-5851-a4a3-97eea9964ba1": 2,
+      "7f76bd24-5d18-54cd-8759-f3205d4d6f3f": 2,
+      "ab907a85-6bf1-5744-966e-74a9aaeeae81": 2,
+      "d15439ee-0ada-5516-a2b7-1bb51367afbf": 2,
+      "d77da318-52e4-50a5-80c7-3a9c4f23bb1b": 2,
+      "fb64c1c7-e992-511f-893b-3ce329f0afcc": 1
+    }
+  },
+  "99e2f001-4c3b-5c8a-b8ea-8e09f15b3708": {
+    "intent": "Gestion rurale, vie de village, relations et rythme apaisant.",
+    "ratings": {
+      "1e63b95f-45f3-5143-88a5-3172197ac4ed": 1,
+      "2a98761b-4b4a-5cfd-8e4a-3cd7ce2be84a": 1,
+      "3ee8f491-aad9-58ed-819f-b293784e53f2": 2,
+      "51c9609a-4394-5e6d-b931-72f7bd3bf997": 2,
+      "60ae16fc-9d5a-582d-a06f-62b57cb4339d": 1,
+      "9af49ecd-80c1-5cfe-bd41-644ad9b9d7e4": 2,
+      "a755d845-c154-5e54-9620-73d757ee1b07": 1,
+      "c1d21be4-6a9f-59ad-9130-632598e9c265": 2,
+      "ce48c560-ad55-51b6-9af6-1f44bd45c338": 2,
+      "d16a2f5c-5dbb-5fce-9b8d-f8f147b67928": 2,
+      "da2145e0-4c3d-59a8-859f-39362480658b": 2,
+      "eb691330-f430-55a2-bbb0-e00443c3f4c1": 2
+    }
+  }
+}
